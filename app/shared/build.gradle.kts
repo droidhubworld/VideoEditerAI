@@ -52,7 +52,17 @@ kotlin {
         }
     }
     sourceSets {
+        jvmMain.dependencies {
+            implementation(libs.ktor.clientCio)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.clientDarwin)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.clientJs)
+        }
         androidMain.dependencies {
+            implementation(libs.ktor.clientCio)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
         }
@@ -60,6 +70,7 @@ kotlin {
             api(project(":core"))
             implementation(libs.compose.runtime)
             implementation(libs.kotlinx.serializationJson)
+            implementation(libs.ktor.clientCore)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
@@ -72,6 +83,7 @@ kotlin {
             implementation(libs.kotlin.test)
         }
         jsMain.dependencies {
+            implementation(libs.ktor.clientJs)
             implementation(libs.wrappers.browser)
         }
         getByName("androidDeviceTest").dependencies {

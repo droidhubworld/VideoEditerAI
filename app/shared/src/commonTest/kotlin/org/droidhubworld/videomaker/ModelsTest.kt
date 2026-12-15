@@ -34,6 +34,6 @@ class ModelsTest {
     @Test fun bothLanguages() {
         assertEquals("होम", stringsFor(Lang.HI).navHome); assertEquals("Home", stringsFor(Lang.EN).navHome)
         assertEquals("चरण 2 / 5", StringsHi.stepOf(2, 5)); assertEquals("Step 2 of 5", StringsEn.stepOf(2, 5))
-        assertEquals(Lang.EN, Lang.fromTag("en-IN")); assertEquals(Lang.HI, Lang.fromTag("hi_IN")); assertEquals(Lang.HI, Lang.fromTag(null))
+        assertEquals(Lang.EN, Lang.fromTag("en-IN")); assertEquals(Lang.HI, Lang.fromTag("hi_IN")); assertEquals(Lang.EN, Lang.fromTag(null))
     }
 }

@@ -3,9 +3,9 @@ package org.droidhubworld.videomaker.i18n
 import androidx.compose.runtime.*
 
 /** Screens me: `val s = LocalStrings.current; Text(s.navHome)`. */
-val LocalStrings = staticCompositionLocalOf { StringsHi }
+val LocalStrings = staticCompositionLocalOf { StringsEn }
 
-class LanguageState(initial: Lang = Lang.HI) {
+class LanguageState(initial: Lang = Lang.EN) {
     var lang by mutableStateOf(initial)
 }
 

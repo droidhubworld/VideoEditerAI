@@ -1,0 +1,76 @@
+package org.droidhubworld.videomaker.cloud.db
+
+import org.droidhubworld.videomaker.cloud.platform.*
+import javax.sql.DataSource
+
+class PgPlatformStore(private val ds: DataSource) : PlatformStore {
+    private fun bump(c: java.sql.Connection, owner: String, day: Long, kind: String, n: Long, bytes: Long) {
+        c.prepareStatement("INSERT INTO usage_daily (owner, day, kind, n, bytes) VALUES (?,?,?,?,?) ON CONFLICT (owner, day, kind) DO UPDATE SET n = usage_daily.n + EXCLUDED.n, bytes = usage_daily.bytes + EXCLUDED.bytes").use {
+            it.setString(1, owner); it.setLong(2, day); it.setString(3, kind); it.setLong(4, n); it.setLong(5, bytes); it.executeUpdate()
+        }
+    }
+
+    override fun recordUsage(owner: String, report: UsageReport, now: Long) = ds.connection.use { c ->
+        c.autoCommit = false
+        c.prepareStatement("""INSERT INTO devices (install_id, owner, platform, app_version, first_seen, last_seen) VALUES (?,?,?,?,?,?)
+            ON CONFLICT (install_id) DO UPDATE SET owner = EXCLUDED.owner, platform = EXCLUDED.platform, app_version = EXCLUDED.app_version, last_seen = EXCLUDED.last_seen""").use {
+            it.setString(1, report.installId); it.setString(2, owner); it.setString(3, report.platform); it.setString(4, report.appVersion)
+            it.setLong(5, now); it.setLong(6, now); it.executeUpdate()
+        }
+        report.counts.forEach { (k, v) -> bump(c, owner, now / DAY_MS, k, v, 0) }
+        c.commit()
+    }
+
+    override fun addDownloadBytes(owner: String, bytes: Long, now: Long) = ds.connection.use { bump(it, owner, now / DAY_MS, "download", 1, bytes) }
+
+    override fun downloadedToday(owner: String, now: Long): Long = ds.connection.use { c ->
+        c.prepareStatement("SELECT coalesce(sum(bytes), 0) FROM usage_daily WHERE owner = ? AND day = ? AND kind = 'download'").use {
+            it.setString(1, owner); it.setLong(2, now / DAY_MS); it.executeQuery().use { r -> r.next(); r.getLong(1) }
+        }
+    }
+
+    override fun usageByOwner(now: Long): Map<String, OwnerUsage> = ds.connection.use { c ->
+        val from = now / DAY_MS - 30
+        val out = HashMap<String, OwnerUsage>()
+        val dev = HashMap<String, Triple<Long?, String?, String?>>(); val cnt = HashMap<String, Int>()
+        c.createStatement().use { st ->
+            st.executeQuery("SELECT DISTINCT ON (owner) owner, last_seen, platform, app_version FROM devices ORDER BY owner, last_seen DESC").use { r ->
+                while (r.next()) dev[r.getString(1)] = Triple(r.getLong(2), r.getString(3), r.getString(4))
+            }
+            st.executeQuery("SELECT owner, count(*) FROM devices GROUP BY owner").use { r -> while (r.next()) cnt[r.getString(1)] = r.getInt(2) }
+        }
+        val jobs = HashMap<String, Long>(); val bytes = HashMap<String, Long>()
+        c.prepareStatement("SELECT owner, kind, sum(n), sum(bytes) FROM usage_daily WHERE day >= ? GROUP BY owner, kind").use {
+            it.setLong(1, from)
+            it.executeQuery().use { r -> while (r.next()) {
+                val o = r.getString(1); val k = r.getString(2)
+                if (k.startsWith("job:")) jobs.merge(o, r.getLong(3), Long::plus) else if (k == "download") bytes.merge(o, r.getLong(4), Long::plus)
+            } }
+        }
+        (dev.keys + jobs.keys + bytes.keys).forEach { o ->
+            val d = dev[o]; out[o] = OwnerUsage(d?.first, d?.second, d?.third, cnt[o] ?: 0, jobs[o] ?: 0, bytes[o] ?: 0)
+        }
+        out
+    }
+
+    override fun addNotice(title: String, body: String, userId: String?, now: Long): Notice = ds.connection.use { c ->
+        c.prepareStatement("INSERT INTO notices (title, body, created_at, user_id) VALUES (?,?,?,?) RETURNING id").use {
+            it.setString(1, title); it.setString(2, body); it.setLong(3, now); it.setString(4, userId)
+            it.executeQuery().use { r -> r.next(); Notice(r.getLong(1), title, body, now, userId) }
+        }
+    }
+
+    private fun notices(rs: java.sql.ResultSet) = buildList { while (rs.next()) add(Notice(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getLong(4), rs.getString(5))) }
+
+    override fun noticesFor(userId: String?, afterId: Long, limit: Int): List<Notice> = ds.connection.use { c ->
+        c.prepareStatement("SELECT id, title, body, created_at, user_id FROM notices WHERE id > ? AND (user_id IS NULL OR user_id = ?) ORDER BY id LIMIT ?").use {
+            it.setLong(1, afterId); it.setString(2, userId); it.setInt(3, limit); it.executeQuery().use(::notices)
+        }
+    }
+
+    override fun recentNotices(limit: Int): List<Notice> = ds.connection.use { c ->
+        c.prepareStatement("SELECT id, title, body, created_at, user_id FROM notices ORDER BY id DESC LIMIT ?").use {
+            it.setInt(1, limit); it.executeQuery().use(::notices)
+        }
+    }
+}

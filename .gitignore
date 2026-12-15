@@ -17,3 +17,13 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+cloud-data/
+
+.env
+**/.env
+!**/.env.example
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+!**/.env.*.example
