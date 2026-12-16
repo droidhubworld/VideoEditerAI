@@ -1,0 +1,21 @@
+## local.properties.example  ->  isko copy karke `local.properties` naam se rakho (wo git me nahi jaati).
+##   cp local.properties.example local.properties
+## Android Studio / Gradle ye file khud bhi likhta hai; neeche ki `cloud.url.*` lines ko hi apne hisaab se badlo.
+
+# Android SDK ka path (Android Studio khud bhar deta hai)
+sdk.dir=/Users/<aapka-naam>/Library/Android/sdk
+
+# ---- Android ऐप ka cloud ----
+# Debug build (emulator): Mac ka localhost emulator me 10.0.2.2 hota hai.
+cloud.url.debug=http://10.0.2.2:8090
+# Asli phone par debug ke liye: pehle `adb reverse tcp:8090 tcp:8090` chalao, phir ye likho:
+# cloud.url.debug=http://localhost:8090
+
+# Release build: https zaroori hai (nahi to build shuru hote hi ruk jata hai).
+cloud.url.release=https://cloud.example.com
+
+# (Aage, Play Store release ke liye) signing keystore:
+# release.keystore=/path/to/release.jks
+# release.keystore.password=
+# release.key.alias=
+# release.key.password=

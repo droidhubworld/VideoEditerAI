@@ -1,0 +1,476 @@
+{
+ "_help": "Shabd -> background ka sujhav. Naye shabd jodo. speed: 0.6 slow, 1 normal, 2 tez. motion: in/out/left/right. 'en' = English description used by the offline CLIP model to match footage.",
+ "rules": [
+  {
+   "words": [
+    "मुंडन",
+    "बच्चा",
+    "बेटा",
+    "बेटी",
+    "छोटा",
+    "बचपन",
+    "baby",
+    "kid"
+   ],
+   "bg": "बच्चे का शॉट, पास से",
+   "speed": 1.0,
+   "motion": "in",
+   "en": "a small child"
+  },
+  {
+   "words": [
+    "खेलने",
+    "खेलना",
+    "मिट्टी",
+    "धूल"
+   ],
+   "bg": "बच्चा खेलते/मिट्टी में",
+   "speed": 1.0,
+   "motion": "in",
+   "en": "a child playing in mud"
+  },
+  {
+   "words": [
+    "मंदिर",
+    "द्वार",
+    "गर्भगृह",
+    "शिखर",
+    "temple",
+    "धाम"
+   ],
+   "bg": "मंदिर का पूरा दृश्य (wide), नीचे से ऊपर",
+   "speed": 0.6,
+   "motion": "out",
+   "en": "a wide shot of an old stone temple"
+  },
+  {
+   "words": [
+    "पहाड़",
+    "पहाड़ी",
+    "ऊपर",
+    "फ़ीट",
+    "फीट",
+    "चढ़",
+    "चोटी",
+    "hill"
+   ],
+   "bg": "पहाड़ी/चढ़ाई, ऊपर की ओर",
+   "speed": 2.0,
+   "motion": "left",
+   "en": "a rocky hill path going up"
+  },
+  {
+   "words": [
+    "सीढ़ी",
+    "सीढ़ियाँ",
+    "कदम",
+    "रास्ता"
+   ],
+   "bg": "सीढ़ियाँ/रास्ता, चलते हुए (चेहरे नहीं)",
+   "speed": 2.0,
+   "motion": "right",
+   "en": "stone steps going up"
+  },
+  {
+   "words": [
+    "साल",
+    "पुराना",
+    "प्राचीन",
+    "इतिहास",
+    "सदी",
+    "ई.",
+    "शिलालेख",
+    "पट्टिका",
+    "ASI"
+   ],
+   "bg": "पुराने पत्थर/नक्काशी का close-up",
+   "speed": 0.6,
+   "motion": "in",
+   "en": "close-up of ancient carved stone"
+  },
+  {
+   "words": [
+    "पत्थर",
+    "खंडहर",
+    "अवशेष",
+    "बिखरे"
+   ],
+   "bg": "बिखरे प्राचीन पत्थर, धीमा pan",
+   "speed": 0.6,
+   "motion": "left",
+   "en": "scattered ancient stone ruins on the ground"
+  },
+  {
+   "words": [
+    "बलि",
+    "पूजा",
+    "आरती",
+    "घंटी",
+    "मंत्र",
+    "चावल",
+    "फूल",
+    "प्रसाद",
+    "दीया",
+    "दीप"
+   ],
+   "bg": "पूजा/घंटी/फूल का close-up",
+   "speed": 0.8,
+   "motion": "in",
+   "en": "temple bell and flowers, worship close-up"
+  },
+  {
+   "words": [
+    "माँ",
+    "देवी",
+    "शिव",
+    "शिवलिंग",
+    "नंदी",
+    "मूर्ति",
+    "भगवान"
+   ],
+   "bg": "मूर्ति/नंदी/गर्भगृह, धीमा zoom",
+   "speed": 0.8,
+   "motion": "in",
+   "en": "a sacred idol or nandi statue with marigold garlands"
+  },
+  {
+   "words": [
+    "लोग",
+    "भीड़",
+    "श्रद्धालु",
+    "भक्त",
+    "गाँव",
+    "गांव"
+   ],
+   "bg": "भीड़/लोग चलते हुए (चेहरे साफ़ न हों)",
+   "speed": 2.0,
+   "motion": "right",
+   "en": "people walking in a crowd"
+  },
+  {
+   "words": [
+    "नदी",
+    "पानी",
+    "घाट",
+    "तालाब",
+    "गंगा",
+    "सूरज",
+    "सूर्य",
+    "अर्घ्य"
+   ],
+   "bg": "पानी/घाट/सूर्यास्त",
+   "speed": 0.6,
+   "motion": "out",
+   "en": "a river or water at a ghat"
+  },
+  {
+   "words": [
+    "जंगल",
+    "पेड़",
+    "हरियाली",
+    "पेड़ों"
+   ],
+   "bg": "पेड़/जंगल, धीमा pan",
+   "speed": 1.0,
+   "motion": "left",
+   "en": "green trees and forest"
+  },
+  {
+   "words": [
+    "किला",
+    "दीवार",
+    "महल",
+    "राजा"
+   ],
+   "bg": "किले की दीवार, नीचे से ऊपर",
+   "speed": 0.6,
+   "motion": "out",
+   "en": "an old fort wall"
+  },
+  {
+   "words": [
+    "विश्वविद्यालय",
+    "नालंदा",
+    "पढ़",
+    "छात्र",
+    "ज्ञान"
+   ],
+   "bg": "ईंटों के खंडहर/गलियारा",
+   "speed": 0.8,
+   "motion": "in",
+   "en": "ancient brick ruins and corridors"
+  },
+  {
+   "words": [
+    "खाना",
+    "रसोई",
+    "लिट्टी",
+    "चोखा",
+    "मिठाई",
+    "स्वाद",
+    "पकवान",
+    "food",
+    "recipe",
+    "cook"
+   ],
+   "bg": "खाना बनते/परोसते हुए close-up, भाप",
+   "speed": 0.6,
+   "motion": "in",
+   "en": "close-up of food being cooked"
+  },
+  {
+   "words": [
+    "त्योहार",
+    "छठ",
+    "होली",
+    "दिवाली",
+    "मेला",
+    "उत्सव",
+    "festival",
+    "celebration"
+   ],
+   "bg": "त्योहार की रौनक: दीये, रंग, सजावट",
+   "speed": 0.8,
+   "motion": "out",
+   "en": "festival decorations, lamps and colours"
+  },
+  {
+   "words": [
+    "बाज़ार",
+    "दुकान",
+    "शहर",
+    "सड़क",
+    "गली",
+    "market",
+    "city",
+    "street"
+   ],
+   "bg": "बाज़ार/सड़क की हलचल, timelapse जैसा",
+   "speed": 2.0,
+   "motion": "right",
+   "en": "a busy street market"
+  },
+  {
+   "words": [
+    "खेत",
+    "किसान",
+    "फसल",
+    "धान",
+    "गेहूँ",
+    "farm",
+    "farmer",
+    "field"
+   ],
+   "bg": "खेत/फसल, wide pan",
+   "speed": 1.0,
+   "motion": "left",
+   "en": "farm fields with crops"
+  },
+  {
+   "words": [
+    "बच्चे",
+    "बच्चा",
+    "स्कूल",
+    "पढ़ाई",
+    "kids",
+    "school",
+    "child"
+   ],
+   "bg": "स्कूल/बच्चे खेलते (चेहरे साफ़ न हों)",
+   "speed": 1.0,
+   "motion": "in",
+   "en": "children at a school"
+  },
+  {
+   "words": [
+    "जानवर",
+    "हाथी",
+    "बंदर",
+    "तोता",
+    "गाय",
+    "पक्षी",
+    "animal",
+    "bird"
+   ],
+   "bg": "जानवर/पक्षी का शॉट",
+   "speed": 0.8,
+   "motion": "in",
+   "en": "an animal or bird"
+  },
+  {
+   "words": [
+    "आसमान",
+    "बादल",
+    "बारिश",
+    "तूफ़ान",
+    "सुबह",
+    "रात",
+    "sky",
+    "rain",
+    "night",
+    "sunrise",
+    "sunset"
+   ],
+   "bg": "आसमान/मौसम का wide शॉट",
+   "speed": 0.6,
+   "motion": "out",
+   "en": "wide shot of the sky and clouds"
+  },
+  {
+   "words": [
+    "खेल",
+    "क्रिकेट",
+    "दौड़",
+    "जीत",
+    "sport",
+    "cricket",
+    "win",
+    "match"
+   ],
+   "bg": "खेल/दौड़ का action शॉट",
+   "speed": 2.0,
+   "motion": "right",
+   "en": "sports action"
+  },
+  {
+   "words": [
+    "गाना",
+    "संगीत",
+    "नाच",
+    "ढोल",
+    "music",
+    "song",
+    "dance"
+   ],
+   "bg": "ढोल/नाच/संगीत, beat पर cut",
+   "speed": 1.0,
+   "motion": "in",
+   "en": "drums and dancing"
+  },
+  {
+   "words": [
+    "सफ़र",
+    "यात्रा",
+    "ट्रेन",
+    "गाड़ी",
+    "रास्ते",
+    "travel",
+    "train",
+    "journey",
+    "road"
+   ],
+   "bg": "चलती गाड़ी/ट्रेन से दृश्य",
+   "speed": 2.0,
+   "motion": "left",
+   "en": "view from a moving vehicle on a road"
+  },
+  {
+   "words": [
+    "पैसा",
+    "कीमत",
+    "रुपये",
+    "₹",
+    "सस्ता",
+    "महँगा",
+    "price",
+    "money",
+    "cost"
+   ],
+   "bg": "नंबर वाला कार्ड, साफ़ स्थिर शॉट",
+   "speed": 1.0,
+   "motion": "in",
+   "en": "a clean still shot"
+  },
+  {
+   "words": [
+    "हाथ",
+    "मेहनत",
+    "काम",
+    "औज़ार",
+    "कारीगर",
+    "work",
+    "craft",
+    "hands"
+   ],
+   "bg": "हाथों से काम का close-up",
+   "speed": 0.6,
+   "motion": "in",
+   "en": "close-up of hands working"
+  },
+  {
+   "words": [
+    "temple",
+    "shrine",
+    "ancient",
+    "history",
+    "old",
+    "years"
+   ],
+   "bg": "पुरानी इमारत/नक्काशी, धीमा zoom",
+   "speed": 0.6,
+   "motion": "in",
+   "en": "old temple architecture"
+  },
+  {
+   "words": [
+    "river",
+    "water",
+    "lake",
+    "ghat"
+   ],
+   "bg": "पानी/घाट",
+   "speed": 0.6,
+   "motion": "out",
+   "en": "a river"
+  },
+  {
+   "words": [
+    "mountain",
+    "hill",
+    "climb",
+    "feet"
+   ],
+   "bg": "पहाड़ी/चढ़ाई",
+   "speed": 2.0,
+   "motion": "left",
+   "en": "a hill"
+  },
+  {
+   "words": [
+    "people",
+    "crowd",
+    "village"
+   ],
+   "bg": "लोग/गाँव (चेहरे साफ़ न हों)",
+   "speed": 2.0,
+   "motion": "right",
+   "en": "people in a village"
+  }
+ ],
+ "roles": {
+  "hook": {
+   "bg": "वीडियो का मुख्य subject, पास से, आकर्षक",
+   "speed": 0.7,
+   "motion": "in",
+   "en": "the main subject of the video, close and eye-catching"
+  },
+  "end": {
+   "bg": "मुख्य subject, zoom-out (विदाई)",
+   "speed": 1.0,
+   "motion": "out",
+   "en": "a wide shot of the main subject"
+  },
+  "question": {
+   "bg": "close-up, रहस्य वाला",
+   "speed": 0.8,
+   "motion": "in",
+   "en": "a mysterious close-up"
+  },
+  "default": {
+   "bg": "वीडियो का मुख्य subject, साफ़ शॉट",
+   "speed": 1.0,
+   "motion": "in",
+   "en": "the main subject of the video"
+  }
+ }
+}

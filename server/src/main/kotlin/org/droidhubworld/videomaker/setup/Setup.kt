@@ -43,7 +43,7 @@ object Setup {
 
         job.step(1, 3, "Server se list le raha hu")
         val m = c.manifest()
-        val files = m["files"]!!.jsonArray.map { it.jsonObject }.filter { withClip || it["group"]?.jsonPrimitive?.content != "clip" }
+        val files = m["files"]!!.jsonArray.map { it.jsonObject }.filter { it["group"]?.jsonPrimitive?.content != "android" && (withClip || it["group"]?.jsonPrimitive?.content != "clip") }
         // Khali list = cloud par Tools abhi publish nahi hue (ya galat folder): "poora hua" na dikhao
         if (files.none { it["group"]?.jsonPrimitive?.content == "tools" }) throw CloudException("cloud server par abhi koi Tools nahi hain (Tools publish karne baaki hain)")
         job.step(2, 3, "Tools utar rahe hain")

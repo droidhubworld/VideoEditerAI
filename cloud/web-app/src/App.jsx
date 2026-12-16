@@ -12,8 +12,9 @@ import Forgot from "./pages/Forgot.jsx";
 import Reset from "./pages/Reset.jsx";
 import AdminLogin from "./pages/AdminLogin.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
+import AdminBugs from "./pages/AdminBugs.jsx";
 
-const PAGES = { "/": Home, "/login": Login, "/signup": Signup, "/account": Account, "/forgot": Forgot, "/reset": Reset, "/admin": AdminDashboard, "/admin/login": AdminLogin };
+const PAGES = { "/": Home, "/login": Login, "/signup": Signup, "/account": Account, "/forgot": Forgot, "/reset": Reset, "/admin": AdminDashboard, "/admin/bugs": AdminBugs, "/admin/login": AdminLogin };
 
 function Pages() {
   const { path } = useRouter();

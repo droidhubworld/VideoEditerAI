@@ -52,10 +52,14 @@ private fun pruneThumbs(dir: File) {
 fun Route.fileRoutes() {
     // Paste kiya hua text file ki tarah rakho (text2reel ko path chahiye)
     post("/text") {
-        val content = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject["content"]?.jsonPrimitive?.contentOrNull }.getOrNull()
+        val body = call.receiveText()
+        val content = runCatching { Json.parseToJsonElement(body).jsonObject["content"]?.jsonPrimitive?.contentOrNull }.getOrNull()
         if (content.isNullOrBlank()) return@post call.error(HttpStatusCode.BadRequest, "'content' chahiye")
-        val dir = File(Config.root, "Output/_inputs").apply { mkdirs() }
-        val f = File(dir, "text_${System.currentTimeMillis()}.txt").apply { writeText(content) }
+        // Chipkaya hua text ऐप ke apne private folder me (user ke folders me kuch extra nahi banta)
+        // Project diya ho to uske `input/text.txt` me (ek hi file, naya text use badalta hai): user ko saaf dikhe ki usne kya diya
+        val proj = runCatching { Json.parseToJsonElement(body).jsonObject["project"]?.jsonPrimitive?.contentOrNull }.getOrNull()?.takeIf { it.isNotBlank() }?.let { safe(it) }?.takeIf { it.isDirectory }
+        val f = if (proj != null) File(File(proj, "input").apply { mkdirs() }, "text.txt").apply { writeText(content) }
+        else File(File(Config.appHome, "inputs").apply { mkdirs() }, "text_${System.currentTimeMillis()}.txt").apply { writeText(content) }
         call.json(buildJsonObject { put("path", f.path) }, HttpStatusCode.Created)
     }
 

@@ -103,7 +103,8 @@ fun PickerDialog(engine: Engine, folderMode: Boolean, kinds: Set<String>?, start
 
 /** Chalte hue kaam ka status: 3D card (gradient kinara), status goli, rangeen progress, kaale log-dabbe me log, Roko/Folder buttons. */
 @Composable
-fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String? = null) {
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String? = null, compact: Boolean = false) {
     val s = LocalStrings.current
     if (runner.status == "idle") return
     val (statusText, badge) = when (runner.status) {
@@ -134,6 +135,7 @@ fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String?
                 if (runner.running) PillButton(s.stop, runner::stop, danger = true)
                 else if (runner.status == "done" && onOpenFolder != null) PillButton(s.openFolder, onOpenFolder, filled = true)
             }
+            if (runner.running && !compact) ElapsedLine(runner)
             val p = runner.progress
             if (p != null) {
                 val pct = (p.fraction * 100f).coerceIn(0f, 100f).toInt()
@@ -154,7 +156,10 @@ fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String?
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (compact) Text("$pct%", style = androidx.compose.ui.text.TextStyle(brush = Brand.Main, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold))
+                if (compact) GradientBar(p.fraction, runner.running)
+                if (compact) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { RunChips(p, runner, isDownload, speed, s) }
+                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.weight(1f)) { GradientBar(p.fraction, runner.running) }
                     // percentage ki gradient goli
                     Box(Modifier.widthIn(min = 64.dp).shadow(6.dp, RoundedCornerShape(99.dp), ambientColor = Brand.Magenta, spotColor = Brand.Magenta).background(Brand.Main, RoundedCornerShape(99.dp)).padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
@@ -171,13 +176,13 @@ fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String?
                         contentAlignment = Alignment.Center,
                     ) { Text("⏱ " + s.timeLeft(fmtEta(p.etaSeconds)), color = Brand.Violet, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
                 }
-                Text("${p.label}  ${p.done}/${p.total}",
+                Text(if (compact) "${p.done} / ${p.total} ${p.label}" else "${p.label}  ${p.done}/${p.total}",
                     style = MaterialTheme.typography.bodySmall, color = Brand.Muted)
             } else if (runner.running) GradientBar(null, true)
             runner.spinning?.let { Text("⏳ $it", style = MaterialTheme.typography.bodySmall, color = Brand.Muted) }
             if (runner.status == "done" && resultLine != null) Text("✅ ${s.resultReady}: $resultLine", color = Color(0xFF1D7A46), fontWeight = FontWeight.SemiBold)
-            if (runner.status == "failed") runner.error?.let { Text(it, color = Color(0xFFE5384F)) }
-            if (runner.log.isNotEmpty()) {
+            if (runner.status == "failed") runner.error?.let { Text(friendlyError(it, s), color = Color(0xFFE5384F)) }
+            if (runner.log.isNotEmpty() && !compact) {
                 Text(s.logTitle, style = MaterialTheme.typography.labelLarge, color = Brand.Muted)
                 val state = rememberLazyListState()
                 LaunchedEffect(runner.log.size) { if (runner.log.isNotEmpty()) state.scrollToItem(runner.log.size - 1) }
@@ -246,4 +251,38 @@ fun ScreenScaffold(title: String, icon: String = "✨", subtitle: String = "", o
 internal fun fmtSpeed(mbPerSec: Double): String {
     val v = if (mbPerSec >= 100) mbPerSec.toInt().toString() else ((mbPerSec * 10).toInt() / 10.0).toString()
     return "$v MB/s"
+}
+
+/** Chalte kaam me: kitna samay beeta (har second badhta, "ruka to nahi" ka saboot), aur bahut der koi badlav na ho to chetavani. */
+@Composable
+private fun ElapsedLine(runner: JobRunner) {
+    val s = LocalStrings.current
+    val start = remember { kotlin.time.TimeSource.Monotonic.markNow() }
+    var secs by remember { mutableStateOf(0L) }
+    var lastChange by remember { mutableStateOf(kotlin.time.TimeSource.Monotonic.markNow()) }
+    LaunchedEffect(Unit) { while (true) { secs = start.elapsedNow().inWholeSeconds; kotlinx.coroutines.delay(1000) } }
+    LaunchedEffect(runner.log.size, runner.progress?.done, runner.step?.step) { lastChange = kotlin.time.TimeSource.Monotonic.markNow() }
+    val idle = lastChange.elapsedNow().inWholeSeconds
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("⏲ ${s.elapsedLabel}: ${clock(secs)}", style = MaterialTheme.typography.labelLarge, color = Brand.Violet, fontWeight = FontWeight.Bold)
+        if (idle >= 60) Text(s.stalledWarn.replace("%s", idle.toString()), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB3261E))
+    }
+}
+
+private fun clock(total: Long): String {
+    val h = total / 3600; val m = (total % 3600) / 60; val sec = total % 60
+    fun two(n: Long) = n.toString().padStart(2, '0')
+    return if (h > 0) "$h:${two(m)}:${two(sec)}" else "${two(m)}:${two(sec)}"
+}
+
+/** Phone ke chhote card ki goliyan: raftaar aur bacha samay (wahi rang jo badi screen par). */
+@Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun RunChips(p: org.droidhubworld.videomaker.model.EngineEvent.Progress, runner: JobRunner, isDownload: Boolean, speed: Double, s: org.droidhubworld.videomaker.i18n.Strings) {
+    if (isDownload && runner.running && speed > 0.0) Box(
+        Modifier.border(BorderStroke(1.5.dp, Color(0xFFBFEBDD)), RoundedCornerShape(99.dp)).background(Color(0xFFEAFBF5), RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+    ) { Text("⬇ " + fmtSpeed(speed), color = Color(0xFF127A5A), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+    if (p.etaSeconds > 0 && runner.running) Box(
+        Modifier.border(BorderStroke(1.5.dp, Color(0xFFD9D0F7)), RoundedCornerShape(99.dp)).background(Color.White, RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+    ) { Text("⏱ " + s.timeLeft(fmtEta(p.etaSeconds)), color = Brand.Violet, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 }

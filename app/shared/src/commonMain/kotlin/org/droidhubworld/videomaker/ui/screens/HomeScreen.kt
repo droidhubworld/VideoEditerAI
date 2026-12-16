@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.ui.screens
 
+import org.droidhubworld.videomaker.ui.components.OutlinedTextField
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,6 +36,7 @@ import org.droidhubworld.videomaker.engine.EngineException
 import org.droidhubworld.videomaker.i18n.LocalStrings
 import org.droidhubworld.videomaker.ui.components.AppDialog
 import org.droidhubworld.videomaker.ui.components.Brand
+import org.droidhubworld.videomaker.ui.components.PathField
 import org.droidhubworld.videomaker.ui.components.DialogTone
 import org.droidhubworld.videomaker.ui.components.FancyBackground
 
@@ -42,7 +44,7 @@ import org.droidhubworld.videomaker.ui.components.FancyBackground
 private val launchPick = kotlin.random.Random.nextInt(0, 1_000_000)
 
 private const val CARD_W = 210
-private const val CARD_H = 250
+private val CARD_H = if (org.droidhubworld.videomaker.ui.components.isPhone) 180 else 250   // phone par kam unchai
 
 /** Har project ke liye alag rang (naam/id se tay, hamesha wahi) aur alag sajaavat (gole, patti, bindi). */
 private val Palettes = listOf(
@@ -63,7 +65,7 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onOpenProject: (AppProject) 
     LaunchedEffect(Unit) { reload(); toolsMissing = runCatching { engine.setupStatus().let { !it.ready && !it.ownTools } }.getOrDefault(false) }
 
     FancyBackground {
-        Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = if (org.droidhubworld.videomaker.ui.components.isPhone) 16.dp else 28.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 "${s.homeHello} 👋", fontSize = 38.sp, fontWeight = FontWeight.ExtraBold,
                 style = TextStyle(brush = Brand.Main, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold),
@@ -88,11 +90,25 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onOpenProject: (AppProject) 
     if (asking) NewProjectDialog(engine, onClose = { asking = false }, onCreated = { asking = false; reload(); onOpenProject(it) })
     deleting?.let { p ->
         var busy by remember { mutableStateOf(false) }
+        var info by remember(p.id) { mutableStateOf<org.droidhubworld.videomaker.engine.CleanupInfo?>(null) }
+        var clean by remember(p.id) { mutableStateOf(true) }
+        LaunchedEffect(p.id) { info = runCatching { engine.projectCleanup(p.id) }.getOrNull() }
         AppDialog(
             title = s.projDelTitle, icon = "🗑️", message = s.projDelText, confirmText = s.projDelete, cancelText = s.cancel, tone = DialogTone.Danger, busy = busy,
-            onConfirm = { busy = true; scope.launch { runCatching { engine.deleteProject(p.id) }; deleting = null; reload() } },
+            onConfirm = { busy = true; scope.launch { runCatching { engine.deleteProject(p.id, clean && (info?.count ?: 0) > 0) }; deleting = null; reload() } },
             onDismiss = { deleting = null },
-        ) { Text(p.name, fontWeight = FontWeight.Bold, color = Brand.Ink) }
+        ) {
+            Text(p.name, fontWeight = FontWeight.Bold, color = Brand.Ink)
+            info?.let { i ->
+                if (i.count > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Switch(clean, { clean = it })
+                        Text("${s.projCleanup}: ${i.count} (${mb(i.bytes)}) ${s.projCleanupWill}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    }
+                } else Text(s.projCleanupNone, style = MaterialTheme.typography.bodySmall, color = Brand.Muted)
+                Text(if (i.keeps.isEmpty()) s.projKeepsNone else "${s.projKeeps}: " + i.keeps.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Brand.Muted)
+            }
+        }
     }
 }
 
@@ -143,8 +159,8 @@ private fun NewCard(onClick: () -> Unit) {
             .hoverable(src).clickable(interactionSource = src, indication = null, onClick = onClick),
     ) {
         Cardgloss(Brand.Cyan)
-        Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse }.size(72.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxSize().padding(if (org.droidhubworld.videomaker.ui.components.isPhone) 16.dp else 22.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse }.size(if (org.droidhubworld.videomaker.ui.components.isPhone) 56.dp else 72.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
                 Text("+", fontSize = 44.sp, fontWeight = FontWeight.Black, color = Brand.Violet)
             }
             Column {
@@ -210,22 +226,24 @@ private fun NewProjectDialog(engine: Engine, onClose: () -> Unit, onCreated: (Ap
     val s = LocalStrings.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
+    var path by remember { mutableStateOf("") }
+    val phone = org.droidhubworld.videomaker.ui.components.isPhone   // phone: folder ऐप ke private filesDir me apne aap banta hai, user ko path nahi chuna
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
     fun submit() {
-        if (name.isBlank() || busy) return
+        if (name.isBlank() || (path.isBlank() && !phone) || busy) return
         busy = true; err = null
         scope.launch {
-            runCatching { engine.createProject(name) }
+            runCatching { engine.createProject(name, if (phone) name else path) }
                 .onSuccess { onCreated(it) }
                 .onFailure { e ->
                     busy = false
-                    err = when ((e as? EngineException)?.code) { "nameTaken" -> s.projNameTaken; "nameEmpty" -> s.projNameEmpty; "nameLong" -> s.projNameLong; else -> s.projFail + ": " + (e.message ?: "") }
+                    err = when ((e as? EngineException)?.code) { "nameTaken" -> s.projNameTaken; "nameEmpty" -> s.projNameEmpty; "nameLong" -> s.projNameLong; "pathTaken" -> s.projPathTaken; "pathEmpty" -> s.projPathEmpty; "pathBad" -> e.message.orEmpty(); else -> s.projFail + ": " + (e.message ?: "") }
                 }
         }
     }
     AppDialog(
-        title = s.projNameTitle, icon = "🎬", confirmText = s.projCreate, cancelText = s.cancel, confirmEnabled = name.isNotBlank(), busy = busy,
+        title = s.projNameTitle, icon = "🎬", confirmText = s.projCreate, cancelText = s.cancel, confirmEnabled = name.isNotBlank() && (path.isNotBlank() || phone), busy = busy,
         onConfirm = ::submit, onDismiss = onClose,
     ) {
         val focus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -235,6 +253,8 @@ private fun NewProjectDialog(engine: Engine, onClose: () -> Unit, onCreated: (Ap
             label = { Text(s.projNameLabel) }, singleLine = true, isError = err != null, shape = RoundedCornerShape(16.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
         )
+        if (!phone) PathField(engine, s.projPathLabel, path, { path = it; err = null }, folder = true)
+        if (!phone) Text(s.projPathHint, style = MaterialTheme.typography.bodySmall, color = Brand.Muted)
         err?.let { Text(it, color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall) }
     }
 }
@@ -247,3 +267,5 @@ internal fun dateText(ms: Long): String {
     val d = doy - (153 * mp + 2) / 5 + 1; val m = if (mp < 10) mp + 3 else mp - 9; val y = yoe + era * 400 + (if (m <= 2) 1 else 0)
     return "${y.toString().padStart(4, '0')}-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}"
 }
+
+private fun mb(bytes: Long): String = if (bytes >= 1_000_000_000) "${(bytes / 100_000_000) / 10.0} GB" else "${bytes / 1_000_000} MB"

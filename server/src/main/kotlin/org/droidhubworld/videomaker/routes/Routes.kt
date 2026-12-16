@@ -11,4 +11,5 @@ fun Application.apiRoutes() = routing {
     fileRoutes()
     setupRoutes()
     projectRoutes()
+    formRoutes()
 }

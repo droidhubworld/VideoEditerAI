@@ -171,6 +171,13 @@ class CloudClient(baseUrl: String, private val apiKey: String?) {
         }.build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200
     }.getOrDefault(false)
 
+    /** Ek saaf ki hui crash/fail-job report. true = cloud ne le li. */
+    fun postCrash(body: JsonObject): Boolean {
+        val r = send(req("/v1/crash").header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.discarding())
+        return r.statusCode() == 201
+    }
+
     fun postUsage(body: JsonObject): Boolean {
         val r = send(req("/v1/usage").header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.discarding())

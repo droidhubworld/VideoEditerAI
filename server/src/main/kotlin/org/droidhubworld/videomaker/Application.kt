@@ -36,7 +36,6 @@ fun startServer(host: String = Config.host, port: Int = Config.port, wait: Boole
 private fun loopbackName(h: String) = h == "127.0.0.1" || h == "localhost" || h == "[::1]" || h == "::1"
 
 fun Application.module() {
-    Config.ensureWorkspace()
     install(SSE)
     install(PartialContent) // video preview me seek ke liye
     // Browser se aane wali dusri websites ko roko: CORS sirf chune hue Origin ke liye

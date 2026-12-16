@@ -31,10 +31,11 @@ class Look3D(val icon: String, val subtitle: String, val projectName: String?, v
 fun Screen3D(title: String, look: Look3D, content: @Composable ColumnScope.() -> Unit) {
     val s = LocalStrings.current
     FancyBackground {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = if (org.droidhubworld.videomaker.ui.components.isPhone) 12.dp else 28.dp, vertical = if (org.droidhubworld.videomaker.ui.components.isPhone) 16.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {   // Back hamesha upar: screen badalne par hilta nahi
                 look.onBack?.let { BackPill(s.projBack, it) }
-                Box(
+                // phone par upar ka bada icon nahi (jagah bachti hai)
+                if (!org.droidhubworld.videomaker.ui.components.isPhone) Box(
                     Modifier.size(56.dp).shadow(14.dp, RoundedCornerShape(20.dp), ambientColor = Brand.Magenta, spotColor = Brand.Magenta)
                         .graphicsLayer { rotationX = 10f; rotationY = -12f; cameraDistance = 14f * density }.background(Brand.Main, RoundedCornerShape(20.dp)),
                     contentAlignment = Alignment.Center,
@@ -60,7 +61,7 @@ fun Card3D(content: @Composable ColumnScope.() -> Unit) {
     ) {
         Box {
             FancyBackground(Modifier.matchParentSize()) {}
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            Column(Modifier.padding(if (org.droidhubworld.videomaker.ui.components.isPhone) 16.dp else 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
         }
     }
 }

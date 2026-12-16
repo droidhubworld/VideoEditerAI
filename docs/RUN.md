@@ -291,3 +291,30 @@ Token, password, API chaabi aur ghar ka folder-naam in files me chhupa diye jate
 ## Tools ko external drive par lagana
 
 Setup screen par "Tools kahan lagen" me **Folder chuno** dabao aur drive ka folder chuno; Tools us folder ke andar `VideoMaker-Tools` me lagenge (ऐप ka private folder, kaam ke folder ke andar/upar nahi ho sakta). Python, models aur cache sab usi drive par jate hain, isliye Mac ki jagah nahi bharti. Download poora hone ke baad folder badla nahi ja sakta; drive juda rehna chahiye.
+
+## Crash रिपोर्ट cloud पर भेजना (admin के लिए)
+
+- ऐप **अपने-आप** रिपोर्ट भेजता है (कोई स्विच नहीं)। जो फ़ाइल `logs/crash-*.log` में बनती है वही (घर के फ़ोल्डर का नाम और token हटाकर) cloud को जाती है। cloud ने ले ली तो वह फ़ाइल device से **हटा दी जाती है**। हर 5 मिनट में अधिकतम 5।
+- cloud पर रिपोर्ट **डिफ़ॉल्ट 7 दिन** बाद अपने-आप हटती है; admin की Bug रिपोर्ट स्क्रीन पर "कितने दिन" बदल सकते हो (1–365)।
+- cloud पर Postgres टेबल `crash_reports` बनती है (नया migration अपने-आप चलता है, cloud दोबारा चालू करो)। सबसे नई 5000 रखी जाती हैं।
+- Admin login के बाद डैशबोर्ड पर **🐞 Bug रिपोर्ट** बटन: एक जैसे bug साथ गिने हुए, और हर रिपोर्ट का पूरा stack देखने/हटाने की सुविधा।
+- वेब ऐप नया build हो चुका है; cloud (8090) को दोबारा चालू करना होगा।
+
+## Android (ऐप के अंदर ही सब कुछ, कोई server नहीं)
+
+- cloud का पता `local.properties` में (git में नहीं जाती):
+```properties
+cloud.url.debug=http://10.0.2.2:8090
+cloud.url.release=https://cloud.आपका-डोमेन.com
+```
+  असली phone पर debug के लिए `adb reverse tcp:8090 tcp:8090` चलाकर `cloud.url.debug=http://localhost:8090` रखो। release में `https://` न हो तो build रुक जाता है। debug build में ही http की छूट है।
+- सारा data ऐप के private `filesDir` में (`config/`, `projects/`, `models/`, `work/`)। Gallery (Movies/VideoMaker) में सिर्फ़ final video जाती है (`GalleryExporter`, Android 10+)।
+- कम से कम 4 GB RAM (4 GB वाले phone Android को ~3.4–3.9 GB दिखाते हैं, इसलिए सीमा 3.4 GB), 3 GB खाली जगह, arm64।
+- Debug चलाना: `./gradlew :app:androidApp:installDebug`
+
+### Android: Whisper (फ़ोन पर ही)
+
+- whisper.cpp v1.9.6 (MIT) `app/androidApp/src/main/cpp/third_party/whisper.cpp` में रखा है (सिर्फ़ CPU वाला हिस्सा); build के लिए SDK में NDK 29.0.14206865 और CMake 3.22.1 चाहिए। सिर्फ़ arm64।
+- मॉडल: `ggml-small-q5_1.bin` (190 MB, sha256 कोड में पक्का)। पहले मूल source (Hugging Face), न चले तो हमारे cloud से (`/v1/tools/models/android/...`)। बीच में रुके तो वहीं से आगे बढ़ता है।
+- cloud पर `cloud-data/models.json` में यह मॉडल जुड़ा है; cloud (8090) दोबारा चालू करने पर वह इसे अपने backup में उतार लेता है (190 MB)। यह desktop को नहीं जाता (group `android`)।
+- मॉडल न हो तो autocut सिर्फ़ आवाज़ से चुप्पी काटता है; मॉडल हो तो "um", दोहराव और चुप्पी सब।

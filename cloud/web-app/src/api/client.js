@@ -33,6 +33,11 @@ export const adminApi = {
   mailTest: (to, csrf) => call("/api/admin/mail-test", { method: "POST", body: { to }, csrf }),
   sendNotice: (title, body, email, csrf) => call("/api/admin/notices", { method: "POST", body: { title, body, email: email || undefined }, csrf }),
   notices: () => call("/api/admin/notices"),
+  crashSettings: () => call("/api/admin/crash-settings"),
+  setCrashSettings: (retentionDays, csrf) => call("/api/admin/crash-settings", { method: "PUT", body: { retentionDays }, csrf }),
+  crashes: () => call("/api/admin/crashes"),
+  crash: (id) => call(`/api/admin/crashes/${encodeURIComponent(id)}`),
+  deleteCrash: (id, csrf) => call(`/api/admin/crashes/${encodeURIComponent(id)}`, { method: "DELETE", csrf }),
 };
 
 export const api = {

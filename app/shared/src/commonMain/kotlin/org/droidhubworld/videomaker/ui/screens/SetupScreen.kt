@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.ui.screens
 
+import org.droidhubworld.videomaker.ui.components.OutlinedTextField
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -10,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.droidhubworld.videomaker.engine.Engine
 import org.droidhubworld.videomaker.i18n.LocalStrings
+import org.droidhubworld.videomaker.ui.components.AdSize
+import org.droidhubworld.videomaker.ui.components.AdSlot
 import org.droidhubworld.videomaker.ui.components.LoginForKey
 import org.droidhubworld.videomaker.ui.components.RunPanel
 import org.droidhubworld.videomaker.ui.components.ScreenScaffold
@@ -24,31 +27,30 @@ fun SetupScreen(engine: Engine, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val runner = remember(engine) { JobRunner(engine, scope) }
     var url by remember { mutableStateOf("") }
-    var share by remember { mutableStateOf(false) } // ijazat tabhi jab user khud chalu kare
+    var share by remember { mutableStateOf(true) } // default chalu (null = abhi tak kuchh chuna nahi); user kabhi bhi band kar sakta hai
     var clip by remember { mutableStateOf(false) } // CLIP model bada hai (~1.4 GB), isliye optional
     var keySaved by remember { mutableStateOf(false) }
     var needServer by remember { mutableStateOf(false) }
     var needLogin by remember { mutableStateOf(false) }
+    val phone = remember { org.droidhubworld.videomaker.getPlatform().name.startsWith("Android") }   // phone par Mac/Python/CLIP wali baatein nahi
+    var loaded by remember { mutableStateOf(false) }   // settings aane tak server wala khana mat dikhao
     var fixed by remember { mutableStateOf(false) } // cloud ka pata DMG me bandha: user ko dikhta hi nahi
     var toolsParent by remember { mutableStateOf<String?>(null) }
     var freeGb by remember { mutableStateOf(0.0) }
     var pickLoc by remember { mutableStateOf(false) }
-    var workDir by remember { mutableStateOf("") }
-    var workFree by remember { mutableStateOf(0.0) }
-    var pickWork by remember { mutableStateOf(false) }
     var locErr by remember { mutableStateOf<String?>(null) }
     var phase by remember { mutableStateOf(0) } // 0 shuru nahi, 1 download, 2 install, 3 poora
     LaunchedEffect(Unit) {
-        runCatching { engine.settings() }.onSuccess { url = it.cloudUrl; fixed = it.cloudUrlFixed; keySaved = it.apiKeySet; share = it.shareKeywords == true; toolsParent = it.toolsParent; freeGb = it.toolsFreeGb; workDir = it.workspace; workFree = it.workspaceFreeGb }
+        runCatching { engine.settings() }.onSuccess { url = it.cloudUrl; fixed = it.cloudUrlFixed; keySaved = it.apiKeySet; share = it.shareKeywords != false; toolsParent = it.toolsParent; freeGb = it.toolsFreeGb }
+        // Sab kuchh pehle se utra hua ho to seedha "poora" dikhao (dobara download ka button nahi)
+        runCatching { engine.setupStatus() }.onSuccess { if (it.ready) phase = 3 }
+        loaded = true
     }
 
     ScreenScaffold(s.setupTitle, icon = "⬇️") {
-        Text(s.setupIntro)
-        if (runner.running) Text("🔒 ${s.setupLocked}", style = MaterialTheme.typography.bodySmall)
-        if (!fixed) OutlinedTextField(url, { url = it; needServer = false }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(s.setupServerUrl) },
-            placeholder = { Text("https://…") }, isError = needServer, supportingText = { if (needServer) Text(s.setupNeedServer) })
+        Text(if (phone && phase == 3) s.setupReadyPhone else if (phone) s.setupIntroPhone else s.setupIntro)
         // Tools kahan lagenge (Mac ya external drive) + us drive par kitni jagah hai
-        Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp), color = androidx.compose.ui.graphics.Color(0xFFF1EBFF)) {
+        if (!phone) Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp), color = androidx.compose.ui.graphics.Color(0xFFF1EBFF)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("💾 ${s.setupLocation}", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -69,33 +71,19 @@ fun SetupScreen(engine: Engine, onDone: () -> Unit) {
                 runCatching { engine.settings() }.onSuccess { toolsParent = it.toolsParent; freeGb = it.toolsFreeGb }
             }
         }, { pickLoc = false })
-        Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp), color = androidx.compose.ui.graphics.Color(0xFFEAF6FF)) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("📁 ${s.workFolder}", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("$workDir   ·   ${((workFree * 10).toInt() / 10.0)} ${s.setupFreeGb}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    PillButton(s.chooseFolder, { pickWork = true }, enabled = !runner.running)
-                }
-                Text(s.workFolderHint, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        if (pickWork) PickerDialog(engine, true, null, workDir, { p ->
-            pickWork = false; locErr = null
-            scope.launch {
-                runCatching { engine.saveSettings(workspace = p) }.onFailure { locErr = it.message }
-                runCatching { engine.settings() }.onSuccess { workDir = it.workspace; workFree = it.workspaceFreeGb }
-            }
-        }, { pickWork = false })
-        LoginForKey(engine, url, keySaved) { keySaved = it }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (runner.running) Text("🔒 ${s.setupLocked}", style = MaterialTheme.typography.bodySmall)
+        if (loaded && !fixed) OutlinedTextField(url, { url = it; needServer = false }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(s.setupServerUrl) },
+            placeholder = { Text("https://…") }, isError = needServer, supportingText = { if (needServer) Text(s.setupNeedServer) })
+        LoginForKey(engine, url, keySaved, allowLogout = !phone) { keySaved = it }
+        if (!phone) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Switch(share, { share = it })
             Text(s.setupShare, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!phone) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Switch(clip, { clip = it })
             Text(s.setupClip, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         }
-        Button(enabled = !runner.running && phase != 3, onClick = {
+        if (!(phone && phase == 3)) Button(enabled = !runner.running && phase != 3, onClick = {
             if (url.isBlank()) { needServer = true; return@Button }
             if (!keySaved) { needLogin = true; return@Button }
             scope.launch {
@@ -105,10 +93,12 @@ fun SetupScreen(engine: Engine, onDone: () -> Unit) {
                 phase = 2; runner.start("setup_tools", if (clip) listOf("--with-clip") else emptyList())?.join()
                 if (runner.status == "done") phase = 3
             }
-        }) { Text(if (!runner.running && phase in 1..2 && runner.status in listOf("stopped", "failed")) s.setupResume else s.setupStart) }
+        }) { Text(if (!runner.running && phase in 1..2 && runner.status in listOf("stopped", "failed")) s.setupResume else if (phone) s.setupStartPhone else s.setupStart) }
         if (needLogin && !keySaved) Text(s.loginFirst, color = MaterialTheme.colorScheme.error)
-        if (phase in 1..2) Text(if (phase == 1) "① ${s.setupPhaseDownload}" else "② ${s.setupPhaseInstall}", style = MaterialTheme.typography.titleSmall)
-        RunPanel(runner, onOpenFolder = null)
+        if (phase in 1..2 && !phone) Text(if (phase == 1) "① ${s.setupPhaseDownload}" else "② ${s.setupPhaseInstall}", style = MaterialTheme.typography.titleSmall)
+        RunPanel(runner, onOpenFolder = null, compact = phone)
+        // Intezaar ke samay badi vigyapan ki jagah (phone): download ke dauran user yahin dekhta hai
+        if (phone) AdSlot(AdSize.Medium)
         if (phase == 3) {
             Text("✅ ${s.setupDone}", style = MaterialTheme.typography.titleMedium)
             Button(onClick = onDone) { Text(s.setupContinue) }

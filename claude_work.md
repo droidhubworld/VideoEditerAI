@@ -1,0 +1,120 @@
+# claude_work.md — VideoMaker का काम-रिकॉर्ड (Android + Desktop)
+
+यह फ़ाइल हमेशा अपडेट रखो। कभी भी इसे पढ़कर काम वहीं से आगे बढ़ाया जा सकता है।
+आख़िरी अपडेट: 2026-12-16. चलाने-बनाने के कमांड `docs/RUN.md` में हैं।
+
+---
+
+## 1. प्रोजेक्ट एक नज़र में
+
+- **क्या है:** ऑफ़लाइन Python वीडियो स्क्रिप्ट्स (`/Volumes/MyExternalDrive/VideoEditor/Tools/*.py`) के ऊपर UI। Desktop `.dmg` + Android।
+- **Stack:** Kotlin 2.5.0, Compose Multiplatform 1.13.0, Ktor 3.6.2, AGP 9.3.1, JDK 21, Gradle (config cache चालू)।
+- **मॉड्यूल:** `:server` (Desktop का स्थानीय सर्वर), `:cloud` (Ktor + Postgres, पोर्ट 8090, React web-app `cloud/web-app`), `:app:shared` (साझा UI), `:app:desktopApp`, `:app:androidApp`, `:core`, webApp।
+- **UI की भाषा:** हिंदी (देवनागरी) + English दोनों। हर नया `Strings` field `StringsHi` और `StringsEn` दोनों में जोड़ो।
+- **फ़ाइलें folders में रखो:** root में सिर्फ़ entry point।
+
+## 2. बनाने और जाँचने का तरीका (ज़रूरी नियम)
+
+- **Desktop ऐप यूज़र खुद चलाता है।** मैं desktop ऐप launch नहीं करता। चलाने का कमांड:
+  `cd /Volumes/MyExternalDrive/projects/VideoMaker && ./gradlew :app:desktopApp:run`
+- **यूज़र का ऐप चलते समय असली प्रोजेक्ट में rebuild मत करो** (NoClassDefFoundError आता है)। compile/test **scratch copy** में:
+  ```
+  S=/private/tmp/claude-501/s/120220170917/scratchpad/vmcopy
+  rsync -a --delete --exclude build --exclude .gradle --exclude node_modules --exclude cloud-data --exclude .git /Volumes/MyExternalDrive/projects/VideoMaker/ $S/
+  cd $S && ./gradlew :app:androidApp:testDebugUnitTest :app:androidApp:assembleDebug :server:test :cloud:test :app:desktopApp:compileKotlin :app:shared:compileKotlinJs :app:shared:compileKotlinWasmJs :app:shared:jvmTest --console=plain 2>&1 | grep -E "^e: |FAILED|BUILD|tests completed"
+  ```
+  सर्वर tests के लिए `export VIDEOMAKER_HOME=<scratchpad>/th4`। नतीजा हमेशा `build/test-results/*.xml` से गिनो (सिर्फ़ grep पर भरोसा मत करो)।
+- **फ़ोन में install:** `adb -s <serial> reverse tcp:8090 tcp:8090` फिर `adb install -r app/androidApp/build/outputs/apk/debug/androidApp-debug.apk`। फ़ोन: `3dd988fd` (CPH2467, Android 15, ~7.5 GB RAM)। डाउनलोड चलते समय install मत करो (ऐप बंद होता है)।
+- `assembleRelease` offline नहीं चलता (lint tool डाउनलोड चाहिए); release guard `:app:androidApp:preReleaseBuild` से जाँचा।
+- **सुरक्षा:** pip/npm/मॉडल/लाइब्रेरी डाउनलोड से पहले यूज़र की अनुमति। secrets (admin password/token/DB password `cloud/.env` में) कभी chat में नहीं। यूज़र के चलते 8090 cloud / 5173 Vite / desktop ऐप को मैं बंद नहीं करता।
+
+## 2क. Android UI नियम (हमेशा मानो)
+
+- **हर जानकारी वाला संदेश Android पर Toast में दिखे** (जैसे "फिर से Back दबाओ", "सेव हो गया"); अपना अलग banner/डिब्बा स्क्रीन पर नहीं। इसके लिए एक ही common तरीका: `showToast(message, long=false)` (`app/shared/.../SystemBack.kt`, Android में `Toast`)। नया संदेश लिखते समय सीधे यही बुलाओ।
+- ग़लती/चेतावनी जो यूज़र को ठीक करनी है, वह स्क्रीन पर ही रहे (text के रूप में)।
+- फ़ोन पर edit field का label ऊपर (`AppTextField.kt`); path/folder चुनने वाले खाने नहीं; विज्ञापन की जगह `AdSlot`।
+
+## 3. आर्किटेक्चर
+
+### Desktop
+- DMG में ऐप + स्थानीय `:server`। Tools (Python स्क्रिप्ट्स) cloud से उतरकर private फ़ोल्डर में रहते हैं; इस Mac के किसी path पर निर्भर नहीं।
+- मॉडल: पहले मूल source, फिर हमारे server का backup; सिर्फ़ **एक** CLIP मॉडल।
+- cloud login data PostgreSQL में।
+
+### Android (सब कुछ फ़ोन पर, कोई स्थानीय server नहीं)
+- `LocalEngine : Engine` (androidApp) + **MVI** (`MviStore<S,I>` + pure `reduce`)। `JobHost` `ToolRegistry` के `AndroidTool` चलाता है।
+- **डेटा:** सब ऐप के निजी `filesDir` में — `config/`, `projects/<id>/`, `models/`, `work/`, `inputs/`। **हर प्रोजेक्ट का अलग फ़ोल्डर** (डेटा मिक्स नहीं); प्रोजेक्ट delete = filesDir से भी delete। `AppPaths.safe()` sandbox।
+- **Gallery/Movies में सिर्फ़ तैयार (final) वीडियो:** `Movies/VideoMaker/` (`GalleryExporter`, Android 10+/API 29+ पर बिना permission)। autocut के बाद अपने आप कॉपी होती है।
+- **Cloud URL:** `local.properties` की keys `cloud.url.debug` / `cloud.url.release` → `BuildConfig.CLOUD_URL`। release में `https://` अनिवार्य (config-time check)। debug में cleartext सिर्फ़ `src/debug` network_security_config से। नमूना: `local.properties.example` (commit है; असली `local.properties` gitignored — `sdk.dir=/Users/anand/Library/Android/sdk`, `cloud.url.debug=http://localhost:8090`)।
+- **न्यूनतम फ़ोन:** 4 GB RAM (≥3.4 GB रिपोर्ट), ≥3 GB खाली जगह, arm64-v8a। minSdk 24।
+- **वीडियो काटना:** Media3 1.11.1 (transformer/effect/common), हर टुकड़ा re-encode + जोड़ना, कटों पर 0.05 s fade (`SegmentFade`)। जो Media3 से न हो उसके लिए FFmpegKitNext (अभी ज़रूरत नहीं पड़ी)।
+- **Whisper:** whisper.cpp v1.9.6 (MIT) vendored, CPU-only (`app/androidApp/src/main/cpp/`, अपना `CMakeLists.txt` + `whisper_jni.c`); NDK 29.0.14206865, cmake 3.22.1, सिर्फ़ arm64-v8a। मॉडल `ggml-small-q5_1.bin` (190,085,487 bytes, sha256 `ae85e4a9…0411bb`); स्रोत HuggingFace `ggerganov/whisper.cpp`, fallback हमारा cloud `/v1/tools/models/android/`। resume + sha जाँच वाला `ModelDownloader`; चाबी सिर्फ़ अपने server को जाती है।
+
+## 4. Cloud (दोनों प्लैटफ़ॉर्म)
+
+- **Crash रिपोर्ट:** server `CrashLog` → `logs/crash-*.log`; `CrashUpload` हर 5 मिनट (≤5 फ़ाइल/बार) cloud `/v1/crash` पर भेजता है; **cloud स्वीकार करे तो device से फ़ाइल delete**। NoClassDefFoundError/ClassNotFoundException वाली फ़ाइलें भेजे बिना delete। यूज़र के लिए कोई स्विच नहीं (हमेशा भेजना)।
+- cloud में `crash_reports` (signature से group) + `settings` tables; **retention डिफ़ॉल्ट 7 दिन** (1–365, admin बदल सकता है)। Admin API: `/api/admin/crashes`, `/crashes/{id}`, DELETE, `/crash-settings`। Admin web screen `AdminBugs.jsx` (🐞 बटन)।
+- **Plan:** हर यूज़र का `plan` ("free" डिफ़ॉल्ट)। ऐप के लिए `GET /v1/plan` (X-Api-Key से)। **सिर्फ़ "free" plan पर Android में विज्ञापन**; खरीदा हुआ plan = विज्ञापन/जगह दोनों नहीं।
+- मॉडल catalog: `cloud-data/models.json` में Android Whisper entry; `Catalog` में group `android` (Desktop download से बाहर)।
+- cloud में नए routes/migrations लेने के लिए **यूज़र को cloud (8090) दोबारा चलाना होगा**।
+
+## 5. अब तक क्या हो चुका है
+
+### Cloud / Desktop-server
+- [x] Crash रिपोर्ट cloud पर + admin स्क्रीन + retention (7 दिन) + upload के बाद local delete।
+- [x] `GET /v1/plan` + test; Android मॉडल की catalog entry।
+- [x] Desktop: Setup स्क्रीन पर keywords स्विच अब डिफ़ॉल्ट **चालू**; सब तैयार हो तो Setup सीधे "पूरा" दिखाता है।
+
+### Android
+- [x] ऐप बना, MVI ढाँचा, filesDir प्रति-प्रोजेक्ट, DeviceDoctor (4 GB जाँच), cloud login/notices।
+- [x] **Autocut** (पूरा): AudioDecoder/Resampler → SpeechGate → `DeadAir` योजना (Python deadair जैसा नतीजा) → Media3 cut + fade; `--tight` toggle (2–3 s चुप्पी भी काटना, pad 0.1 s); `--lang hi|en|auto` (डिफ़ॉल्ट hi, UI में अभी चुनने का विकल्प नहीं)।
+- [x] **Whisper** on-device (JNI) + मॉडल डाउनलोड; असली फ़ोन पर मॉडल उतर चुका ("Done" देखा)।
+- [x] तैयार वीडियो गैलरी `Movies/VideoMaker` में (autocut के बाद)। *असली फ़ोन पर Gallery में अभी जाँची नहीं।*
+- [x] **फ़ोन UI:** status bar के नीचे से शुरू (safeDrawing insets); नीचे **Bottom navigation** (Home, Best Clips, Make Reel, Autocut, More); More स्क्रीन (बाकी स्क्रीनें + Log out); ऊपर का toolbar और side drawer अभी **छिपे** हैं (कोड हटा, ज़रूरत हो तो दोबारा जोड़ना); Setup में Mac/Python/CLIP/server-address हटे; Logout सिर्फ़ More में; keywords स्विच सिर्फ़ Settings में (डिफ़ॉल्ट चालू); नया डाउनलोड card (बड़ा %, speed/ETA गोलियाँ, log नहीं); dialog 95% चौड़ाई; card के किनारे का gap कम; Home का New-project card छोटा (180 dp); New project dialog में path नहीं (नाम से ही); tool स्क्रीनों में path की जगह "वीडियो गैलरी में जाएगी" वाली लाइन; सब तैयार हो तो Setup सीधे "Setup complete" + Continue।
+- [x] **फ़ोन (नवीनतम):** Project स्क्रीन का Back बाईं ओर (बाकी स्क्रीनों जैसा); Screen3D का ऊपर वाला बड़ा icon फ़ोन पर हटा; raw video folder की जगह **कई वीडियो चुनना** (`RawVideosField` + `ManyPicker`) — चुने वीडियो प्रोजेक्ट के `raw/` फ़ोल्डर (filesDir) में कॉपी होते हैं, असली फ़ाइलें नहीं बदलतीं; Text to Reel में Start बटन Format वाली ही लाइन में दाईं ओर (`startInRow`)। *फ़ोन पर चलाकर जाँचना बाक़ी।*
+- [x] **System Back (फ़ोन):** `SystemBackHandler` (expect/actual, Android में `BackHandler`)। नियम: More खुला हो → बंद; tool स्क्रीन (प्रोजेक्ट के साथ) → Project; Project/बाकी → Home; **Home पर पहली Back = "फिर से Back दबाओ" संदेश, 2 सेकंड में दूसरी = ऐप बंद** (फ़ोन पर Home→दो Back से launcher पर जाना जाँचा)। नई स्क्रीन जोड़ो तो `App.kt` के back-नियम में भी जोड़ो।
+- [x] **Project स्क्रीन:** `reel.json` न बनी हो तो Scene editor और Make Reel बटन धुँधले/बंद ("पहले Text to Reel चलाओ"); Text to Reel चलने के बाद अपने आप खुलते हैं। प्रोजेक्ट के भीतर से खोलने पर Scene editor/Make Reel में folder चुनने और path दिखाने वाले खाने नहीं (प्रोजेक्ट का folder अपने आप)। फ़ोन पर सभी edit field का label ऊपर (`AppTextField.kt`); Text to Reel में "टेक्स्ट फ़ाइल चुनो" बटन tabs की लाइन में; Back बटन ऊपर टिका। *(यूज़र की पुष्टि बाक़ी)*
+- [x] **Autocut और Best Clips अब Project से अलग (standalone) हैं:** Project स्क्रीन में सिर्फ़ Text to Reel → Scene editor → Make Reel। फ़ोन पर नीचे की पट्टी = सिर्फ़ Home + More; More के ऊपर "अलग औज़ार" में Autocut और Best Clips, फिर बाकी। Desktop में बगल की पट्टी वैसी ही। दोनों बिना project के चलते हैं (output `Output/<stamp>` में / फ़ोन पर Autocut की वीडियो Gallery में)। Best Clips का `reel.json` ढाँचा आगे Text to Reel से जोड़ने का विकल्प खुला है (अभी नहीं जुड़ा)। फ़ोन पर Best Clips tool अभी बना नहीं।
+- [x] **नया चरण "टेक्स्ट के लिए क्लिप" (Screen.Clips, 🎯):** Project स्क्रीन पर सिर्फ़ तब दिखता है जब `reel.json` बनी हो और किसी scene में `video` न हो (`needClips`, `App.kt` में जाँच)। स्क्रीन पर वीडियो चुनो (फ़ोन: `RawVideosField`, desktop: raw folder) → "टेक्स्ट से बेस्ट क्लिप निकालो" reel.json के cards का text जोड़कर `text2reel <text> --out <project> --format <f> --raw <raw> --yes` चलाता है (वही `--raw` मिलान, बाद में)। पूरा होने पर raw project में सेव, `needClips` बंद, चरण गायब। जब तक क्लिप न हों Make Reel बंद ("पहले क्लिप निकालो")। *फ़ोन पर text2reel tool अभी नहीं है, इसलिए यह desktop पर चलेगा; फ़ोन पर बाद में। यूज़र की पुष्टि बाक़ी। Scene editor का UI बाद में बदलेगा।*
+- [x] **Desktop makereel की गलती ठीक (`VideoEditor/Tools/makereel.py`):** चुना हुआ start वीडियो के अंत के पास या speed >1 हो तो scene छोटा बनता था और आख़िरी step (check_sheet) पर पूरा Make Reel fail होता था। अब start पीछे खिसकता है और वीडियो फिर भी छोटा हो तो आख़िरी frame रुकता है; cache hash में `v:2`। **Tools cloud पर दोबारा publish करने पड़ेंगे।** अलग test server (port 8799) पर text → `input/text.txt` → text2reel `--raw` → makereel पूरा चलाकर जाँचा (7s video+audio)। DMG (`packageDmg`) बनता है, पर खोलकर नहीं देखा।
+- [x] **फ़ोन पर Make Reel:** `tools/makereel/` — `ReelSpec.kt` (reel.json + animation/zoom गणित, card.html और makereel.py वाला), `CardRenderer.kt` (Canvas पर text card), `Media3ReelRenderer.kt` (crop+zoom+रंग+text overlay+music, एक ही export), `MakeReelTool.kt` (final.mp4 → Gallery `Movies/VideoMaker/<project>.mp4`)। Tests पास (Android 42/0)। फ़ोन (CPH2467) पर अस्थायी probe से render पास (UI से अभी user जाँचेगा)। desktop से कम: -14 LUFS आवाज़ level, check_sheet.jpg, scene-wise cache।
+- [x] फ़ोन पर Text to Reel में वीडियो चुने हों तो वे cards में **क्रम से बाँटे** जाते हैं (`ClipSpreader`) — content देखकर चुनना (bestclips/CLIP) अभी बाक़ी।
+- [x] **फ़ोन पर Text to Reel (planner):** `tools/text2reel/ReelPlanner.kt` (cards, समय, style, background सुझाव — Python text2reel.py के वही नियम) + `Text2ReelTool.kt` (reel.json + plan.txt) + `assets/bg_keywords.json` (desktop वाली फ़ाइल की कॉपी; Tools में बदले तो असेट भी बदलो) + user के अपने rules (`config/keywords.json`)। `Text2ReelTest` Python की golden फ़ाइल से 28 cards मिलाता है (Tools बदलें तो golden दोबारा बनाओ)। **बाक़ी:** वीडियो के content से क्लिप चुनना (bestclips/CLIP)।
+- [x] **Project का `input/` फ़ोल्डर:** यूज़र ने जो दिया वह एक जगह — `<project>/input/text.txt` (हर Start पर वही एक फ़ाइल बदलती है, नई-नई text फ़ाइलें नहीं बनतीं; Engine `saveText(content, projectPath)`, server `/text` में `project`) और `<project>/input/raw/` (फ़ोन पर चुने वीडियो की कॉपी)। Desktop पर raw folder यूज़र के अपने folder का संदर्भ ही रहता है (भारी वीडियो कॉपी नहीं होते)। क्लिप निकालने वाली स्क्रीन भी वही `input/text.txt` इस्तेमाल करती है। पुराने प्रोजेक्ट का `raw/` वहीं रहता है (migrate नहीं किया)। server test जोड़ा (43/43)।
+- [x] **विज्ञापन की जगह (placeholder, कोई SDK नहीं):** नीचे की पट्टी के ऊपर 50 dp banner; Setup में 250 dp बड़ा खाना। `ui/components/AdSlot.kt`, `AdSize`; `SessionState.adsOn` plan से तय।
+- [x] tests: Android 36/36 पास, cloud 40/40, server 42/42 (आख़िरी पूरी run)।
+
+## 6. जो अभी जाँचना बाक़ी है (यूज़र खुद UI देखकर बताएगा)
+
+- हाल के फ़ोन-UI बदलाव (More का रंगीन background, Setup का "तैयार" text) देखकर पुष्टि।
+- असली फ़ोन पर **autocut की पूरी run**: Whisper से cuts, Media3 आउटपुट, 0.05 s fade, `--tight`, गति; वीडियो का Gallery में दिखना।
+- फ़ोन पर वीडियो चुनने (picker) का flow।
+
+**नोट (यूज़र का तरीका):** फ़ोन/Desktop पर जाँच यूज़र खुद करेगा और नतीजा बताएगा — इसलिए ऊपर की जाँच-सूची "यूज़र की पुष्टि बाक़ी" मानो। यूज़र जो बताए उसके हिसाब से ठीक करो; बिना कहे अपनी तरफ़ से फ़ोन पर परीक्षण की माँग मत करो। ख़ास तौर पर बाक़ी: raw वीडियो चुनना (कॉपी होना, गिनती), Text to Reel में Start बटन की जगह, System Back का Tool→Project→Home क्रम, More का नया रंगीन background, autocut की पूरी run।
+
+## 7. आगे का काम (क्रम से)
+
+**Android**
+1. फ़ोन पर autocut की असली जाँच और जो गड़बड़ मिले उसे ठीक करना।
+2. Autocut स्क्रीन में भाषा चुनने का विकल्प (hi / en / auto)।
+3. CLIP (ONNX Runtime Mobile; सिर्फ़ **एक** CLIP मॉडल, मूल source से डाउनलोड)।
+4. Best Clips, Text to Reel, Make Reel (card frames Canvas से), Scene Editor को Android पर लाना।
+5. Android ऐप से crash रिपोर्ट cloud भेजना (`CloudApi.postCrash` है, जुड़ा नहीं) + usage telemetry + keywords sync।
+6. Whisper का तेज़ संस्करण (fp16/dotprod); FFmpegKitNext सिर्फ़ ज़रूरत पड़े तो।
+7. असली विज्ञापन SDK (जैसे AdMob) — **पहले यूज़र की अनुमति**, फिर `AdSlot` के अंदर जोड़ना।
+8. खरीदे हुए plan का तरीका (cloud में plan बदलने का रास्ता अभी नहीं है)।
+9. Play release के लिए signing keystore properties; पुराने Android (API <29) के लिए Gallery export।
+
+**Desktop**
+1. यूज़र की चलती ऐप में नए बदलाव (Setup का सीधा "पूरा", keywords डिफ़ॉल्ट चालू) देखना।
+2. cloud (8090) दोबारा चलाना ताकि नए routes/migrations लें और Android मॉडल की mirror डाउनलोड हो (190 MB)।
+3. Tools को cloud पर दोबारा publish करना (ज़रूरत हो तो); DMG बनाना; Card rendering तेज़ करना (वैकल्पिक)।
+4. iOS compile (वैकल्पिक, बाद में)।
+
+## 8. हाल की ग़लतियों से सीख (दोबारा न दोहराओ)
+
+- **Android का regex (ICU) Java जैसा नहीं:** `(?U)` flag से फ़ोन पर `ExceptionInInitializerError` आया (JVM unit test पास थे)। Unicode space के लिए `[\s\p{Z}]`, और `]` को escape करो। Android पर चलने वाला नया कोड फ़ोन पर भी चलाकर जाँचो (`app_process` probe से बिना UI के हो सकता है; फ़ोन पर Make Reel render इसी तरह पास हुआ: 7s reel ~10s में)।
+- build के बाद नतीजा-फ़ाइलें (XML) ज़रूर गिनो; grep खाली = पास नहीं।
+- `local.properties` पर `cp local.properties.example local.properties` से `sdk.dir` का नमूना रह जाता है — असली path भरना ज़रूरी।
+- Release-guard `doFirst` में न रखो (config cache टूटता है); config-time पर `gradle.startParameter.taskNames` से जाँचो।
+- Compose में `windowInsetsPadding(safeDrawing)` स्क्रॉल के अंदर लगाओ; ऊपर की patti हो तो नीचे `consumeWindowInsets`।

@@ -1,4 +1,18 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
+/**
+ * cloud ka pata `local.properties` se (git me nahi jaati):
+ *   cloud.url.debug=http://10.0.2.2:8090      (emulator;  asli phone par `adb reverse tcp:8090 tcp:8090` ke saath http://localhost:8090)
+ *   cloud.url.release=https://cloud.example.com
+ * Release me https zaroori hai, warna build ruk jata hai.
+ */
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun cloudUrl(key: String, fallback: String) = (localProps.getProperty(key) ?: System.getenv(key.uppercase().replace('.', '_')) ?: fallback).trim().trimEnd('/')
+val debugCloudUrl = cloudUrl("cloud.url.debug", "http://10.0.2.2:8090")
+val releaseCloudUrl = cloudUrl("cloud.url.release", "")
 
 plugins {
     alias(libs.plugins.androidApplication)
@@ -14,6 +28,13 @@ dependencies {
     implementation(project(":app:shared"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
+    implementation(libs.androidx.media3.common)
+    implementation(libs.kotlinx.coroutinesCore)
+    implementation(libs.kotlinx.serializationJson)
+
+    testImplementation(libs.kotlin.testJunit)
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
@@ -33,6 +54,15 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+        // Whisper (native) sirf 64-bit ARM par: 4 GB+ wale sab phone yahi hain
+        ndk { abiFilters += "arm64-v8a" }
+    }
+    ndkVersion = "29.0.14206865"          // jo SDK me laga hai (nahi to Gradle dusra download karne lagta hai)
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
     packaging {
         resources {
@@ -40,7 +70,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            buildConfigField("String", "CLOUD_URL", "\"$debugCloudUrl\"")
+        }
         release {
+            buildConfigField("String", "CLOUD_URL", "\"$releaseCloudUrl\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -54,5 +88,13 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+}
+
+// Release banane (assembleRelease / bundleRelease ...) se pehle: cloud pata diya ho aur https ho
+if (gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }) {
+    require(releaseCloudUrl.startsWith("https://")) {
+        "local.properties me cloud.url.release=https://... likho (abhi: '$releaseCloudUrl'). Release me sirf https chalta hai."
     }
 }

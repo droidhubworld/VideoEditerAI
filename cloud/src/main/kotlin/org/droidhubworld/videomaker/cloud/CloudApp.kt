@@ -127,7 +127,7 @@ fun Application.cloudModule(
 
     routing {
         cloudRoutes(catalog, suggestions, adminToken, signer, platform, dailyLimit)
-        clientRoutes(platform, hub)
+        clientRoutes(platform, hub) { id -> id?.let { users.get(it)?.plan } ?: "free" }
         adminRoutes(admin, users, keys, platform, hub, secureCookie, trustProxy, mailer, publicUrl)
         keyRoutes(keys, adminToken)
         accountRoutes(users, sessions, keys, resets, mailer, publicUrl, secureCookie, trustProxy, maxDevices)

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sirf debug build: dev cloud (http) se baat karne ki chhoot. Release me ye file hai hi nahi, to http band rehta hai. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

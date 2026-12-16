@@ -96,6 +96,38 @@ class AdminTest {
         assertEquals(HttpStatusCode.Unauthorized, c.get("/v1/notifications") { header("X-Api-Key", k1) }.status)
     }
 
+    @Test fun crashReportsCollectedCleanedAndShownToAdminOnly() = testApplication {
+        application { cloudModule(data(), null, admin = admin) }
+        val c = createClient { followRedirects = false }
+        c.json(HttpMethod.Post, "/api/auth/signup", """{"email":"u@example.com","password":"correct-horse"}""")
+        val key = Regex("vm_[A-Za-z0-9_-]+").find(c.json(HttpMethod.Post, "/api/app/key", """{"email":"u@example.com","password":"correct-horse"}""").bodyAsText())!!.value
+        suspend fun send(body: String) = c.post("/v1/crash") { header("X-Api-Key", key); header(HttpHeaders.ContentType, "application/json"); setBody(body) }
+        val body = "java.lang.IllegalStateException: boom at /Users/someone/Movies/a.mp4 token=abc123\\n\\tat org.x.Foo.bar(Foo.kt:42)"
+        assertEquals(HttpStatusCode.Created, send("""{"installId":"install-0001","platform":"macOS","appVersion":"1.0.0","kind":"crash","title":"uncaught crash","body":"$body"}""").status)
+        assertEquals(HttpStatusCode.Created, send("""{"installId":"install-0001","platform":"macOS","appVersion":"1.0.0","kind":"crash","title":"uncaught crash","body":"$body"}""").status)
+        assertEquals(HttpStatusCode.BadRequest, send("""{"installId":"x","platform":"macOS","appVersion":"1","kind":"crash","title":"t","body":"b"}""").status)   // chhota id
+        assertEquals(HttpStatusCode.BadRequest, send("""{"installId":"install-0001","platform":"macOS","appVersion":"1","kind":"evil","title":"t","body":"b"}""").status)
+        assertEquals(HttpStatusCode.Unauthorized, c.post("/v1/crash") { setBody("{}") }.status) // kunji ke bina nahi
+
+        assertEquals(HttpStatusCode.Unauthorized, c.get("/api/admin/crashes").status) // admin ke bina nahi
+        val ck = cookie(c.json(HttpMethod.Post, "/api/admin/login", """{"email":"owner@example.com","password":"owner-pass-12345"}"""), "vm_admin")
+        val csrf = Regex("\"csrf\":\"([^\"]+)\"").find(c.get("/api/admin/me") { header(HttpHeaders.Cookie, ck) }.bodyAsText())!!.groupValues[1]
+        val list = c.get("/api/admin/crashes") { header(HttpHeaders.Cookie, ck) }.bodyAsText()
+        assertTrue(list.contains("u@example.com") && list.contains("IllegalStateException") && list.contains("\"kind\":\"crash\""), list)
+        val id = Regex("\"id\":(\\d+)").find(list)!!.groupValues[1]
+        val one = c.get("/api/admin/crashes/$id") { header(HttpHeaders.Cookie, ck) }.bodyAsText()
+        assertTrue(one.contains("/~/Movies") && !one.contains("someone") && !one.contains("abc123"), one)   // ghar ka naam / token chhupe
+        // retention: default 7, badla ja sakta hai, galat nahi chalta
+        assertTrue(c.get("/api/admin/crash-settings") { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("\"retentionDays\":7"))
+        assertEquals(HttpStatusCode.BadRequest, c.json(HttpMethod.Put, "/api/admin/crash-settings", """{"retentionDays":0}""", cookie = ck, csrf = csrf).status)
+        assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Put, "/api/admin/crash-settings", """{"retentionDays":3}""", cookie = ck).status)
+        assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, "/api/admin/crash-settings", """{"retentionDays":3}""", cookie = ck, csrf = csrf).status)
+        assertTrue(c.get("/api/admin/crash-settings") { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("\"retentionDays\":3"))
+        assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Delete, "/api/admin/crashes/$id", cookie = ck).status) // bina CSRF nahi
+        assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Delete, "/api/admin/crashes/$id", cookie = ck, csrf = csrf).status)
+        assertEquals(HttpStatusCode.NotFound, c.get("/api/admin/crashes/$id") { header(HttpHeaders.Cookie, ck) }.status)
+    }
+
     @Test fun dailyDownloadLimitAndSecurityHeaders() = testApplication {
         application { cloudModule(data(), "adm", dailyLimit = 20, admin = admin) }
         val c = createClient { followRedirects = false }

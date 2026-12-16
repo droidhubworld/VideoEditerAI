@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.ui.screens
 
+import org.droidhubworld.videomaker.ui.components.OutlinedTextField
 import org.droidhubworld.videomaker.ui.components.*
 import org.droidhubworld.videomaker.ui.state.*
 import org.droidhubworld.videomaker.ui.screens.*
@@ -72,8 +73,11 @@ fun SceneEditorScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = 
         .onSuccess { dirty = false; justSaved = true }.onFailure { error = it.message }.isSuccess
 
     ScreenScaffold(s.editorTitle, icon = "🎞", subtitle = s.descEditor, onBack = onBack) {
-        PathField(engine, s.fieldProject, proj, { proj = it }, folder = true)
-        Btn3D(s.load, ::load, enabled = proj.isNotBlank())
+        // Project ke andar se khola ho to uska folder apne aap (path dikhana/chunna nahi)
+        if (project.isNullOrBlank()) {
+            PathField(engine, s.fieldProject, proj, { proj = it }, folder = true)
+            Btn3D(s.load, ::load, enabled = proj.isNotBlank())
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
         val r = reel ?: return@ScreenScaffold

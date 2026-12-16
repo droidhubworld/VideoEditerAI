@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.ui.screens
 
+import org.droidhubworld.videomaker.ui.components.OutlinedTextField
 import org.droidhubworld.videomaker.ui.components.*
 import org.droidhubworld.videomaker.ui.state.*
 import org.droidhubworld.videomaker.ui.screens.*
@@ -38,11 +39,11 @@ fun SettingsScreen(engine: Engine, serverUrl: String) {
         val scope = rememberCoroutineScope()
         var url by remember { mutableStateOf("") }
         var keySaved by remember { mutableStateOf(false) }
-        var share by remember { mutableStateOf(false) }
+        var share by remember { mutableStateOf(true) }
         var usage by remember { mutableStateOf(true) }
         var fixed by remember { mutableStateOf(false) }
         var saved by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { runCatching { engine.settings() }.onSuccess { url = it.cloudUrl; fixed = it.cloudUrlFixed; keySaved = it.apiKeySet; share = it.shareKeywords == true; usage = it.shareUsage } }
+        LaunchedEffect(Unit) { runCatching { engine.settings() }.onSuccess { url = it.cloudUrl; fixed = it.cloudUrlFixed; keySaved = it.apiKeySet; share = it.shareKeywords != false; usage = it.shareUsage } }
         Text(s.settingsCloud, style = MaterialTheme.typography.titleMedium)
         if (!fixed) OutlinedTextField(url, { url = it; saved = false }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(s.setupServerUrl) })
         LoginForKey(engine, url, keySaved) { keySaved = it }
@@ -57,10 +58,10 @@ fun SettingsScreen(engine: Engine, serverUrl: String) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = {
                 scope.launch {
-                    runCatching { engine.saveSettings(cloudUrl = url, shareKeywords = share, shareUsage = usage) }.onSuccess { saved = true }
+                    runCatching { engine.saveSettings(cloudUrl = url, shareKeywords = share, shareUsage = usage) }.onSuccess { saved = true; if (org.droidhubworld.videomaker.ui.components.isPhone) org.droidhubworld.videomaker.showToast(s.saved) }
                 }
             }) { Text(s.save) }
-            if (saved) Text("✓ ${s.saved}", style = MaterialTheme.typography.labelMedium)
+            if (saved && !org.droidhubworld.videomaker.ui.components.isPhone) Text("✓ ${s.saved}", style = MaterialTheme.typography.labelMedium)   // phone par Toast
         }
     }
 }

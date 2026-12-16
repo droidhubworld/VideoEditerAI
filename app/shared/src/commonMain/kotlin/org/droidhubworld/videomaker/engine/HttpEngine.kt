@@ -73,22 +73,37 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
 
     override suspend fun stop(jobId: String) { post("/jobs/$jobId/stop") }
 
-    override suspend fun saveText(content: String): String =
-        Json.parseToJsonElement(post("/text", buildJsonObject { put("content", content) }.toString()))
+    override suspend fun saveText(content: String, projectPath: String?): String =
+        Json.parseToJsonElement(post("/text", buildJsonObject { put("content", content); projectPath?.let { put("project", it) } }.toString()))
             .jsonObject["path"]!!.jsonPrimitive.content
 
     override suspend fun openFolder(path: String) { post("/open", "{}", "path" to path) }
+    override suspend fun loadForms(): Map<String, String> =
+        Json.parseToJsonElement(get("/forms")).jsonObject.mapValues { it.value.jsonPrimitive.content }
+    override suspend fun saveForms(values: Map<String, String>) {
+        ok(client.put("$base/forms") { auth(); contentType(ContentType.Application.Json); setBody(JsonObject(values.mapValues { JsonPrimitive(it.value) }).toString()) })
+    }
     override suspend fun allowFolder(path: String) { post("/allow-folder", "{}", "path" to path) }
 
     private fun appProjectOf(o: JsonObject) = AppProject(
         o["id"]!!.jsonPrimitive.content, o["name"]!!.jsonPrimitive.content,
+        o["path"]?.jsonPrimitive?.contentOrNull.orEmpty(), o["raw"]?.jsonPrimitive?.contentOrNull.orEmpty(),
         o["createdAt"]?.jsonPrimitive?.longOrNull ?: 0L, o["updatedAt"]?.jsonPrimitive?.longOrNull ?: 0L,
     )
     override suspend fun myProjects(): List<AppProject> = Json.parseToJsonElement(get("/my-projects")).jsonArray.map { appProjectOf(it.jsonObject) }
-    override suspend fun createProject(name: String): AppProject =
-        appProjectOf(Json.parseToJsonElement(post("/my-projects", buildJsonObject { put("name", name) }.toString())).jsonObject)
-    override suspend fun deleteProject(id: String) {
-        ok(client.delete("$base/my-projects/${id.encodeURLPath()}") { auth() })
+    override suspend fun createProject(name: String, path: String): AppProject =
+        appProjectOf(Json.parseToJsonElement(post("/my-projects", buildJsonObject { put("name", name); put("path", path) }.toString())).jsonObject)
+    override suspend fun setProjectRaw(id: String, raw: String): AppProject {
+        val r = client.put("$base/my-projects/${id.encodeURLPath()}") { auth(); contentType(ContentType.Application.Json); setBody(buildJsonObject { put("raw", raw) }.toString()) }
+        ok(r)
+        return appProjectOf(Json.parseToJsonElement(r.bodyAsText()).jsonObject)
+    }
+    override suspend fun deleteProject(id: String, cleanup: Boolean) {
+        ok(client.delete("$base/my-projects/${id.encodeURLPath()}" + if (cleanup) "?cleanup=1" else "") { auth() })
+    }
+    override suspend fun projectCleanup(id: String): CleanupInfo {
+        val o = Json.parseToJsonElement(get("/my-projects/${id.encodeURLPath()}/cleanup")).jsonObject
+        return CleanupInfo(o["count"]?.jsonPrimitive?.intOrNull ?: 0, o["bytes"]?.jsonPrimitive?.longOrNull ?: 0L, o["keeps"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty())
     }
 
     override suspend fun projects(): List<Project> =

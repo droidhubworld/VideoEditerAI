@@ -21,6 +21,17 @@ interface PlatformStore {
     fun downloadedToday(owner: String, now: Long = System.currentTimeMillis()): Long
     fun usageByOwner(now: Long = System.currentTimeMillis()): Map<String, OwnerUsage>
 
+    fun addCrash(owner: String, c: CrashRecord, now: Long = System.currentTimeMillis()): Long
+    /** Naye pehle; list ke liye body pehle `maxBody` akshar hi (0 = body nahi). */
+    fun recentCrashes(limit: Int = 300, maxBody: Int = 0): List<CrashRecord>
+    fun crash(id: Long): CrashRecord?
+    fun deleteCrash(id: Long): Boolean
+    /** Kitne din baad crash report apne-aap hatti hai (default 7, 1..365). */
+    fun crashRetentionDays(): Int
+    fun setCrashRetentionDays(days: Int)
+    /** Purani report hatao; kitni hati wo lautata hai. */
+    fun purgeCrashes(now: Long = System.currentTimeMillis()): Int
+
     fun addNotice(title: String, body: String, userId: String?, now: Long = System.currentTimeMillis()): Notice
     /** Sabke liye (userId null) aur is user ke liye, `afterId` ke baad ke. */
     fun noticesFor(userId: String?, afterId: Long, limit: Int = 20): List<Notice>
@@ -69,6 +80,23 @@ class MemoryPlatformStore : PlatformStore {
                 mine.filter { it.key.third.startsWith("job:") }.sumOf { it.value[0] },
                 mine.filter { it.key.third == "download" }.sumOf { it.value[1] })
         }
+    }
+
+    private val crashes = java.util.Collections.synchronizedList(ArrayList<CrashRecord>())
+    override fun addCrash(owner: String, c: CrashRecord, now: Long): Long {
+        val id = seq.incrementAndGet(); crashes.add(c.copy(id = id, owner = owner, createdAt = now))
+        synchronized(crashes) { while (crashes.size > 2000) crashes.removeAt(0) }
+        return id
+    }
+    override fun recentCrashes(limit: Int, maxBody: Int) = synchronized(crashes) { crashes.takeLast(limit).reversed().map { it.copy(body = it.body.take(maxBody)) } }
+    override fun crash(id: Long) = synchronized(crashes) { crashes.firstOrNull { it.id == id } }
+    override fun deleteCrash(id: Long) = synchronized(crashes) { crashes.removeIf { it.id == id } }
+    @Volatile private var retention = CrashRules.DEFAULT_DAYS
+    override fun crashRetentionDays() = retention
+    override fun setCrashRetentionDays(days: Int) { retention = CrashRules.clampDays(days) }
+    override fun purgeCrashes(now: Long): Int = synchronized(crashes) {
+        val before = crashes.size; val limit = now - retention * DAY_MS
+        crashes.removeIf { it.createdAt < limit }; before - crashes.size
     }
 
     override fun addNotice(title: String, body: String, userId: String?, now: Long) =

@@ -14,7 +14,11 @@ data class JobInfo(val id: String, val script: String, val status: String, val e
 data class FileEntry(val name: String, val path: String, val kind: String, val size: Long)
 data class Project(val name: String, val path: String, val hasFinal: Boolean, val modified: Long)
 /** User ka banaya project (naam + tareekh), local suchi me. */
-data class AppProject(val id: String, val name: String, val createdAt: Long, val updatedAt: Long)
+/** path = is project ka folder (banate waqt chuna, fix). raw = kachche videos ka folder (Text2Reel me chunte hain). */
+/** Project hatate waqt faltu files: kitni, kitna size (bytes), aur kaun si final files rahengi. */
+data class CleanupInfo(val count: Int, val bytes: Long, val keeps: List<String>)
+
+data class AppProject(val id: String, val name: String, val path: String, val raw: String, val createdAt: Long, val updatedAt: Long)
 data class FileListing(val path: String, val parent: String?, val items: List<FileEntry>)
 
 /**
@@ -28,16 +32,22 @@ interface Engine {
     fun events(jobId: String): Flow<EngineEvent>
     suspend fun job(jobId: String): JobInfo
     suspend fun stop(jobId: String)
-    suspend fun saveText(content: String): String
+    /** Text ko file banao. `projectPath` diya to project ke `input/text.txt` me (hamesha ek hi file, naya text use badal deta hai); warna ऐप ke private folder me. */
+    suspend fun saveText(content: String, projectPath: String? = null): String
     suspend fun openFolder(path: String)
     /** User ke chune folder ko ऐप ke padhne/likhne ki ijazat (workspace ke bahar ho to). */
     suspend fun allowFolder(path: String)
+    /** Form ki yaad (paste kiya text jaisi cheezein) ऐप band hone ke baad bhi: server ke private folder me. */
+    suspend fun loadForms(): Map<String, String>
+    suspend fun saveForms(values: Map<String, String>)
     suspend fun projects(): List<Project>
     /** User ke apne projects (local suchi). Naya pehle. */
     suspend fun myProjects(): List<AppProject>
     /** Naya project. Galti par EngineException: message = server ka text, `code` ke liye EngineException.code. */
-    suspend fun createProject(name: String): AppProject
-    suspend fun deleteProject(id: String)
+    suspend fun createProject(name: String, path: String): AppProject
+    suspend fun setProjectRaw(id: String, raw: String): AppProject
+    suspend fun deleteProject(id: String, cleanup: Boolean = false)
+    suspend fun projectCleanup(id: String): CleanupInfo
     suspend fun listFiles(path: String? = null): FileListing
     suspend fun readText(path: String): String
     /** Sirf reel.json save hoti hai. */
@@ -55,6 +65,8 @@ interface Engine {
     /** Login se chaabi lao. Lautata: null = ho gaya; "badLogin", "keyRevoked", "tooMany" ya error ka text. */
     suspend fun loginForKey(email: String, password: String): String?
     suspend fun notices(): List<org.droidhubworld.videomaker.model.Notice>
+    /** Khate ka plan: "free" ho tabhi vigyapan dikhte hain; kharida hua koi bhi plan = vigyapan nahi. */
+    suspend fun plan(): String = "free"
     suspend fun keywords(): List<KeywordRule>
     /** Wapas: true = server ko bhi bheja gaya (user ki ijazat se). */
     suspend fun addKeyword(rule: KeywordRule): Boolean

@@ -9,7 +9,8 @@ import kotlinx.serialization.json.*
 import org.droidhubworld.videomaker.cloud.platform.*
 
 /** ऐप ke liye: /v1/usage (sirf ginti) aur /v1/notifications (poll). Dono me X-Api-Key chahiye (interceptor dekhta hai). */
-fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub()) {
+fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), planOf: (String?) -> String = { "free" }) {
+    val crashLimit = org.droidhubworld.videomaker.cloud.accounts.RateLimiter(20, 3_600_000L) // ek maalik ke ghante me 20 report
     /** Seedha jud kar sandesh pao. X-Api-Key wahi interceptor jaanchta hai jo baaki /v1/ ko. Ek kunji ke 5 se zyada connection nahi. */
     webSocket("/v1/notifications/ws") {
         val owner = call.attributes.getOrNull(OwnerKey)
@@ -28,6 +29,25 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub()) {
             b["appVersion"]?.jsonPrimitive?.contentOrNull.orEmpty(), counts)) ?: return@post call.error(HttpStatusCode.BadRequest, "installId galat")
         platform.recordUsage(call.attributes.getOrNull(OwnerKey)?.id ?: "anon", report)
         call.json(buildJsonObject { put("recorded", true) }, HttpStatusCode.Created)
+    }
+
+    // Crash / fail-job ki saaf ki hui report (ऐप ki Settings me user ne ijazat di ho tabhi bhejta hai). Body 32 KB tak.
+    post("/v1/crash") {
+        if ((call.request.contentLength() ?: 0L) > 32_768L) return@post call.error(HttpStatusCode.PayloadTooLarge, "bahut bada")
+        val owner = call.attributes.getOrNull(OwnerKey)?.id ?: "anon"
+        if (!crashLimit.allow(owner)) return@post call.error(HttpStatusCode.TooManyRequests, "bahut report")
+        val b = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull() ?: return@post call.error(HttpStatusCode.BadRequest, "JSON chahiye")
+        fun f(k: String) = b[k]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val rec = CrashRules.clean(f("installId"), f("platform"), f("appVersion"), f("kind"), f("title"), f("body"), System.currentTimeMillis())
+            ?: return@post call.error(HttpStatusCode.BadRequest, "report galat")
+        platform.purgeCrashes()
+        val id = platform.addCrash(owner, rec)
+        call.json(buildJsonObject { put("id", id) }, HttpStatusCode.Created)
+    }
+
+    /** App ko bataye: is khate ka plan. "free" ho tabhi app me vigyapan; koi bhi kharida hua plan = vigyapan nahi. */
+    get("/v1/plan") {
+        call.json(buildJsonObject { put("plan", planOf(call.attributes.getOrNull(OwnerKey)?.userId)) })
     }
 
     get("/v1/notifications") {

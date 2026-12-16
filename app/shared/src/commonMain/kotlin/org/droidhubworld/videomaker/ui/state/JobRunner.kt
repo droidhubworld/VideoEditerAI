@@ -69,4 +69,19 @@ class JobRunner(private val engine: Engine, private val scope: CoroutineScope) {
     }
 }
 
+/**
+ * Technical sandesh (jaise class ka lamba naam, ya connection error) ko user ke samajhne layak banao.
+ * Asli sandesh nahi khota: logs/crash-file me pura rehta hai; yahan sirf dikhane ke liye badalta hai.
+ */
+fun friendlyError(raw: String, s: org.droidhubworld.videomaker.i18n.Strings): String {
+    val t = raw.trim()
+    val looksLikeClass = Regex("^[A-Za-z0-9_$./]+$").matches(t) && (t.contains("/") || t.contains("$") || t.contains(".")) && !t.contains(" ")
+    return when {
+        looksLikeClass || t.contains("NoClassDefFound") || t.contains("ClassNotFound") -> s.errRestart
+        t.contains("Connection refused", true) || t.contains("Failed to connect", true) || t.contains("connect timed out", true) -> s.errConnect
+        t.isBlank() -> s.errGeneric
+        else -> t
+    }
+}
+
 fun fmtEta(sec: Int) = "${sec / 60}:${(sec % 60).toString().padStart(2, '0')}"

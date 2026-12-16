@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -30,21 +31,21 @@ import org.droidhubworld.videomaker.ui.components.CardSparkle
 
 /** Project ke andar: video banane ke saare kadam, har ek ka apna rang wala 3D button. */
 @Composable
-fun ProjectScreen(project: AppProject, onBack: () -> Unit, onOpen: (Screen) -> Unit) {
+fun ProjectScreen(project: AppProject, reelReady: Boolean, needClips: Boolean, onBack: () -> Unit, onOpen: (Screen) -> Unit) {
     val s = LocalStrings.current
     fun g(a: Color, b: Color, c: Color = b) = Brush.linearGradient(listOf(a, b, c))
     val steps = listOf(
         Step("✍️", s.navText2Reel, s.descText2Reel, Screen.Text2Reel, g(Brand.Violet, Brand.Magenta, Brand.Orange)),
-        Step("🎞", s.navEditor, s.descEditor, Screen.Editor, g(Color(0xFF2F7BF0), Brand.Cyan, Color(0xFF1FC8A4))),
-        Step("🎬", s.navRender, s.descMakeReel, Screen.MakeReel, g(Color(0xFFE5384F), Color(0xFFFF6A3D), Brand.Amber)),
-        Step("⭐", s.navBestClips, s.descBestClips, Screen.BestClips, g(Color(0xFF1FC8A4), Color(0xFF2F9E5B), Color(0xFFB5E04A))),
-        Step("✂️", s.navAutocut, s.descAutocut, Screen.Autocut, g(Color(0xFF8E54E9), Color(0xFFD6409F), Color(0xFFFF8AA8))),
+        // Naya kadam: sirf jab reel.json bani ho par kisi scene me video na ho
+        *(if (needClips) arrayOf(Step("🎯", s.clipsTitle, s.clipsDesc, Screen.Clips, g(Color(0xFFFF8A3D), Color(0xFFFFB347), Color(0xFFFFD86B)))) else emptyArray<Step>()),
+        Step("🎞", s.navEditor, if (reelReady) s.descEditor else s.needReelFirst, Screen.Editor, g(Color(0xFF2F7BF0), Brand.Cyan, Color(0xFF1FC8A4)), reelReady),
+        Step("🎬", s.navRender, if (!reelReady) s.needReelFirst else if (needClips) s.clipsFirst else s.descMakeReel, Screen.MakeReel, g(Color(0xFFE5384F), Color(0xFFFF6A3D), Brand.Amber), reelReady && !needClips),
     )
     FancyBackground {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val cols = if (maxWidth >= 900.dp) 2 else 1
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = if (org.droidhubworld.videomaker.ui.components.isPhone) 12.dp else 28.dp, vertical = if (org.droidhubworld.videomaker.ui.components.isPhone) 16.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {   // Back hamesha upar: screen badalne par hilta nahi
                     BackPill(s.projBack, onBack)
                     Column {
                         Text(s.projLabel.uppercase(), style = MaterialTheme.typography.labelMedium, color = Brand.Muted, letterSpacing = 2.sp)
@@ -56,7 +57,7 @@ fun ProjectScreen(project: AppProject, onBack: () -> Unit, onOpen: (Screen) -> U
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                         row.forEachIndexed { c, st ->
                             val n = r * cols + c + 1
-                            StepButton3D("$n", st.emoji, st.title, st.desc, "${s.projStepWord} $n", st.brush, Modifier.weight(1f)) { onOpen(st.screen) }
+                            StepButton3D("$n", st.emoji, st.title, st.desc, "${s.projStepWord} $n", st.brush, Modifier.weight(1f).alpha(if (st.enabled) 1f else 0.45f), st.enabled) { onOpen(st.screen) }
                         }
                         if (row.size < cols) Spacer(Modifier.weight((cols - row.size).toFloat()))
                     }
@@ -67,7 +68,7 @@ fun ProjectScreen(project: AppProject, onBack: () -> Unit, onOpen: (Screen) -> U
     }
 }
 
-private class Step(val emoji: String, val title: String, val desc: String, val screen: Screen, val brush: Brush)
+private class Step(val emoji: String, val title: String, val desc: String, val screen: Screen, val brush: Brush, val enabled: Boolean = true)
 
 @Composable
 internal fun BackPill(label: String, onClick: () -> Unit) {
@@ -78,7 +79,7 @@ internal fun BackPill(label: String, onClick: () -> Unit) {
 
 /** Lamba 3D kadam-button: baayen gol number, bada emoji, naam + vivaran, daayen tir. Hover par ubharta hai, dabane par baith jata hai. */
 @Composable
-private fun StepButton3D(number: String, emoji: String, title: String, desc: String, tag: String, brush: Brush, modifier: Modifier, onClick: () -> Unit) {
+private fun StepButton3D(number: String, emoji: String, title: String, desc: String, tag: String, brush: Brush, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val hovered by src.collectIsHoveredAsState(); val pressed by src.collectIsPressedAsState()
     val lift by animateDpAsState(if (pressed) 4.dp else if (hovered) (-4).dp else 0.dp, spring(0.6f, Spring.StiffnessMedium), label = "lift")
@@ -90,7 +91,7 @@ private fun StepButton3D(number: String, emoji: String, title: String, desc: Str
         Row(
             Modifier.fillMaxWidth().offset(y = lift).graphicsLayer { rotationX = tilt; cameraDistance = 18f * density }
                 .shadow(16.dp, shape, ambientColor = Brand.Magenta, spotColor = Brand.Violet).clip(shape).background(brush)
-                .hoverable(src).clickable(interactionSource = src, indication = null, onClick = onClick),
+                .hoverable(src).clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick),
             verticalAlignment = Alignment.CenterVertically,
         ) { Box {
             CardSparkle(Modifier.matchParentSize())

@@ -32,6 +32,27 @@ class ApplicationTest {
     }
 
     @Test
+    fun pastedTextGoesToProjectInputAsOneFile() = testApplication {
+        application { module() }
+        val proj = java.nio.file.Files.createTempDirectory("t2r-proj").toFile()
+        try {
+            // user ne ye project folder chuna: ab server use likh sakta hai
+            assertEquals(HttpStatusCode.OK, client.post("/allow-folder?path=${proj.path}").status)
+            fun body(txt: String) = """{"content":"$txt","project":"${proj.path}"}"""
+            val r1 = client.post("/text") { setBody(body("pehla")) }
+            assertEquals(HttpStatusCode.Created, r1.status)
+            val r2 = client.post("/text") { setBody(body("doosra")) }
+            assertEquals(HttpStatusCode.Created, r2.status)
+            // ek hi file `input/text.txt`, naya text purana badal deta hai
+            assertEquals(listOf("text.txt"), java.io.File(proj, "input").list()!!.toList())
+            assertEquals("doosra", java.io.File(proj, "input/text.txt").readText())
+            // workspace ke bahar ka project folder nahi chalta: private inputs me jata hai
+            val r3 = client.post("/text") { setBody("""{"content":"x","project":"/etc"}""") }
+            assertTrue(r3.bodyAsText().contains("/inputs/"), r3.bodyAsText())
+        } finally { proj.deleteRecursively() }
+    }
+
+    @Test
     fun onlyReelJsonCanBeSaved() = testApplication {
         application { module() }
         val r = client.put("/file?path=${Config.root.path}/Tools/doctor.py") { setBody("x") }
@@ -145,5 +166,17 @@ class AllowFolderTest {
         assertEquals(HttpStatusCode.BadRequest, client.post("/allow-folder?path=${System.getProperty("user.home")}").status)
         assertEquals(HttpStatusCode.BadRequest, client.post("/allow-folder?path=${Config.appHome.path}").status)
         assertEquals(HttpStatusCode.BadRequest, client.post("/allow-folder?path=relative").status)
+    }
+}
+
+class FormMemoryRouteTest {
+    @Test
+    fun formsSurviveAndRejectNonStrings() = testApplication {
+        application { module() }
+        val put = client.put("/forms") { setBody("""{"t2r.text.-":"नमस्ते दुनिया","x":5}""") }
+        assertEquals(HttpStatusCode.OK, put.status)
+        val got = client.get("/forms").bodyAsText()
+        assertTrue("नमस्ते दुनिया" in got && "\"x\"" !in got)   // string rakhi, number nahi
+        client.put("/forms") { setBody("{}") }                    // saaf karke chhodo
     }
 }

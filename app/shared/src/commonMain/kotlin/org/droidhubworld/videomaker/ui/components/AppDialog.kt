@@ -36,10 +36,11 @@ fun AppDialog(
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val pop by animateFloatAsState(if (shown) 1f else 0.88f, spring(0.55f, Spring.StiffnessMedium), label = "pop")
-    Dialog(onDismissRequest = { if (!busy) onDismiss() }) {
-        Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop; alpha = if (shown) 1f else 0f }.padding(top = 34.dp)) {
+    // Phone: dialog screen ki 95% chaudai le (platform ki chhoti default chaudai band)
+    Dialog(onDismissRequest = { if (!busy) onDismiss() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !isPhone)) {
+        Box(Modifier.then(if (isPhone) Modifier.fillMaxWidth() else Modifier).graphicsLayer { scaleX = pop; scaleY = pop; alpha = if (shown) 1f else 0f }.padding(top = 34.dp), contentAlignment = Alignment.TopCenter) {
             Surface(
-                Modifier.widthIn(max = 420.dp).fillMaxWidth(), shape = RoundedCornerShape(26.dp), color = Color.White,
+                (if (isPhone) Modifier.fillMaxWidth(0.95f) else Modifier.widthIn(max = 420.dp).fillMaxWidth()), shape = RoundedCornerShape(26.dp), color = Color.White,
                 border = BorderStroke(2.dp, Brush.linearGradient(listOf(Brand.Cyan, Brand.Magenta, Brand.Amber))), shadowElevation = 24.dp,
             ) {
                 Column(Modifier.padding(24.dp).padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {

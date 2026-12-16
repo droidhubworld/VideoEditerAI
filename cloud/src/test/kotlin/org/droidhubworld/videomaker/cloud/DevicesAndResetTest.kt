@@ -42,6 +42,9 @@ class DevicesAndResetTest {
         suspend fun login(dev: String) = keyOf(c.js("/api/app/key", cred("a@example.com", "correct-horse", ""","device":"$dev"""")).bodyAsText())
         val mac = login("macOS"); val phone = login("Android")
         assertNotEquals(mac, phone)
+        // App ko plan batana: naya khata "free" hai (isi par app me vigyapan chalte hain); bina chaabi ke nahi
+        assertEquals("""{"plan":"free"}""", c.get("/v1/plan") { header("X-Api-Key", phone) }.bodyAsText())
+        assertEquals(HttpStatusCode.Unauthorized, c.get("/v1/plan").status)
         assertEquals(HttpStatusCode.OK, c.get("/v1/manifest") { header("X-Api-Key", mac) }.status)
         assertEquals(HttpStatusCode.OK, c.get("/v1/manifest") { header("X-Api-Key", phone) }.status)
 

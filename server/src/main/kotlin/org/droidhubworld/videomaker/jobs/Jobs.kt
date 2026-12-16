@@ -193,10 +193,11 @@ object Jobs {
         env["PATH"] = listOf("$t/node/bin", "$t/bin", "$t/venv/bin", env["PATH"] ?: "/usr/bin:/bin").joinToString(":")
         env["XDG_CACHE_HOME"] = "$t/cache"
         env["WHISPER_CACHE"] = "$t/models/whisper"
-        env["VIDEOMAKER_WORKSPACE"] = Config.root.path
+        // doctor ki "jagah" jaanch ab "Tools kahan lage" wali drive par; output ab har project ke apne folder me jata hai
+        env["VIDEOMAKER_WORKSPACE"] = (AppSettings.toolsParent ?: Config.appHome).also { it.mkdirs() }.path
         // Kaam ka folder ya Tools dusri drive par hon to temp file bhi wahin (Mac ki chhoti jagah na bhare; doctor bhi wahi jagah dekhta hai)
         val home = java.nio.file.Files.getFileStore(File(System.getProperty("user.home")).toPath())
-        listOf(Config.root, Config.tools).firstOrNull { d -> runCatching { d.mkdirs(); java.nio.file.Files.getFileStore(d.toPath()) != home }.getOrDefault(false) }
+        listOf(Config.tools).firstOrNull { d -> runCatching { d.mkdirs(); java.nio.file.Files.getFileStore(d.toPath()) != home }.getOrDefault(false) }
             ?.let { d -> File(d, ".tmp").also { it.mkdirs() }.let { t -> env["TMPDIR"] = t.path } }
         env["PYTHONUNBUFFERED"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"

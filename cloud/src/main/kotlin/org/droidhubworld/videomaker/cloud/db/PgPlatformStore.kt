@@ -53,6 +53,52 @@ class PgPlatformStore(private val ds: DataSource) : PlatformStore {
         out
     }
 
+    override fun addCrash(owner: String, c: CrashRecord, now: Long): Long = ds.connection.use { cn ->
+        cn.prepareStatement("INSERT INTO crash_reports (owner, install_id, platform, app_version, kind, signature, title, body, created_at) VALUES (?,?,?,?,?,?,?,?,?) RETURNING id").use {
+            it.setString(1, owner); it.setString(2, c.installId); it.setString(3, c.platform); it.setString(4, c.appVersion); it.setString(5, c.kind)
+            it.setString(6, c.signature); it.setString(7, c.title); it.setString(8, c.body); it.setLong(9, now)
+            val id = it.executeQuery().use { r -> r.next(); r.getLong(1) }
+            cn.createStatement().use { st -> st.execute("DELETE FROM crash_reports WHERE id <= $id - 5000") } // sirf sabse nayi 5000 rakho
+            id
+        }
+    }
+
+    private fun crashRow(r: java.sql.ResultSet, maxBody: Int) = CrashRecord(r.getLong(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6),
+        r.getString(7), r.getString(8), r.getString(9).let { b -> if (maxBody >= 0) b.take(maxBody) else b }, r.getLong(10))
+
+    override fun recentCrashes(limit: Int, maxBody: Int): List<CrashRecord> = ds.connection.use { c ->
+        c.prepareStatement("SELECT id, owner, install_id, platform, app_version, kind, signature, title, body, created_at FROM crash_reports ORDER BY id DESC LIMIT ?").use {
+            it.setInt(1, limit); it.executeQuery().use { r -> buildList { while (r.next()) add(crashRow(r, maxBody)) } }
+        }
+    }
+
+    override fun crash(id: Long): CrashRecord? = ds.connection.use { c ->
+        c.prepareStatement("SELECT id, owner, install_id, platform, app_version, kind, signature, title, body, created_at FROM crash_reports WHERE id = ?").use {
+            it.setLong(1, id); it.executeQuery().use { r -> if (r.next()) crashRow(r, -1) else null }
+        }
+    }
+
+    override fun deleteCrash(id: Long): Boolean = ds.connection.use { c ->
+        c.prepareStatement("DELETE FROM crash_reports WHERE id = ?").use { it.setLong(1, id); it.executeUpdate() > 0 }
+    }
+
+    override fun crashRetentionDays(): Int = ds.connection.use { c ->
+        c.prepareStatement("SELECT value FROM settings WHERE key = 'crash_retention_days'").use {
+            it.executeQuery().use { r -> if (r.next()) r.getString(1).toIntOrNull()?.let(CrashRules::clampDays) ?: CrashRules.DEFAULT_DAYS else CrashRules.DEFAULT_DAYS }
+        }
+    }
+
+    override fun setCrashRetentionDays(days: Int) = ds.connection.use { c ->
+        c.prepareStatement("INSERT INTO settings (key, value) VALUES ('crash_retention_days', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value").use {
+            it.setString(1, CrashRules.clampDays(days).toString()); it.executeUpdate(); Unit
+        }
+    }
+
+    override fun purgeCrashes(now: Long): Int {
+        val limit = now - crashRetentionDays() * DAY_MS
+        return ds.connection.use { c -> c.prepareStatement("DELETE FROM crash_reports WHERE created_at < ?").use { it.setLong(1, limit); it.executeUpdate() } }
+    }
+
     override fun addNotice(title: String, body: String, userId: String?, now: Long): Notice = ds.connection.use { c ->
         c.prepareStatement("INSERT INTO notices (title, body, created_at, user_id) VALUES (?,?,?,?) RETURNING id").use {
             it.setString(1, title); it.setString(2, body); it.setLong(3, now); it.setString(4, userId)

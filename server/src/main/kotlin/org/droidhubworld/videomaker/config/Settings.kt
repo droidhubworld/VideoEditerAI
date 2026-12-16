@@ -98,6 +98,7 @@ object AppSettings {
     /** Upyog ki ginti cloud ko bhejna (sirf script ke naam aur kitni baar; kabhi video, text ya path nahi). Default chalu, Settings me band kar sakte ho. */
     val shareUsage: Boolean get() = read()["shareUsage"]?.jsonPrimitive?.booleanOrNull ?: true
 
+
     /** Gumnaam random id (naam, email, ya mashin se koi sambandh nahi). */
     val installId: String
         get() = synchronized(lock) {

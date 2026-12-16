@@ -5,6 +5,7 @@ import org.droidhubworld.videomaker.config.Config
 import org.droidhubworld.videomaker.config.AppSettings
 import java.io.File
 import kotlin.io.path.createTempDirectory
+import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class CrashLogTest {
@@ -60,5 +61,36 @@ class StopTaskTest {
         repeat(100) { if (j.running) Thread.sleep(30) }
         assertEquals("stopped", j.status)
         assertFalse(org.droidhubworld.videomaker.jobs.Jobs.stop(j)) // dobara roko: kuch nahi
+    }
+}
+
+
+class CrashUploadTest {
+    @AfterTest fun reset() { CrashLog.dirOverride = null; AppSettings.apply(buildJsonObject { put("apiKey", "") }) }
+
+    @Test fun sendsOnlyWhenUserAllowedOnceEachAndSkipsDevArtifacts() {
+        val dir = kotlin.io.path.createTempDirectory("logs").toFile(); CrashLog.dirOverride = dir
+        val got = mutableListOf<String>()
+        val srv = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/v1/crash") { ex -> got += ex.requestBody.readBytes().toString(Charsets.UTF_8); ex.sendResponseHeaders(201, -1); ex.close() }
+            start()
+        }
+        try {
+            val c = org.droidhubworld.videomaker.cloudclient.CloudClient("http://127.0.0.1:${srv.address.port}", "vm_testkey")
+            CrashLog.record("job failed: makereel (exit 2)", null, "line1\nerr")
+            Thread.sleep(3)
+            CrashLog.record("uncaught crash (thread: x)", IllegalStateException("boom"))
+            Thread.sleep(3)
+            CrashLog.record("uncaught crash (thread: y)", NoClassDefFoundError("my/Class"))  // dev artifact
+            AppSettings.apply(buildJsonObject { put("apiKey", "vm_testkey") })
+            org.droidhubworld.videomaker.logging.CrashUpload.everyMs = 0
+            // 2 jaate hain (3rd dev artifact), bhejne ke baad local file hat jaati hai, dobara kuch nahi
+            assertEquals(2, org.droidhubworld.videomaker.logging.CrashUpload.flushIfDue(client = c))
+            assertEquals(0, org.droidhubworld.videomaker.logging.CrashUpload.flushIfDue(client = c))
+            assertEquals(2, got.size)
+            assertTrue(got.any { """"kind":"job"""" in it } && got.any { """"kind":"crash"""" in it })
+            assertFalse(got.any { "NoClassDefFound" in it })
+            assertTrue(CrashLog.list().isEmpty(), "bheji hui files device se hat jaani chahiye")
+        } finally { srv.stop(0) }
     }
 }

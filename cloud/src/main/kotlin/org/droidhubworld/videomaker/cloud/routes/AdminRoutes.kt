@@ -160,4 +160,44 @@ fun Route.adminRoutes(
                 put("target", n.userId?.let { byId[it]?.email ?: "?" } ?: "all") }
         }))
     }
+
+    // ---- Bug / crash reports (users ke ऐप se, jinhone ijazat di)
+    get("/api/admin/crash-settings") {
+        if (!call.requireAdmin()) return@get
+        call.json(buildJsonObject { put("retentionDays", platform.crashRetentionDays()) })
+    }
+
+    put("/api/admin/crash-settings") {
+        if (!call.requireAdmin(mutating = true)) return@put
+        val b = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull() ?: return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        val d = b["retentionDays"]?.jsonPrimitive?.intOrNull
+        if (d == null || d !in 1..365) return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        platform.setCrashRetentionDays(d); platform.purgeCrashes()
+        call.json(buildJsonObject { put("retentionDays", d) })
+    }
+
+    get("/api/admin/crashes") {
+        if (!call.requireAdmin()) return@get
+        platform.purgeCrashes()
+        val byId = users.list().associateBy { it.id }
+        call.json(JsonArray(platform.recentCrashes(300, 0).map { c ->
+            buildJsonObject {
+                put("id", c.id); put("createdAt", c.createdAt); put("kind", c.kind); put("signature", c.signature); put("title", c.title)
+                put("platform", c.platform); put("appVersion", c.appVersion); put("installId", c.installId.take(8))
+                put("user", byId[c.owner]?.email ?: if (c.owner.startsWith("key:")) "key" else "?")
+            }
+        }))
+    }
+
+    get("/api/admin/crashes/{id}") {
+        if (!call.requireAdmin()) return@get
+        val c = call.parameters["id"]?.toLongOrNull()?.let(platform::crash) ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        call.json(buildJsonObject { put("id", c.id); put("title", c.title); put("body", c.body); put("createdAt", c.createdAt); put("kind", c.kind) })
+    }
+
+    delete("/api/admin/crashes/{id}") {
+        if (!call.requireAdmin(mutating = true)) return@delete
+        val ok = call.parameters["id"]?.toLongOrNull()?.let(platform::deleteCrash) == true
+        if (ok) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.NotFound, "notFound")
+    }
 }

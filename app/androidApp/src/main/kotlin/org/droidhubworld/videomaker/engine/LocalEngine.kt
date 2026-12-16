@@ -1,0 +1,173 @@
+package org.droidhubworld.videomaker.engine
+
+import android.app.ActivityManager
+import android.content.Context
+import android.media.MediaMetadataRetriever
+import android.os.StatFs
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.*
+import org.droidhubworld.videomaker.cloud.CloudApi
+import org.droidhubworld.videomaker.cloud.CloudException
+import org.droidhubworld.videomaker.config.AppConfig
+import org.droidhubworld.videomaker.device.DeviceDoctor
+import org.droidhubworld.videomaker.device.DeviceFacts
+import org.droidhubworld.videomaker.jobs.JobHost
+import org.droidhubworld.videomaker.jobs.ToolRegistry
+import org.droidhubworld.videomaker.model.*
+import org.droidhubworld.videomaker.storage.*
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+/**
+ * Android ka `Engine`: koi server nahi, sab kuch ऐप ke andar. Data sirf private `filesDir` me.
+ * Cloud se sirf login, notifications aur (aage) models ka download.
+ * Bhaari tools `ToolRegistry` se aayenge (abhi khaali: har tool "jald aayega" batata hai).
+ */
+class LocalEngine(
+    private val context: Context,
+    private val cloudUrl: String = AppConfig.cloudUrl,
+    registry: ToolRegistry = ToolRegistry(),
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+) : Engine {
+    private val paths = AppPaths(context.filesDir)
+    private val settings = SettingsStore(paths)
+    private val forms = FormStore(paths)
+    private val projectStore = ProjectStore(paths)
+    private val jobs = JobHost(scope, registry, paths.work)
+    init { runCatching { ProjectScope.pruneStaleInputs(paths) } }
+    private val cloud get() = CloudApi(cloudUrl)
+
+    private fun facts(): DeviceFacts {
+        val mi = ActivityManager.MemoryInfo().also { (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }
+        val free = runCatching { StatFs(paths.home.path).availableBytes }.getOrDefault(0L)
+        return DeviceFacts(mi.totalMem, free, android.os.Build.SUPPORTED_ABIS.toList(), android.os.Build.VERSION.SDK_INT)
+    }
+
+    private val whisperSpec = org.droidhubworld.videomaker.whisper.WhisperModels.small(cloudUrl)
+    private fun modelsReady() = org.droidhubworld.videomaker.whisper.WhisperModels.isReady(paths, whisperSpec)   // CLIP baad me
+
+    // ---- jobs ----
+    override suspend fun doctor(): List<CheckResult> = DeviceDoctor.checks(facts(), modelsReady())
+    /** Kaam kisi project ka ho to uski inputs aur temp us project ke folder me; kisi aur project ko nahi chhuta. */
+    override suspend fun startJob(script: String, args: List<String>): JobInfo = withContext(Dispatchers.IO) {
+        val project = ProjectScope.projectOf(paths, args)
+        if (project == null) jobs.start(script, args)
+        else jobs.start(script, ProjectScope.adopt(paths, project, args)) { id -> ProjectScope.workDir(project, id) }
+    }
+    override fun events(jobId: String): Flow<EngineEvent> = jobs.events(jobId)
+    override suspend fun job(jobId: String): JobInfo = jobs.job(jobId)
+    override suspend fun stop(jobId: String) = jobs.stop(jobId)
+
+    // ---- files (sirf ऐप ka private data) ----
+    override suspend fun saveText(content: String, projectPath: String?): String = withContext(Dispatchers.IO) {
+        val proj = projectPath?.let { paths.safe(it) }
+        // Project ho to uske `input/text.txt` me (ek hi file, har baar badalti hai); warna ऐप ke inputs me
+        val f = if (proj != null) File(proj, "input").apply { mkdirs() }.let { File(it, "text.txt") } else File(paths.inputs, "text-${System.currentTimeMillis()}.txt")
+        f.also { it.writeText(content) }.path
+    }
+    override suspend fun openFolder(path: String) { /* Android par folder nahi khulta; final video gallery me jaati hai */ }
+    override suspend fun allowFolder(path: String) { /* zaroorat nahi: sab ऐप ke andar hai */ }
+    override suspend fun loadForms(): Map<String, String> = withContext(Dispatchers.IO) { forms.load() }
+    override suspend fun saveForms(values: Map<String, String>) = withContext(Dispatchers.IO) { forms.save(values) }
+
+    override suspend fun projects(): List<Project> = withContext(Dispatchers.IO) {
+        paths.projects.listFiles { f -> f.isDirectory }.orEmpty().map { d ->
+            Project(d.name, d.path, File(d, "final.mp4").isFile, d.lastModified())
+        }.sortedByDescending { it.modified }
+    }
+    override suspend fun myProjects(): List<AppProject> = withContext(Dispatchers.IO) { projectStore.list() }
+    override suspend fun createProject(name: String, path: String): AppProject = withContext(Dispatchers.IO) {
+        try { projectStore.create(name) } catch (e: IllegalArgumentException) { throw EngineException(e.message ?: "galat", "badRequest") }
+    }
+    override suspend fun setProjectRaw(id: String, raw: String): AppProject = withContext(Dispatchers.IO) { projectStore.setRaw(id, raw) }
+    override suspend fun deleteProject(id: String, cleanup: Boolean) = withContext(Dispatchers.IO) { projectStore.delete(id) }
+    override suspend fun projectCleanup(id: String): CleanupInfo = withContext(Dispatchers.IO) {
+        val p = projectStore.list().firstOrNull { it.id == id }
+        val files = p?.let { File(it.path).walkTopDown().filter { f -> f.isFile } }?.toList().orEmpty()
+        CleanupInfo(files.size, files.sumOf { it.length() }, emptyList())
+    }
+
+    override suspend fun listFiles(path: String?): FileListing = withContext(Dispatchers.IO) {
+        val dir = if (path.isNullOrBlank()) paths.projects else paths.safe(path) ?: throw EngineException("Ye folder ऐप ke bahar hai", "outside")
+        val items = dir.listFiles().orEmpty().sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() })).map {
+            FileEntry(it.name, it.path, kindOf(it), if (it.isFile) it.length() else 0L)
+        }
+        FileListing(dir.path, dir.parentFile?.takeIf { paths.safe(it.path) != null }?.path, items)
+    }
+    override suspend fun readText(path: String): String = withContext(Dispatchers.IO) {
+        (paths.safe(path) ?: throw EngineException("file nahi mili", "outside")).readText()
+    }
+    override suspend fun writeText(path: String, content: String) = withContext(Dispatchers.IO) {
+        val f = paths.safe(path) ?: throw EngineException("file nahi mili", "outside")
+        if (f.name != "reel.json") throw EngineException("sirf reel.json badal sakte hain", "forbidden")
+        f.writeText(content)
+    }
+    override suspend fun thumbnail(path: String, seconds: Double): ByteArray = withContext(Dispatchers.IO) {
+        val f = paths.safe(path) ?: throw EngineException("file nahi mili", "outside")
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(f.path)
+            val bmp = r.getFrameAtTime((seconds * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: throw EngineException("frame nahi mila")
+            ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+        } finally { r.release() }
+    }
+    override fun fileUrl(path: String): String = "file://$path"
+
+    // ---- setup / settings ----
+    override suspend fun setupStatus(): SetupStatus = withContext(Dispatchers.IO) {
+         SetupStatus(scripts = true, ready = modelsReady(), version = "android-0", cloudConfigured = cloudUrl.isNotBlank(), shareKeywords = settings.shareKeywords, ownTools = false)
+    }
+    override suspend fun settings(): CloudSettings = CloudSettings(cloudUrl, settings.apiKey.isNotEmpty(), settings.shareKeywords, settings.shareUsage, cloudUrlFixed = true)
+    override suspend fun saveSettings(cloudUrl: String?, apiKey: String?, shareKeywords: Boolean?, shareUsage: Boolean?, toolsParent: String?, workspace: String?) {
+        // cloudUrl / toolsParent / workspace Android par badle nahi jaate (build me band / sab private)
+        shareKeywords?.let { settings.shareKeywords = it }; shareUsage?.let { settings.shareUsage = it }
+        apiKey?.let { settings.apiKey = it }
+    }
+    override suspend fun loginForKey(email: String, password: String): String? = withContext(Dispatchers.IO) {
+        try { settings.apiKey = cloud.login(email.trim(), password); null }
+        catch (e: CloudException) { e.code ?: e.message }
+        catch (e: java.io.IOException) { "Failed to connect: ${e.message}" }
+    }
+    override suspend fun plan(): String = withContext(Dispatchers.IO) {
+        val key = settings.apiKey.ifEmpty { return@withContext "free" }
+        runCatching { cloud.plan(key) }.onSuccess { settings.plan = it }.getOrElse { settings.plan }
+    }
+    override suspend fun notices(): List<Notice> = withContext(Dispatchers.IO) {
+        val key = settings.apiKey.ifEmpty { return@withContext emptyList() }
+        val items = runCatching { cloud.notices(key, settings.noticeSeen) }.getOrDefault(emptyList())
+        items.maxOfOrNull { it.first }?.let { settings.noticeSeen = it }
+        items.map { Notice(it.first, it.second, it.third) }
+    }
+
+    // ---- keywords (abhi sirf local suchi; cloud se sync agle step me) ----
+    private val kwFile = JsonFile(File(paths.config, "keywords.json"))
+    override suspend fun keywords(): List<KeywordRule> = withContext(Dispatchers.IO) {
+        kwFile.read()["rules"]?.let { r -> (r as JsonArray).map { e ->
+            val o = e as JsonObject
+            fun s(k: String) = (o[k] as? JsonPrimitive)?.content.orEmpty()
+            KeywordRule((o["words"] as? JsonArray).orEmpty().map { (it as JsonPrimitive).content }, s("bg"), s("en"), s("speed").toDoubleOrNull() ?: 1.0, s("motion").ifEmpty { "in" })
+        } }.orEmpty()
+    }
+    override suspend fun addKeyword(rule: KeywordRule): Boolean = withContext(Dispatchers.IO) {
+        val all = keywords() + rule; saveKeywords(all); false
+    }
+    override suspend fun removeKeyword(index: Int) = withContext(Dispatchers.IO) { saveKeywords(keywords().filterIndexed { i, _ -> i != index }) }
+    override suspend fun syncKeywords(): Boolean = false
+
+    private fun saveKeywords(l: List<KeywordRule>) = kwFile.write(buildJsonObject {
+        put("rules", JsonArray(l.map { r -> buildJsonObject {
+            put("words", JsonArray(r.words.map { JsonPrimitive(it) }))
+            put("bg", r.bg); put("en", r.en); put("speed", r.speed.toString()); put("motion", r.motion)
+        } }))
+    })
+
+    private fun kindOf(f: File) = when {
+        f.isDirectory -> "dir"
+        f.extension.lowercase() in setOf("mp4", "mov", "m4v", "mkv", "webm", "3gp") -> "video"
+        f.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp") -> "image"
+        f.extension.lowercase() in setOf("mp3", "wav", "m4a", "aac") -> "audio"
+        f.extension.lowercase() == "json" -> "json"
+        else -> "file"
+    }
+}

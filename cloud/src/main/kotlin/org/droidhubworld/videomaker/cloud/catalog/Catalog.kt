@@ -42,7 +42,7 @@ class Catalog(private val dataDir: File, private val upstream: Map<String, Strin
         scan(File(dataDir, "tools"), "", "tools", m)
         if (arch != null && arch in ARCHS) scan(File(dataDir, "tools-$arch"), "", "tools", m)
         scan(File(dataDir, "models"), "models/", "models", m)
-        m.replaceAll { k, e -> if (k.startsWith("models/clip/")) e.copy(group = "clip") else e }
+        m.replaceAll { k, e -> if (k.startsWith("models/clip/")) e.copy(group = "clip") else if (k.startsWith("models/android/")) e.copy(group = "android") else e }   // android ke models desktop ko nahi jaate
         return m
     }
 

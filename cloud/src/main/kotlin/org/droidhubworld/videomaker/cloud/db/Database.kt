@@ -62,6 +62,15 @@ object Database {
             token_hash text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires bigint NOT NULL);
         CREATE INDEX password_resets_user_ix ON password_resets (user_id);
         """,
+        """
+        CREATE TABLE crash_reports (
+            id bigserial PRIMARY KEY, owner text NOT NULL, install_id text NOT NULL, platform text NOT NULL, app_version text NOT NULL,
+            kind text NOT NULL, signature text NOT NULL, title text NOT NULL, body text NOT NULL, created_at bigint NOT NULL);
+        CREATE INDEX crash_reports_sig_ix ON crash_reports (signature);
+        """,
+        """
+        CREATE TABLE settings (key text PRIMARY KEY, value text NOT NULL);
+        """,
     )
 
     fun migrate(ds: DataSource) = ds.connection.use { c ->

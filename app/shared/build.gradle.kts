@@ -63,6 +63,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.ktor.clientCio)
+            implementation(libs.androidx.activity.compose)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
         }

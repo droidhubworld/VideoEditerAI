@@ -113,7 +113,7 @@ fun LoginScreen(engine: Engine, onLoggedIn: () -> Unit) {
         }
 
         // Bhasha badalne ke chhote goli goliyan (upar daayen)
-        Row(Modifier.align(Alignment.TopEnd).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Lang.entries.forEach { l ->
                 val on = language.lang == l
                 Surface(
@@ -125,7 +125,7 @@ fun LoginScreen(engine: Engine, onLoggedIn: () -> Unit) {
         }
 
         Column(
-            Modifier.align(Alignment.Center).widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 56.dp),
+            Modifier.align(Alignment.Center).widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp, vertical = 56.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Logo3D(a, b)
@@ -232,7 +232,7 @@ private fun FloatTile(emoji: String, c1: Color, c2: Color, size: Dp, phase: Floa
  * Band (khali fields) ho to sleti-lavender, bina glow aur bina asar.
  */
 @Composable
-internal fun Button3D(enabled: Boolean, busy: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun Button3D(enabled: Boolean, busy: Boolean, onClick: () -> Unit, compact: Boolean = false, content: @Composable () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val hovered by src.collectIsHoveredAsState()
@@ -248,7 +248,7 @@ internal fun Button3D(enabled: Boolean, busy: Boolean, onClick: () -> Unit, cont
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 6.dp).graphicsLayer { scaleX = scale; scaleY = scale }) {
         val w = maxWidth
         Box(
-            Modifier.fillMaxWidth().height(56.dp)
+            Modifier.fillMaxWidth().height(if (compact) 44.dp else 56.dp)
                 .shadow(glow, shape, ambientColor = Magenta, spotColor = Magenta)
                 .clip(shape).background(face)
                 .hoverable(src)
@@ -266,7 +266,7 @@ internal fun Button3D(enabled: Boolean, busy: Boolean, onClick: () -> Unit, cont
             if (busy) CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 3.dp, color = Color.White)
             else {
                 CompositionLocalProvider(LocalContentColor provides Color.White) { content() }
-                Surface(
+                if (!compact) Surface(
                     Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(40.dp), shape = CircleShape,
                     color = if (active) Color.White else Color.White.copy(alpha = 0.7f),
                 ) { Box(contentAlignment = Alignment.Center) { Text("→", color = if (active) Violet else Color(0xFFA9A3CF), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge) } }

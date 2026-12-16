@@ -15,7 +15,7 @@ import org.droidhubworld.videomaker.ui.state.LocalSession
  * Login ho chuka ho (`loggedIn`) to bas "login hai" aur Logout dikhta hai.
  */
 @Composable
-fun LoginForKey(engine: Engine, serverUrl: String, loggedIn: Boolean, onChange: (Boolean) -> Unit) {
+fun LoginForKey(engine: Engine, serverUrl: String, loggedIn: Boolean, allowLogout: Boolean = true, onChange: (Boolean) -> Unit) {
     val s = LocalStrings.current
     val scope = rememberCoroutineScope()
     val session = LocalSession.current
@@ -26,7 +26,7 @@ fun LoginForKey(engine: Engine, serverUrl: String, loggedIn: Boolean, onChange: 
 
     if (loggedIn) {
         Text(s.loggedIn, style = MaterialTheme.typography.titleSmall)
-        OutlinedButton(onClick = { scope.launch { runCatching { engine.saveSettings(apiKey = "") }; onChange(false); session.loggedIn = false } }) { Text(s.logoutBtn) }
+        if (allowLogout) OutlinedButton(onClick = { scope.launch { runCatching { engine.saveSettings(apiKey = "") }; onChange(false); session.loggedIn = false } }) { Text(s.logoutBtn) }
         return
     }
 

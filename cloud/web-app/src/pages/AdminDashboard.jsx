@@ -77,6 +77,7 @@ export default function AdminDashboard() {
       <div className="admin-top">
         <h1>{a.title}</h1>
         <div className="admin-actions">
+          <button className="btn btn-primary" onClick={() => navigate("/admin/bugs")}>🐞 {a.bugsLink}</button>
           <button className="btn btn-ghost" onClick={loadAll}>{a.refresh}</button>
         </div>
       </div>

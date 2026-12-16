@@ -1,0 +1,51 @@
+package org.droidhubworld.videomaker.whisper
+
+import org.droidhubworld.videomaker.jobs.ToolContext
+import org.droidhubworld.videomaker.model.EngineEvent
+import org.droidhubworld.videomaker.storage.AppPaths
+import org.droidhubworld.videomaker.tools.autocut.*
+import java.io.File
+
+/**
+ * Video ko Whisper se text me badalta hai (poora phone par, offline). Model abhi download nahi hua ho to null:
+ * autocut tab sirf awaaz se chuppi kaat sakta hai. Nateeja project ke `<video>.transcript.json` me rakhta hai (dobara nahi chalata).
+ */
+class AndroidWhisperTranscriber(private val paths: AppPaths, private val spec: ModelSpec) : Transcriber {
+    override suspend fun transcribe(src: File, outDir: File, lang: String, ctx: ToolContext): List<Cue>? {
+        if (!WhisperModels.isReady(paths, spec)) {
+            ctx.emit(EngineEvent.Log("Whisper model abhi download nahi hua, isliye sirf chuppi kategi (um / dohrav ke liye Setup me model utaro)."))
+            return null
+        }
+        val tj = File(outDir, "${src.nameWithoutExtension}.transcript.json")
+        Transcript.read(tj)?.let { ctx.emit(EngineEvent.Log("Purana transcript mila, wahi use kar raha hu.")); return it }
+
+        ctx.emit(EngineEvent.Spin("आवाज़ तैयार कर रहा हूँ", "start", 0))
+        val samples = FloatArray(0).let { Pcm16k.read(src) } ?: return null
+        ctx.emit(EngineEvent.Spin("आवाज़ तैयार कर रहा हूँ", "ok", 0))
+        if (samples.size > MAX_SECONDS * 16000) { ctx.emit(EngineEvent.Error("वीडियो बहुत लंबा है (अधिकतम ${MAX_SECONDS / 60} मिनट)।")); return null }
+
+        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+        val cues = WhisperEngine(WhisperModels.file(paths, spec).path).use { w ->
+            w.transcribe(samples, lang, threads) { p -> ctx.emit(EngineEvent.Progress("Whisper", p.coerceIn(0, 100), 100, "", 0)) }
+        }
+        if (cues.isNotEmpty()) Transcript.write(tj, cues)
+        return cues
+    }
+
+    companion object { const val MAX_SECONDS = 60 * 60 }
+}
+
+/** Video ki awaaz: 16 kHz mono float (Whisper ki zaroorat). */
+object Pcm16k {
+    suspend fun read(video: File): FloatArray? {
+        var out = FloatArray(1 shl 20); var n = 0; var rs: Resampler? = null; var rate0 = 0
+        val tmp = ArrayList<Float>(16384)
+        val has = AudioDecoder.decode(video) { mono, count, rate ->
+            if (rs == null || rate0 != rate) { rs = Resampler(rate); rate0 = rate }
+            tmp.clear(); rs!!.feed(mono, count, tmp)
+            if (n + tmp.size > out.size) out = out.copyOf(maxOf(out.size * 2, n + tmp.size))
+            for (v in tmp) out[n++] = v
+        }
+        return if (has) out.copyOf(n) else null
+    }
+}

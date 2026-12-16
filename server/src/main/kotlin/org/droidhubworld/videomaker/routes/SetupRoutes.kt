@@ -31,7 +31,7 @@ fun Route.setupRoutes() {
     /** UI har ~minute isi ko poochhta hai: nayi notifications, aur (agar waqt ho) upyog ki ginti cloud ko. */
     get("/notifications") {
         Telemetry.startLive()
-        withContext(Dispatchers.IO) { Telemetry.flushIfDue() }
+        withContext(Dispatchers.IO) { Telemetry.flushIfDue(); org.droidhubworld.videomaker.logging.CrashUpload.flushIfDue() }
         runCatching { withContext(Dispatchers.IO) { Telemetry.newNotices() } }
             .onSuccess { call.json(buildJsonObject { put("items", it) }) }
             .onFailure { call.json(buildJsonObject { put("items", JsonArray(emptyList())); put("offline", true) }) }
