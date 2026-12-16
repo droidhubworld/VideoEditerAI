@@ -53,6 +53,46 @@ class ApplicationTest {
     }
 
     @Test
+    fun previewFramesStreamsClipPart() = testApplication {
+        application { module() }
+        val dir = java.nio.file.Files.createTempDirectory("preview").toFile()
+        try {
+            val clip = java.io.File(dir, "a.mp4")
+            val made = ProcessBuilder(Config.ffmpegCmd(), "-v", "error", "-f", "lavfi", "-i", "testsrc=duration=3:size=320x240:rate=30", clip.path)
+                .inheritIO().start().waitFor()
+            assertEquals(0, made)
+            client.post("/allow-folder?path=${dir.path}")
+            val r = client.get("/preview-frames?path=${clip.path}&t=0.5&seconds=1&speed=2")
+            assertEquals(HttpStatusCode.OK, r.status)
+            val b = r.readRawBytes()
+            val frames = (1 until b.size).count { b[it] == 0xD9.toByte() && b[it - 1] == 0xFF.toByte() }
+            assertTrue(frames in 23..25, "frames=$frames")
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
+    fun previewAudioMixesClipsAndMusic() = testApplication {
+        application { module() }
+        val dir = java.nio.file.Files.createTempDirectory("preview-a").toFile()
+        try {
+            fun make(name: String, vararg input: String) = java.io.File(dir, name).also { out ->
+                assertEquals(0, ProcessBuilder(listOf(Config.ffmpegCmd(), "-v", "error") + input + out.path).inheritIO().start().waitFor())
+            }
+            val loud = make("a.mp4", "-f", "lavfi", "-i", "testsrc=duration=3:size=160x120:rate=30", "-f", "lavfi", "-i", "sine=duration=3", "-shortest")
+            val silent = make("b.mp4", "-f", "lavfi", "-i", "testsrc=duration=3:size=160x120:rate=30")
+            val music = make("m.wav", "-f", "lavfi", "-i", "sine=frequency=300:duration=1")
+            client.post("/allow-folder?path=${dir.path}")
+            val r = client.post("/preview-audio") {
+                setBody("""{"from":1,"music":"${music.path}","clips":[{"path":"${loud.path}","start":0,"speed":2,"duration":1.5},{"path":"${silent.path}","start":0,"speed":1,"duration":1.5},{"path":"","start":0,"speed":1,"duration":1}]}""")
+            }
+            assertEquals(HttpStatusCode.OK, r.status)
+            // 4s reel, 1s se: 3s x 44100 x 4 byte
+            val size = r.readRawBytes().size
+            assertTrue(kotlin.math.abs(size - 3 * 44100 * 4) < 44100, "size=$size")
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
     fun onlyReelJsonCanBeSaved() = testApplication {
         application { module() }
         val r = client.put("/file?path=${Config.root.path}/Tools/doctor.py") { setBody("x") }

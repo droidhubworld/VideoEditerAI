@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
         val paths = AppPaths(filesDir)
         val whisper = WhisperModels.small(AppConfig.cloudUrl)
         val key = SettingsStore(paths)
+        org.droidhubworld.videomaker.logging.CrashReporter.install(applicationContext, key, AppConfig.cloudUrl)
         val registry = ToolRegistry(mapOf(
             "autocut" to AutocutTool(paths, AndroidAudioEnergy(), AndroidAudioEnergy::durationSeconds, Media3Cutter(applicationContext),
                 AndroidWhisperTranscriber(paths, whisper), exporter = { f -> org.droidhubworld.videomaker.storage.GalleryExporter.save(applicationContext, f) != null }),

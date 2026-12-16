@@ -62,6 +62,12 @@ interface Engine {
     /** Video/photo ke ek frame ki JPEG bytes. */
     suspend fun thumbnail(path: String, seconds: Double = 0.0): ByteArray
     fun fileUrl(path: String): String
+    /** Preview ke liye `from` second se `seconds` (speed lagane ke baad) tak 24 fps ke JPEG frames, ek-ek karke. */
+    suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {
+        throw UnsupportedOperationException("preview frames")
+    }
+    /** Poori reel ki aawaz `from` second se (PCM s16le, stereo, 44100 Hz); null = is platform par nahi. */
+    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double): ByteArray? = null
 
     // --- setup, settings, keywords ---
     suspend fun setupStatus(): SetupStatus

@@ -79,6 +79,12 @@
 - [x] **Desktop makereel की गलती ठीक (`VideoEditor/Tools/makereel.py`):** चुना हुआ start वीडियो के अंत के पास या speed >1 हो तो scene छोटा बनता था और आख़िरी step (check_sheet) पर पूरा Make Reel fail होता था। अब start पीछे खिसकता है और वीडियो फिर भी छोटा हो तो आख़िरी frame रुकता है; cache hash में `v:2`। **Tools cloud पर दोबारा publish करने पड़ेंगे।** अलग test server (port 8799) पर text → `input/text.txt` → text2reel `--raw` → makereel पूरा चलाकर जाँचा (7s video+audio)। DMG (`packageDmg`) बनता है, पर खोलकर नहीं देखा।
 - [x] **Scene editor का फ़ोन layout:** scene card ऊपर-नीचे (नाम + ⬆⬇🗑, फिर छोटी तस्वीर + clip नाम + बदलो, फिर पूरी चौड़ाई के control); chips लिपटते हैं (`ChoiceRow`), slider नाम के नीचे। Desktop वैसा ही। फ़ोन पर user जाँचेगा।
 - [x] **चलता काम रोकने से पहले पूछो:** `ui/state/RunGuard.kt` + `StopConfirmDialogHost()`; Stop, ✕, Back, नीचे/बगल की patti सब `RunGuard.leave` से। **नया navigation रास्ता भी इसी से।** Stop के बाद **Resume** (`JobRunner.resume`, वही args दोबारा)।
+- [x] **Timeline preview में असली playback** (desktop): server `GET /preview-frames` (ffmpeg MJPEG, 24 fps, speed सहित) → `JpegSplitter` → `PreviewPlayer.playReel` (अगला scene पहले से)। आवाज़: `POST /preview-audio` (makereel वाला mix, PCM) → `PreviewSound` (desktop `DesktopAudioOut`, javax.sound)। अभी नहीं: text animation, motion zoom; Android पर आवाज़।
+- [ ] **Mobile video editor:** plan `docs/MOBILE_EDITOR_PLAN.md` (5 चरण); यूज़र की हाँ के बाद चरण 1 से।
+- [x] **Scene editor में "Timeline editor" card** (desktop): उसी reel.json की timeline सीधे खुलती है; Back से वापस Scene editor।
+- [x] **Timeline editor का layout (गहरा theme, desktop):** ऊपर library tabs + EXPORT, preview + `PlayerBar`, `EditorToolbar`, tracks; अपने Canvas icons (`EditorTheme.kt`); इस screen पर बगल की पट्टी नहीं। धुंधले बटन = अभी नहीं बने (crop, speed, color, lock, eye, mic…); Transition/Elements/Split "जल्द आएगा"; Play बिना आवाज़। जाँच तस्वीर: `docs/timeline-editor-preview.png`। अगला: components सुधारना (यूज़र बताएगा)।
+- [x] **Timeline editor (desktop, चरण 1–3):** `ui/editor/` (`TimelineModel`, `TimelineView`, `PreviewPane`, `SceneInspector`, `FrameImage`) + `ui/screens/TimelineScreen.kt`; सब commonMain में (तंग स्क्रीन का layout तैयार, फ़ोन पर अभी entry नहीं)। पुरानी screens नहीं बदलीं; entry सिर्फ़ desktop पट्टी के नीचे। reel.json ही data; draft/undo ऐप बंद होने तक। बाक़ी: waveform, चलता preview, फ़ोन पर चालू करना।
+- [x] **Android crash रिपोर्ट → cloud:** `logging/` (`CrashStore`, `CrashUpload`, `CrashReporter`): uncaught crash, job की असली नाकामी (exit 1 / exception), Android 11+ पर native crash / ANR / memory kill। Login हो तब हर 5 मिनट (desktop जैसा); file के नाम, path, token छिपे; job का log (बोला हुआ text) नहीं जाता। अभी बाक़ी: usage telemetry + keywords sync।
 - [x] **अलग progress स्क्रीन अब सब में (फ़ोन):** Text to Reel, Scene editor, Make Reel भी (`RunSection`)। Scene editor में चुने वीडियो/संगीत save पर `project/inputs` में जाते हैं (`ProjectScope.adoptText`), वरना 2 दिन बाद prune होकर "video not found" आता।
 - [!] **"No video found" (Autocut दूसरी बार):** default output `projects/Output/…` को `ProjectScope` project मानकर चुनी वीडियो वहाँ खिसका देता था; अब "Output" project नहीं माना जाता, और गुम file का नाम picker से हट जाता है (2026-12-16)।
 - [!] **Whisper धीमा / 0% पर अटका दिखे:** debug build में `ggml` -O0 पर बनता था; `cpp/CMakeLists.txt` में `-O3 -DNDEBUG` सब targets पर (2026-12-16)। armv8.2 dotprod/fp16 flags **नहीं** लगाए (पुराने फ़ोन crash करेंगे)।
@@ -109,15 +115,14 @@
 ## 7. आगे का काम (क्रम से)
 
 **Android**
-1. फ़ोन पर autocut की असली जाँच और जो गड़बड़ मिले उसे ठीक करना।
-2. Autocut स्क्रीन में भाषा चुनने का विकल्प (hi / en / auto)।
-3. CLIP (ONNX Runtime Mobile; सिर्फ़ **एक** CLIP मॉडल, मूल source से डाउनलोड)।
-4. Best Clips, Text to Reel, Make Reel (card frames Canvas से), Scene Editor को Android पर लाना।
-5. Android ऐप से crash रिपोर्ट cloud भेजना (`CloudApi.postCrash` है, जुड़ा नहीं) + usage telemetry + keywords sync।
-6. Whisper का तेज़ संस्करण (fp16/dotprod); FFmpegKitNext सिर्फ़ ज़रूरत पड़े तो।
-7. असली विज्ञापन SDK (जैसे AdMob) — **पहले यूज़र की अनुमति**, फिर `AdSlot` के अंदर जोड़ना।
-8. खरीदे हुए plan का तरीका (cloud में plan बदलने का रास्ता अभी नहीं है)।
-9. Play release के लिए signing keystore properties; पुराने Android (API <29) के लिए Gallery export।
+1. फ़ोन पर autocut की पूरी run की पुष्टि (speed, cuts, Gallery) और नए तीनों progress screens।
+2. CLIP (ONNX Runtime Mobile; सिर्फ़ **एक** CLIP मॉडल, मूल source से; download से पहले यूज़र की अनुमति)।
+3. Android से usage telemetry + keywords sync (crash रिपोर्ट जुड़ चुकी)।
+4. Whisper और तेज़ (fp16/dotprod); ज़रूरत हो तो छोटा model।
+5. असली विज्ञापन SDK — **पहले यूज़र की अनुमति**, फिर `AdSlot` के अंदर।
+6. खरीदे हुए plan का तरीका (cloud में plan बदलने का रास्ता अभी नहीं है)।
+7. Play release के लिए signing keystore; पुराने Android (API <29) के लिए Gallery export।
+(हो चुके: भाषा विकल्प, Best Clips, Text to Reel, Make Reel, Scene editor फ़ोन पर।)
 
 **Desktop**
 1. यूज़र की चलती ऐप में नए बदलाव (Setup का सीधा "पूरा", keywords डिफ़ॉल्ट चालू) देखना।

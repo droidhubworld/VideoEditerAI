@@ -1,0 +1,56 @@
+package org.droidhubworld.videomaker.routes
+
+import org.droidhubworld.videomaker.config.Config
+import java.io.File
+
+/** Timeline ka ek hissa. `file` null / bina aawaz = utni der khamoshi. */
+internal class AudioPart(val file: File?, val start: Double, val speed: Double, val duration: Double)
+
+private const val RATE = 44100
+
+private fun hasAudio(f: File): Boolean {
+    val p = ProcessBuilder(Config.ffmpegCmd(), "-hide_banner", "-i", f.path).redirectErrorStream(true).start()
+    val info = p.inputStream.bufferedReader().readText()
+    p.waitFor()
+    return info.lineSequence().any { it.trimStart().startsWith("Stream #") && "Audio:" in it }
+}
+
+private fun tempo(speed: Double): String {
+    var s = speed
+    val out = mutableListOf<String>()
+    while (s < 0.5) { out += "atempo=0.5"; s /= 0.5 }
+    while (s > 2) { out += "atempo=2"; s /= 2 }
+    out += "atempo=$s"
+    return out.joinToString(",")
+}
+
+/**
+ * Preview ki aawaz (s16le, stereo, 44.1k): makereel.py wala hi mix (clip 0.35 + music, fade, loudnorm),
+ * `from` second se aage ka.
+ */
+internal fun previewAudioCommand(parts: List<AudioPart>, music: File?, from: Double): List<String> {
+    val total = parts.sumOf { it.duration }
+    val cmd = mutableListOf(Config.ffmpegCmd(), "-v", "error")
+    val graph = StringBuilder()
+    parts.forEachIndexed { i, p ->
+        if (p.file != null && hasAudio(p.file)) {
+            cmd += listOf("-ss", p.start.toString(), "-t", (p.duration * p.speed + 0.2).toString(), "-vn", "-i", p.file.path)
+            graph.append("[$i:a:0]${tempo(p.speed)},")
+        } else {
+            cmd += listOf("-f", "lavfi", "-t", p.duration.toString(), "-i", "anullsrc=r=$RATE:cl=stereo")
+            graph.append("[$i:a]")
+        }
+        graph.append("aresample=$RATE,aformat=channel_layouts=stereo,apad,atrim=end=${p.duration},asetpts=N/SR/TB[p$i];")
+    }
+    parts.indices.forEach { graph.append("[p$it]") }
+    graph.append("concat=n=${parts.size}:v=0:a=1[a0];")
+    if (music != null && hasAudio(music)) {
+        cmd += listOf("-stream_loop", "-1", "-vn", "-i", music.path)
+        graph.append("[a0]volume=0.35[amb];[${parts.size}:a:0]aresample=$RATE,aformat=channel_layouts=stereo,atrim=end=$total,afade=t=in:d=2[mus];")
+        graph.append("[amb][mus]amix=inputs=2:normalize=0[a1];")
+    } else graph.append("[a0]anull[a1];")
+    graph.append("[a1]afade=t=in:d=0.5,afade=t=out:st=${maxOf(0.0, total - 1.5)}:d=1.5,loudnorm=I=-14:TP=-1.5,")
+    graph.append("aresample=$RATE,atrim=start=$from,asetpts=PTS-STARTPTS[a]")
+    cmd += listOf("-filter_complex", graph.toString(), "-map", "[a]", "-ac", "2", "-ar", "$RATE", "-f", "s16le", "pipe:1")
+    return cmd
+}

@@ -19,4 +19,4 @@ import org.droidhubworld.videomaker.i18n.*
 import org.droidhubworld.videomaker.model.CheckResult
 import org.droidhubworld.videomaker.model.allRequiredOk
 
-enum class Screen { Setup, Check, Home, Project, Keywords, Text2Reel, BestClips, Editor, MakeReel, Autocut, Settings, Clips }
+enum class Screen { Setup, Check, Home, Project, Keywords, Text2Reel, BestClips, Editor, MakeReel, Autocut, Settings, Clips, Timeline }

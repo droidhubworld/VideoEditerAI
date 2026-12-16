@@ -36,7 +36,7 @@ class LocalEngine(
     private val settings = SettingsStore(paths)
     private val forms = FormStore(paths)
     private val projectStore = ProjectStore(paths)
-    private val jobs = JobHost(scope, registry, paths.work)
+    private val jobs = JobHost(scope, registry, paths.work, org.droidhubworld.videomaker.logging.CrashReporter::jobFailed)
     init { runCatching { ProjectScope.pruneStaleInputs(paths) } }
     private val cloud get() = CloudApi(cloudUrl)
 

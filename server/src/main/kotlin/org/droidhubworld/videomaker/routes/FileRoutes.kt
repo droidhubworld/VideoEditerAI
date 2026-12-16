@@ -130,6 +130,44 @@ fun Route.fileRoutes() {
         call.json(buildJsonObject { put("saved", true) })
     }
 
+    // Timeline preview: clip ke hisse ke lagataar JPEG frames (MJPEG). Client padhna roke to ffmpeg bhi rukta hai.
+    get("/preview-frames") {
+        val q = call.request.queryParameters
+        val f = safe(q["path"])
+        if (f == null || !f.isFile || kindOf(f) != "video") return@get call.error(HttpStatusCode.NotFound, "file nahi mili")
+        val from = (q["t"]?.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+        val seconds = (q["seconds"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.05, 60.0)
+        val speed = (q["speed"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.25, 4.0)
+        val cmd = listOf(Config.ffmpegCmd(), "-v", "error", "-ss", from.toString(), "-i", f.path, "-an",
+            "-vf", "setpts=(PTS-STARTPTS)/$speed,fps=24,scale=360:-2", "-t", seconds.toString(),
+            "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "5", "pipe:1")
+        call.respondOutputStream(ContentType.Application.OctetStream) {
+            val p = ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            try { p.inputStream.use { it.copyTo(this, 32 * 1024) } } finally { p.destroyForcibly() }
+        }
+    }
+
+    // Timeline preview ki aawaz (PCM): {"from":s,"music":path?,"clips":[{"path","start","speed","duration"}]}
+    post("/preview-audio") {
+        val o = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull()
+        val parts = runCatching {
+            o!!["clips"]!!.jsonArray.take(100).map { e ->
+                val c = e.jsonObject
+                fun n(k: String, d: Double) = c[k]?.jsonPrimitive?.doubleOrNull ?: d
+                AudioPart(c["path"]?.jsonPrimitive?.contentOrNull?.let { safe(it) }?.takeIf { it.isFile && kindOf(it) == "video" },
+                    n("start", 0.0).coerceAtLeast(0.0), n("speed", 1.0).coerceIn(0.25, 4.0), n("duration", 1.0).coerceIn(0.05, 60.0))
+            }
+        }.getOrNull()
+        if (parts.isNullOrEmpty()) return@post call.error(HttpStatusCode.BadRequest, "'clips' chahiye")
+        val music = o?.get("music")?.jsonPrimitive?.contentOrNull?.let { safe(it) }?.takeIf { it.isFile }
+        val from = (o?.get("from")?.jsonPrimitive?.doubleOrNull ?: 0.0).coerceAtLeast(0.0)
+        val bytes = withContext(Dispatchers.IO) {
+            val p = ProcessBuilder(previewAudioCommand(parts, music, from)).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            try { p.inputStream.readBytes() } finally { p.destroyForcibly() }
+        }
+        call.respondBytes(bytes, ContentType.Application.OctetStream)
+    }
+
     // Ek frame ki chhoti tasveer (scene editor ke thumbnail)
     get("/thumb") {
         val f = safe(call.request.queryParameters["path"])

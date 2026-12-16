@@ -73,6 +73,7 @@ private fun AppContent(engine: Engine, serverUrl: String) {
     if (!formsReady) return
     var screen by remember { mutableStateOf(Screen.Check) }
     var project by remember { mutableStateOf<String?>(null) }
+    var timelineFromEditor by remember { mutableStateOf(false) }
     var current by remember { mutableStateOf<org.droidhubworld.videomaker.engine.AppProject?>(null) }
     var firstCheck by remember { mutableStateOf(true) }
     // Setup (Tools download) khula hai aur Tools poore nahi: tab tak koi dusri screen nahi khul sakti
@@ -107,9 +108,12 @@ private fun AppContent(engine: Engine, serverUrl: String) {
     }
     val navItems = listOf(
         Triple(Screen.Home, "🏠", s.navHome), Triple(Screen.Text2Reel, "✍️", s.navText2Reel),
-        Triple(Screen.BestClips, "⭐", s.navBestClips), Triple(Screen.Editor, "🎞", s.navEditor), Triple(Screen.MakeReel, "🎬", s.navRender),
+        Triple(Screen.BestClips, "⭐", s.navBestClips), Triple(Screen.Editor, "🎞", s.navEditor),
+        Triple(Screen.MakeReel, "🎬", s.navRender),
         Triple(Screen.Autocut, "✂️", s.navAutocut), Triple(Screen.Keywords, "🔑", s.navKeywords), Triple(Screen.Check, "🩺", s.navCheck),
         Triple(Screen.Setup, "⬇️", s.navSetup), Triple(Screen.Settings, "⚙️", s.navSettings),
+        // nayi screen sabse neeche (sirf desktop): purani screens aur unka kram waisa hi
+        *(if (org.droidhubworld.videomaker.ui.components.isPhone) emptyArray() else arrayOf(Triple(Screen.Timeline, "🎚", s.tl.title))),
     )
     // Neeche ki patti me sirf Home; baaki sab "More" me (pehle project se alag wale औज़ार Autocut, Best Clips)
     val standaloneScreens = listOf(Screen.Autocut, Screen.BestClips)
@@ -134,7 +138,7 @@ private fun AppContent(engine: Engine, serverUrl: String) {
         when {
             more -> more = false
             screen == Screen.Home || locked -> { exitHint = true; showToast(s.backAgain) }
-            current != null && screen in setOf(Screen.Text2Reel, Screen.Editor, Screen.MakeReel, Screen.Clips) -> org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project }
+            current != null && screen in setOf(Screen.Text2Reel, Screen.Editor, Screen.MakeReel, Screen.Clips, Screen.Timeline) -> org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project }
             else -> org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Home }
         }
     }
@@ -147,7 +151,9 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                 Screen.Project -> current?.let { p -> ProjectScreen(p, reelReady, needClips, onBack = { screen = Screen.Home }, onOpen = { screen = it }) }
                 Screen.Text2Reel -> Text2ReelScreen(engine, current, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } }, onRawSaved = { r -> current = current?.copy(raw = r) })
                 Screen.BestClips -> BestClipsScreen(engine, null, onBack = null)   // project se alag: apna alag kaam
-                Screen.Editor -> SceneEditorScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } })
+                Screen.Editor -> SceneEditorScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } }, onTimeline = if (org.droidhubworld.videomaker.ui.components.isPhone) null else { p -> project = p; timelineFromEditor = true; screen = Screen.Timeline })
+                Screen.Timeline -> TimelineScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project,
+                    onBack = { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = if (timelineFromEditor) Screen.Editor else if (current != null) Screen.Project else Screen.Home } })
                 Screen.MakeReel -> MakeReelScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } }) { project = it; screen = Screen.Editor }
                 Screen.Clips -> current?.let { p -> ClipsScreen(engine, p, onBack = { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } }) { r -> current = current?.copy(raw = r); screen = Screen.Project } }
                 Screen.Autocut -> AutocutScreen(engine, null, onBack = null)   // project se alag: apna alag kaam
@@ -173,11 +179,13 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                     }   // patti ne status bar ki jagah le li: neeche dobara nahi
                 }
             }
+        } else if (screen == Screen.Timeline) {
+            body()   // editor ko poori khidki (bagal ki patti nahi); wapsi uske Back se
         } else {
             Row(Modifier.fillMaxSize()) {
                 NavigationRail {
                     navItems.forEach { (sc, icon, label) ->
-                        NavigationRailItem(selected = screen == sc, onClick = { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = sc } }, enabled = !locked || sc == Screen.Setup, icon = { Text(icon) }, label = { Text(label) })
+                        NavigationRailItem(selected = screen == sc, onClick = { org.droidhubworld.videomaker.ui.state.RunGuard.leave { timelineFromEditor = false; screen = sc } }, enabled = !locked || sc == Screen.Setup, icon = { Text(icon) }, label = { Text(label) })
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) { body() }

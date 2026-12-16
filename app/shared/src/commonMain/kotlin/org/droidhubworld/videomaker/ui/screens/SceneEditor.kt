@@ -31,12 +31,12 @@ import org.droidhubworld.videomaker.model.Scene
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.math.roundToInt
 
-private val COLORS = listOf("gold", "white", "red")
-private val ANIMS = listOf("zin", "zout", "fl", "fr")
-private val MOTIONS = listOf("in", "out", "left", "right")
+internal val COLORS = listOf("gold", "white", "red")
+internal val ANIMS = listOf("zin", "zout", "fl", "fr")
+internal val MOTIONS = listOf("in", "out", "left", "right")
 
 private fun round1(v: Double) = (v * 10).roundToInt() / 10.0
-private fun clipPath(reel: Reel, sc: Scene): String? = when {
+internal fun clipPath(reel: Reel, sc: Scene): String? = when {
     sc.video.isBlank() -> null
     sc.video.startsWith("/") -> sc.video
     reel.raw.isNullOrBlank() -> null
@@ -48,7 +48,7 @@ private fun <T> List<T>.swap(i: Int, j: Int) = toMutableList().also { val t = it
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SceneEditorScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = null) {
+fun SceneEditorScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = null, onTimeline: ((String) -> Unit)? = null) {
     val s = LocalStrings.current
     val scope = rememberCoroutineScope()
     val runner = remember(engine) { JobRunner(engine, scope) }
@@ -89,6 +89,8 @@ fun SceneEditorScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = 
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
         val r = reel ?: return@ScreenScaffold
+        // Isi reel.json ki timeline (bina save ke badlav pehle save)
+        if (onTimeline != null) TimelineCard(s.tl.title, s.tl.desc) { scope.launch { if (!dirty || save()) onTimeline(proj) } }
         // --- header: summary, format, music
         val total = r.totalSeconds
         Text("${s.sceneCount(r.scenes.size)}  ·  ${s.totalLen(round1(total).toString())}  ·  " +
@@ -207,7 +209,7 @@ private fun SceneCard(engine: Engine, reel: Reel, index: Int, sc: Scene, onChang
 /** Naam + chips: phone par naam upar aur chips agli line me lipat-te hain (dabte nahi), desktop par ek line. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChoiceRow(label: String, chips: @Composable () -> Unit) {
+internal fun ChoiceRow(label: String, chips: @Composable () -> Unit) {
     val flow: @Composable () -> Unit = {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) { chips() }
     }
@@ -216,7 +218,7 @@ private fun ChoiceRow(label: String, chips: @Composable () -> Unit) {
 }
 
 @Composable
-private fun LineEditor(ln: Line, onChange: (Line) -> Unit, onDelete: () -> Unit) {
+internal fun LineEditor(ln: Line, onChange: (Line) -> Unit, onDelete: () -> Unit) {
     val s = LocalStrings.current
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFF1EBFF)).padding(12.dp),
@@ -233,7 +235,7 @@ private fun LineEditor(ln: Line, onChange: (Line) -> Unit, onDelete: () -> Unit)
 }
 
 @Composable
-private fun LabeledSlider(label: String, value: Double, range: ClosedFloatingPointRange<Double>, shown: String, onChange: (Double) -> Unit) {
+internal fun LabeledSlider(label: String, value: Double, range: ClosedFloatingPointRange<Double>, shown: String, onChange: (Double) -> Unit) {
     val slider: @Composable (Modifier) -> Unit = { m ->
         Slider3D(value.toFloat().coerceIn(range.start.toFloat(), range.endInclusive.toFloat()), { onChange(it.toDouble()) },
             range.start.toFloat()..range.endInclusive.toFloat(), m)
@@ -265,5 +267,19 @@ private fun Thumb(engine: Engine, path: String?, seconds: Double, width: Dp = 10
     Box(Modifier.size(width = width, height = height).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center) {
         bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Text(if (path == null) "🎬" else "⏳")
+    }
+}
+
+@Composable
+private fun TimelineCard(title: String, desc: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), color = Color(0xFF17212A), shadowElevation = 8.dp) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("🎚", style = MaterialTheme.typography.headlineMedium)
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Text(desc, color = Color(0xFF9FB2BD), style = MaterialTheme.typography.bodyMedium)
+            }
+            Text("→", color = Color(0xFF55E3C6), style = MaterialTheme.typography.headlineSmall)
+        }
     }
 }

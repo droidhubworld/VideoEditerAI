@@ -62,5 +62,6 @@ class CloudApi(base: String) {
         }
     }
 
-    fun postCrash(key: String, body: JsonObject): Boolean = runCatching { call("POST", "/v1/crash", key, body.toString()).status == 201 }.getOrDefault(false)
+    /** HTTP status (201 = le li); net na mile to 0. */
+    fun postCrash(key: String, body: JsonObject): Int = runCatching { call("POST", "/v1/crash", key, body.toString()).status }.getOrDefault(0)
 }

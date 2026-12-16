@@ -21,6 +21,7 @@ fun main() {
     val port = freePort()
     val token = Config.newToken()
     startServer(host = "127.0.0.1", port = port, token = token)
+    org.droidhubworld.videomaker.ui.editor.PreviewSound.create = { DesktopAudioOut() }
     application {
         Window(
             onCloseRequest = ::exitApplication,

@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.engine
 
+import io.ktor.utils.io.readAvailable
 import io.ktor.client.*
 import io.ktor.client.call.body
 import io.ktor.client.plugins.*
@@ -138,6 +139,33 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
     override suspend fun thumbnail(path: String, seconds: Double): ByteArray {
         val r = client.get("$base/thumb") { auth(); parameter("path", path); parameter("t", seconds) }
         if (!r.status.isSuccess()) throw EngineException("thumbnail HTTP ${r.status.value}")
+        return r.body()
+    }
+
+    override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {
+        client.prepareGet("$base/preview-frames") {
+            auth(); parameter("path", path); parameter("t", from); parameter("seconds", seconds); parameter("speed", speed)
+        }.execute { r ->
+            if (!r.status.isSuccess()) throw EngineException("preview HTTP ${r.status.value}")
+            val body = r.bodyAsChannel()
+            val split = JpegSplitter()
+            val chunk = ByteArray(32 * 1024)
+            while (true) {
+                val n = body.readAvailable(chunk, 0, chunk.size)
+                if (n < 0) break
+                split.feed(chunk, n).forEach { onFrame(it) }
+            }
+        }
+    }
+
+    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double): ByteArray {
+        val body = buildJsonObject {
+            put("from", from)
+            if (!music.isNullOrBlank()) put("music", music)
+            putJsonArray("clips") { clips.forEach { c -> addJsonObject { put("path", c.path); put("start", c.start); put("speed", c.speed); put("duration", c.duration) } } }
+        }
+        val r = client.post("$base/preview-audio") { auth(); contentType(ContentType.Application.Json); setBody(body.toString()) }
+        if (!r.status.isSuccess()) throw EngineException("preview audio HTTP ${r.status.value}")
         return r.body()
     }
 

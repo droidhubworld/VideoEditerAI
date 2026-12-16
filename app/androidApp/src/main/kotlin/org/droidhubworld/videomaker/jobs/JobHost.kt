@@ -34,7 +34,9 @@ private fun JobsState.update(id: String, f: (JobModel) -> JobModel) =
     jobs[id]?.let { copy(jobs = jobs + (id to f(it))) } ?: this
 
 /** Jobs chalata hai (ek ke baad ek) aur unka state MVI store me rakhta hai; UI `events()` se purani + nayi events dekhta hai. */
-class JobHost(private val scope: CoroutineScope, private val registry: ToolRegistry, private val workRoot: File) {
+class JobHost(private val scope: CoroutineScope, private val registry: ToolRegistry, private val workRoot: File,
+              /** Asli nakami (exit 1 ya exception; 2 = user ki galti, roka hua nahi): script, exit, error sandesh, exception. */
+              private val onFailure: (String, Int, List<String>, Throwable?) -> Unit = { _, _, _, _ -> }) {
     /** `workBase` diya ho (project ka folder) to kaam ki temp jagah wahin, warna common `workRoot`. */
     private val store = MviStore(JobsState(), ::reduceJobs)
     private val running = ConcurrentHashMap<String, Job>()
@@ -47,7 +49,7 @@ class JobHost(private val scope: CoroutineScope, private val registry: ToolRegis
         val info = JobInfo(id, script, "running", null)
         store.dispatch(JobIntent.Started(info))
         running[id] = scope.launch {
-            var exit = 1; var status = "failed"
+            var exit = 1; var status = "failed"; var thrown: Throwable? = null
             try {
                 one.withLock {
                     val dir = (workBase?.invoke(id) ?: File(workRoot, id)).apply { mkdirs() }
@@ -57,9 +59,13 @@ class JobHost(private val scope: CoroutineScope, private val registry: ToolRegis
             } catch (e: CancellationException) {
                 status = "stopped"; exit = 130
             } catch (e: Throwable) {
+                thrown = e
                 store.dispatch(JobIntent.Emitted(id, EngineEvent.Error(e.message ?: e.javaClass.simpleName)))
             } finally {
                 runCatching { (workBase?.invoke(id) ?: File(workRoot, id)).deleteRecursively() }   // temp hatao; output alag folder me hai
+                if (status == "failed" && (exit == 1 || thrown != null)) runCatching {
+                    onFailure(script, exit, store.state.value.jobs[id]?.events.orEmpty().filterIsInstance<EngineEvent.Error>().map { it.text }, thrown)
+                }
                 store.dispatch(JobIntent.Finished(id, exit, status)); running.remove(id); stopFlags.remove(id)
             }
         }
