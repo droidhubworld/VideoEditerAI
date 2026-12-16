@@ -20,7 +20,7 @@ class DeviceDoctorTest {
 
     @Test fun fourGbPhoneThatReports3_8GbPasses() = assertTrue(bad(f()).isEmpty())
     @Test fun twoGbPhoneFails() = assertEquals(listOf("RAM"), bad(f(ram = 2_000_000_000)))
-    @Test fun lowStorageFails() = assertEquals(listOf("Khaali jagah"), bad(f(free = 1_000_000_000)))
+    @Test fun lowStorageFails() = assertEquals(listOf("Storage"), bad(f(free = 1_000_000_000)))
     @Test fun only32BitFails() = assertEquals(listOf("64-bit processor"), bad(f(abis = listOf("armeabi-v7a"))))
     @Test fun modelsMissingIsNotBlocking() = assertTrue(DeviceDoctor.checks(f(), false).first { it.name.startsWith("Whisper") }.required.not())
 }
@@ -167,6 +167,20 @@ class AutocutToolTest {
 
 
 class ProjectScopeTest {
+    @Test fun videosChosenInSceneEditorMoveIntoProject() {
+        val paths = AppPaths(kotlin.io.path.createTempDirectory("h").toFile())
+        val clip = File(paths.inputs, "1-a.mp4").apply { writeText("x") }
+        val project = File(paths.projects, "p1").apply { mkdirs() }
+        val out = ProjectScope.adoptText(paths, project, """{"video": "${clip.path}"}""")
+        val moved = File(project, "inputs/1-a.mp4")
+        assertTrue(moved.isFile); assertFalse(clip.exists()); assertTrue(moved.name in out && "p1" in out)
+    }
+
+    @Test fun sharedOutputFolderIsNotAProject() {
+        val paths = AppPaths(kotlin.io.path.createTempDirectory("h").toFile())
+        assertNull(ProjectScope.projectOf(paths, listOf("--out", File(paths.projects, "Output/autocut_1").path)))
+    }
+
     private val paths = AppPaths(kotlin.io.path.createTempDirectory("home").toFile())
     private val store = ProjectStore(paths)
 

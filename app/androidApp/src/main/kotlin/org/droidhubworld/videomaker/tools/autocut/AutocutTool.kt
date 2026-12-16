@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.tools.autocut
 
+import org.droidhubworld.videomaker.i18n.tr
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import org.droidhubworld.videomaker.jobs.AndroidTool
@@ -38,39 +39,39 @@ class AutocutTool(
         val floor = opt(args, "--floor")?.toDoubleOrNull()?.takeIf { it in 0.1..5.0 } ?: 0.45
         val videoArg = args.firstOrNull { !it.startsWith("--") && it != out0 && it != opt(args, "--floor") && it != opt(args, "--lang") }
         val src = videoArg?.let { paths.safe(it) }?.takeIf { it.isFile }
-        if (src == null) { ctx.emit(EngineEvent.Error("Video nahi mila. Pehle video chuno.")); return 2 }
+        if (src == null) { ctx.emit(EngineEvent.Error(tr("No video found. Choose a video first.", "वीडियो नहीं मिला। पहले वीडियो चुनो।", "Video नहीं मिला। पहले video select करो।"))); return 2 }
         val outDir = (out0?.let { paths.safe(it) } ?: File(src.parentFile, "autocut")).also { it.mkdirs() }
         val stem = src.nameWithoutExtension
 
-        ctx.emit(EngineEvent.Step(1, 3, "आवाज़ पहचान रहा हूँ"))
+        ctx.emit(EngineEvent.Step(1, 3, tr("Listening to the audio", "आवाज़ पहचान रहा हूँ", "आवाज़ पहचान रहा हूँ")))
         val dur = durationOf(src)
-        if (dur <= 0.0) { ctx.emit(EngineEvent.Error("Video पढ़ा नहीं जा सका।")); return 2 }
+        if (dur <= 0.0) { ctx.emit(EngineEvent.Error(tr("The video could not be read.", "वीडियो पढ़ा नहीं जा सका।", "Video पढ़ा नहीं जा सका।"))); return 2 }
         val lang = opt(args, "--lang")?.takeIf { it in setOf("hi", "en", "auto") } ?: "hi"
         val cues = transcriber.transcribe(src, outDir, lang, ctx)?.takeIf { it.isNotEmpty() } ?: run {
-            val rms = energy.windows(src, WINDOW) ?: run { ctx.emit(EngineEvent.Error("इस वीडियो में आवाज़ नहीं है। Autocut सिर्फ़ बोलने वाले वीडियो के लिए है।")); return 2 }
+            val rms = energy.windows(src, WINDOW) ?: run { ctx.emit(EngineEvent.Error(tr("This video has no audio. Autocut only works on spoken videos.", "इस वीडियो में आवाज़ नहीं है। ऑटोकट सिर्फ़ बोलने वाले वीडियो के लिए है।", "इस video में audio नहीं है। Autocut सिर्फ़ बोलने वाले video के लिए है।"))); return 2 }
             SpeechGate.cues(rms, WINDOW)
         }
         currentCoroutineContext().ensureActive()
-        if (cues.isEmpty()) { ctx.emit(EngineEvent.Error("कोई बोलती आवाज़ नहीं मिली।")); return 2 }
+        if (cues.isEmpty()) { ctx.emit(EngineEvent.Error(tr("No speech found.", "कोई बोलती आवाज़ नहीं मिली।", "कोई बोलती आवाज़ नहीं मिली।"))); return 2 }
 
-        ctx.emit(EngineEvent.Step(2, 3, "कट-लिस्ट बना रहा हूँ"))
+        ctx.emit(EngineEvent.Step(2, 3, tr("Making the cut list", "कट की सूची बना रहा हूँ", "Cut list बना रहा हूँ")))
         // --tight: chuppi lagbhag poori hata do (dono taraf sirf 0.1s ka thehraav)
         val cuts = DeadAir.plan(cues, floor, if ("--tight" in args) TIGHT_PAD else floor / 2)
-        if (cuts.isEmpty()) { ctx.emit(EngineEvent.Log("काटने लायक कुछ नहीं मिला। वीडियो पहले से कसा हुआ है।")); return 0 }
+        if (cuts.isEmpty()) { ctx.emit(EngineEvent.Log(tr("Nothing to cut. The video is already tight.", "काटने लायक कुछ नहीं मिला। वीडियो पहले से कसा हुआ है।", "काटने लायक कुछ नहीं मिला। वीडियो पहले से कसा हुआ है।"))); return 0 }
         cuts.forEach { ctx.emit(EngineEvent.Log("%-7s %8.2f %8.2f  %5.2f  %s".format(it.kind, it.start, it.end, it.length, it.why))) }
         val keep = DeadAir.keepRanges(cuts, dur)
         val outLen = keep.sumOf { it.second - it.first }
-        ctx.emit(EngineEvent.Log("%.1fs -> %.1fs  (%.1fs कटेगा, %d टुकड़े जुड़ेंगे)".format(dur, outLen, dur - outLen, keep.size)))
+        ctx.emit(EngineEvent.Log(tr("%.1fs -> %.1fs  (%.1fs will be cut, joining %d parts)", "%.1fs -> %.1fs  (%.1fs कटेगा, %d टुकड़े जुड़ेंगे)", "%.1fs -> %.1fs  (%.1fs कटेगा, %d टुकड़े जुड़ेंगे)").format(dur, outLen, dur - outLen, keep.size)))
         File(outDir, "cuts.txt").writeText(buildString {
             appendLine("%.2fs -> %.2fs".format(dur, outLen)); appendLine()
             cuts.forEach { appendLine("%-7s %8.2f -> %8.2f  %s".format(it.kind, it.start, it.end, it.why)) }
         })
 
-        ctx.emit(EngineEvent.Step(3, 3, "काटकर जोड़ रहा हूँ (${keep.size} टुकड़े)"))
+        ctx.emit(EngineEvent.Step(3, 3, tr("Cutting and joining (${keep.size} parts)", "काटकर जोड़ रहा हूँ (${keep.size} टुकड़े)", "काटकर जोड़ रहा हूँ (${keep.size} टुकड़े)")))
         val out = File(outDir, "${stem}_cut.mp4")
         cutter.cut(src, keep, out) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) }
-        if (!out.isFile || out.length() == 0L) { ctx.emit(EngineEvent.Error("वीडियो बनी नहीं।")); return 1 }
-        ctx.emit(EngineEvent.Log(if (runCatching { exporter(out) }.getOrDefault(false)) "हो गया: गैलरी में Movies/VideoMaker/${out.name}" else "हो गया: ${out.name}"))
+        if (!out.isFile || out.length() == 0L) { ctx.emit(EngineEvent.Error(tr("The video was not created.", "वीडियो नहीं बनी।", "वीडियो बनी नहीं।"))); return 1 }
+        ctx.emit(EngineEvent.Log(if (runCatching { exporter(out) }.getOrDefault(false)) tr("Done: saved to gallery, Movies/VideoMaker/${out.name}", "हो गया: गैलरी में Movies/VideoMaker/${out.name}", "Done: gallery में Movies/VideoMaker/${out.name}") else tr("Done: ${out.name}", "हो गया: ${out.name}", "Done: ${out.name}")))
         return 0
     }
 

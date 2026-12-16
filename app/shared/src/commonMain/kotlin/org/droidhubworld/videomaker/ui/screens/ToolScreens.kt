@@ -35,11 +35,15 @@ private fun ToolForm(
     engine: Engine, title: String, runner: JobRunner, resultLine: String?, outFolder: String?,
     canStart: Boolean, onStart: () -> Unit, icon: String, subtitle: String, onBack: (() -> Unit)?, project: String? = null,
     startInRow: Boolean = false,
+    processScreen: Boolean = false, // phone: Start dabate hi progress alag screen par
     fields: @Composable ColumnScope.() -> Unit,
 ) {
     val s = LocalStrings.current
     val scope = rememberCoroutineScope()
     val inline = startInRow && org.droidhubworld.videomaker.ui.components.isPhone
+    val ownScreen = processScreen && org.droidhubworld.videomaker.ui.components.isPhone
+    val showProcess = remember { mutableStateOf(false) }
+    val start = { showProcess.value = true; onStart() }
     // 3D roop: rangeen peeche, upar ubhra icon + naam, form gradient kinare wale card me, neeche glow Start button, phir process panel
     Screen3D(title, Look3D(icon, subtitle, project, onBack)) {
         Card3D {
@@ -53,7 +57,7 @@ private fun ToolForm(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     if (inline) CompositionLocalProvider(LocalInlineStart provides {
-                        Button3D(enabled = canStart && !runner.running, busy = runner.running, onClick = onStart, compact = true) {
+                        Button3D(enabled = canStart && !runner.running, busy = runner.running, onClick = start, compact = true) {
                             Text(s.start + "  ▶", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = Color.White)
                         }
                     }) { fields() } else fields()
@@ -62,11 +66,14 @@ private fun ToolForm(
                     awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
                 })
             }
-            if (!inline) Button3D(enabled = canStart && !runner.running, busy = runner.running, onClick = onStart) {
+            if (!inline) Button3D(enabled = canStart && !runner.running, busy = runner.running, onClick = start) {
                 Text(s.start + "  ▶", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White)
             }
         }
-        RunPanel(runner, onOpenFolder = outFolder?.let { f -> { scope.launch { runCatching { engine.openFolder(f) } } } }, resultLine = resultLine)
+        val panel: @Composable () -> Unit = {
+            RunPanel(runner, onOpenFolder = outFolder?.let { f -> { scope.launch { runCatching { engine.openFolder(f) } } } }, resultLine = resultLine)
+        }
+        org.droidhubworld.videomaker.ui.components.RunSection(title, runner, ownScreen, showProcess, panel)
     }
 }
 
@@ -82,11 +89,12 @@ fun Text2ReelScreen(engine: Engine, project: AppProject? = null, onBack: (() -> 
     var text by rememberForm("t2r.text.$pid", "")
     var raw by rememberForm("t2r.raw.$pid.${project?.raw.orEmpty()}", project?.raw.orEmpty()) // project me chuna hua raw folder default
     var out by remember { mutableStateOf("") }
+    org.droidhubworld.videomaker.ui.components.ForgetMissingFile(engine, file) { file = "" }
     var fmt by rememberForm("t2r.fmt.$pid", "9:16")
     var finalOut by remember { mutableStateOf<String?>(null) }
     ToolForm(engine, s.navText2Reel, runner, finalOut?.let { "$it/reel.json" }, finalOut,
         canStart = if (paste) text.isNotBlank() else file.isNotBlank(),
-        icon = "✍️", subtitle = s.descText2Reel, onBack = onBack, project = project?.name, startInRow = true,
+        icon = "✍️", subtitle = s.descText2Reel, onBack = onBack, project = project?.name, startInRow = true, processScreen = true,
         onStart = {
             scope.launch {
                 runCatching {
@@ -156,22 +164,38 @@ fun BestClipsScreen(engine: Engine, project: AppProject? = null, onBack: (() -> 
     var len by rememberForm("bc.len.${project?.id ?: "-"}", "3")
     var top by rememberForm("bc.top.${project?.id ?: "-"}", "8")
     var finalOut by remember { mutableStateOf<String?>(null) }
+    // Phone par bina project: ऐप ke andar apna videos folder aur output folder
+    val standalone = org.droidhubworld.videomaker.ui.components.isPhone && (project == null || project.path.isBlank())
+    var ownSrc by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(standalone) { if (standalone) ownSrc = engine.inputFolder("bestclips") }
     ToolForm(engine, s.navBestClips, runner, finalOut?.let { "$it/highlight.mp4" }, finalOut, src.isNotBlank(), onStart = {
         scope.launch {
             runCatching {
-                val o = project?.path?.takeIf { it.isNotBlank() }?.let { "$it/bestclips" } ?: outDir(engine, out, "clips"); finalOut = o
+                val o = project?.path?.takeIf { it.isNotBlank() }?.let { "$it/bestclips" }
+                    ?: (if (standalone) engine.inputFolder("bestclips-out") else null) ?: outDir(engine, out, "clips")
+                finalOut = o
                 runner.start("bestclips", listOf(src, "--out", o, "--len", len.ifBlank { "3" }, "--top", top.ifBlank { "8" }, "--yes"))
             }
         }
-    }, icon = "⭐", subtitle = s.descBestClips, onBack = onBack) {
+    }, icon = "⭐", subtitle = s.descBestClips, onBack = onBack, processScreen = true) {
         if (org.droidhubworld.videomaker.ui.components.isPhone && project != null && project.path.isNotBlank()) RawVideosField(engine, project.path, src) { src = it }
+        else if (standalone) ownSrc?.let { dir ->
+            org.droidhubworld.videomaker.ui.components.VideosPicker(engine, dir, src, { src = it }, onClear = { engine.inputFolder("bestclips", clear = true) }, boxed = true)
+        }
         else PathField(engine, s.fieldSourceFolder, src, { src = it }, folder = true)
         if (project != null && project.path.isNotBlank()) ProjectPathNote(s.projOutFixed, project.path + "/bestclips")
         else if (!org.droidhubworld.videomaker.ui.components.isPhone) PathField(engine, s.fieldOutFolder, out, { out = it }, folder = true, optional = true, placeholder = s.fieldAuto)   // phone: output apne aap (gallery / ऐप ke andar)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (org.droidhubworld.videomaker.ui.components.isPhone) {
+            // phone: dono maan ek jaisi line me, − / + se
+            CountRow(s.fieldClipLen, len.toIntOrNull() ?: 3, 1..10) { len = it.toString() }
+            CountRow(s.fieldClipCount, top.toIntOrNull() ?: 8, 1..30) { top = it.toString() }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(len, { len = it.filter(Char::isDigit) }, label = { Text(s.fieldClipLen) }, singleLine = true, shape = FieldShape, colors = fieldColors(), modifier = Modifier.weight(1f))
             OutlinedTextField(top, { top = it.filter(Char::isDigit) }, label = { Text(s.fieldClipCount) }, singleLine = true, shape = FieldShape, colors = fieldColors(), modifier = Modifier.weight(1f))
         }
+        // length x count: highlight video kitna lamba banega
+        Text("⏱ " + s.totalVideo.replace("%s", clock((len.toIntOrNull() ?: 3) * (top.toIntOrNull() ?: 8))),
+            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -183,7 +207,7 @@ fun MakeReelScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = nul
     var proj by remember(project) { mutableStateOf(project ?: "") }
     ToolForm(engine, s.navRender, runner, "$proj/final.mp4", proj, proj.isNotBlank(), onStart = {
         runner.start("makereel", listOf(proj)) // --out nahi: script apne aap isi reel folder me banati hai (proj ko --out bhi dene par wo use input nahi maanti)
-    }, icon = "🎬", subtitle = s.descMakeReel, onBack = onBack) {
+    }, icon = "🎬", subtitle = s.descMakeReel, onBack = onBack, processScreen = true) {
         if (project.isNullOrBlank()) PathField(engine, s.fieldProject, proj, { proj = it }, folder = true)
         if (proj.isNotBlank()) OutlinedButton(onClick = { onEdit(proj) }) { Text(s.editScenes) }
     }
@@ -198,23 +222,59 @@ fun AutocutScreen(engine: Engine, project: AppProject? = null, onBack: (() -> Un
     var out by remember { mutableStateOf("") }
     var floor by rememberForm("ac.floor.${project?.id ?: "-"}", "0.45")
     var tight by rememberForm("ac.tight.${project?.id ?: "-"}", "0")
+    var spoken by rememberForm("ac.lang.${project?.id ?: "-"}", "hi")
     val isAndroid = remember { org.droidhubworld.videomaker.getPlatform().name.startsWith("Android") }   // Python tool me ye option nahi
     var finalOut by remember { mutableStateOf<String?>(null) }
-    ToolForm(engine, s.navAutocut, runner, finalOut, finalOut, video.isNotBlank(), onStart = {
+    // phone par nateeja file khud (Play ke liye): <folder>/<video>_cut.mp4
+    val autocutResult = if (isAndroid) finalOut?.let { "$it/${video.substringAfterLast('/').substringBeforeLast('.')}_cut.mp4" } else finalOut
+    ToolForm(engine, s.navAutocut, runner, autocutResult, finalOut, video.isNotBlank(), onStart = {
         scope.launch {
             runCatching {
                 val o = project?.path?.takeIf { it.isNotBlank() }?.let { "$it/autocut" } ?: outDir(engine, out, "autocut"); finalOut = o
-                runner.start("autocut", listOf(video, "--out", o, "--floor", floor.ifBlank { "0.45" }, "--yes") + (if (isAndroid && tight == "1") listOf("--tight") else emptyList()))
+                runner.start("autocut", listOf(video, "--out", o, "--floor", floor.ifBlank { "0.45" }, "--yes") + (if (isAndroid) listOf("--lang", spoken) + (if (tight == "1") listOf("--tight") else emptyList()) else emptyList()))
             }
         }
-    }, icon = "✂️", subtitle = s.descAutocut, onBack = onBack) {
-        PathField(engine, s.fieldVideo, video, { video = it }, folder = false, kinds = setOf("video"))
+    }, icon = "✂️", subtitle = s.descAutocut, onBack = onBack, processScreen = true) {
+        val phone = org.droidhubworld.videomaker.ui.components.isPhone
+        if (phone) org.droidhubworld.videomaker.ui.components.OneVideoPicker(engine, video) { video = it }
+        else PathField(engine, s.fieldVideo, video, { video = it }, folder = false, kinds = setOf("video"))
         if (project != null && project.path.isNotBlank()) ProjectPathNote(s.projOutFixed, project.path + "/autocut")
         else if (!org.droidhubworld.videomaker.ui.components.isPhone) PathField(engine, s.fieldOutFolder, out, { out = it }, folder = true, optional = true, placeholder = s.fieldAuto)   // phone: output apne aap (gallery / ऐप ke andar)
-        OutlinedTextField(floor, { floor = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text(s.fieldSilence) }, singleLine = true)
+        if (phone) {
+            // 0.05 ke kadam: sau-ve hisson me ginte hain taki 0.4500001 na bane
+            val c = ((floor.toFloatOrNull() ?: 0.45f) * 100).toInt().let { (it + 2) / 5 * 5 }.coerceIn(10, 200)
+            fun set(v: Int) { floor = "${v / 100}.${(v % 100).toString().padStart(2, '0')}" }
+            StepRow(s.fieldSilence, set = ::set, value = c, step = 5, range = 10..200, text = "${c / 100}.${(c % 100).toString().padStart(2, '0')}")
+        } else OutlinedTextField(floor, { floor = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text(s.fieldSilence) }, singleLine = true)
+        if (isAndroid) {
+            Text(s.ac.acLang, style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("hi" to "हिंदी", "en" to "English", "auto" to s.ac.acLangAuto).forEach { (tag, label) ->
+                    org.droidhubworld.videomaker.ui.components.Chip3D(selected = spoken == tag, onClick = { spoken = tag }, label = { Text(label) })
+                }
+            }
+        }
         if (isAndroid) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Switch(tight == "1", { tight = if (it) "1" else "0" })
             Text(s.fieldTight, Modifier.weight(1f))
         }
     }
 }
+
+/** Naam baayen, "−  maan  +" daayen. */
+@Composable
+private fun CountRow(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) = StepRow(label, value, range, set = onChange)
+
+@Composable
+private fun StepRow(label: String, value: Int, range: IntRange, set: (Int) -> Unit, step: Int = 1, text: String = "$value") {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        org.droidhubworld.videomaker.ui.components.PillButton("−", { set((value - step).coerceIn(range)) }, enabled = value > range.first)
+        Text(text, Modifier.widthIn(min = 36.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        org.droidhubworld.videomaker.ui.components.PillButton("+", { set((value + step).coerceIn(range)) }, enabled = value < range.last)
+    }
+}
+
+/** 24 -> "24s", 90 -> "1:30". */
+private fun clock(sec: Int) = if (sec < 60) "${sec}s" else "${sec / 60}:${(sec % 60).toString().padStart(2, '0')}"

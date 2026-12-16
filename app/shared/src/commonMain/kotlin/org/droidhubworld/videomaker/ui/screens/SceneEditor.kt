@@ -17,6 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -44,11 +46,13 @@ private fun clipPath(reel: Reel, sc: Scene): String? = when {
 private fun <T> List<T>.set(i: Int, v: T) = toMutableList().also { it[i] = v }
 private fun <T> List<T>.swap(i: Int, j: Int) = toMutableList().also { val t = it[i]; it[i] = it[j]; it[j] = t }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SceneEditorScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = null) {
     val s = LocalStrings.current
     val scope = rememberCoroutineScope()
     val runner = remember(engine) { JobRunner(engine, scope) }
+    val showProcess = remember { mutableStateOf(false) }
     var proj by remember(project) { mutableStateOf(project ?: "") }
     var reel by remember { mutableStateOf<Reel?>(null) }
     var dirty by remember { mutableStateOf(false) }
@@ -70,7 +74,11 @@ fun SceneEditorScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = 
 
     fun edit(f: (Reel) -> Reel) { reel = reel?.let(f); dirty = true; justSaved = false }
     suspend fun save(): Boolean = runCatching { engine.writeText("$proj/reel.json", reel!!.toJson()) }
-        .onSuccess { dirty = false; justSaved = true }.onFailure { error = it.message }.isSuccess
+        .onSuccess {
+            dirty = false; justSaved = true
+            // phone par chune video project me khisak jate hain: naye path dobara padho
+            runCatching { Reel.parse(engine.readText("$proj/reel.json")) }.onSuccess { reel = it }
+        }.onFailure { error = it.message }.isSuccess
 
     ScreenScaffold(s.editorTitle, icon = "🎞", subtitle = s.descEditor, onBack = onBack) {
         // Project ke andar se khola ho to uska folder apne aap (path dikhana/chunna nahi)
@@ -122,60 +130,89 @@ fun SceneEditorScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = 
         Btn3D("＋ ${s.addScene}", { edit { it.copy(scenes = it.scenes + Scene(lines = listOf(Line()))) } }, tone = BtnTone.Light)
 
         // --- save / render
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Btn3D(s.save, { scope.launch { save() } }, enabled = dirty)
-            Btn3D(s.saveAndRender, { scope.launch { if (save()) runner.start("makereel", listOf(proj)) } },
+            Btn3D(s.saveAndRender, { scope.launch { if (save()) { showProcess.value = true; runner.start("makereel", listOf(proj)) } } },
                 tone = BtnTone.Accent, enabled = !runner.running && r.scenes.isNotEmpty())
             Text(if (dirty) "● ${s.unsaved}" else if (justSaved) "✓ ${s.saved}" else "", style = MaterialTheme.typography.labelMedium)
         }
-        RunPanel(runner, onOpenFolder = { scope.launch { runCatching { engine.openFolder(proj) } } }, resultLine = "$proj/final.mp4")
+        org.droidhubworld.videomaker.ui.components.RunSection(s.editorTitle, runner, isPhone, showProcess) {
+            RunPanel(runner, onOpenFolder = { scope.launch { runCatching { engine.openFolder(proj) } } }, resultLine = "$proj/final.mp4")
+        }
     }
 }
 
 @Composable
 private fun SceneCard(engine: Engine, reel: Reel, index: Int, sc: Scene, onChange: (Scene) -> Unit, onMove: (Int) -> Unit, onDelete: () -> Unit) {
     val s = LocalStrings.current
+    val phone = isPhone
     var pickClip by remember { mutableStateOf(false) }
+    if (pickClip) PickerDialog(engine, false, setOf("video", "image"), reel.raw, { p ->
+        val raw = reel.raw?.trimEnd('/')
+        onChange(sc.copy(video = if (raw != null && p.startsWith("$raw/")) p.removePrefix("$raw/") else p)); pickClip = false
+    }, { pickClip = false })
+
+    // Upar/neeche/hatao: phone par sirf nishaan (jagah kam), desktop par naam ke saath
+    val moveButtons: @Composable () -> Unit = {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Btn3D(if (phone) "⬆" else "⬆ ${s.moveUp}", { onMove(-1) }, tone = BtnTone.Light, small = true)
+            Btn3D(if (phone) "⬇" else "⬇ ${s.moveDown}", { onMove(1) }, tone = BtnTone.Light, small = true)
+            Btn3D(if (phone) "🗑" else "🗑 ${s.remove}", onDelete, tone = BtnTone.Danger, small = true)
+        }
+    }
+    val title: @Composable (Modifier) -> Unit = { m -> Text(s.sceneN(index + 1), style = MaterialTheme.typography.titleMedium, modifier = m, maxLines = 1) }
+    val clipName: @Composable (Modifier) -> Unit = { m ->
+        Text("🎬 " + sc.video.ifBlank { s.noClip }.substringAfterLast('/'), m, style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (phone) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+    }
+    val changeClip: @Composable () -> Unit = { Btn3D(s.changeClip, { pickClip = true }, tone = BtnTone.Light, small = true) }
+
+    val controls: @Composable ColumnScope.() -> Unit = {
+        sc.lines.forEachIndexed { li, ln -> LineEditor(ln, { n -> onChange(sc.copy(lines = sc.lines.set(li, n))) }, { onChange(sc.copy(lines = sc.lines.filterIndexed { k, _ -> k != li })) }) }
+        Btn3D("＋ ${s.addLine}", { onChange(sc.copy(lines = sc.lines + Line())) }, tone = BtnTone.Light, small = true)
+
+        LabeledSlider(s.speedLabel, sc.speed, 0.5..2.0, "${round1(sc.speed)}x") { onChange(sc.copy(speed = round1(it))) }
+        LabeledSlider(s.durationLabel, sc.duration, 1.0..10.0, "${round1(sc.duration)}") { onChange(sc.copy(duration = round1(it))) }
+        OutlinedTextField(
+            sc.start.toString().removeSuffix(".0"), { v -> onChange(sc.copy(start = v.toDoubleOrNull() ?: 0.0)) },
+            label = { Text(s.startLabel) }, singleLine = true, shape = FieldShape, colors = fieldColors(),
+            modifier = if (phone) Modifier.fillMaxWidth() else Modifier.width(260.dp),
+        )
+        ChoiceRow(s.motionLabel) { MOTIONS.forEach { m -> Chip3D(sc.motion == m, { onChange(sc.copy(motion = m)) }, { Text(s.motionName(m)) }) } }
+    }
+
     Surface(
         Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = Brand.Violet, spotColor = Brand.Violet),
         shape = RoundedCornerShape(22.dp), color = Color(0xFFFCFBFF), border = BorderStroke(1.5.dp, Color(0xFFD9D0F7)),
     ) {
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (phone) Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // phone: upar naam + button, phir tasveer ke saath clip, phir saare control poori chaudai me
+            Row(verticalAlignment = Alignment.CenterVertically) { title(Modifier.weight(1f)); moveButtons() }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Thumb(engine, clipPath(reel, sc), sc.start, width = 84.dp, height = 150.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { clipName(Modifier.fillMaxWidth()); changeClip() }
+            }
+            controls()
+        } else Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Thumb(engine, clipPath(reel, sc), sc.start)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.sceneN(index + 1), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Btn3D("⬆ ${s.moveUp}", { onMove(-1) }, tone = BtnTone.Light, small = true)
-                        Btn3D("⬇ ${s.moveDown}", { onMove(1) }, tone = BtnTone.Light, small = true)
-                        Btn3D("🗑 ${s.remove}", onDelete, tone = BtnTone.Danger, small = true)
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("🎬 " + sc.video.ifBlank { s.noClip }.substringAfterLast('/'), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Btn3D(s.changeClip, { pickClip = true }, tone = BtnTone.Light, small = true)
-                }
-                if (pickClip) PickerDialog(engine, false, setOf("video", "image"), reel.raw, { p ->
-                    val raw = reel.raw?.trimEnd('/')
-                    onChange(sc.copy(video = if (raw != null && p.startsWith("$raw/")) p.removePrefix("$raw/") else p)); pickClip = false
-                }, { pickClip = false })
-
-                sc.lines.forEachIndexed { li, ln -> LineEditor(ln, { n -> onChange(sc.copy(lines = sc.lines.set(li, n))) }, { onChange(sc.copy(lines = sc.lines.filterIndexed { k, _ -> k != li })) }) }
-                Btn3D("＋ ${s.addLine}", { onChange(sc.copy(lines = sc.lines + Line())) }, tone = BtnTone.Light, small = true)
-
-                LabeledSlider(s.speedLabel, sc.speed, 0.5..2.0, "${round1(sc.speed)}x") { onChange(sc.copy(speed = round1(it))) }
-                LabeledSlider(s.durationLabel, sc.duration, 1.0..10.0, "${round1(sc.duration)}") { onChange(sc.copy(duration = round1(it))) }
-                OutlinedTextField(
-                    sc.start.toString().removeSuffix(".0"), { v -> onChange(sc.copy(start = v.toDoubleOrNull() ?: 0.0)) },
-                    label = { Text(s.startLabel) }, singleLine = true, shape = FieldShape, colors = fieldColors(), modifier = Modifier.width(260.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.motionLabel)
-                    MOTIONS.forEach { m -> Chip3D(sc.motion == m, { onChange(sc.copy(motion = m)) }, { Text(s.motionName(m)) }) }
-                }
+                Row(verticalAlignment = Alignment.CenterVertically) { title(Modifier.weight(1f)); moveButtons() }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { clipName(Modifier.weight(1f)); changeClip() }
+                controls()
             }
         }
     }
+}
+
+/** Naam + chips: phone par naam upar aur chips agli line me lipat-te hain (dabte nahi), desktop par ek line. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChoiceRow(label: String, chips: @Composable () -> Unit) {
+    val flow: @Composable () -> Unit = {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) { chips() }
+    }
+    if (isPhone) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(label, style = MaterialTheme.typography.bodyMedium); flow() }
+    else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Text(label); flow() }
 }
 
 @Composable
@@ -189,40 +226,43 @@ private fun LineEditor(ln: Line, onChange: (Line) -> Unit, onDelete: () -> Unit)
             OutlinedTextField(ln.text, { onChange(ln.copy(text = it)) }, label = { Text(s.lineText) }, shape = FieldShape, colors = fieldColors(), modifier = Modifier.weight(1f))
             Btn3D("🗑", onDelete, tone = BtnTone.Danger, small = true)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(s.colorLabel)
-            COLORS.forEach { c -> Chip3D(ln.color == c, { onChange(ln.copy(color = c)) }, { Text(s.colorName(c)) }) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(s.animLabel)
-            ANIMS.forEach { a -> Chip3D(ln.anim == a, { onChange(ln.copy(anim = a)) }, { Text(s.animName(a)) }) }
-        }
+        ChoiceRow(s.colorLabel) { COLORS.forEach { c -> Chip3D(ln.color == c, { onChange(ln.copy(color = c)) }, { Text(s.colorName(c)) }) } }
+        ChoiceRow(s.animLabel) { ANIMS.forEach { a -> Chip3D(ln.anim == a, { onChange(ln.copy(anim = a)) }, { Text(s.animName(a)) }) } }
         LabeledSlider(s.sizeLabel, ln.size.toDouble(), 60.0..200.0, "${ln.size}") { onChange(ln.copy(size = it.roundToInt())) }
     }
 }
 
 @Composable
 private fun LabeledSlider(label: String, value: Double, range: ClosedFloatingPointRange<Double>, shown: String, onChange: (Double) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(label, Modifier.width(150.dp), style = MaterialTheme.typography.bodyMedium)
+    val slider: @Composable (Modifier) -> Unit = { m ->
         Slider3D(value.toFloat().coerceIn(range.start.toFloat(), range.endInclusive.toFloat()), { onChange(it.toDouble()) },
-            range.start.toFloat()..range.endInclusive.toFloat(), Modifier.weight(1f))
-        // maan ek chhoti gradient goli me
+            range.start.toFloat()..range.endInclusive.toFloat(), m)
+    }
+    // maan ek chhoti gradient goli me
+    val pill: @Composable () -> Unit = {
         Box(Modifier.widthIn(min = 56.dp).background(Brand.Main, RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 5.dp), contentAlignment = Alignment.Center) {
             Text(shown, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         }
+    }
+    if (isPhone) Column {
+        Row(verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); pill() }
+        slider(Modifier.fillMaxWidth())
+    } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(label, Modifier.width(150.dp), style = MaterialTheme.typography.bodyMedium)
+        slider(Modifier.weight(1f))
+        pill()
     }
 }
 
 /** Clip ke ek frame ki tasveer (server ka ffmpeg banata hai). */
 @Composable
-private fun Thumb(engine: Engine, path: String?, seconds: Double) {
+private fun Thumb(engine: Engine, path: String?, seconds: Double, width: Dp = 108.dp, height: Dp = 192.dp) {
     var bmp by remember(path, seconds) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(path, seconds) {
         bmp = null
         if (path != null) bmp = runCatching { engine.thumbnail(path, seconds).decodeToImageBitmap() }.getOrNull()
     }
-    Box(Modifier.size(width = 108.dp, height = 192.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+    Box(Modifier.size(width = width, height = height).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center) {
         bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Text(if (path == null) "🎬" else "⏳")
     }

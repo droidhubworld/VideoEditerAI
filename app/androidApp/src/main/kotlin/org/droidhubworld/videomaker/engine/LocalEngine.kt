@@ -1,5 +1,7 @@
 package org.droidhubworld.videomaker.engine
 
+import org.droidhubworld.videomaker.i18n.tr
+import org.droidhubworld.videomaker.engine.AdConfig
 import android.app.ActivityManager
 import android.content.Context
 import android.media.MediaMetadataRetriever
@@ -66,6 +68,10 @@ class LocalEngine(
         val f = if (proj != null) File(proj, "input").apply { mkdirs() }.let { File(it, "text.txt") } else File(paths.inputs, "text-${System.currentTimeMillis()}.txt")
         f.also { it.writeText(content) }.path
     }
+    override suspend fun inputFolder(name: String, clear: Boolean): String? = withContext(Dispatchers.IO) {
+        require(name.matches(Regex("[a-z0-9-]+"))) { "galat naam" }
+        File(paths.inputs, name).also { if (clear) it.deleteRecursively(); it.mkdirs() }.path
+    }
     override suspend fun openFolder(path: String) { /* Android par folder nahi khulta; final video gallery me jaati hai */ }
     override suspend fun allowFolder(path: String) { /* zaroorat nahi: sab ऐप ke andar hai */ }
     override suspend fun loadForms(): Map<String, String> = withContext(Dispatchers.IO) { forms.load() }
@@ -89,26 +95,27 @@ class LocalEngine(
     }
 
     override suspend fun listFiles(path: String?): FileListing = withContext(Dispatchers.IO) {
-        val dir = if (path.isNullOrBlank()) paths.projects else paths.safe(path) ?: throw EngineException("Ye folder ऐप ke bahar hai", "outside")
+        val dir = if (path.isNullOrBlank()) paths.projects else paths.safe(path) ?: throw EngineException(tr("This folder is outside the app", "यह फ़ोल्डर ऐप के बाहर है", "यह folder app के बाहर है"), "outside")
         val items = dir.listFiles().orEmpty().sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() })).map {
             FileEntry(it.name, it.path, kindOf(it), if (it.isFile) it.length() else 0L)
         }
         FileListing(dir.path, dir.parentFile?.takeIf { paths.safe(it.path) != null }?.path, items)
     }
     override suspend fun readText(path: String): String = withContext(Dispatchers.IO) {
-        (paths.safe(path) ?: throw EngineException("file nahi mili", "outside")).readText()
+        (paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")).readText()
     }
     override suspend fun writeText(path: String, content: String) = withContext(Dispatchers.IO) {
-        val f = paths.safe(path) ?: throw EngineException("file nahi mili", "outside")
-        if (f.name != "reel.json") throw EngineException("sirf reel.json badal sakte hain", "forbidden")
-        f.writeText(content)
+        val f = paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")
+        if (f.name != "reel.json") throw EngineException(tr("Only reel.json can be changed", "सिर्फ़ reel.json बदल सकते हैं", "सिर्फ़ reel.json change कर सकते हैं"), "forbidden")
+        val project = org.droidhubworld.videomaker.storage.ProjectScope.projectOf(paths, listOf(f.path))
+        f.writeText(if (project != null) org.droidhubworld.videomaker.storage.ProjectScope.adoptText(paths, project, content) else content)
     }
     override suspend fun thumbnail(path: String, seconds: Double): ByteArray = withContext(Dispatchers.IO) {
-        val f = paths.safe(path) ?: throw EngineException("file nahi mili", "outside")
+        val f = paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(f.path)
-            val bmp = r.getFrameAtTime((seconds * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: throw EngineException("frame nahi mila")
+            val bmp = r.getFrameAtTime((seconds * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: throw EngineException(tr("Frame not found", "फ़्रेम नहीं मिला", "Frame नहीं मिला"))
             ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
         } finally { r.release() }
     }
@@ -131,8 +138,11 @@ class LocalEngine(
     }
     override suspend fun plan(): String = withContext(Dispatchers.IO) {
         val key = settings.apiKey.ifEmpty { return@withContext "free" }
-        runCatching { cloud.plan(key) }.onSuccess { settings.plan = it }.getOrElse { settings.plan }
+        runCatching { cloud.plan(key) }.onSuccess {
+            settings.plan = it.plan; settings.adsEnabled = it.ads; settings.adWaitSec = (it.waitSec ?: AdConfig.DEFAULT_WAIT).coerceIn(0, 30)
+        }.map { it.plan }.getOrElse { settings.plan }
     }
+    override suspend fun adConfig(): AdConfig = withContext(Dispatchers.IO) { AdConfig(settings.adsEnabled, settings.adWaitSec) }
     override suspend fun notices(): List<Notice> = withContext(Dispatchers.IO) {
         val key = settings.apiKey.ifEmpty { return@withContext emptyList() }
         val items = runCatching { cloud.notices(key, settings.noticeSeen) }.getOrDefault(emptyList())

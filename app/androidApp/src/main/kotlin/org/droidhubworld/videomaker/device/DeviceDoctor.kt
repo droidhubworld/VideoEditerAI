@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.device
 
+import org.droidhubworld.videomaker.i18n.tr
 import org.droidhubworld.videomaker.model.CheckResult
 
 /** Phone ki jaankari (Android se padhi hui). Alag rakhi hai taaki `DeviceDoctor` bina Android ke jaanchi ja sake. */
@@ -19,13 +20,13 @@ object DeviceDoctor {
         val arm64 = "arm64-v8a" in f.abis
         return listOf(
             CheckResult("Phone", "RAM", f.totalRamBytes >= MIN_RAM_BYTES, gb(f.totalRamBytes),
-                "Is kaam ke liye kam se kam 4 GB RAM wala phone chahiye.", "zaroori"),
-            CheckResult("Phone", "Khaali jagah", f.freeStorageBytes >= MIN_FREE_BYTES, gb(f.freeStorageBytes),
-                "Phone me kam se kam 3 GB jagah khaali karo.", "zaroori"),
+                tr("This needs a phone with at least 4 GB RAM.", "इस काम के लिए कम से कम 4 GB RAM वाला फ़ोन चाहिए।", "इस काम के लिए कम से कम 4 GB RAM वाला phone चाहिए।"), "zaroori"),
+            CheckResult("Phone", "Storage", f.freeStorageBytes >= MIN_FREE_BYTES, gb(f.freeStorageBytes),
+                tr("Free at least 3 GB of space on the phone.", "फ़ोन में कम से कम 3 GB जगह खाली करो।", "phone में कम से कम 3 GB space खाली करो।"), "zaroori"),
             CheckResult("Phone", "64-bit processor", arm64, f.abis.firstOrNull() ?: "?",
-                "Ye ऐप sirf 64-bit (arm64) phone par chalta hai.", "zaroori"),
-            CheckResult("Models", "Whisper + CLIP models", modelsReady, if (modelsReady) "taiyaar" else "abhi download nahi hue",
-                "Setup me models download karo.", "optional"),
+                tr("This app only runs on 64-bit (arm64) phones.", "यह ऐप सिर्फ़ 64-bit (arm64) फ़ोन पर चलता है।", "यह app सिर्फ़ 64-bit (arm64) phone पर चलता है।"), "zaroori"),
+            CheckResult("Models", "Whisper + CLIP models", modelsReady, if (modelsReady) "ready" else tr("not downloaded yet", "अभी डाउनलोड नहीं हुए", "अभी download नहीं हुए"),
+                tr("Download the models in Setup.", "Setup में मॉडल डाउनलोड करो।", "Setup में models download करो।"), "optional"),
         )
     }
 }

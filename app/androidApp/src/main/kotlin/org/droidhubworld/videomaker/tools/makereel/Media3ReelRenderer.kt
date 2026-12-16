@@ -33,7 +33,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         if (music != null) sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
             .addItem(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(music))).setRemoveVideo(true).build())
             .setIsLooping(true).build()
-        export(Composition.Builder(sequences).build(), out, progress)
+        exportComposition(context, Composition.Builder(sequences).build(), out, progress)
     }
 
     private fun item(spec: ReelSpec, s: SpecScene, c: SceneClip, quiet: Boolean): EditedMediaItem {
@@ -79,28 +79,29 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
     private fun volume(gain: Float) = ChannelMixingAudioProcessor().apply {
         for (ch in 1..2) putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(ch, ch).scaleBy(gain))
     }
+}
 
-    private suspend fun export(composition: Composition, out: File, progress: (Float) -> Unit) = withContext(Dispatchers.Main) {
-        var transformer: Transformer? = null
-        try {
-            suspendCancellableCoroutine<Unit> { cont ->
-                val t = Transformer.Builder(context).addListener(object : Transformer.Listener {
-                    override fun onCompleted(composition: Composition, exportResult: ExportResult) { if (cont.isActive) cont.resume(Unit) }
-                    override fun onError(composition: Composition, exportResult: ExportResult, e: ExportException) { if (cont.isActive) cont.resumeWithException(e) }
-                }).build()
-                transformer = t
-                t.start(composition, out.path)
-                val holder = ProgressHolder(); val h = Handler(Looper.getMainLooper())
-                val poll = object : Runnable {
-                    override fun run() {
-                        if (!cont.isActive) return
-                        if (t.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) progress(holder.progress / 100f)
-                        h.postDelayed(this, 500)
-                    }
+/** Composition ko mp4 me likho (main thread par), progress ke saath; cancel par adhoori file hatti hai. */
+internal suspend fun exportComposition(context: Context, composition: Composition, out: File, progress: (Float) -> Unit) = withContext(Dispatchers.Main) {
+    var transformer: Transformer? = null
+    try {
+        suspendCancellableCoroutine<Unit> { cont ->
+            val t = Transformer.Builder(context).addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) { if (cont.isActive) cont.resume(Unit) }
+                override fun onError(composition: Composition, exportResult: ExportResult, e: ExportException) { if (cont.isActive) cont.resumeWithException(e) }
+            }).build()
+            transformer = t
+            t.start(composition, out.path)
+            val holder = ProgressHolder(); val h = Handler(Looper.getMainLooper())
+            val poll = object : Runnable {
+                override fun run() {
+                    if (!cont.isActive) return
+                    if (t.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) progress(holder.progress / 100f)
+                    h.postDelayed(this, 500)
                 }
-                h.post(poll)
-                cont.invokeOnCancellation { h.post { t.cancel() }; h.removeCallbacks(poll) }
             }
-        } catch (e: CancellationException) { transformer?.cancel(); out.delete(); throw e }
-    }
+            h.post(poll)
+            cont.invokeOnCancellation { h.post { t.cancel() }; h.removeCallbacks(poll) }
+        }
+    } catch (e: CancellationException) { transformer?.cancel(); out.delete(); throw e }
 }

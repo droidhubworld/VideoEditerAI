@@ -31,8 +31,15 @@ class ModelsTest {
         assertEquals("माँ मुंडेश्वरी", back.scenes[0].lines[0].text)
     }
 
+    @Test fun englishHasNoHindiText() {
+        val hindi = Regex("[\u0900-\u097F]")
+        listOf(StringsEn.job.toString(), StringsEn.ac.toString()).forEach { assertEquals(null, hindi.find(it)?.value, it) }
+        assertEquals("▶ Resume", StringsEn.job.resume); assertEquals("▶ फिर चलाओ", StringsHi.job.resume)
+    }
+
     @Test fun bothLanguages() {
         assertEquals("होम", stringsFor(Lang.HI).navHome); assertEquals("Home", stringsFor(Lang.EN).navHome)
+        assertEquals("Start करो", stringsFor(Lang.HINGLISH).start); assertEquals(Lang.HINGLISH, Lang.fromTag("hinglish"))
         assertEquals("चरण 2 / 5", StringsHi.stepOf(2, 5)); assertEquals("Step 2 of 5", StringsEn.stepOf(2, 5))
         assertEquals(Lang.EN, Lang.fromTag("en-IN")); assertEquals(Lang.HI, Lang.fromTag("hi_IN")); assertEquals(Lang.EN, Lang.fromTag(null))
     }

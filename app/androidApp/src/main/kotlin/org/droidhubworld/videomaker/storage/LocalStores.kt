@@ -1,5 +1,7 @@
 package org.droidhubworld.videomaker.storage
 
+import org.droidhubworld.videomaker.i18n.tr
+import org.droidhubworld.videomaker.engine.AdConfig
 import kotlinx.serialization.json.*
 import org.droidhubworld.videomaker.engine.AppProject
 import java.io.File
@@ -17,6 +19,12 @@ class SettingsStore(paths: AppPaths) {
         get() = f.read()["shareUsage"]?.jsonPrimitive?.booleanOrNull ?: true
         set(v) = f.edit { it["shareUsage"] = JsonPrimitive(v) }
     /** Aakhri baar cloud se mila plan (offline me yahi chalta hai). Pehle "free". */
+    var adsEnabled: Boolean
+        get() = f.read()["adsEnabled"]?.jsonPrimitive?.contentOrNull != "false"
+        set(v) = f.edit { it["adsEnabled"] = JsonPrimitive(v.toString()) }
+    var adWaitSec: Int
+        get() = f.read()["adWaitSec"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: AdConfig.DEFAULT_WAIT
+        set(v) = f.edit { it["adWaitSec"] = JsonPrimitive(v.toString()) }
     var plan: String
         get() = f.read()["plan"]?.jsonPrimitive?.contentOrNull ?: "free"
         set(v) = f.edit { it["plan"] = JsonPrimitive(v) }
@@ -56,8 +64,8 @@ class ProjectStore(private val paths: AppPaths, private val now: () -> Long = Sy
     /** `name` bhar saaf; folder ka naam hamesha apna banta hai (user ka diya path Android par nahi chalta). */
     @Synchronized fun create(name: String): AppProject {
         val n = name.trim().take(80)
-        require(n.isNotEmpty()) { "project ka naam likho" }
-        require(all().none { it.name.equals(n, true) }) { "is naam ka project pehle se hai" }
+        require(n.isNotEmpty()) { tr("Enter a project name", "प्रोजेक्ट का नाम लिखो", "Project का नाम लिखो") }
+        require(all().none { it.name.equals(n, true) }) { tr("A project with this name already exists", "इस नाम का प्रोजेक्ट पहले से है", "इस नाम का project पहले से है") }
         val id = java.util.UUID.randomUUID().toString().take(8)
         val dir = File(paths.projects, id).apply { mkdirs() }
         val t = now()
@@ -65,7 +73,7 @@ class ProjectStore(private val paths: AppPaths, private val now: () -> Long = Sy
     }
 
     @Synchronized fun setRaw(id: String, raw: String): AppProject {
-        val l = all(); val p = l.firstOrNull { it.id == id } ?: throw NoSuchElementException("project nahi mila")
+        val l = all(); val p = l.firstOrNull { it.id == id } ?: throw NoSuchElementException(tr("Project not found", "प्रोजेक्ट नहीं मिला", "Project नहीं मिला"))
         val u = p.copy(raw = raw, updatedAt = now()); save(l.map { if (it.id == id) u else it }); return u
     }
 

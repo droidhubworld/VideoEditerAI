@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.whisper
 
+import org.droidhubworld.videomaker.i18n.tr
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -25,7 +26,7 @@ class ModelDownloader(private val keyFor: (url: String) -> String? = { null }) {
         dest.parentFile?.mkdirs()
         val free = dest.parentFile?.usableSpace ?: Long.MAX_VALUE
         val part = File(dest.path + ".part")
-        if (free + part.length() < spec.sizeBytes + 50_000_000) throw DownloadException("phone me jagah kam hai: ${spec.sizeBytes / 1_000_000} MB chahiye")
+        if (free + part.length() < spec.sizeBytes + 50_000_000) throw DownloadException(tr("not enough space on the phone: ${spec.sizeBytes / 1_000_000} MB needed", "फ़ोन में जगह कम है: ${spec.sizeBytes / 1_000_000} MB चाहिए", "phone में space कम है: ${spec.sizeBytes / 1_000_000} MB चाहिए"))
         var last: Exception? = null
         for (url in spec.urls) {
             try { fetch(url, part, spec, isStopped, onProgress) }
@@ -35,9 +36,9 @@ class ModelDownloader(private val keyFor: (url: String) -> String? = { null }) {
                 if (!part.renameTo(dest)) { dest.delete(); part.renameTo(dest) }
                 WhisperModels.markReady(dest); return
             }
-            part.delete(); last = DownloadException("file ka checksum nahi mila ($url)")     // kharab: agle source se naye sire se
+            part.delete(); last = DownloadException(tr("file checksum did not match ($url)", "फ़ाइल की जाँच मेल नहीं खाई ($url)", "file का checksum match नहीं हुआ ($url)"))     // kharab: agle source se naye sire se
         }
-        throw DownloadException(last?.message ?: "download nahi ho paya")
+        throw DownloadException(last?.message ?: tr("download failed", "डाउनलोड नहीं हो पाया", "download नहीं हो पाया"))
     }
 
     private fun fetch(url: String, part: File, spec: ModelSpec, isStopped: () -> Boolean, onProgress: (Long, Long) -> Unit) {
@@ -56,7 +57,7 @@ class ModelDownloader(private val keyFor: (url: String) -> String? = { null }) {
                 c.inputStream.use { ins ->
                     val buf = ByteArray(128 * 1024); var done = have
                     while (true) {
-                        if (isStopped()) throw CancellationException("roka gaya")
+                        if (isStopped()) throw CancellationException(tr("stopped", "रोका गया", "Stop किया गया"))
                         val n = ins.read(buf); if (n < 0) break
                         out.write(buf, 0, n); done += n; onProgress(done, spec.sizeBytes)
                     }

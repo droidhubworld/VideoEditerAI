@@ -7,6 +7,9 @@ import org.droidhubworld.videomaker.ui.screens.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.droidhubworld.videomaker.engine.Engine
 import org.droidhubworld.videomaker.model.EngineEvent
@@ -27,16 +30,30 @@ class JobRunner(private val engine: Engine, private val scope: CoroutineScope) {
         private set
     val log = mutableStateListOf<String>()
 
+    /** Kaam kab shuru hua ("beeta samay" ke liye; panel dobara khulne par bhi sahi). */
+    var startedAt = kotlin.time.TimeSource.Monotonic.markNow()
+        private set
     val running get() = status == "running"
+
+    private var stopRequested = false
+    private var last: Pair<String, List<String>>? = null
+
+    /** Roka hua kaam dobara (wahi script aur args). Tool apna pehle ka bana hua (jaise transcript) dobara istemal karta hai. */
+    fun resume() { last?.let { start(it.first, it.second) } }
 
     fun start(script: String, args: List<String>): kotlinx.coroutines.Job? {
         if (running) return null
+        jobId = null; stopRequested = false; last = script to args
+        RunGuard.current = this
         step = null; progress = null; spinning = null; error = null; log.clear()
         status = "running"
+        startedAt = kotlin.time.TimeSource.Monotonic.markNow()
         return scope.launch {
             try {
-                val info = engine.startJob(script, args)
-                jobId = info.id
+                // id milne se pehle roka gaya ho (screen chhod di) tab bhi kaam ruke
+                val info = withContext(NonCancellable) {
+                    engine.startJob(script, args).also { jobId = it.id; if (stopRequested) engine.stop(it.id) }
+                }
                 engine.events(info.id).collect(::handle)
                 status = engine.job(info.id).status
             } catch (e: CancellationException) {
@@ -48,8 +65,10 @@ class JobRunner(private val engine: Engine, private val scope: CoroutineScope) {
     }
 
     fun stop() {
+        stopRequested = true
         val id = jobId ?: return
-        scope.launch { runCatching { engine.stop(id) } }
+        // screen ke scope se nahi: screen band hote hi wo cancel ho jata hai
+        CoroutineScope(Dispatchers.Default).launch { runCatching { engine.stop(id) } }
     }
 
     private fun handle(e: EngineEvent) {

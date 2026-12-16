@@ -25,6 +25,11 @@ data class FileListing(val path: String, val parent: String?, val items: List<Fi
  * Screens sirf is interface se baat karti hain. Desktop aur Android dono me Ktor server wala
  * `HttpEngine` chalega (agla step); isliye UI code ek hi rehta hai.
  */
+/** Free user ke vigyapan: chaalu hain, aur taiyari wala loader kam se kam kitne second rahe. */
+data class AdConfig(val enabled: Boolean = true, val waitSec: Int = DEFAULT_WAIT) {
+    companion object { const val DEFAULT_WAIT = 5 }
+}
+
 interface Engine {
     suspend fun doctor(): List<CheckResult>
     suspend fun startJob(script: String, args: List<String>): JobInfo
@@ -34,6 +39,8 @@ interface Engine {
     suspend fun stop(jobId: String)
     /** Text ko file banao. `projectPath` diya to project ke `input/text.txt` me (hamesha ek hi file, naya text use badal deta hai); warna ऐप ke private folder me. */
     suspend fun saveText(content: String, projectPath: String? = null): String
+    /** ऐप ke andar ek naam wala input/output folder (phone par bina project wale औज़ार ke liye). Desktop par null. `clear` = pehle khaali karo. */
+    suspend fun inputFolder(name: String, clear: Boolean = false): String? = null
     suspend fun openFolder(path: String)
     /** User ke chune folder ko ऐप ke padhne/likhne ki ijazat (workspace ke bahar ho to). */
     suspend fun allowFolder(path: String)
@@ -67,6 +74,8 @@ interface Engine {
     suspend fun notices(): List<org.droidhubworld.videomaker.model.Notice>
     /** Khate ka plan: "free" ho tabhi vigyapan dikhte hain; kharida hua koi bhi plan = vigyapan nahi. */
     suspend fun plan(): String = "free"
+    /** Admin ki setting (free user ke liye). `plan()` ke baad padho. */
+    suspend fun adConfig(): AdConfig = AdConfig()
     suspend fun keywords(): List<KeywordRule>
     /** Wapas: true = server ko bhi bheja gaya (user ki ijazat se). */
     suspend fun addKeyword(rule: KeywordRule): Boolean

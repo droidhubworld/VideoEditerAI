@@ -14,7 +14,15 @@ data class OwnerUsage(val lastSeen: Long?, val platform: String?, val appVersion
 data class Notice(val id: Long, val title: String, val body: String, val createdAt: Long, val userId: String?)
 
 /** Usage aur notifications. Do roop: MemoryPlatformStore (dev/tests) aur PgPlatformStore (asli). */
+/** Free user ke liye vigyapan: dikhana hai ya nahi, aur loader kam se kam kitne second rahe (0 = intezaar nahi). Admin badalta hai. */
+data class AdSettings(val enabled: Boolean = true, val waitSec: Int = DEFAULT_WAIT) {
+    companion object { const val DEFAULT_WAIT = 5; const val MAX_WAIT = 30 }
+}
+
 interface PlatformStore {
+    fun adSettings(): AdSettings
+    fun setAdSettings(s: AdSettings)
+
     /** `owner` = userId, ya bina-user kunji ke liye "key:<id>". */
     fun recordUsage(owner: String, report: UsageReport, now: Long = System.currentTimeMillis())
     fun addDownloadBytes(owner: String, bytes: Long, now: Long = System.currentTimeMillis())
@@ -92,6 +100,10 @@ class MemoryPlatformStore : PlatformStore {
     override fun crash(id: Long) = synchronized(crashes) { crashes.firstOrNull { it.id == id } }
     override fun deleteCrash(id: Long) = synchronized(crashes) { crashes.removeIf { it.id == id } }
     @Volatile private var retention = CrashRules.DEFAULT_DAYS
+    @Volatile private var ads = AdSettings()
+    override fun adSettings() = ads
+    override fun setAdSettings(s: AdSettings) { ads = s }
+
     override fun crashRetentionDays() = retention
     override fun setCrashRetentionDays(days: Int) { retention = CrashRules.clampDays(days) }
     override fun purgeCrashes(now: Long): Int = synchronized(crashes) {

@@ -3,12 +3,19 @@ package org.droidhubworld.videomaker.i18n
 /** App ki bhashayen. Naya text jodte waqt dono `Strings` instance me likhna zaroori hai (compile hi nahi hoga warna). */
 enum class Lang(val tag: String, val label: String) {
     HI("hi", "हिंदी"),
-    EN("en", "English");
+    EN("en", "English"),
+    HINGLISH("hinglish", "Hinglish");
 
     companion object {
-        fun fromTag(tag: String?) = entries.firstOrNull { tag?.lowercase()?.startsWith(it.tag) == true } ?: EN
+        /** Poora tag pehle ("hinglish" "hi" se bhi shuru hota hai), phir "hi-IN" jaisa. */
+        fun fromTag(tag: String?) = tag?.lowercase()?.let { t -> entries.firstOrNull { it.tag == t } ?: entries.firstOrNull { t.startsWith(it.tag) && t.getOrNull(it.tag.length)?.isLetter() == false } } ?: EN
     }
 }
+
+// NIYAM: `Strings` me seedha naya field MAT jodo - Java me constructor ki seema 255 parameter hai (ClassFormatError).
+// Naya text kisi chhote samooh (neeche jaisa) me jodo ya naya samooh banao.
+data class JobStrings(val viewProgress: String, val stopAskTitle: String, val stopAskText: String, val ok: String, val close: String, val resume: String)
+data class PickerStrings(val acLang: String, val acLangAuto: String, val oneVideoTitle: String, val changeVideo: String)
 
 data class Strings(
     val appName: String,
@@ -16,7 +23,7 @@ data class Strings(
     val navHome: String, val navCheck: String, val navText2Reel: String, val navBestClips: String,
     val navRender: String, val navAutocut: String, val navSettings: String,
     // common
-    val start: String, val stop: String, val retry: String, val recheck: String, val openFolder: String,
+    val start: String, val stop: String, val retry: String, val recheck: String, val openFolder: String, val play: String, val clearVideos: String, val preparingVideos: String, val videosTitle: String, val videosCount: String, val videosHint: String, val totalVideo: String, val ac: PickerStrings, val job: JobStrings,
     val copyCommand: String, val chooseFolder: String, val chooseFile: String, val save: String, val cancel: String,
     // job status
     val setupResume: String, val errRestart: String, val errConnect: String, val elapsedLabel: String, val stalledWarn: String, val projCleanup: String, val projCleanupWill: String, val projCleanupNone: String, val projKeeps: String, val projKeepsNone: String, val projPathLabel: String, val projPathHint: String, val projPathEmpty: String, val projPathTaken: String, val rawLabelProject: String, val projOutFixed: String, val workFolder: String, val workFolderHint: String, val statusRunning: String, val statusDone: String, val statusFailed: String, val statusStopped: String,
@@ -76,7 +83,7 @@ val StringsHi = Strings(
     appName = "वीडियो मेकर",
     navHome = "होम", navCheck = "सिस्टम जाँच", navText2Reel = "टेक्स्ट से रील", navBestClips = "बेस्ट क्लिप्स",
     navRender = "रील बनाओ", navAutocut = "ऑटोकट", navSettings = "सेटिंग्स",
-    start = "शुरू करो", stop = "रोको", retry = "दोबारा कोशिश करो", recheck = "दोबारा जाँचो", openFolder = "फ़ोल्डर खोलो",
+    start = "शुरू करो", stop = "रोको", retry = "दोबारा कोशिश करो", recheck = "दोबारा जाँचो", openFolder = "फ़ोल्डर खोलो", play = "▶ चलाओ", clearVideos = "वीडियो हटाओ", preparingVideos = "वीडियो तैयार हो रहे हैं…", videosTitle = "आपके वीडियो", videosCount = "%s वीडियो चुने गए", videosHint = "आपकी असली फ़ाइलें नहीं बदलतीं।", totalVideo = "कुल वीडियो: लगभग %s", ac = PickerStrings(acLang = "वीडियो में बोली गई भाषा", acLangAuto = "अपने आप", oneVideoTitle = "आपका वीडियो", changeVideo = "वीडियो बदलो"), job = JobStrings(viewProgress = "प्रगति देखो", stopAskTitle = "काम रोकें?", stopAskText = "काम अभी चल रहा है। रोकने के लिए ठीक है दबाओ।", ok = "ठीक है", close = "बंद करो", resume = "▶ फिर चलाओ"),
     copyCommand = "कमांड कॉपी करो", chooseFolder = "फ़ोल्डर चुनो", chooseFile = "फ़ाइल चुनो", save = "सहेजो", cancel = "रद्द करो",
     setupResume = "▶ आगे जारी रखो (Resume)", errRestart = "ऐप का कुछ हिस्सा बीच में बदल गया है। ऐप को बंद करके दोबारा खोलो।", errConnect = "ऐप का अंदरूनी सर्वर नहीं मिल रहा। ऐप बंद करके दोबारा खोलो।", elapsedLabel = "बीता समय", stalledWarn = "⚠️ %s सेकंड से कोई नई प्रगति नहीं दिखी। बहुत देर लगे तो Stop दबाकर दोबारा चलाओ।", projCleanup = "अनचाही (बीच की) फ़ाइलें भी हटाओ", projCleanupWill = "हटेंगी", projCleanupNone = "हटाने लायक अनचाही फ़ाइलें नहीं हैं", projKeeps = "ये रहेंगी (final आउटपुट)", projKeepsNone = "कोई final वीडियो नहीं मिला", projPathLabel = "प्रोजेक्ट का फ़ोल्डर (path)", projPathHint = "इस प्रोजेक्ट की सारी फ़ाइलें (रील, वीडियो, क्लिप) इसी फ़ोल्डर में बनेंगी। बाद में बदला नहीं जाएगा।", projPathEmpty = "प्रोजेक्ट का फ़ोल्डर चुनो", projPathTaken = "इस फ़ोल्डर में पहले से एक प्रोजेक्ट है", rawLabelProject = "कच्चे वीडियो का फ़ोल्डर (इस प्रोजेक्ट के लिए याद रहेगा)", projOutFixed = "आउटपुट", workFolder= "कामकाजी फ़ोल्डर (Rew, Output, Export)", workFolderHint= "वीडियो और आउटपुट यहीं बनते हैं। बाहरी ड्राइव चुनो ताकि Mac की जगह न भरे। पुरानी फ़ाइलें अपने आप नहीं हिलतीं।", statusRunning = "चल रहा है", statusDone = "पूरा हुआ", statusFailed = "असफल रहा", statusStopped = "रोका गया",
     stepOf = { i, n -> "चरण $i / $n" },
@@ -139,7 +146,7 @@ val StringsEn = Strings(
     appName = "Video Maker",
     navHome = "Home", navCheck = "System check", navText2Reel = "Text to Reel", navBestClips = "Best Clips",
     navRender = "Make Reel", navAutocut = "Autocut", navSettings = "Settings",
-    start = "Start", stop = "Stop", retry = "Try again", recheck = "Check again", openFolder = "Open folder",
+    start = "Start", stop = "Stop", retry = "Try again", recheck = "Check again", openFolder = "Open folder", play = "▶ Play", clearVideos = "Remove videos", preparingVideos = "Preparing your videos…", videosTitle = "Your videos", videosCount = "%s videos selected", videosHint = "Your original files are not changed.", totalVideo = "Total video: about %s", ac = PickerStrings(acLang = "Language spoken in the video", acLangAuto = "Auto", oneVideoTitle = "Your video", changeVideo = "Change video"), job = JobStrings(viewProgress = "View progress", stopAskTitle = "Stop this work?", stopAskText = "Work is still in progress. Press OK to stop it.", ok = "OK", close = "Close", resume = "▶ Resume"),
     copyCommand = "Copy command", chooseFolder = "Choose folder", chooseFile = "Choose file", save = "Save", cancel = "Cancel",
     setupResume = "▶ Resume", errRestart = "Part of the app changed while it was running. Close the app and open it again.", errConnect = "Cannot reach the app's internal server. Close the app and open it again.", elapsedLabel = "Elapsed", stalledWarn = "⚠️ No new progress for %s seconds. If it takes too long, press Stop and run again.", projCleanup = "Also delete unused (intermediate) files", projCleanupWill = "will be deleted", projCleanupNone = "No unused files to delete", projKeeps = "These stay (final output)", projKeepsNone = "No final video found", projPathLabel = "Project folder (path)", projPathHint = "All of this project's files (reel, videos, clips) will be made in this folder. It cannot be changed later.", projPathEmpty = "Choose the project folder", projPathTaken = "This folder already has a project", rawLabelProject = "Raw video folder (remembered for this project)", projOutFixed = "Output", workFolder= "Work folder (Rew, Output, Export)", workFolderHint= "Videos and outputs are made here. Pick an external drive so the Mac does not fill up. Existing files are not moved.", statusRunning = "Running", statusDone = "Done", statusFailed = "Failed", statusStopped = "Stopped",
     stepOf = { i, n -> "Step $i of $n" },
@@ -198,4 +205,10 @@ val StringsEn = Strings(
     errServerDown = "Could not reach the server. Is it running on the Mac?", errGeneric = "Something went wrong",
 )
 
-fun stringsFor(lang: Lang) = if (lang == Lang.HI) StringsHi else StringsEn
+fun stringsFor(lang: Lang) = when (lang) { Lang.HI -> StringsHi; Lang.HINGLISH -> StringsHinglish; Lang.EN -> StringsEn }
+
+/** Composable ke bahar (tools ke sandesh) ke liye chuni hui bhasha. `ProvideStrings` ise set karta hai. */
+object AppLang { var current = Lang.EN }
+
+/** `mix` = Hinglish (na do to Hindi wala hi). UI me dikhne wala har text jo `Strings` me nahi, isi se guzre. */
+fun tr(en: String, hi: String, mix: String = hi): String = when (AppLang.current) { Lang.EN -> en; Lang.HI -> hi; Lang.HINGLISH -> mix }

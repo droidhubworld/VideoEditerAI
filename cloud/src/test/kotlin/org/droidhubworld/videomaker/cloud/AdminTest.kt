@@ -123,6 +123,14 @@ class AdminTest {
         assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Put, "/api/admin/crash-settings", """{"retentionDays":3}""", cookie = ck).status)
         assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, "/api/admin/crash-settings", """{"retentionDays":3}""", cookie = ck, csrf = csrf).status)
         assertTrue(c.get("/api/admin/crash-settings") { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("\"retentionDays\":3"))
+        // vigyapan setting: default chaalu + 5s; admin 0 kare to app ko wahi mile; galat maan nahi
+        val ads = "/api/admin/ad-settings"
+        assertEquals(HttpStatusCode.Unauthorized, c.get(ads).status)
+        assertTrue(c.get(ads) { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("\"waitSec\":5"))
+        assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Put, ads, """{"enabled":true,"waitSec":0}""", cookie = ck).status)
+        assertEquals(HttpStatusCode.BadRequest, c.json(HttpMethod.Put, ads, """{"enabled":true,"waitSec":99}""", cookie = ck, csrf = csrf).status)
+        assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, ads, """{"enabled":true,"waitSec":0}""", cookie = ck, csrf = csrf).status)
+        assertTrue(c.get("/v1/plan") { header("X-Api-Key", key) }.bodyAsText().contains("\"adWaitSec\":0"))
         assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Delete, "/api/admin/crashes/$id", cookie = ck).status) // bina CSRF nahi
         assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Delete, "/api/admin/crashes/$id", cookie = ck, csrf = csrf).status)
         assertEquals(HttpStatusCode.NotFound, c.get("/api/admin/crashes/$id") { header(HttpHeaders.Cookie, ck) }.status)

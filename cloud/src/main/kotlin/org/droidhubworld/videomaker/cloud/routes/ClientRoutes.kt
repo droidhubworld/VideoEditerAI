@@ -47,7 +47,9 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), pl
 
     /** App ko bataye: is khate ka plan. "free" ho tabhi app me vigyapan; koi bhi kharida hua plan = vigyapan nahi. */
     get("/v1/plan") {
-        call.json(buildJsonObject { put("plan", planOf(call.attributes.getOrNull(OwnerKey)?.userId)) })
+        val plan = planOf(call.attributes.getOrNull(OwnerKey)?.userId)
+        val ads = platform.adSettings()
+        call.json(buildJsonObject { put("plan", plan); put("ads", plan == "free" && ads.enabled); put("adWaitSec", ads.waitSec) })
     }
 
     get("/v1/notifications") {

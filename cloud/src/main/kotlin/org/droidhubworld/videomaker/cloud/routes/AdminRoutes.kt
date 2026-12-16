@@ -176,6 +176,22 @@ fun Route.adminRoutes(
         call.json(buildJsonObject { put("retentionDays", d) })
     }
 
+    get("/api/admin/ad-settings") {
+        if (!call.requireAdmin()) return@get
+        val a = platform.adSettings()
+        call.json(buildJsonObject { put("enabled", a.enabled); put("waitSec", a.waitSec) })
+    }
+
+    put("/api/admin/ad-settings") {
+        if (!call.requireAdmin(mutating = true)) return@put
+        val b = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull() ?: return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        val on = b["enabled"]?.jsonPrimitive?.booleanOrNull
+        val wait = b["waitSec"]?.jsonPrimitive?.intOrNull
+        if (on == null || wait == null || wait !in 0..AdSettings.MAX_WAIT) return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        platform.setAdSettings(AdSettings(on, wait))
+        call.json(buildJsonObject { put("enabled", on); put("waitSec", wait) })
+    }
+
     get("/api/admin/crashes") {
         if (!call.requireAdmin()) return@get
         platform.purgeCrashes()

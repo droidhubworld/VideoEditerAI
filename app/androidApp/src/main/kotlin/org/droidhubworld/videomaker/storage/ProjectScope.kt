@@ -14,7 +14,8 @@ object ProjectScope {
             val f = runCatching { File(a).canonicalFile }.getOrNull() ?: continue
             if (!f.path.startsWith(root.path + File.separator)) continue
             val id = f.path.removePrefix(root.path + File.separator).substringBefore(File.separator)
-            if (id.isNotEmpty()) return File(root, id)
+            // "Output" project nahi hai (bina project wale kaam ka nateeja): ise project maana to chuni video wahan chali jati thi
+            if (id.isNotEmpty() && id != "Output") return File(root, id)
         }
         return null
     }
@@ -31,6 +32,21 @@ object ProjectScope {
                 if (f.renameTo(dest)) dest.path else f.copyTo(dest, overwrite = true).also { f.delete() }.path
             } else a
         }
+    }
+
+    /**
+     * reel.json me jo chune video / music common `inputs/` me hain, unhe project ke `inputs/` me le jao aur path badlo;
+     * warna [pruneStaleInputs] do din baad unhe hata deta aur "video nahi mila" aata.
+     */
+    fun adoptText(paths: AppPaths, project: File, text: String): String {
+        var out = text
+        paths.inputs.listFiles().orEmpty().filter { it.isFile }.forEach { f ->
+            val old = listOf(f.path, f.canonicalPath).distinct().filter { "\"$it\"" in out }
+            if (old.isEmpty()) return@forEach
+            val new = adopt(paths, project, listOf(f.path)).single()
+            old.forEach { out = out.replace("\"$it\"", "\"$new\"") }
+        }
+        return out
     }
 
     /** Is project ki kaam ki temp jagah. */

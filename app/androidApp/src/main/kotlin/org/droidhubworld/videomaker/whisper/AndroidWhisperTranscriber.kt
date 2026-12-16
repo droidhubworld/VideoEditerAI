@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.whisper
 
+import org.droidhubworld.videomaker.i18n.tr
 import org.droidhubworld.videomaker.jobs.ToolContext
 import org.droidhubworld.videomaker.model.EngineEvent
 import org.droidhubworld.videomaker.storage.AppPaths
@@ -13,16 +14,16 @@ import java.io.File
 class AndroidWhisperTranscriber(private val paths: AppPaths, private val spec: ModelSpec) : Transcriber {
     override suspend fun transcribe(src: File, outDir: File, lang: String, ctx: ToolContext): List<Cue>? {
         if (!WhisperModels.isReady(paths, spec)) {
-            ctx.emit(EngineEvent.Log("Whisper model abhi download nahi hua, isliye sirf chuppi kategi (um / dohrav ke liye Setup me model utaro)."))
+            ctx.emit(EngineEvent.Log(tr("The Whisper model is not downloaded yet, so only silences will be cut (download the model in Setup to remove um / repeats).", "Whisper मॉडल अभी डाउनलोड नहीं हुआ, इसलिए सिर्फ़ चुप्पी कटेगी (um / दोहराव के लिए Setup में मॉडल उतारो)।", "Whisper model अभी download नहीं हुआ, इसलिए सिर्फ़ चुप्पी कटेगी (um / repeat हटाने के लिए Setup में model download करो)।")))
             return null
         }
-        val tj = File(outDir, "${src.nameWithoutExtension}.transcript.json")
-        Transcript.read(tj)?.let { ctx.emit(EngineEvent.Log("Purana transcript mila, wahi use kar raha hu.")); return it }
+        val tj = File(outDir, "${src.nameWithoutExtension}.$lang.transcript.json")
+        Transcript.read(tj)?.let { ctx.emit(EngineEvent.Log(tr("Found an earlier transcript, using it.", "पुरानी लिखाई मिली, वही इस्तेमाल कर रहा हूँ।", "पुराना transcript मिला, वही use कर रहा हूँ।"))); return it }
 
-        ctx.emit(EngineEvent.Spin("आवाज़ तैयार कर रहा हूँ", "start", 0))
+        ctx.emit(EngineEvent.Spin(tr("Preparing the audio", "आवाज़ तैयार कर रहा हूँ", "audio ready कर रहा हूँ"), "start", 0))
         val samples = FloatArray(0).let { Pcm16k.read(src) } ?: return null
-        ctx.emit(EngineEvent.Spin("आवाज़ तैयार कर रहा हूँ", "ok", 0))
-        if (samples.size > MAX_SECONDS * 16000) { ctx.emit(EngineEvent.Error("वीडियो बहुत लंबा है (अधिकतम ${MAX_SECONDS / 60} मिनट)।")); return null }
+        ctx.emit(EngineEvent.Spin(tr("Preparing the audio", "आवाज़ तैयार कर रहा हूँ", "audio ready कर रहा हूँ"), "ok", 0))
+        if (samples.size > MAX_SECONDS * 16000) { ctx.emit(EngineEvent.Error(tr("The video is too long (maximum ${MAX_SECONDS / 60} minutes).", "वीडियो बहुत लंबा है (अधिकतम ${MAX_SECONDS / 60} मिनट)।", "video बहुत लंबा है (maximum ${MAX_SECONDS / 60} minute)।"))); return null }
 
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
         val cues = WhisperEngine(WhisperModels.file(paths, spec).path).use { w ->

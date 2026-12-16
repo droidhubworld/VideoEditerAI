@@ -21,8 +21,10 @@ enum class AdSize(val height: Int) { Banner(50), Medium(250) }
  * taaki layout ad aane par na hile. Ad SDK aane par is ke andar sirf ad ka view lagega.
  */
 @Composable
-fun AdSlot(size: AdSize, modifier: Modifier = Modifier) {
+fun AdSlot(size: AdSize, modifier: Modifier = Modifier, onLoaded: () -> Unit = {}) {
     if (!org.droidhubworld.videomaker.ui.state.LocalSession.current.adsOn) return   // kharida hua plan: jagah bhi nahi chhodte
+    // Abhi asli ad nahi: khali jagah turant "load" ho jaati hai. Ad SDK ke load-callback se yahi bulana hai.
+    androidx.compose.runtime.LaunchedEffect(Unit) { onLoaded() }
     Box(
         modifier.fillMaxWidth().height(size.height.dp)
             .background(Color.White.copy(alpha = 0.55f), RoundedCornerShape(14.dp))

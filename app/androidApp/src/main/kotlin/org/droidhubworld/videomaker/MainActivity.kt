@@ -1,5 +1,7 @@
 package org.droidhubworld.videomaker
 
+import kotlinx.coroutines.withContext
+import org.droidhubworld.videomaker.ui.components.ImportLoader
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,7 +42,11 @@ class MainActivity : ComponentActivity() {
             "text2reel" to org.droidhubworld.videomaker.tools.text2reel.Text2ReelTool(paths,
                 baseKeywords = { assets.open("bg_keywords.json").bufferedReader(Charsets.UTF_8).use { it.readText() } },
                 userKeywords = { org.droidhubworld.videomaker.tools.text2reel.UserKeywords.read(paths) },
-                durationOf = AndroidAudioEnergy::durationSeconds),
+                durationOf = AndroidAudioEnergy::durationSeconds,
+                analyse = org.droidhubworld.videomaker.tools.bestclips.VideoAnalyser()::analyse),
+            "bestclips" to org.droidhubworld.videomaker.tools.bestclips.BestClipsTool(paths, org.droidhubworld.videomaker.tools.bestclips.VideoAnalyser()::analyse,
+                org.droidhubworld.videomaker.tools.bestclips.Media3ClipMedia(applicationContext),
+                exporter = { f -> org.droidhubworld.videomaker.storage.GalleryExporter.save(applicationContext, f) != null }),
             "makereel" to org.droidhubworld.videomaker.tools.makereel.MakeReelTool(paths, AndroidAudioEnergy::durationSeconds,
                 org.droidhubworld.videomaker.tools.makereel.Media3ReelRenderer(applicationContext),
                 exporter = { f -> org.droidhubworld.videomaker.storage.GalleryExporter.save(applicationContext, f) != null }),
@@ -51,7 +57,12 @@ class MainActivity : ComponentActivity() {
         // file chunna: system chooser -> ऐप ke private folder me copy -> path
         val chooser = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             if (uri == null) PickerHost.deliver(null)
-            else CoroutineScope(Dispatchers.IO).launch { PickerHost.deliver(ImportFile.copyIn(applicationContext, uri, paths)) }
+            else CoroutineScope(Dispatchers.Main).launch {
+                val copy = suspend { withContext(Dispatchers.IO) { ImportFile.copyIn(applicationContext, uri, paths) } }
+                // video bada ho sakta hai: loader (free user ko vigyapan ke saath); text/audio turant
+                val video = contentResolver.getType(uri)?.startsWith("video/") == true
+                PickerHost.deliver(if (video) ImportLoader.run(copy) else copy())
+            }
         }
         PickerHost.launcher = { mime -> chooser.launch(mime) }
         // Kai videos ek saath: project ke raw folder me copy
@@ -60,7 +71,9 @@ class MainActivity : ComponentActivity() {
         val many = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
             val d = manyDone; val dest = manyDest
             if (d == null || dest == null || uris.isEmpty()) d?.complete(0)
-            else CoroutineScope(Dispatchers.IO).launch { d.complete(ImportFile.copyAll(applicationContext, uris, dest, paths)) }
+            else CoroutineScope(Dispatchers.Main).launch {
+                d.complete(ImportLoader.run { withContext(Dispatchers.IO) { ImportFile.copyAll(applicationContext, uris, dest, paths) } })
+            }
         }
         org.droidhubworld.videomaker.ManyPicker.handler = { dest ->
             val d = kotlinx.coroutines.CompletableDeferred<Int>().also { manyDone?.complete(0); manyDone = it }

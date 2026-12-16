@@ -24,6 +24,13 @@ fun App(
     engine: Engine = remember(serverUrl, token) { HttpEngine(serverUrl, token) },
     language: LanguageState = remember { LanguageState() },
 ) {
+    // Chuni hui bhasha yaad rahe (ऐप dobara kholne par bhi); pehli baar English
+    val langScope = rememberCoroutineScope()
+    LaunchedEffect(engine) {
+        FormMemory.attach(engine, langScope)
+        FormMemory.map["app.lang"]?.let { language.lang = org.droidhubworld.videomaker.i18n.Lang.fromTag(it) }
+        snapshotFlow { language.lang }.collect { if (FormMemory.map["app.lang"] != it.tag) { FormMemory.map["app.lang"] = it.tag; FormMemory.requestSave() } }
+    }
     ProvideStrings(language) {
         MaterialTheme(colorScheme = lightColorScheme(primary = Brand.Violet, secondary = Brand.Magenta, tertiary = Brand.Orange, primaryContainer = androidx.compose.ui.graphics.Color(0xFFEFEAFF), onPrimaryContainer = Brand.Ink, surface = androidx.compose.ui.graphics.Color.White)) {
             Surface(Modifier.fillMaxSize()) { AppGate(engine, serverUrl) }
@@ -55,7 +62,12 @@ private fun AppContent(engine: Engine, serverUrl: String) {
     // Plan jaanch: free ho to vigyapan; login ke baad aur har 10 minute me dobara (kharidne par apne aap hat jayen)
     LaunchedEffect(engine, session.loggedIn) {
         if (session.loggedIn != true) { session.adsOn = false; return@LaunchedEffect }
-        while (true) { session.adsOn = runCatching { engine.plan() }.getOrDefault("free") == "free"; kotlinx.coroutines.delay(600_000) }
+        while (true) { val free = runCatching { engine.plan() }.getOrDefault("free") == "free"
+            val ad = runCatching { engine.adConfig() }.getOrDefault(org.droidhubworld.videomaker.engine.AdConfig())
+            session.adsOn = free && ad.enabled
+            org.droidhubworld.videomaker.ui.components.ImportLoader.adsOn = session.adsOn
+            org.droidhubworld.videomaker.ui.components.ImportLoader.waitSec = ad.waitSec
+            kotlinx.coroutines.delay(600_000) }
     }
     LaunchedEffect(engine) { runCatching { FormMemory.attach(engine, formScope) }; formsReady = true }
     if (!formsReady) return
@@ -116,12 +128,14 @@ private fun AppContent(engine: Engine, serverUrl: String) {
     }
     LaunchedEffect(exitHint) { if (exitHint) { kotlinx.coroutines.delay(2000); exitHint = false } }
     val atRoot = !more && (screen == Screen.Home || locked)
+    org.droidhubworld.videomaker.ui.components.ImportLoaderHost()
+    org.droidhubworld.videomaker.ui.components.StopConfirmDialogHost()
     SystemBackHandler(enabled = !(atRoot && exitHint)) {
         when {
             more -> more = false
             screen == Screen.Home || locked -> { exitHint = true; showToast(s.backAgain) }
-            current != null && screen in setOf(Screen.Text2Reel, Screen.Editor, Screen.MakeReel, Screen.Clips) -> screen = Screen.Project
-            else -> screen = Screen.Home
+            current != null && screen in setOf(Screen.Text2Reel, Screen.Editor, Screen.MakeReel, Screen.Clips) -> org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project }
+            else -> org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Home }
         }
     }
     val body: @Composable () -> Unit = {
@@ -131,11 +145,11 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                 Screen.Keywords -> KeywordsScreen(engine)
                 Screen.Home -> HomeScreen(engine, onSetup = { screen = Screen.Setup }) { current = it; screen = Screen.Project }
                 Screen.Project -> current?.let { p -> ProjectScreen(p, reelReady, needClips, onBack = { screen = Screen.Home }, onOpen = { screen = it }) }
-                Screen.Text2Reel -> Text2ReelScreen(engine, current, onBack = current?.let { { screen = Screen.Project } }, onRawSaved = { r -> current = current?.copy(raw = r) })
+                Screen.Text2Reel -> Text2ReelScreen(engine, current, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } }, onRawSaved = { r -> current = current?.copy(raw = r) })
                 Screen.BestClips -> BestClipsScreen(engine, null, onBack = null)   // project se alag: apna alag kaam
-                Screen.Editor -> SceneEditorScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { screen = Screen.Project } })
-                Screen.MakeReel -> MakeReelScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { screen = Screen.Project } }) { project = it; screen = Screen.Editor }
-                Screen.Clips -> current?.let { p -> ClipsScreen(engine, p, onBack = { screen = Screen.Project }) { r -> current = current?.copy(raw = r); screen = Screen.Project } }
+                Screen.Editor -> SceneEditorScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } })
+                Screen.MakeReel -> MakeReelScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } }) { project = it; screen = Screen.Editor }
+                Screen.Clips -> current?.let { p -> ClipsScreen(engine, p, onBack = { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } }) { r -> current = current?.copy(raw = r); screen = Screen.Project } }
                 Screen.Autocut -> AutocutScreen(engine, null, onBack = null)   // project se alag: apna alag kaam
                 Screen.Settings -> SettingsScreen(engine, serverUrl)
             }
@@ -153,9 +167,9 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                     // Neeche ki patti: 4 mukhya + "Aur" (baaki screen ki list)
                     NavigationBar {
                         navItems.filter { it.first in bottomScreens }.forEach { (sc, icon, label) ->
-                            NavigationBarItem(selected = !more && screen == sc, onClick = { if (!locked || sc == Screen.Setup) { screen = sc; more = false } }, enabled = !locked || sc == Screen.Setup, icon = { Text(icon) }, label = { Text(label, maxLines = 1) })
+                            NavigationBarItem(selected = !more && screen == sc, onClick = { if (!locked || sc == Screen.Setup) org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = sc; more = false } }, enabled = !locked || sc == Screen.Setup, icon = { Text(icon) }, label = { Text(label, maxLines = 1) })
                         }
-                        NavigationBarItem(selected = more || screen in moreScreens, onClick = { more = true }, icon = { Text("⋯") }, label = { Text(s.navMore, maxLines = 1) })
+                        NavigationBarItem(selected = more || screen in moreScreens, onClick = { org.droidhubworld.videomaker.ui.state.RunGuard.leave { more = true } }, icon = { Text("⋯") }, label = { Text(s.navMore, maxLines = 1) })
                     }   // patti ne status bar ki jagah le li: neeche dobara nahi
                 }
             }
@@ -163,7 +177,7 @@ private fun AppContent(engine: Engine, serverUrl: String) {
             Row(Modifier.fillMaxSize()) {
                 NavigationRail {
                     navItems.forEach { (sc, icon, label) ->
-                        NavigationRailItem(selected = screen == sc, onClick = { screen = sc }, enabled = !locked || sc == Screen.Setup, icon = { Text(icon) }, label = { Text(label) })
+                        NavigationRailItem(selected = screen == sc, onClick = { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = sc } }, enabled = !locked || sc == Screen.Setup, icon = { Text(icon) }, label = { Text(label) })
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) { body() }

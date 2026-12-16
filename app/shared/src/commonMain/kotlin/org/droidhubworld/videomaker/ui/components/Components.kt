@@ -107,6 +107,10 @@ fun PickerDialog(engine: Engine, folderMode: Boolean, kinds: Set<String>?, start
 fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String? = null, compact: Boolean = false) {
     val s = LocalStrings.current
     if (runner.status == "idle") return
+    // Phone par folder nahi khulta: bani hui video ho to "Play" (poori screen ka player)
+    val playable = if (isPhone) resultLine?.takeIf { it.endsWith(".mp4") } else null
+    var playing by remember { mutableStateOf(false) }
+    if (playing && playable != null) PlayerScreen(playable) { playing = false }
     val (statusText, badge) = when (runner.status) {
         "running" -> s.statusRunning to ("⏳" to Brand.Main)
         "done" -> s.statusDone to ("✅" to androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1FC8A4), Color(0xFF2F9E5B))))
@@ -130,15 +134,18 @@ fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String?
                 Column(Modifier.weight(1f)) {
                     Text(statusText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
                         color = if (runner.status == "failed") Color(0xFFE5384F) else Brand.Ink)
-                    runner.step?.let { Text(s.stepOf(it.step, it.of) + "  ·  " + it.text, style = MaterialTheme.typography.bodyMedium, color = Brand.Muted) }
+                    if (runner.running && !compact) ElapsedLine(runner)
                 }
-                if (runner.running) PillButton(s.stop, runner::stop, danger = true)
-                else if (runner.status == "done" && onOpenFolder != null) PillButton(s.openFolder, onOpenFolder, filled = true)
+                if (runner.running) PillButton(s.stop, { org.droidhubworld.videomaker.ui.state.RunGuard.leave {} }, danger = true)
+                else if (runner.status == "stopped") PillButton(s.job.resume, runner::resume, filled = true)
+                else if (runner.status == "done" && playable != null) PillButton(s.play, { playing = true }, filled = true)
+                else if (runner.status == "done" && onOpenFolder != null && !isPhone) PillButton(s.openFolder, onOpenFolder, filled = true)
             }
-            if (runner.running && !compact) ElapsedLine(runner)
+            runner.step?.let { Text(s.stepOf(it.step, it.of) + "  ·  " + it.text, style = MaterialTheme.typography.bodyMedium, color = Brand.Muted) }
             val p = runner.progress
-            if (p != null) {
-                val pct = (p.fraction * 100f).coerceIn(0f, 100f).toInt()
+            // kaam poora ho gaya to patti / percentage ki zaroorat nahi
+            if (p != null && runner.status != "done") {
+val pct = (p.fraction * 100f).coerceIn(0f, 100f).toInt()
                 // Download ki raftaar: server "MB" ki progress bhejta hai; do namoonon ke beech ka antar / samay, halka smooth kiya hua
                 val isDownload = p.label == "MB"
                 var sample by remember(runner.jobId) { mutableStateOf<Pair<Int, kotlin.time.TimeMark>?>(null) }
@@ -180,7 +187,7 @@ fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String?
                     style = MaterialTheme.typography.bodySmall, color = Brand.Muted)
             } else if (runner.running) GradientBar(null, true)
             runner.spinning?.let { Text("⏳ $it", style = MaterialTheme.typography.bodySmall, color = Brand.Muted) }
-            if (runner.status == "done" && resultLine != null) Text("✅ ${s.resultReady}: $resultLine", color = Color(0xFF1D7A46), fontWeight = FontWeight.SemiBold)
+            if (runner.status == "done" && resultLine != null && !isPhone) Text("✅ ${s.resultReady}: $resultLine", color = Color(0xFF1D7A46), fontWeight = FontWeight.SemiBold)
             if (runner.status == "failed") runner.error?.let { Text(friendlyError(it, s), color = Color(0xFFE5384F)) }
             if (runner.log.isNotEmpty() && !compact) {
                 Text(s.logTitle, style = MaterialTheme.typography.labelLarge, color = Brand.Muted)
@@ -257,7 +264,7 @@ internal fun fmtSpeed(mbPerSec: Double): String {
 @Composable
 private fun ElapsedLine(runner: JobRunner) {
     val s = LocalStrings.current
-    val start = remember { kotlin.time.TimeSource.Monotonic.markNow() }
+    val start = runner.startedAt
     var secs by remember { mutableStateOf(0L) }
     var lastChange by remember { mutableStateOf(kotlin.time.TimeSource.Monotonic.markNow()) }
     LaunchedEffect(Unit) { while (true) { secs = start.elapsedNow().inWholeSeconds; kotlinx.coroutines.delay(1000) } }

@@ -94,6 +94,21 @@ class PgPlatformStore(private val ds: DataSource) : PlatformStore {
         }
     }
 
+    override fun adSettings(): AdSettings = ds.connection.use { c ->
+        c.prepareStatement("SELECT key, value FROM settings WHERE key IN ('ads_enabled', 'ad_wait_seconds')").use {
+            it.executeQuery().use { r ->
+                val m = buildMap { while (r.next()) put(r.getString(1), r.getString(2)) }
+                AdSettings(m["ads_enabled"]?.toBooleanStrictOrNull() ?: true, m["ad_wait_seconds"]?.toIntOrNull()?.coerceIn(0, AdSettings.MAX_WAIT) ?: AdSettings.DEFAULT_WAIT)
+            }
+        }
+    }
+
+    override fun setAdSettings(s: AdSettings) = ds.connection.use { c ->
+        c.prepareStatement("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value").use {
+            for ((k, v) in listOf("ads_enabled" to s.enabled.toString(), "ad_wait_seconds" to s.waitSec.toString())) { it.setString(1, k); it.setString(2, v); it.executeUpdate() }
+        }
+    }
+
     override fun purgeCrashes(now: Long): Int {
         val limit = now - crashRetentionDays() * DAY_MS
         return ds.connection.use { c -> c.prepareStatement("DELETE FROM crash_reports WHERE created_at < ?").use { it.setLong(1, limit); it.executeUpdate() } }

@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.jobs
 
+import org.droidhubworld.videomaker.i18n.tr
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -67,7 +68,7 @@ class JobHost(private val scope: CoroutineScope, private val registry: ToolRegis
 
     fun stop(id: String) { stopFlags[id] = true; running[id]?.cancel() }
 
-    fun job(id: String): JobInfo = store.state.value.jobs[id]?.info ?: throw NoSuchElementException("job nahi mila")
+    fun job(id: String): JobInfo = store.state.value.jobs[id]?.info ?: throw NoSuchElementException(tr("Job not found", "काम नहीं मिला", "Job नहीं मिला"))
 
     /** Ab tak ki saari events, phir nayi; job khatam (End ke baad) to flow band. */
     fun events(id: String): Flow<EngineEvent> = flow {

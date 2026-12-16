@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.tools.makereel
 
+import org.droidhubworld.videomaker.i18n.tr
 import org.droidhubworld.videomaker.jobs.AndroidTool
 import org.droidhubworld.videomaker.jobs.ToolContext
 import org.droidhubworld.videomaker.model.EngineEvent
@@ -25,34 +26,34 @@ class MakeReelTool(
         val out0 = args.indexOf("--out").takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
         val given = args.firstOrNull { !it.startsWith("--") && it != out0 }?.let { paths.safe(it) }
         val reelFile = given?.let { if (it.isDirectory) File(it, "reel.json") else it }?.takeIf { it.isFile }
-            ?: return fail(ctx, "reel.json नहीं मिली। पहले Text to Reel चलाओ।")
+            ?: return fail(ctx, tr("reel.json not found. Run Text to Reel first.", "reel.json नहीं मिली। पहले टेक्स्ट से रील चलाओ।", "reel.json नहीं मिली। पहले Text to Reel चलाओ।"))
 
-        ctx.emit(EngineEvent.Step(1, 3, "reel.json और वीडियो जाँच रहा हूँ"))
-        val spec = runCatching { ReelSpec.parse(reelFile.readText()) }.getOrNull() ?: return fail(ctx, "reel.json पढ़ी नहीं जा सकी।")
-        if (spec.scenes.isEmpty()) return fail(ctx, "reel.json में कोई scene नहीं है।")
+        ctx.emit(EngineEvent.Step(1, 3, tr("Checking reel.json and videos", "reel.json और वीडियो जाँच रहा हूँ", "reel.json और video check कर रहा हूँ")))
+        val spec = runCatching { ReelSpec.parse(reelFile.readText()) }.getOrNull() ?: return fail(ctx, tr("reel.json could not be read.", "reel.json पढ़ी नहीं जा सकी।", "reel.json पढ़ी नहीं जा सकी।"))
+        if (spec.scenes.isEmpty()) return fail(ctx, tr("reel.json has no scenes.", "reel.json में कोई दृश्य नहीं है।", "reel.json में कोई scene नहीं है।"))
         val missing = spec.scenes.indices.filter { spec.scenes[it].video.isBlank() }.map { it + 1 }
-        if (missing.isNotEmpty()) return fail(ctx, "Scene $missing में वीडियो नहीं है। Scene editor में चुनो।")
+        if (missing.isNotEmpty()) return fail(ctx, tr("Scenes $missing have no video. Choose them in the Scene editor.", "दृश्य $missing में वीडियो नहीं है। दृश्य संपादक में चुनो।", "Scene $missing में video नहीं है। Scene editor में select करो।"))
         val proj = reelFile.parentFile!!
         val clips = spec.scenes.mapIndexed { i, s ->
-            val f = resolve(s.video, spec.raw, proj) ?: return fail(ctx, "Scene ${i + 1}: वीडियो नहीं मिला: ${File(s.video).name}")
-            fit(ctx, i, s, f) ?: return fail(ctx, "Scene ${i + 1}: वीडियो पढ़ा नहीं जा सका: ${f.name}")
+            val f = resolve(s.video, spec.raw, proj) ?: return fail(ctx, tr("Scene ${i + 1}: video not found: ${File(s.video).name}", "दृश्य ${i + 1}: वीडियो नहीं मिला: ${File(s.video).name}", "Scene ${i + 1}: video नहीं मिला: ${File(s.video).name}"))
+            fit(ctx, i, s, f) ?: return fail(ctx, tr("Scene ${i + 1}: video could not be read: ${f.name}", "दृश्य ${i + 1}: वीडियो पढ़ा नहीं जा सका: ${f.name}", "Scene ${i + 1}: video read नहीं हो पाया: ${f.name}"))
         }
         val music = spec.music?.let { resolve(it, spec.raw, proj) }
-        if (spec.music != null && music == null) ctx.emit(EngineEvent.Log("⚠️ music फ़ाइल नहीं मिली, बिना music के बना रहा हूँ।"))
+        if (spec.music != null && music == null) ctx.emit(EngineEvent.Log(tr("⚠️ Music file not found, making the video without music.", "⚠️ संगीत फ़ाइल नहीं मिली, बिना संगीत के बना रहा हूँ।", "⚠️ music file नहीं मिली, बिना music के बना रहा हूँ।")))
 
         val outDir = (out0?.let { paths.safe(it) } ?: proj).also { it.mkdirs() }
         val total = spec.scenes.sumOf { it.duration }
-        ctx.emit(EngineEvent.Step(2, 3, "वीडियो बना रहा हूँ (${spec.scenes.size} scenes, ${total.toInt()}s)"))
+        ctx.emit(EngineEvent.Step(2, 3, tr("Creating the video (${spec.scenes.size} scenes, ${total.toInt()}s)", "वीडियो बना रहा हूँ (${spec.scenes.size} दृश्य, ${total.toInt()}s)", "video बना रहा हूँ (${spec.scenes.size} scenes, ${total.toInt()}s)")))
         val final = File(outDir, "final.mp4")
         renderer.render(spec, clips, music, final) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) }
-        if (!final.isFile || final.length() == 0L) { ctx.emit(EngineEvent.Error("वीडियो बनी नहीं।")); return 1 }
+        if (!final.isFile || final.length() == 0L) { ctx.emit(EngineEvent.Error(tr("The video was not created.", "वीडियो नहीं बनी।", "वीडियो बनी नहीं।"))); return 1 }
 
-        ctx.emit(EngineEvent.Step(3, 3, "गैलरी में रख रहा हूँ"))
+        ctx.emit(EngineEvent.Step(3, 3, tr("Saving to gallery", "गैलरी में रख रहा हूँ", "gallery में save कर रहा हूँ")))
         // gallery me project ke naam se (har project ki "final.mp4" alag dikhe)
         val named = File(ctx.workDir.apply { mkdirs() }, "${proj.name}.mp4")
         val saved = runCatching { final.copyTo(named, overwrite = true); exporter(named) }.getOrDefault(false)
         named.delete()
-        ctx.emit(EngineEvent.Log(if (saved) "हो गया: गैलरी में Movies/VideoMaker/${proj.name}.mp4" else "हो गया: final.mp4 (गैलरी में नहीं रख पाया)"))
+        ctx.emit(EngineEvent.Log(if (saved) tr("Done: saved to gallery, Movies/VideoMaker/${proj.name}.mp4", "हो गया: गैलरी में Movies/VideoMaker/${proj.name}.mp4", "Done: gallery में Movies/VideoMaker/${proj.name}.mp4") else tr("Done: final.mp4 (could not save to gallery)", "हो गया: final.mp4 (गैलरी में नहीं रख पाया)", "Done: final.mp4 (gallery में save नहीं हुआ)")))
         return 0
     }
 
@@ -72,7 +73,7 @@ class MakeReelTool(
         if (s.start + need <= len) return SceneClip(f, s.start, s.speed, false)
         if (need <= len) return SceneClip(f, len - need, s.speed, false)
         val speed = (len / s.duration * 1000).toInt() / 1000.0
-        ctx.emit(EngineEvent.Log("⚠️ Scene ${i + 1}: वीडियो छोटा है (%.1fs), धीमा चलाकर भर रहा हूँ।".format(len)))
+        ctx.emit(EngineEvent.Log(tr("⚠️ Scene ${i + 1}: video is short (%.1fs), slowing it down to fill.", "⚠️ दृश्य ${i + 1}: वीडियो छोटा है (%.1fs), धीमा चलाकर भर रहा हूँ।", "⚠️ Scene ${i + 1}: video छोटा है (%.1fs), slow चलाकर भर रहा हूँ।").format(len)))
         return SceneClip(f, 0.0, speed.coerceAtLeast(0.1), false)
     }
 
