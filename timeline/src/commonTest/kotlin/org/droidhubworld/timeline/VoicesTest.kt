@@ -24,6 +24,6 @@ class VoicesTest {
         val two = Voices.duplicate(t, 0)!!
         assertEquals(5.0, two.voices[1].start); assertEquals(4.0, two.voices[1].duration)
         assertEquals(1.0, Voices.duplicate(two, 0)!!.voices[2].duration)
-        assertNull(Voices.duplicate(Voices.duplicate(two, 0)!!, 0))
+        assertEquals(1, Voices.duplicate(Voices.duplicate(two, 0)!!, 0)!!.voices[3].lane)   // patti bhari: nayi patti
     }
 }

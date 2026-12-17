@@ -19,14 +19,18 @@ data class SpecScene(val video: String, val start: Double, val speed: Double, va
                      val volume: Double = 1.0, val filter: String = "", val transition: String = "", val transitionSeconds: Double = 0.5,
                      val rotate: Int = 0, val opacity: Double = 1.0, val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
                      val adjust: Map<String, Double> = emptyMap(),
-                     val animIn: String = "", val animOut: String = "", val crop: CropRect? = null, val chroma: String = "")
+                     val animIn: String = "", val animOut: String = "", val crop: CropRect? = null, val chroma: String = "",
+                     val fadeIn: Double = 0.0, val fadeOut: Double = 0.0, val curve: String = "",
+    val mask: String = "", val keys: String = "")
 
 /** reel.json (makereel.py wala hi roop). */
 data class SpecPicture(val image: String, val start: Double, val duration: Double, val x: Float, val y: Float, val width: Float, val opacity: Float = 1f,
     val filter: String = "", val adjust: Map<String, Double> = emptyMap(), val animIn: String = "", val animOut: String = "",
     val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
     val motion: String = "", val from: Double = 0.0, val speed: Double = 1.0, val volume: Double = 1.0, val crop: CropRect? = null,
-    val chroma: String = "")
+    val chroma: String = "",
+    val fadeIn: Double = 0.0, val fadeOut: Double = 0.0, val curve: String = "",
+    val mask: String = "", val keys: String = "")
 
 data class ReelSpec(val format: String, val raw: String, val music: String?, val scenes: List<SpecScene>, val overlays: List<SpecPicture> = emptyList(),
     val captions: List<Caption> = emptyList(), val captionStyle: String = "",
@@ -43,17 +47,17 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
             val scenes = o["scenes"]?.jsonArray.orEmpty().map { e ->
                 val s = e.jsonObject
                 SpecScene(
-                    s.str("video").orEmpty(), maxOf(0.0, s.num("start") ?: 0.0), (s.num("speed") ?: 1.0).coerceIn(0.25, 4.0),
+                    s.str("video").orEmpty(), maxOf(0.0, s.num("start") ?: 0.0), (s.num("speed") ?: 1.0).coerceIn(0.1, 5.0),
                     s.str("motion") ?: "in", (s.num("duration") ?: 3.0).coerceIn(0.5, 60.0),
                     s["lines"]?.jsonArray.orEmpty().map { it.jsonObject }.map { l ->
                         SpecLine(l.str("text").orEmpty(), (l.num("size") ?: 90.0).toInt(), l.str("color") ?: "white", l.str("anim") ?: "zin",
                             (l["rule"] as? JsonPrimitive)?.booleanOrNull == true)
                     }.filter { it.text.isNotEmpty() || it.rule },
-                    (s.num("volume") ?: 1.0).coerceIn(0.0, 1.0), s.str("filter").orEmpty(), s.str("transition").orEmpty(), s.num("transitionSeconds") ?: 0.5,
+                    (s.num("volume") ?: 1.0).coerceIn(0.0, 2.0), s.str("filter").orEmpty(), s.str("transition").orEmpty(), s.num("transitionSeconds") ?: 0.5,
                     ((s.num("rotate") ?: 0.0).toInt() % 360 + 360) % 360, (s.num("opacity") ?: 1.0).coerceIn(0.0, 1.0),
                     (s.num("zoom") ?: 1.0).coerceIn(1.0, 4.0), (s.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (s.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
                     (s["adjust"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it.coerceIn(-1.0, 1.0) } }.toMap(),
-                    s.str("animIn").orEmpty(), s.str("animOut").orEmpty(), s.crop(), s.str("chroma").orEmpty(),
+                    s.str("animIn").orEmpty(), s.str("animOut").orEmpty(), s.crop(), s.str("chroma").orEmpty(), s.num("fadeIn") ?: 0.0, s.num("fadeOut") ?: 0.0, s.str("curve").orEmpty(), s.str("mask").orEmpty(), s.str("keys").orEmpty(),
                 )
             }
             val overlays = o["overlays"]?.jsonArray.orEmpty().map { it.jsonObject }.sortedBy { it.num("lane") ?: 0.0 }.mapNotNull { p ->   // upar wali patti baad me bane
@@ -63,14 +67,14 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                     p.str("filter").orEmpty(), (p["adjust"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it.coerceIn(-1.0, 1.0) } }.toMap(),
                     p.str("animIn").orEmpty(), p.str("animOut").orEmpty(),
                     (p.num("zoom") ?: 1.0).coerceIn(1.0, 4.0), (p.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (p.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
-                    p.str("motion").orEmpty(), maxOf(0.0, p.num("from") ?: 0.0), (p.num("speed") ?: 1.0).coerceIn(0.25, 4.0), (p.num("volume") ?: 1.0).coerceIn(0.0, 1.0), p.crop(), p.str("chroma").orEmpty())
+                    p.str("motion").orEmpty(), maxOf(0.0, p.num("from") ?: 0.0), (p.num("speed") ?: 1.0).coerceIn(0.1, 5.0), (p.num("volume") ?: 1.0).coerceIn(0.0, 2.0), p.crop(), p.str("chroma").orEmpty(), p.num("fadeIn") ?: 0.0, p.num("fadeOut") ?: 0.0, p.str("curve").orEmpty(), p.str("mask").orEmpty(), p.str("keys").orEmpty())
             }
             return ReelSpec(o.str("format") ?: "9:16", o.str("raw").orEmpty(), o.str("music")?.takeIf { it.isNotBlank() }, scenes, overlays,
                 (o["captions"] as? JsonObject)?.get("lines")?.jsonArray.orEmpty().map { it.jsonObject }.map { Caption(it.num("start") ?: 0.0, it.num("end") ?: 0.0, it.str("text").orEmpty()) },
                 (o["captions"] as? JsonObject)?.str("style").orEmpty(),
-                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0) } +
+                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0, fadeIn = it.num("fadeIn") ?: 0.0, fadeOut = it.num("fadeOut") ?: 0.0) } +
                     // video overlay ki apni aawaz bhi voiceover ki tarah milti hai
-                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed) })
+                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed, fadeIn = it.fadeIn, fadeOut = it.fadeOut, curve = it.curve) })
         }
     }
 }

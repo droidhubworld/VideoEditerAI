@@ -28,8 +28,10 @@ actual fun OverlayVideo(
     val player = remember(path) {
         ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))); prepare() }
     }
-    DisposableEffect(player) { onDispose { player.release() } }
-    LaunchedEffect(player, speed, volume) { player.setPlaybackSpeed(speed.toFloat()); player.volume = volume.toFloat() }
+    val booster = remember(player) { Booster({ player.audioSessionId }) { player.volume = it } }
+    DisposableEffect(player) { onDispose { booster.release(); player.release() } }
+    LaunchedEffect(player, speed) { player.setPlaybackSpeed(speed.toFloat()) }
+    LaunchedEffect(player, volume) { booster.set(volume.toFloat()) }
     LaunchedEffect(player, playing) { if (playing) { player.seekTo((at * 1000).toLong()); player.play() } else player.pause() }
     // ruka hua: usi pal ka frame; chalte waqt sirf tab jodo jab saaf peechhe / aage ho
     LaunchedEffect(player, at) {

@@ -1,5 +1,8 @@
 package com.jugnuclip.app.tools.makereel
 
+import org.droidhubworld.timeline.model.Mask
+import org.droidhubworld.timeline.model.Keys
+import org.droidhubworld.timeline.model.SpeedCurve
 import android.graphics.PorterDuffXfermode
 import android.graphics.PorterDuff
 import org.droidhubworld.timeline.model.Cutout
@@ -74,9 +77,9 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             val length = minOf(v.duration, total - v.start)
             if (length < 0.1) continue
             val media = MediaItem.Builder().setUri(Uri.fromFile(File(v.source)))
-                .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs((v.from * 1000).toLong()).setEndPositionMs(((v.from + length * v.speed) * 1000).toLong()).build()).build()
-            val said = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(listOf(volume(v.volume.toFloat())), emptyList()))
-                .apply { if (v.speed != 1.0) setSpeed(object : SpeedProvider {
+                .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs((v.from * 1000).toLong()).setEndPositionMs(((v.from + if (v.curve.isEmpty()) length * v.speed else SpeedCurve.source(v.curve, length / v.duration) * v.duration * v.speed) * 1000).toLong()).build()).build()
+            val said = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(listOf(GainProcessor(v.volume, v.fadeIn, v.fadeOut, length)), emptyList()))
+                .apply { if (v.curve.isNotEmpty()) setSpeed(curveSpeed(v.curve, v.duration * v.speed)) else if (v.speed != 1.0) setSpeed(object : SpeedProvider {
                     override fun getSpeed(timeUs: Long) = v.speed.toFloat()
                     override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
                 }) }.build()
@@ -128,8 +131,8 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                 Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT),
             )
         } ?: listOf(if (!placed) Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP) else Turned(s.rotate, w, h, s.zoom.toFloat(), s.panX.toFloat(), s.panY.toFloat()))
-        val moving = s.animIn.isNotEmpty() || s.animOut.isNotEmpty()
-        fun poseAt(seconds: Double) = ClipAnim.pose(s.animIn, s.animOut, seconds, s.duration)
+        val moving = s.animIn.isNotEmpty() || s.animOut.isNotEmpty() || s.keys.isNotEmpty()
+        fun poseAt(seconds: Double) = Keys.pose(s.animIn, s.animOut, s.keys, seconds, s.duration)
         val slide = object : MatrixTransformation {
             private var first = C.TIME_UNSET
             override fun getMatrix(presentationTimeUs: Long): Matrix {
@@ -149,7 +152,8 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         }
         val video = listOf(
             *listOfNotNull(ChromaKey.parse(s.chroma)?.let(::ChromaEffect)).toTypedArray(),   // asli rang par, sabse pehle
-            *listOfNotNull(if (s.chroma == Cutout.MODE) MatteEffect(c.file.path, c.start, c.speed) else null).toTypedArray(),
+            *listOfNotNull(if (s.chroma == Cutout.MODE) MatteEffect(c.file.path) { local -> c.start + if (c.curve.isEmpty()) local * c.speed else SpeedCurve.source(c.curve, local / s.duration) * s.duration * c.speed } else null).toTypedArray(),
+            *listOfNotNull(Mask.parse(s.mask)?.let(::ShapeEffect)).toTypedArray(),   // cut out ki tarah, asli tasveer par
             *framed.toTypedArray(), camera,
             *listOfNotNull(if (!placed && s.zoom != 1.0) crop else null).toTypedArray(),
             *listOfNotNull(if (dim < 1f) colors(floatArrayOf(dim, 0f, 0f, 0f, dim, 0f, 0f, 0f, dim)) else null).toTypedArray(),
@@ -167,15 +171,25 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             *listOfNotNull(pictureOverlay(spec, from, s.duration, sheets)?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) }).toTypedArray(),
             *listOfNotNull(captionOverlay(spec, from, s.duration)?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) }).toTypedArray(),
         )
-        val gain = s.volume.toFloat() * if (quiet) .35f else 1f
-        val audio = if (gain != 1f) listOf<AudioProcessor>(volume(gain)) else emptyList()
+        val gain = s.volume * if (quiet) .35 else 1.0
+        val audio = if (gain != 1.0 || s.fadeIn > 0 || s.fadeOut > 0) listOf<AudioProcessor>(GainProcessor(gain, s.fadeIn, s.fadeOut, s.duration)) else emptyList()
         val b = EditedMediaItem.Builder(media.build()).setEffects(Effects(audio, video))
         if (c.isImage) b.setFrameRate(30).setDurationUs(durUs.toLong())
+        else if (c.curve.isNotEmpty()) b.setSpeed(curveSpeed(c.curve, s.duration * c.speed))
         else if (c.speed != 1.0) b.setSpeed(object : SpeedProvider {
             override fun getSpeed(timeUs: Long) = c.speed.toFloat()
             override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
         })
         return b.build()
+    }
+
+    /** Video ke (bina speed wale) samay ke hisaab se har tukde ki speed. */
+    private fun curveSpeed(curve: String, span: Double) = object : SpeedProvider {
+        private val speeds = SpeedCurve.speeds(curve)
+        private val partUs = maxOf(1L, (span * 1_000_000 / speeds.size).toLong())
+        private fun part(timeUs: Long) = (maxOf(0L, timeUs) / partUs).toInt().coerceAtMost(speeds.lastIndex)
+        override fun getSpeed(timeUs: Long) = speeds[part(timeUs)].toFloat()
+        override fun getNextSpeedChangeTimeUs(timeUs: Long) = part(timeUs).let { if (it == speeds.lastIndex) C.TIME_UNSET else (it + 1) * partUs }
     }
 
     private fun detail(adjust: Map<String, Double>): DetailEffect? {
@@ -203,11 +217,13 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                 canvasBitmap.eraseColor(Color.TRANSPARENT)
                 for ((o, still, video) in here) {
                     if (t < o.start - 1e-3 || t >= o.start + o.duration - 1e-3) continue
-                    val picture = still ?: video?.at(o.from + (t - o.start) * o.speed)?.let { frame -> ChromaKey.parse(o.chroma)?.let { keyed(frame, it) } ?: if (o.chroma == Cutout.MODE) cut(frame, o.image, o.from + (t - o.start) * o.speed) else frame } ?: continue
+                    val raw = still ?: video?.at(sourceSecond(o, t))?.let { frame -> ChromaKey.parse(o.chroma)?.let { keyed(frame, it) } ?: if (o.chroma == Cutout.MODE) cut(frame, o.image, sourceSecond(o, t)) else frame } ?: continue
+                    // sticker ki sheet par mask nahi
+                    val picture = Mask.parse(o.mask)?.takeIf { !Stickers.isSticker(o.image) }?.let { shaped(raw, it) } ?: raw
                     // crop + Effects (preview wala hi ganit)
                     val window = Overlay(o.image, o.start, o.duration, zoom = o.zoom, panX = o.panX, panY = o.panY, motion = o.motion, crop = o.crop).window(t)
                     val cut = o.crop ?: CropRect()
-                    val pose = ClipAnim.pose(o.animIn, o.animOut, t - o.start, o.duration)
+                    val pose = Keys.pose(o.animIn, o.animOut, o.keys, t - o.start, o.duration)
                     val width = o.width * w * pose.scale
                     val height = width * (picture.height * cut.h).toFloat() / (picture.width * cut.w).toFloat()
                     val left = o.x * w - width / 2 + pose.dx * w; val top = o.y * h - height / 2 + pose.dy * h
@@ -243,6 +259,17 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
     }
 
+    private val shapes = HashMap<String, Bitmap>()
+
+    /** Mask ke aakar ke bahar paardarshi. */
+    private fun shaped(frame: Bitmap, mask: Mask): Bitmap {
+        val (w, h) = shapeSize(frame.width, frame.height)
+        val shape = shapes.getOrPut("${mask.write()}:$w:$h") { shapeBitmap(mask, w, h) }
+        val out = frame.copy(Bitmap.Config.ARGB_8888, true).apply { setHasAlpha(true) }
+        Canvas(out).drawBitmap(shape, null, Rect(0, 0, out.width, out.height), Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+        return out
+    }
+
     /** Cut out: mask ke bahar paardarshi. */
     private fun cut(frame: Bitmap, source: String, seconds: Double): Bitmap {
         val mask = BitmapFactory.decodeFile(Cutout.file(source, seconds)) ?: return frame
@@ -251,6 +278,10 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         mask.recycle()
         return out
     }
+
+    /** Video overlay: samay `t` par file ka kaun sa second. */
+    private fun sourceSecond(o: SpecPicture, t: Double) = o.from + if (o.curve.isEmpty()) (t - o.start) * o.speed
+        else SpeedCurve.source(o.curve, (t - o.start) / o.duration) * o.duration * o.speed
 
     private data class Picked(val overlay: SpecPicture, val still: Bitmap?, val video: VideoFrames?)
 

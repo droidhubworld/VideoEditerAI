@@ -5,7 +5,10 @@ private val VIDEO_EXT = setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp", "avi")
 val Overlay.isVideo get() = source.substringAfterLast('.').lowercase() in VIDEO_EXT
 
 /** Timeline ke `t` par video overlay ki file me kahan. */
-fun Overlay.sourceAt(t: Double) = from + (t - start).coerceIn(0.0, duration) * speed
+fun Overlay.sourceAt(t: Double): Double {
+    val local = (t - start).coerceIn(0.0, duration)
+    return if (curve.isEmpty()) from + local * speed else from + duration * speed * SpeedCurve.source(curve, local / duration)
+}
 
 /** `t` par tasveer ka dikhne wala hissa: (zoom, panX, panY). Crop + Effects (`motion`); makereel.py me yahi ganit. */
 fun Overlay.view(t: Double): Triple<Double, Double, Double> {

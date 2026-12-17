@@ -434,3 +434,52 @@ Video में scroll करके गिनी गई rows (5 column, "None" �
 - `Tools/cutout.py`, `makereel.py`, `setup_tools.py` cloud पर दोबारा publish करने हैं; model की backup `v1/tools/models/android/modnet.onnx` पर रखनी है।
 - Play Store / LGPL notice के साथ onnxruntime (MIT) और MODNet (Apache 2.0) का notice जोड़ना है।
 - MODNet इंसानों के लिए है; सामान / जानवर पर भरोसेमंद नहीं।
+
+## Volume screen (reference image जैसी) — 2026-12-18
+- एक ही screen clip, video overlay और voiceover तीनों के लिए: scale 0–200%, Fade In / Fade Out (0–5 s), Apply to all, Mute; ✕ वापस, ✓ रखो (`ui/mobile/VolumeSheet.kt`)।
+- Voiceover का "Fade" button भी यही screen खोलता है (पहले "Coming soon" था)। पुराने Volume panel / dialog हटाए।
+- गणित एक जगह: `model/Loudness.kt`। reel.json: `volume` अब 0–2, नए `fadeIn`, `fadeOut` (scene, overlay, voice)। Split पर fade सिर्फ़ बाहरी किनारों पर रहता है।
+- Export: फ़ोन `GainProcessor.kt`; desktop `makereel.py` (`fades`)। Preview: फ़ोन पर 100% से ऊपर `Booster.kt` (LoudnessEnhancer); desktop preview server में `afade`।
+- "Removing background" के text से "model" शब्द हटाया।
+- साथ में ठीक हुआ: एक ही scene वाली reel का desktop export check sheet पर टूटता था।
+- जाँच: build + tests; desktop export में 150% और fade नापे; screen की तस्वीर। **फ़ोन पर बाक़ी**: आवाज़, fade, 100% से ऊपर, export।
+
+
+## कई voiceover track — 2026-12-18
+- Extract audio पर अब "no room on the voiceover track" नहीं आता: जगह भरी हो तो नई track बनती है (`Voice.lane`, reel.json `"lane"`)। Duplicate और एक के ऊपर दूसरी खिसकाने पर भी यही।
+- खाली track अपने-आप हट जाती है। नया record पहली track पर होता है और बाक़ी tracks को नहीं छेड़ता।
+- गणित `model/Voices.kt` (test `VoiceLaneTest.kt`)। Export / preview सब tracks को मिलाकर बजाते हैं।
+- जाँच: build + tests, screen की तस्वीर (दो tracks)। फ़ोन पर बाक़ी।
+
+## Speed: Normal और Curve (reference images जैसा) — 2026-12-18
+- **Normal:** 0.1x–5x scale। speed बदलने पर video का हिस्सा वही रहता है, लंबाई बदलती है ("Duration: पहले → अब")।
+- **Curve:** None, Customize (5 बिंदु ऊपर-नीचे), Highlight, Montage, Jump cut, Flash in, Flash out, और extra: **Hero, Bullet, Pulse, Slow end**। Apply to all, ✕ / ✓।
+- Main video clip और **video overlay** दोनों पर (photo पर toast)। Overlay की लंबाई बदलने पर track में जगह न हो तो वह दूसरी track पर जाता है; उसकी आवाज़ भी curve पर चलती है।
+- गणित `model/SpeedCurve.kt` (32 बराबर टुकड़े); `Clip.curve`, `Clip.speed` = औसत। reel.json: `curve`, `speeds` (`makereel.py` के लिए)। Split पर curve के दो हिस्से (`id@a-b`)।
+- Export: फ़ोन `SpeedProvider` (Media3), desktop `curve_filters`। Preview: फ़ोन पर player की speed चलते-चलते बदलती है; desktop app पर 8 टुकड़े।
+- जाँच: build + tests (`SpeedCurveTest`); desktop export में bullet curve के 10/50/90% पर सही frame नपा; screen की तस्वीरें।
+- बाक़ी: **फ़ोन पर** preview (speed बदलते समय आवाज़ अटकती है या नहीं) और export। Curve वाली clip / overlay पर Extract audio नहीं होता। Overlay curve: desktop export में तीन जगह frame नापे; फ़ोन पर बाक़ी।
+
+## Speed → Customize screen — 2026-12-18
+- Customize दबाने पर सारे curve cards छिप जाते हैं, पूरा हिस्सा editor का; ✕ के पास **← back** (phone का back भी) cards वापस लाता है।
+- **Point जोड़ना:** "+ Add point" (सबसे चौड़े खाली हिस्से के बीच) या graph की खाली जगह दबाकर; अधिकतम 12। **हटाना:** point चुनकर "− Remove" (सिरे के दो नहीं हटते)।
+- Point अब ऊपर-नीचे के साथ दाएँ-बाएँ भी खिसकता है। `curve` = `"c:जगह:speed,..."`।
+- जाँच: build + tests, screen की तस्वीरें (जोड़ना, चुनना)। उँगली से खींचना **फ़ोन पर बाक़ी**।
+
+## Mask और Keyframe — 2026-12-18
+**Mask** (toolbar में "Mask": video clip, photo, overlay)
+- None, Liner, Mirror, Circle, Rectangle, Rounded, Heart, Star + extra: Diamond, Triangle, Hexagon, Cross, Flower; **Reversal**।
+- Preview पर: खींचो = खिसकाओ, दो उँगली = नाप/घुमाव, नीचे वाला गोल button = नरम किनारा।
+- Code: `model/Mask.kt`, `ui/mobile/MaskSheet.kt`; `mask` = `"shape:x,y,w,h,turn,feather,reverse"`। Cut out के साथ भी चलता है।
+
+**Keyframe**
+- ◆ button: playhead पर keyframe जोड़ो/हटाओ। Keyframe हों तो preview पर खींचना/चुटकी और Opacity उसी पल के keyframe में जाते हैं (खिसकाव, नाप, घुमाव, पारदर्शिता)।
+- दो keyframe के बीच curve button → **Keyframe Curves** (None + quad/cube/back/overshoot/elastic/bounce + extra: sine in/out/in-out, expo in/out), चलते बिंदु के साथ।
+- काटना, बायाँ trim और speed बदलना keyframe को साथ रखते हैं।
+- Code: `model/Motion.kt`, `ui/mobile/KeySheet.kt`।
+
+**Export:** फ़ोन `Media3ReelRenderer` (`ShapeEffect`, `Keys.pose`); desktop `makereel.py` (`shape_mask`, `track_expr`; reel.json में `maskShape`, `keyTrack`)। पुरानी प्रति: scratchpad `makereel.before28.py`।
+
+**जाँच:** build + tests (`MotionMaskTest`), desktop export के frames (गोला/सितारा mask, खिसकना-बढ़ना-घूमना-धुंधलाना), screens की तस्वीरें।
+**बाक़ी / सीमा:** फ़ोन पर सब कुछ (preview, उँगली से खींचना, export); mask पर keyframe नहीं; sticker पर mask नहीं; घुमाई/crop की हुई clip पर mask की रेखा थोड़ी अलग जगह दिख सकती है; editor के ये button सिर्फ़ phone layout में। Cloud पर Tools दोबारा publish करने हैं।
+- Mask के cards अब 4 column की scroll वाली grid में (पहले एक पट्टी थी)। — 2026-12-18

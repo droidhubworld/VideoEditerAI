@@ -25,7 +25,7 @@ import org.droidhubworld.timeline.model.Overlay
 import org.droidhubworld.timeline.model.TimelineModel
 import org.droidhubworld.timeline.ui.*
 
-internal enum class OverlayTool { FILTERS, VOLUME, SPEED }
+internal enum class OverlayTool { FILTERS }
 
 /** Overlay tasveer ki sheet: Filters, Animation ya Crop. Har chunav turant lagta hai. */
 @Composable
@@ -33,18 +33,11 @@ internal fun OverlaySheet(tool: OverlayTool, o: Overlay, picture: ImageBitmap?, 
     val s = LocalEditorLabels.current
     val title = when (tool) {
         OverlayTool.FILTERS -> s.filterLabel
-        OverlayTool.VOLUME -> s.volumeLabel; OverlayTool.SPEED -> s.speedLabel
     }
     SheetCard(title.replace('\n', ' '), all, if (tool == OverlayTool.FILTERS) onAll else null, onDone) {
         Column(Modifier.fillMaxWidth().padding(top = 10.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (tool) {
                 OverlayTool.FILTERS -> Choices(Filters.IDS, s.filterNames, o.filter, { picture to filterColor(it) }) { onChange(o.copy(filter = it)) }
-                OverlayTool.VOLUME -> Part("${(o.volume * 100).toInt()}%", o.volume.toFloat(), 0f..1f) { onChange(o.copy(volume = (it * 20).toInt() / 20.0)) }
-                // raftaar badle to utna hi hissa dikhe: patti lambi / chhoti hoti hai
-                OverlayTool.SPEED -> Part("${o.speed}x", o.speed.toFloat(), 0.3f..4f) {
-                    val speed = TimelineModel.round1(it.toDouble()).coerceAtLeast(0.3)
-                    if (speed != o.speed) onChange(o.copy(speed = speed, duration = TimelineModel.round1(o.duration * o.speed / speed).coerceAtLeast(TimelineModel.MIN)))
-                }
             }
         }
     }

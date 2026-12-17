@@ -11,7 +11,7 @@ import com.jugnuclip.app.storage.AppPaths
 import java.io.File
 
 /** Scene me kaunsi file, kahan se, kis speed par (video chhota ho to theek kiya hua). */
-data class SceneClip(val file: File, val start: Double, val speed: Double, val isImage: Boolean)
+data class SceneClip(val file: File, val start: Double, val speed: Double, val isImage: Boolean, val curve: String = "")
 
 fun interface ReelRenderer { suspend fun render(spec: ReelSpec, clips: List<SceneClip>, music: File?, out: File, progress: (Float) -> Unit) }
 
@@ -91,8 +91,8 @@ class MakeReelTool(
         val len = durationOf(f)
         if (len <= 0.0) return null
         val need = s.duration * s.speed
-        if (s.start + need <= len) return SceneClip(f, s.start, s.speed, false)
-        if (need <= len) return SceneClip(f, len - need, s.speed, false)
+        if (s.start + need <= len) return SceneClip(f, s.start, s.speed, false, s.curve)
+        if (need <= len) return SceneClip(f, len - need, s.speed, false, s.curve)
         val speed = (len / s.duration * 1000).toInt() / 1000.0
         ctx.emit(EngineEvent.Log(tr("⚠️ Scene ${i + 1}: video is short (%.1fs), slowing it down to fill.", "⚠️ दृश्य ${i + 1}: वीडियो छोटा है (%.1fs), धीमा चलाकर भर रहा हूँ।", "⚠️ Scene ${i + 1}: video छोटा है (%.1fs), slow चलाकर भर रहा हूँ।").format(len)))
         return SceneClip(f, 0.0, speed.coerceAtLeast(0.1), false)

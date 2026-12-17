@@ -114,7 +114,7 @@ object Captions {
             val to = c.start + c.duration * c.speed
             heard[i].orEmpty().filter { !tag.matches(it.text) }.flatMap(::split).mapNotNull { line ->
                 val a = maxOf(line.start, c.start); val b = minOf(line.end, to)
-                if (b - a < 0.15) null else Caption(starts[i] + (a - c.start) / c.speed, starts[i] + (b - c.start) / c.speed, line.text)
+                if (b - a < 0.15) null else Caption(starts[i] + TimelineModel.localTime(c, a), starts[i] + TimelineModel.localTime(c, b), line.text)
             }
         }
     }

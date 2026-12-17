@@ -203,7 +203,7 @@ internal fun EffectsTab(timeline: Timeline, selected: Int, onChange: (Timeline) 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(s.sceneN(selected + 1), color = Ed.Accent, fontSize = 14.sp)
         Chips(s.motionLabel, MOTIONS, sc.motion, { s.motionName(it) }) { set(sc.copy(motion = it)) }
-        Setting(s.speedLabel, sc.speed.toFloat(), 0.25f..4f, "${sc.speed}x") { set(sc.copy(speed = TimelineModel.round1(it.toDouble()).coerceAtLeast(0.3))) }
+        Setting(s.speedLabel, sc.speed.toFloat(), 0.25f..4f, "${sc.speed}x") { set(sc.copy(curve = "", speed = TimelineModel.round1(it.toDouble()).coerceAtLeast(0.3))) }
         Setting(s.volumeLabel, sc.volume.toFloat(), 0f..1f, "${(sc.volume * 100).roundToInt()}%") { set(sc.copy(volume = (it * 20).roundToInt() / 20.0)) }
         TransitionChips(timeline, selected, onChange)
         Chips(s.filterLabel, Filters.IDS, sc.filter, { s.filterNames.getOrElse(Filters.IDS.indexOf(it)) { _ -> it } }) { set(sc.copy(filter = it)) }

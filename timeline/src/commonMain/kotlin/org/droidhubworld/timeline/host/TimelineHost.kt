@@ -8,7 +8,7 @@ import org.droidhubworld.timeline.model.Clip
 import org.droidhubworld.timeline.model.Timeline
 
 /** Preview ki aawaz ke liye timeline ka ek hissa (`path` khali = khamoshi). */
-data class PreviewClip(val path: String, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0)
+data class PreviewClip(val path: String, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0, val fadeIn: Double = 0.0, val fadeOut: Double = 0.0)
 
 enum class MediaKind { CLIP, MUSIC, IMAGE }
 

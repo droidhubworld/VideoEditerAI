@@ -1,5 +1,8 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.alpha
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.LocalEditorLabels
 import org.droidhubworld.timeline.host.TimelineHost
+import org.droidhubworld.timeline.model.Keys
 import org.droidhubworld.timeline.model.Overlay
 import org.droidhubworld.timeline.model.Stickers
 import org.droidhubworld.timeline.model.Timeline
@@ -260,8 +264,9 @@ internal fun MobileTimeline(
         val words = shown.clips.any { it.texts.isNotEmpty() }
         val region = maxOf(40f, videoY - 4f - RULER)
         val said = shown.captionStyle.isNotEmpty() && shown.captions.isNotEmpty()
-        val voiced = shown.voices.isNotEmpty()
-        val base = 33f + (if (words) 30f else 0f) + (if (said) 30f else 0f) + (if (voiced) 30f else 0f)
+        val voiceRow = Voices.rows(shown.voices)
+        val voiceRows = (voiceRow.maxOrNull() ?: -1) + 1
+        val base = 33f + (if (words) 30f else 0f) + (if (said) 30f else 0f) + 30f * voiceRows
         var held by remember { mutableStateOf<Pair<Int, Float>?>(null) }   // khisakti voiceover: (kaun, kitne px)   // overlay pattiyon ke neeche kitni jagah
         var vedge by remember { mutableStateOf<VoiceEdge?>(null) }   // voiceover ka khinchta kinara
         val lanes = TimelineModel.overlayLanes(timeline.overlays)
@@ -295,7 +300,7 @@ internal fun MobileTimeline(
                 LEFT -> {
                     val first = if (o.isVideo) maxOf(0.0, o.start - o.from / o.speed) else 0.0   // file ke shuru se pehle nahi
                     val start = (near(o.start + sec) ?: (o.start + sec)).coerceIn(first, maxOf(first, end - TimelineModel.MIN)); edge = start
-                    o.copy(start = start, duration = end - start, lane = own[d.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from)
+                    o.copy(start = start, duration = end - start, lane = own[d.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from, keys = Keys.shift(o.keys, start - o.start))
                 }
                 else -> { val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE; val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, near(end + sec) ?: (end + sec))); edge = stop; o.copy(duration = stop - o.start, lane = own[d.index]) }
             }
@@ -376,7 +381,7 @@ internal fun MobileTimeline(
                 val left = x(starts[i])
                 val w = (c.duration * dpPerSec).toFloat()
                 if (left > width + LEAP || left + w < 0 || c.texts.isEmpty()) return@forEachIndexed
-                Box(Modifier.offset(left.dp, yOf(61f + (if (voiced) 30f else 0f)).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Mo.Words)
+                Box(Modifier.offset(left.dp, yOf(61f + 30f * voiceRows).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Mo.Words)
                     .clickable { onText(i) }.padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
                     Text(c.texts.joinToString(" · ") { it.text }, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -399,8 +404,9 @@ internal fun MobileTimeline(
                 val w = (v.duration * dpPerSec).toFloat()
                 if (pull == null && moved == 0f && (left > width + LEAP || left + w < 0)) return@forEachIndexed
                 val picked = i == voicePick
+                val rowY = 61f + 30f * voiceRow[i]
                 key(i) {
-                    Box(Modifier.offset(left.dp, yOf(61f).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF8DB33A))
+                    Box(Modifier.offset(left.dp, yOf(rowY).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF8DB33A))
                         .border(if (picked) 2.dp else 0.dp, if (picked) Mo.Pick else Color.Transparent, RoundedCornerShape(6.dp))
                         .pointerInput(i, saved, dpPerSec) {
                             detectDragGesturesAfterLongPress(
@@ -425,7 +431,7 @@ internal fun MobileTimeline(
                             Text(if (v.source.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) "♪ ${s.extractedAudio}" else s.voiceover, color = Color.White, fontSize = 11.sp, maxLines = 1)
                         }
                     }
-                    if (picked) for (onLeft in listOf(true, false)) Box(Modifier.offset((if (onLeft) left - 4f else left + w - 12f).dp, yOf(61f).dp).width(16.dp).height(26.dp)
+                    if (picked) for (onLeft in listOf(true, false)) Box(Modifier.offset((if (onLeft) left - 4f else left + w - 12f).dp, yOf(rowY).dp).width(16.dp).height(26.dp)
                         .pointerInput(i, saved, dpPerSec, onLeft) {
                             detectHorizontalDragGestures(
                                 onDragStart = { vedge = VoiceEdge(i, onLeft, 0f) }, onDragCancel = { vedge = null },
@@ -510,6 +516,7 @@ internal fun MobileTimeline(
                         Modifier.align(Alignment.CenterStart).padding(start = 5.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xCC000000)).padding(horizontal = 4.dp),
                         color = Color.White, fontSize = 10.sp, maxLines = 1)
                     if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
+                    KeyMarks(o.keys, dpPerSec)
                 }
                 // video clip jaise hi kinare
                 if (on) listOf(LEFT to left - HANDLE, RIGHT to left + w).forEach { (mode, at) ->
@@ -547,7 +554,8 @@ internal fun MobileTimeline(
                     }
                 }
                 if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
-                if (on) Text("${TimelineModel.round1(c.duration)}s" + if (c.speed != 1.0) " · ${c.speed}x" else "",
+                KeyMarks(c.keys, dpPerSec)
+                if (on) Text("${TimelineModel.round1(c.duration)}s" + if (c.curve.isNotEmpty()) " · ∿ ${TimelineModel.round1(c.speed)}x" else if (c.speed != 1.0) " · ${c.speed}x" else "",
                     Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000)).padding(horizontal = 8.dp, vertical = 2.dp), color = Color.White, fontSize = 11.sp)
             }
         } } }
@@ -595,5 +603,14 @@ internal fun MobileTimeline(
         TimeLabel(time, shown.totalSeconds, Modifier.align(Alignment.TopCenter))
         Box(Modifier.align(Alignment.TopStart).padding(2.dp)) { IconBtn(Icon.Prev, { onSeek(0.0) }, size = 14.dp, tint = Mo.Text) }
         Box(Modifier.align(Alignment.TopEnd).padding(2.dp)) { IconBtn(Icon.Next, { onSeek(shown.totalSeconds) }, size = 14.dp, tint = Mo.Text) }
+    }
+}
+
+/** Keyframe ke heere (patti ke andar). */
+@Composable
+internal fun BoxScope.KeyMarks(keys: String, dpPerSec: Float) {
+    if (keys.isEmpty()) return
+    remember(keys) { Keys.parse(keys) }.forEach { key ->
+        if (key.t >= -0.01) Box(Modifier.align(Alignment.CenterStart).offset((key.t * dpPerSec).toFloat().dp - 5.dp).size(10.dp).rotate(45f).background(Color.White).border(1.dp, Color.Black))
     }
 }

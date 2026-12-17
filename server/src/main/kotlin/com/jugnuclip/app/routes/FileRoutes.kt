@@ -137,7 +137,7 @@ fun Route.fileRoutes() {
         if (f == null || !f.isFile || kindOf(f) != "video") return@get call.error(HttpStatusCode.NotFound, "file nahi mili")
         val from = (q["t"]?.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
         val seconds = (q["seconds"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.05, 60.0)
-        val speed = (q["speed"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.25, 4.0)
+        val speed = (q["speed"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.1, 5.0)
         val cmd = listOf(Config.ffmpegCmd(), "-v", "error", "-ss", from.toString(), "-i", f.path, "-an",
             "-vf", "setpts=(PTS-STARTPTS)/$speed,fps=24,scale=360:-2", "-t", seconds.toString(),
             "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "5", "pipe:1")
@@ -155,7 +155,7 @@ fun Route.fileRoutes() {
                 val c = e.jsonObject
                 fun n(k: String, d: Double) = c[k]?.jsonPrimitive?.doubleOrNull ?: d
                 AudioPart(c["path"]?.jsonPrimitive?.contentOrNull?.let { safe(it) }?.takeIf { it.isFile && kindOf(it) == "video" },
-                    n("start", 0.0).coerceAtLeast(0.0), n("speed", 1.0).coerceIn(0.25, 4.0), n("duration", 1.0).coerceIn(0.05, 60.0), n("volume", 1.0).coerceIn(0.0, 1.0))
+                    n("start", 0.0).coerceAtLeast(0.0), n("speed", 1.0).coerceIn(0.1, 5.0), n("duration", 1.0).coerceIn(0.05, 60.0), n("volume", 1.0).coerceIn(0.0, 1.0))
             }
         }.getOrNull()
         if (parts.isNullOrEmpty()) return@post call.error(HttpStatusCode.BadRequest, "'clips' chahiye")

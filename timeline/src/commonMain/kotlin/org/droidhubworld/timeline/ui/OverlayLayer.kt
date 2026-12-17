@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.ui
 
+import org.droidhubworld.timeline.model.SpeedCurve
+import org.droidhubworld.timeline.model.Loudness
 import org.droidhubworld.timeline.model.Cutout
 import org.droidhubworld.timeline.preview.keyedCopy
 import androidx.compose.ui.unit.IntSize
@@ -50,7 +52,7 @@ private fun place(o: Overlay, picture: ImageBitmap, frame: Size): Rect {
 private fun posed(o: Overlay, picture: ImageBitmap, frame: Size, time: Double): Triple<Rect, Float, Float> {
     val r = place(o, picture, frame)
     val local = time - o.start
-    val pose = if (local > 0.001) ClipAnim.pose(o.animIn, o.animOut, local, o.duration) else AnimPose()
+    val pose = Keys.pose(o.animIn, o.animOut, o.keys, local, o.duration, moving = local > 0.001)
     val w = r.width * pose.scale; val h = r.height * pose.scale
     val left = r.center.x - w / 2 + pose.dx * frame.width; val top = r.center.y - h / 2 + pose.dy * frame.height
     return Triple(Rect(left, top, left + w, top + h), o.opacity.toFloat() * pose.alpha, pose.turn)
@@ -74,13 +76,17 @@ internal fun OverlayLayer(
         val cut = now.chroma == Cutout.MODE
         val path = if (cut) host.resolve(timeline, o.source) else null
         // video native player par chalta hai to mask wahan lagta hai, yahan sirf naap
-        val matte = key(i) { rememberMatte(host, path, if (now.isVideo) now.sourceAt(time) else 0.0, cut) }
+        val matte = key(i) {
+            val cutMatte = rememberMatte(host, path, if (now.isVideo) now.sourceAt(time) else 0.0, cut)
+            rememberMasked(now.mask, raw?.let { it.width.toFloat() / it.height }, cutMatte)
+        }
         if (matte != null) mattes[i] = matte else mattes.remove(i)
         Triple(i, now, remember(raw, now.chroma, matte) { raw?.let { image ->
             ChromaKey.parse(now.chroma)?.let { keyedCopy(image, it) } ?: if (matte != null && !(hasNativePlayer && now.isVideo)) cutImage(image, matte) else image
         } })
     }.filter { !it.second.hidden && it.second.shows(time) && it.third != null }.sortedBy { it.second.lane }
     val latest by rememberUpdatedState(shown)
+    val now by rememberUpdatedState(time)
     val chosen by rememberUpdatedState(selected)
     val pick by rememberUpdatedState(onPick)
     val change by rememberUpdatedState(onChange)
@@ -93,7 +99,9 @@ internal fun OverlayLayer(
         key(i, path) {
             val (r, alpha, turn) = posed(o, picture!!, full, time)
             with(density) {
-                OverlayVideo(path, o.sourceAt(time), playing, o.speed, o.volume, o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start),
+                OverlayVideo(path, o.sourceAt(time), playing,
+                    // curve ho to is pal ki speed (thode-thode kadam me)
+                    if (o.curve.isEmpty()) o.speed else (SpeedCurve.speedAt(o.curve, (time - o.start) / o.duration) * 10).roundToInt() / 10.0, Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration), o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start),
                     Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn }, ChromaKey.parse(o.chroma), mattes[i])
             }
         }
@@ -128,7 +136,7 @@ internal fun OverlayLayer(
             }
             if (moved) overlay?.let { change?.invoke(chosen, it) }
             else if (travelled <= viewConfiguration.touchSlop) {
-                pick?.invoke(latest.lastOrNull { place(it.second, it.third!!, frame).contains(down.position) }?.first ?: -1)
+                pick?.invoke(latest.lastOrNull { posed(it.second, it.third!!, frame, now).first.contains(down.position) }?.first ?: -1)
             }
             moving = null
         }
@@ -149,7 +157,7 @@ internal fun OverlayLayer(
                 }
                 }
             }
-            if (i == selected) drawRect(Color(0xFFFBC02D), Offset(r.left, r.top), Size(r.width, r.height), style = Stroke(2.dp.toPx()))
+            if (i == selected) posed(o, picture, size, time).let { (b, _, turn) -> rotate(turn, b.center) { drawRect(Color(0xFFFBC02D), Offset(b.left, b.top), Size(b.width, b.height), style = Stroke(2.dp.toPx())) } }
         }
     }
     }

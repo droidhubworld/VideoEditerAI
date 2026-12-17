@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.preview
 
+import org.droidhubworld.timeline.model.SpeedCurve
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.host.*
 import androidx.compose.ui.graphics.ImageBitmap
@@ -24,7 +25,11 @@ internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Doub
         val path = host.resolve(timeline, sc.source)?.takeIf { it.substringAfterLast('.').lowercase() !in PHOTOS } ?: return null
         return produce(capacity = FPS) {
             try {
-                host.previewFrames(path, TimelineModel.sourceTime(sc, local), sc.duration - local, sc.speed) { send(it) }
+                var at = 0.0   // curve ho to barabar speed wale tukde ek ke baad ek
+                for ((from, speed, length) in SpeedCurve.pieces(sc.start, sc.speed, sc.duration, sc.curve)) {
+                    val skip = maxOf(0.0, local - at); at += length
+                    if (skip < length - 0.01) host.previewFrames(path, from + skip * speed, length - skip, speed) { send(it) }
+                }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { /* frame na mile to thehri tasveer */ }
         }
     }
@@ -34,7 +39,11 @@ internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Doub
     var current = open(i, local)
     // chalne se pehle: poori aawaz aur pehli tasveer taiyar, taki dono saath shuru hon
     val sound = if (out == null) null else try {
-        val clips = timeline.clips.map { PreviewClip(host.resolve(timeline, it.source).orEmpty(), it.start, it.speed, it.duration, it.volume) }
+        val clips = timeline.clips.flatMap { c ->
+            val pieces = SpeedCurve.pieces(c.start, c.speed, c.duration, c.curve)
+            pieces.mapIndexed { n, (start, speed, length) -> PreviewClip(host.resolve(timeline, c.source).orEmpty(), start, speed, length, c.volume,
+                if (n == 0) c.fadeIn else 0.0, if (n == pieces.lastIndex) c.fadeOut else 0.0) }
+        }
         val voices = timeline.voices.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }
         host.previewAudio(clips, timeline.music, from, voices)
     } catch (e: CancellationException) { throw e } catch (e: Exception) { null }

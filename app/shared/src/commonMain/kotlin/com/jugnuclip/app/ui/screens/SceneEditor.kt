@@ -173,7 +173,7 @@ private fun SceneCard(engine: Engine, reel: Reel, index: Int, sc: Scene, onChang
         sc.lines.forEachIndexed { li, ln -> LineEditor(ln, { n -> onChange(sc.copy(lines = sc.lines.set(li, n))) }, { onChange(sc.copy(lines = sc.lines.filterIndexed { k, _ -> k != li })) }) }
         Btn3D("＋ ${s.addLine}", { onChange(sc.copy(lines = sc.lines + Line())) }, tone = BtnTone.Light, small = true)
 
-        LabeledSlider(s.speedLabel, sc.speed, 0.5..2.0, "${round1(sc.speed)}x") { onChange(sc.copy(speed = round1(it))) }
+        LabeledSlider(s.speedLabel, sc.speed, 0.5..2.0, "${round1(sc.speed)}x") { onChange(sc.copy(speed = round1(it), curve = "")) }
         LabeledSlider(s.durationLabel, sc.duration, 1.0..10.0, "${round1(sc.duration)}") { onChange(sc.copy(duration = round1(it))) }
         OutlinedTextField(
             sc.start.toString().removeSuffix(".0"), { v -> onChange(sc.copy(start = v.toDoubleOrNull() ?: 0.0)) },

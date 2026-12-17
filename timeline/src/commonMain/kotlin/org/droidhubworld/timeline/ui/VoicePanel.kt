@@ -134,6 +134,7 @@ internal fun VoicePanel(
 /** Naya record purane ki jagah leta hai: beech me shuru hone wale hatte hain, pehle se chal raha wahin kat jata hai (undo se wapas). */
 private fun List<Voice>.covered(start: Double, length: Double) = mapNotNull { v ->
     when {
+        v.lane != 0 -> v   // record pehli patti par hota hai; baaki pattiyan waisi hi
         v.start >= start && v.start < start + length -> null
         v.start < start && v.start + v.duration > start -> v.copy(duration = start - v.start, total = v.length)
         else -> v

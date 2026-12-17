@@ -49,14 +49,14 @@ fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: 
     val i = TimelineModel.sceneAt(timeline, time)
     val sc = timeline.clips.getOrNull(i)
     val local = if (sc == null) 0.0 else (time - TimelineModel.starts(timeline)[i]).coerceIn(0.0, sc.duration)
-    val playClips = if (hasNativePlayer) timeline.clips.map { PlayClip(host.resolve(timeline, it.source), it.start, it.speed, it.duration, if (muted) 0.0 else it.volume) } else emptyList()
+    val playClips = if (hasNativePlayer) timeline.clips.map { PlayClip(host.resolve(timeline, it.source), it.start, it.speed, it.duration, if (muted) 0.0 else it.volume, it.fadeIn, it.fadeOut, it.curve) } else emptyList()
     val native = playClips.getOrNull(i)?.isVideo() == true
     // chalte waqt (`live`) har pal ka thumbnail na mangao: scene ki shuruaat wala kaafi hai
     val still = rememberFrame(host, sc?.takeIf { !native }?.let { host.resolve(timeline, it.source) }, sc?.let { TimelineModel.sourceTime(it, if (live != null) 0.0 else local) } ?: 0.0, full = true)
     val frame = live ?: still
     val cut = sc?.chroma == Cutout.MODE
     val clipPath = sc?.takeIf { cut }?.let { host.resolve(timeline, it.source) }
-    val matte = rememberMatte(host, clipPath, sc?.let { TimelineModel.sourceTime(it, if (live != null) 0.0 else local) } ?: 0.0, cut)
+    val cutMatte = rememberMatte(host, clipPath, sc?.let { TimelineModel.sourceTime(it, if (live != null) 0.0 else local) } ?: 0.0, cut)
     // transition ke liye pichhli aur abhi wali clip ka aakhri frame (cut se pehle hi taiyar)
     val ends = listOf(i - 1, i).associateWith { k ->
         key(k) {
@@ -67,13 +67,16 @@ fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: 
     }
     val length = if (i > 0) sc?.let(Transitions::seconds) ?: 0.0 else 0.0
     val shape = rememberShape(host, timeline, sc)
+    // Mask: aakar tasveer ke anupaat me, cut out ho to dono milakar
+    val source = rememberFrame(host, sc?.takeIf { it.mask.isNotEmpty() }?.let { host.resolve(timeline, it.source) }, sc?.start ?: 0.0)
+    val matte = rememberMasked(sc?.mask.orEmpty(), source?.let { it.width.toFloat() / it.height }, cutMatte)
     // ruke hue clip ke bilkul shuru par pichhla frame na chhaye
     val changing = local < length && (playing || local > 0.001)
     val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
     Box(modifier, contentAlignment = Alignment.Center) {
         BoxWithConstraints(Modifier.aspectRatio(ratio).clipToBounds().background(Color.Black), contentAlignment = Alignment.Center) {
             // ruke hue clip ke bilkul shuru par harkat na lagayein (warna parda khali dikhe)
-            Framed(sc, if (playing || local > 0.001) sc?.let { ClipAnim.pose(it.animIn, it.animOut, local, it.duration) } ?: AnimPose() else AnimPose(), shape,
+            Framed(sc, sc?.let { Keys.pose(it.animIn, it.animOut, it.keys, local, it.duration, moving = playing || local > 0.001) } ?: AnimPose(), shape,
                 sc?.let { Effects.camera(it.motion, local / it.duration, local, punch = playing) } ?: Triple(1.0, .5, .5)) {
             if (hasNativePlayer) NativePlayer(playClips, timeline.music.takeIf { !muted }, time, playing, onTime, onEnd, Modifier.fillMaxSize(), sc?.let { Effects.color(Filters.look(it), it.motion, local) },
                 if (muted) emptyList() else timeline.voices.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }, sc?.let { ChromaKey.parse(it.chroma) }, matte)

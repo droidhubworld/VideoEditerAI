@@ -1,0 +1,128 @@
+package org.droidhubworld.timeline.model
+
+import kotlin.math.*
+
+/** Ek keyframe: `t` clip ke shuru se second; `x`/`y` frame ke hisse me khiskav, `scale` guna, `turn` degree, `alpha` guna.
+ * `ease` = is se agle keyframe tak ki chaal (`Ease.IDS`; "" = ek jaisi). */
+data class Key(val t: Double, val x: Double = 0.0, val y: Double = 0.0, val scale: Double = 1.0, val turn: Double = 0.0, val alpha: Double = 1.0, val ease: String = "")
+
+/** Keyframe curves. */
+object Ease {
+    val IDS = listOf("", "quadin", "quadout", "quadinout", "cubein", "cubeout", "cubeinout", "back", "overshoot", "elastic", "bounce",
+        "sinein", "sineout", "sineinout", "expoin", "expoout")
+
+    fun at(id: String, p: Double): Double = when (id) {
+        "quadin" -> p * p
+        "quadout" -> 1 - (1 - p) * (1 - p)
+        "quadinout" -> if (p < .5) 2 * p * p else 1 - 2 * (1 - p) * (1 - p)
+        "cubein" -> p * p * p
+        "cubeout" -> 1 - (1 - p).pow(3)
+        "cubeinout" -> if (p < .5) 4 * p * p * p else 1 - 4 * (1 - p).pow(3)
+        "back" -> p * p * (2.7 * p - 1.7)                                   // pehle peechhe khinchta hai
+        "overshoot" -> 1 + 2.7 * (p - 1).pow(3) + 1.7 * (p - 1).pow(2)      // aage nikal kar lautta hai
+        "elastic" -> if (p <= 0.0) 0.0 else if (p >= 1.0) 1.0 else 2.0.pow(-10 * p) * sin((p * 10 - .75) * 2 * PI / 3) + 1
+        "bounce" -> when {
+            p < 1 / 2.75 -> 7.5625 * p * p
+            p < 2 / 2.75 -> (p - 1.5 / 2.75).let { 7.5625 * it * it + .75 }
+            p < 2.5 / 2.75 -> (p - 2.25 / 2.75).let { 7.5625 * it * it + .9375 }
+            else -> (p - 2.625 / 2.75).let { 7.5625 * it * it + .984375 }
+        }
+        "sinein" -> 1 - cos(p * PI / 2)
+        "sineout" -> sin(p * PI / 2)
+        "sineinout" -> (1 - cos(p * PI)) / 2
+        "expoin" -> if (p <= 0.0) 0.0 else 2.0.pow(10 * p - 10)
+        "expoout" -> if (p >= 1.0) 1.0 else 1 - 2.0.pow(-10 * p)
+        else -> p
+    }
+}
+
+/** Keyframes ki list ek string me: "t,x,y,scale,turn,alpha,ease;..." */
+object Keys {
+    /** Itne paas wala keyframe "isi pal ka" mana jata hai. */
+    const val NEAR = 0.1
+
+    fun parse(keys: String): List<Key> = if (keys.isEmpty()) emptyList() else keys.split(';').mapNotNull { item ->
+        val p = item.split(',')
+        val n = p.take(6).mapNotNull(String::toDoubleOrNull)
+        if (n.size < 6) null else Key(n[0], n[1], n[2], n[3], n[4], n[5], p.getOrElse(6) { "" })
+    }.sortedBy { it.t }
+
+    private fun r(v: Double) = round(v * 10000) / 10000
+    fun write(list: List<Key>) = list.sortedBy { it.t }.joinToString(";") { "${r(it.t)},${r(it.x)},${r(it.y)},${r(it.scale)},${r(it.turn)},${r(it.alpha)},${it.ease}" }
+
+    /** Is pal ki haalat (`t` par); keyframe na hon to kuch nahi badalta. */
+    fun value(list: List<Key>, t: Double): Key {
+        val first = list.firstOrNull() ?: return Key(t)
+        if (t <= first.t) return first.copy(t = t)
+        val i = list.indexOfLast { it.t <= t }
+        val a = list[i]
+        val b = list.getOrNull(i + 1) ?: return a.copy(t = t)
+        val p = Ease.at(a.ease, (t - a.t) / (b.t - a.t))
+        fun mix(u: Double, v: Double) = u + (v - u) * p
+        return Key(t, mix(a.x, b.x), mix(a.y, b.y), mix(a.scale, b.scale), mix(a.turn, b.turn), mix(a.alpha, b.alpha), a.ease)
+    }
+
+    /** Animation In/Out aur keyframes dono milakar (preview aur render yahi). `moving` false = animation chhodo. */
+    fun pose(animIn: String, animOut: String, keys: String, t: Double, duration: Double, moving: Boolean = true): AnimPose {
+        val anim = if (moving) ClipAnim.pose(animIn, animOut, t, duration) else AnimPose()
+        if (keys.isEmpty()) return anim
+        val k = value(parse(keys), t)
+        return AnimPose((anim.alpha * k.alpha).toFloat().coerceIn(0f, 1f), (anim.scale * k.scale).toFloat().coerceAtLeast(0.01f),
+            (anim.dx + k.x).toFloat(), (anim.dy + k.y).toFloat(), (anim.turn + k.turn).toFloat())
+    }
+
+    /** `t` par keyframe ka number; nahi to -1. */
+    fun at(keys: String, t: Double) = parse(keys).indexOfFirst { abs(it.t - t) <= NEAR }
+
+    /** `t` wala keyframe badlo, na ho to (us pal ki haalat se) banao. */
+    fun set(keys: String, t: Double, change: (Key) -> Key): String {
+        val list = parse(keys).toMutableList()
+        val i = list.indexOfFirst { abs(it.t - t) <= NEAR }
+        if (i >= 0) list[i] = change(list[i])
+        else list += change(value(list, t).copy(t = t, ease = list.lastOrNull { it.t < t }?.ease ?: ""))
+        return write(list)
+    }
+
+    /** ◆ button: ho to hatao, warna jodo. */
+    fun toggle(keys: String, t: Double): String {
+        val list = parse(keys)
+        val i = list.indexOfFirst { abs(it.t - t) <= NEAR }
+        return if (i >= 0) write(list.filterIndexed { k, _ -> k != i }) else set(keys, t) { it }
+    }
+
+    /** `t` jin do keyframes ke beech hai unme se pehle wale ka number; nahi to -1. */
+    fun between(keys: String, t: Double): Int {
+        val list = parse(keys)
+        val i = list.indexOfLast { it.t <= t + 1e-6 }
+        return if (i >= 0 && i < list.lastIndex) i else -1
+    }
+
+    fun ease(keys: String, index: Int, ease: String) = write(parse(keys).mapIndexed { i, k -> if (i == index) k.copy(ease = ease) else k })
+
+    /** Clip ka `from`..`to` wala hissa (kaatne aur baayen trim ke liye); samay 0 se. */
+    fun slice(keys: String, from: Double, to: Double): String {
+        if (keys.isEmpty()) return ""
+        val list = parse(keys)
+        val inside = list.filter { it.t > from + NEAR && it.t < to - NEAR }.map { it.copy(t = it.t - from) }
+        val head = value(list, from).copy(t = 0.0)
+        val tail = value(list, to).copy(t = to - from)
+        return write(listOf(head) + inside + tail)
+    }
+
+    /** Speed badalne par keyframe usi nisbat se. */
+    fun stretch(keys: String, factor: Double) = if (keys.isEmpty()) "" else write(parse(keys).map { it.copy(t = it.t * factor) })
+
+    /** Baayen trim: keyframe video ke usi pal par rahein. */
+    fun shift(keys: String, by: Double) = if (keys.isEmpty() || by == 0.0) keys else write(parse(keys).map { it.copy(t = it.t - by) })
+
+    /** makereel.py ke liye: har kadam [t, scale, turn, x, y, alpha]; beech me seedhi rekha. */
+    fun track(keys: String, duration: Double): List<List<Double>> {
+        val list = parse(keys)
+        if (list.isEmpty()) return emptyList()
+        val steps = (48 / maxOf(1, list.size - 1)).coerceIn(2, 12)
+        val times = listOf(0.0) + list.zipWithNext().flatMap { (a, b) -> (0 until (if (a.ease.isEmpty()) 1 else steps)).map { a.t + (b.t - a.t) * it / (if (a.ease.isEmpty()) 1 else steps) } } + list.last().t + duration
+        return times.filter { it >= 0.0 && it <= duration }.distinct().sorted().map { t ->
+            value(list, t).let { listOf(r(t), r(it.scale), r(it.turn), r(it.x), r(it.y), r(it.alpha)) }
+        }
+    }
+}

@@ -25,3 +25,6 @@ internal expect fun keyEffect(key: ChromaKey): RenderEffect?
 
 /** Jahan shader nahi (Android 12 aur neeche) wahan rang kati hui nakal; warna wahi tasveer. */
 internal expect fun keyedCopy(image: ImageBitmap, key: ChromaKey): ImageBitmap
+
+/** Safed tasveer jiska alpha diya hua (mask). */
+internal expect fun alphaBitmap(width: Int, height: Int, alpha: IntArray): ImageBitmap

@@ -1,5 +1,8 @@
 package org.droidhubworld.timeline.preview
 
+import kotlin.math.roundToInt
+import org.droidhubworld.timeline.model.SpeedCurve
+import org.droidhubworld.timeline.model.Loudness
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import org.droidhubworld.timeline.model.ChromaKey
@@ -49,6 +52,9 @@ actual fun NativePlayer(
     }
     val speeds = remember { mutableListOf<Float>() }   // playlist ke har item ki speed
     val volumes = remember { mutableListOf<Float>() }  // aur aawaz (music ka dabav mila kar)
+    val booster = remember { Booster({ player.audioSessionId }) { player.volume = it } }
+    val opening = remember { mutableListOf<Float>() }   // har item ki shuruaati aawaz (fade in ho to chup se)
+    DisposableEffect(booster) { onDispose { booster.release() } }
     var aspect by remember { mutableStateOf(0f) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -61,7 +67,7 @@ actual fun NativePlayer(
         val speed = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 speeds.getOrNull(player.currentMediaItemIndex)?.let(player::setPlaybackSpeed)
-                volumes.getOrNull(player.currentMediaItemIndex)?.let { player.volume = it }
+                opening.getOrNull(player.currentMediaItemIndex)?.let(booster::set)
             }
         }
         player.addListener(speed)
@@ -98,16 +104,18 @@ actual fun NativePlayer(
     val spoken = remember(voices) {
         voices.mapNotNull { v ->
             if (!File(v.source).isFile) null
-            else runCatching { v to MediaPlayer().apply { setDataSource(v.source); prepare(); setVolume(v.volume.toFloat(), v.volume.toFloat()) } }.getOrNull()
+            else runCatching { v to MediaPlayer().apply { setDataSource(v.source); prepare() } }.getOrNull()
         }
     }
-    DisposableEffect(spoken) { onDispose { spoken.forEach { it.second.release() } } }
+    val spokenLoud = remember(spoken) { spoken.map { (_, p) -> Booster({ p.audioSessionId }) { p.setVolume(it, it) } } }
+    DisposableEffect(spoken) { onDispose { spokenLoud.forEach { it.release() }; spoken.forEach { it.second.release() } } }
     val clock by rememberUpdatedState(time)
     LaunchedEffect(spoken, playing) {
         if (!playing) { spoken.forEach { if (it.second.isPlaying) it.second.pause() }; return@LaunchedEffect }
         while (spoken.isNotEmpty()) {
-            spoken.forEach { (v, p) ->
+            spoken.forEachIndexed { n, (v, p) ->
                 val at = clock - v.start
+                spokenLoud[n].set(Loudness.gain(v.volume, v.fadeIn, v.fadeOut, at, v.duration).toFloat())
                 val on = at >= 0 && at < v.duration && (v.from + at) * 1000 < p.duration - 100
                 if (on && !p.isPlaying) { p.seekTo(((v.from + at) * 1000).toInt()); p.start() } else if (!on && p.isPlaying) p.pause()
             }
@@ -137,14 +145,22 @@ actual fun NativePlayer(
     val starts = remember(clips) { clips.runningFold(0.0) { t, c -> t + c.duration }.dropLast(1) }
     val total = clips.sumOf { it.duration }
     fun indexAt(t: Double) = starts.indexOfLast { it <= t + 1e-6 }.coerceAtLeast(0)
-    fun positionMs(i: Int, t: Double) = ((clips[i].start + (t - starts[i]).coerceIn(0.0, clips[i].duration) * clips[i].speed) * 1000).toLong() -
-        (clips[i].start * 1000).toLong()
+    fun positionMs(i: Int, t: Double): Long {
+        val c = clips[i]
+        val x = (t - starts[i]).coerceIn(0.0, c.duration) / c.duration
+        return ((c.start + SpeedCurve.source(c.curve, x) * c.duration * c.speed) * 1000).toLong() - (c.start * 1000).toLong()
+    }
+    // curve wali clip me is pal ki speed (thode-thode kadam me, taaki player baar-baar na jhatke)
+    fun speedAt(i: Int, t: Double): Float = clips[i].let { c ->
+        if (c.curve.isEmpty()) c.speed.toFloat() else (SpeedCurve.speedAt(c.curve, (t - starts[i]) / c.duration) * 10).roundToInt() / 10f
+    }
 
     // music ho to clip ki apni aawaz dheemi (render jaisa mix)
     LaunchedEffect(clips, song, sources) {
-        speeds.clear(); speeds.addAll(videos.map { clips[it].speed.toFloat() })
+        speeds.clear(); speeds.addAll(videos.map { speedAt(it, starts[it]) })
         volumes.clear(); volumes.addAll(videos.map { clips[it].volume.toFloat() * if (song != null) 0.35f else 1f })
-        volumes.getOrNull(player.currentMediaItemIndex)?.let { player.volume = it }
+        opening.clear(); opening.addAll(videos.mapIndexed { n, it -> if (clips[it].fadeIn > 0) 0f else volumes[n] })
+        volumes.getOrNull(player.currentMediaItemIndex)?.let(booster::set)
     }
     LaunchedEffect(sources) {
         player.setMediaItems(sources.map { (path, from, to) ->
@@ -178,8 +194,9 @@ actual fun NativePlayer(
                 var end = starts[i] + c.duration
                 var item = videos.indexOf(i)
                 if (item >= 0) {
-                    player.setPlaybackSpeed(c.speed.toFloat())
-                    volumes.getOrNull(item)?.let { player.volume = it }
+                    var rate = speedAt(i, t)
+                    player.setPlaybackSpeed(rate)
+                    opening.getOrNull(item)?.let(booster::set)
                     // agli timeline-clip video na ho to is clip ke ant par ruko
                     player.pauseAtEndOfMediaItems = videos.getOrNull(item + 1) != i + 1
                     if (first || player.currentMediaItemIndex != item) player.seekTo(item, positionMs(i, t))
@@ -212,11 +229,14 @@ actual fun NativePlayer(
                             since += step
                             var next = t + step
                             if (since > SETTLE) {
-                                val real = starts[i] + player.currentPosition / 1000.0 / clips[i].speed
+                                val real = clips[i].let { c -> starts[i] + SpeedCurve.time(c.curve, player.currentPosition / 1000.0 / (c.duration * c.speed)) * c.duration }
                                 if (real in starts[i]..end) next += ((real - next) * 0.1).coerceIn(-step * 0.1, step * 0.1)
                             }
                             t = maxOf(t, minOf(end, next))
                         }
+                        speedAt(i, t).let { if (clips[i].curve.isNotEmpty() && it != rate) { rate = it; player.setPlaybackSpeed(it) } }
+                        // fade in / out: is pal ki aawaz
+                        volumes.getOrNull(item)?.let { base -> booster.set(Loudness.gain(base.toDouble(), clips[i].fadeIn, clips[i].fadeOut, t - starts[i], clips[i].duration).toFloat()) }
                         onTime(t)
                     }
                 }

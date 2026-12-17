@@ -13,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.model.Cutout
+import org.droidhubworld.timeline.model.Mask
+import org.droidhubworld.timeline.preview.alphaBitmap
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 private val mattes = LinkedHashMap<String, ImageBitmap>()
@@ -40,4 +42,24 @@ internal fun cutImage(image: ImageBitmap, matte: ImageBitmap): ImageBitmap {
     canvas.drawImageRect(matte, IntOffset.Zero, IntSize(matte.width, matte.height), IntOffset.Zero, IntSize(image.width, image.height),
         Paint().apply { blendMode = BlendMode.DstIn; filterQuality = FilterQuality.Low })
     return out
+}
+
+private val shapes = LinkedHashMap<String, ImageBitmap>()
+
+/** Mask ka aakar (`Mask.alphas`), cut out ka mask ho to usme se. `ratio` = tasveer chaudai / unchai. */
+@Composable
+internal fun rememberMasked(mask: String, ratio: Float?, cut: ImageBitmap?): ImageBitmap? {
+    if (mask.isEmpty() || ratio == null) return cut
+    return remember(mask, ratio, cut) {
+        val shape = shapes[mask + ratio] ?: Mask.parse(mask)?.let { m ->
+            val w = if (ratio >= 1f) 256 else (256 * ratio).toInt().coerceAtLeast(16)
+            val h = if (ratio >= 1f) (256 / ratio).toInt().coerceAtLeast(16) else 256
+            alphaBitmap(w, h, m.alphas(w, h))
+        }?.also { shapes[mask + ratio] = it; while (shapes.size > 40) shapes.remove(shapes.keys.first()) }
+        when {
+            shape == null -> cut
+            cut == null -> shape
+            else -> cutImage(shape, cut)
+        }
+    }
 }

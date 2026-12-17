@@ -28,3 +28,6 @@ internal actual fun keyedCopy(image: ImageBitmap, key: ChromaKey): ImageBitmap {
     for (i in pixels.indices) pixels[i] = key.apply(pixels[i])
     return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
+
+internal actual fun alphaBitmap(width: Int, height: Int, alpha: IntArray): ImageBitmap =
+    Bitmap.createBitmap(IntArray(alpha.size) { (alpha[it] shl 24) or 0xFFFFFF }, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()

@@ -38,6 +38,11 @@ data class Clip(
     val crop: CropRect? = null,
     /** `ChromaKey` ("00b140:81"); khali = background waisa hi. */
     val chroma: String = "",
+    val fadeIn: Double = 0.0, val fadeOut: Double = 0.0,   // `Loudness`
+    /** `SpeedCurve`; khali = ek hi speed. */
+    val curve: String = "",
+    val mask: String = "",   // `Mask`
+    val keys: String = "",   // `Keys` (keyframe)
 )
 
 /**
@@ -65,6 +70,10 @@ data class Overlay(
     val original: String = "", val effects: String = "",   // aawaz: `Clip` jaisa hi
     val crop: CropRect? = null,
     val chroma: String = "",   // `Clip.chroma` jaisa
+    val fadeIn: Double = 0.0, val fadeOut: Double = 0.0,   // `Loudness`
+    val curve: String = "",   // `SpeedCurve` (Voice me sirf export: video overlay ki aawaz)
+    val mask: String = "",   // `Mask`
+    val keys: String = "",   // `Keys` (keyframe)
 ) {
     fun shows(t: Double) = t >= start - 1e-6 && t < start + duration - 1e-6
 }
@@ -77,6 +86,9 @@ data class Voice(
     val original: String = "",   // Audio cleanup laga ho to asli file
     val effects: String = "",    // `AudioFx`
     val speed: Double = 1.0,     // sirf export: video overlay ki aawaz
+    val lane: Int = 0,           // voiceover ki patti (0 = video ke sabse paas)
+    val fadeIn: Double = 0.0, val fadeOut: Double = 0.0,
+    val curve: String = "",   // `SpeedCurve` (Voice me sirf export: video overlay ki aawaz)
 ) {
     val length get() = maxOf(total, from + duration)
 }

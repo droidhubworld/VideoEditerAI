@@ -18,7 +18,7 @@ import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.*
 import kotlin.math.roundToInt
 
-internal enum class Panel { FILTERS, TRANSITION, SPEED, VOLUME, TEXT, SOUND, CANVAS }
+internal enum class Panel { FILTERS, TRANSITION, TEXT, SOUND, CANVAS }
 
 /** Ek tool ki poori sheet: seek, play, naam, saaman, neeche Cancel / Sab par / Ho gaya. */
 @Composable
@@ -35,15 +35,13 @@ internal fun MobilePanel(
     val applyAll: (() -> Unit)? = clip?.let { c ->
         when (panel) {
             Panel.FILTERS -> ({ all { it.copy(filter = c.filter) } })
-            Panel.SPEED -> ({ all { it.copy(speed = c.speed) } })
-            Panel.VOLUME -> ({ all { it.copy(volume = c.volume) } })
             Panel.TRANSITION -> ({ onChange(timeline.copy(clips = timeline.clips.mapIndexed { i, it -> if (i == 0) it else it.copy(transition = c.transition, transitionSeconds = c.transitionSeconds) })) })
             else -> null
         }
     }
     val title = when (panel) {
-        Panel.FILTERS -> s.filterLabel; Panel.TRANSITION -> s.transition; Panel.SPEED -> s.speedLabel
-        Panel.VOLUME -> s.volumeLabel; Panel.TEXT -> s.titles; Panel.SOUND -> s.music; Panel.CANVAS -> s.aspectRatio
+        Panel.FILTERS -> s.filterLabel; Panel.TRANSITION -> s.transition
+        Panel.TEXT -> s.titles; Panel.SOUND -> s.music; Panel.CANVAS -> s.aspectRatio
     }
     Column(modifier.fillMaxWidth().background(Mo.Bg)) {
         // seek patti, uske neeche beech me play
@@ -70,8 +68,6 @@ internal fun MobilePanel(
                     }
                 }
                 Panel.TRANSITION -> Unit   // apni alag sheet (upar)
-                Panel.SPEED -> if (clip != null) Amount("${clip.speed}x", clip.speed.toFloat(), 0.25f..4f) { set(clip.copy(speed = TimelineModel.round1(it.toDouble()).coerceAtLeast(0.3))) }
-                Panel.VOLUME -> if (clip != null) Amount("${(clip.volume * 100).roundToInt()}%", clip.volume.toFloat(), 0f..1f) { set(clip.copy(volume = (it * 20).roundToInt() / 20.0)) }
                 // crop: bada karo, phir chuno kaunsa hissa dikhe
                 Panel.TEXT -> TitlesTab(timeline, selected, onChange)
                 Panel.SOUND -> AudioTab(host, timeline, onChange)

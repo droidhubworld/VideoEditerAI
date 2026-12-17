@@ -4,10 +4,10 @@ import com.jugnuclip.app.config.Config
 import java.io.File
 
 /** Timeline ka ek hissa. `file` null / bina aawaz = utni der khamoshi. */
-internal class AudioPart(val file: File?, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0)
+internal class AudioPart(val file: File?, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0, val fadeIn: Double = 0.0, val fadeOut: Double = 0.0)
 
 /** Voiceover: timeline par `start` se `duration` tak. */
-internal class VoicePart(val file: File, val start: Double, val duration: Double, val volume: Double = 1.0, val from: Double = 0.0)
+internal class VoicePart(val file: File, val start: Double, val duration: Double, val volume: Double = 1.0, val from: Double = 0.0, val fadeIn: Double = 0.0, val fadeOut: Double = 0.0)
 
 private const val RATE = 44100
 
@@ -23,6 +23,10 @@ private fun hasAudio(f: File) = mediaInfo(f).lineSequence().any { it.trimStart()
 
 internal fun durationSeconds(f: File): Double? = Regex("Duration: (\\d+):(\\d+):(\\d+(\\.\\d+)?)").find(mediaInfo(f))?.destructured
     ?.let { (h, m, s) -> h.toInt() * 3600 + m.toInt() * 60 + s.toDouble() }
+
+/** ffmpeg ke fade, `seconds` lambe tukde par ("," ke saath shuru). */
+private fun fades(fadeIn: Double, fadeOut: Double, seconds: Double) =
+    (if (fadeIn > 0) ",afade=t=in:st=0:d=$fadeIn" else "") + (if (fadeOut > 0) ",afade=t=out:st=${maxOf(0.0, seconds - fadeOut)}:d=${minOf(fadeOut, seconds)}" else "")
 
 private fun tempo(speed: Double): String {
     var s = speed
@@ -49,7 +53,7 @@ internal fun previewAudioCommand(parts: List<AudioPart>, music: File?, from: Dou
             cmd += listOf("-f", "lavfi", "-t", p.duration.toString(), "-i", "anullsrc=r=$RATE:cl=stereo")
             graph.append("[$i:a]")
         }
-        graph.append("aresample=$RATE,aformat=channel_layouts=stereo,apad,atrim=end=${p.duration},asetpts=N/SR/TB[p$i];")
+        graph.append("aresample=$RATE,aformat=channel_layouts=stereo,apad,atrim=end=${p.duration},asetpts=N/SR/TB${fades(p.fadeIn, p.fadeOut, p.duration)}[p$i];")
     }
     parts.indices.forEach { graph.append("[p$it]") }
     graph.append("concat=n=${parts.size}:v=0:a=1[a0];")
@@ -65,7 +69,7 @@ internal fun previewAudioCommand(parts: List<AudioPart>, music: File?, from: Dou
         said.forEachIndexed { n, v ->
             cmd += listOf("-vn", "-i", v.file.path)
             val ms = (v.start * 1000).toLong()
-            graph.append("[${input++}:a:0]atrim=start=${v.from}:end=${v.from + minOf(v.duration, total - v.start)},asetpts=PTS-STARTPTS,aresample=$RATE,aformat=channel_layouts=stereo,adelay=$ms|$ms,volume=${v.volume}[v$n];")
+            graph.append("[${input++}:a:0]atrim=start=${v.from}:end=${v.from + minOf(v.duration, total - v.start)},asetpts=PTS-STARTPTS,aresample=$RATE,aformat=channel_layouts=stereo,volume=${v.volume}${fades(v.fadeIn, v.fadeOut, minOf(v.duration, total - v.start))},adelay=$ms|$ms[v$n];")
         }
         graph.append("[a1]" + said.indices.joinToString("") { "[v$it]" } + "amix=inputs=${said.size + 1}:duration=first:normalize=0[a2];")
         mixed = "a2"

@@ -1,5 +1,8 @@
 package com.jugnuclip.app.model
 
+import org.droidhubworld.timeline.model.Keys
+import org.droidhubworld.timeline.model.Mask
+import org.droidhubworld.timeline.model.SpeedCurve
 import org.droidhubworld.timeline.model.Filters
 import kotlinx.serialization.json.*
 
@@ -40,6 +43,9 @@ data class Scene(
     val effects: String = "",
     val crop: List<Double> = emptyList(),   // x, y, w, h (0..1); khali = poora
     val chroma: String = "",
+    val fadeIn: Double = 0.0, val fadeOut: Double = 0.0,
+    val curve: String = "",   // `SpeedCurve`
+    val mask: String = "", val keys: String = "",
 ) {
     /** makereel.py ke liye taiyar ganit, taki wahan alag table na ho. */
     private fun look() = takeIf { adjust.any { it.value != 0.0 } }?.let {
@@ -53,6 +59,7 @@ data class Scene(
         "motion" to JsonPrimitive(motion), "duration" to JsonPrimitive(duration),
         "lines" to JsonArray(lines.map { it.toJson() }),
     ) + listOfNotNull(   // default ho to likho hi mat: purani reel.json jaisi ki taisi rahe
+        ("fadeIn" to JsonPrimitive(fadeIn)).takeIf { fadeIn > 0 }, ("fadeOut" to JsonPrimitive(fadeOut)).takeIf { fadeOut > 0 },
         ("volume" to JsonPrimitive(volume)).takeIf { volume != 1.0 }, ("filter" to JsonPrimitive(filter)).takeIf { filter.isNotBlank() },
         ("transition" to JsonPrimitive(transition)).takeIf { transition.isNotBlank() },
         ("transitionSeconds" to JsonPrimitive(transitionSeconds)).takeIf { transition.isNotBlank() && transitionSeconds != 0.5 },
@@ -61,12 +68,14 @@ data class Scene(
         ("adjust" to JsonObject(adjust.mapValues { JsonPrimitive(it.value) })).takeIf { adjust.isNotEmpty() },
         look()?.let { "look" to it },
         ("animIn" to JsonPrimitive(animIn)).takeIf { animIn.isNotBlank() }, ("animOut" to JsonPrimitive(animOut)).takeIf { animOut.isNotBlank() },
+        ("curve" to JsonPrimitive(curve)).takeIf { curve.isNotEmpty() },
+        ("speeds" to JsonArray(SpeedCurve.speeds(curve).map { JsonPrimitive(it) })).takeIf { SpeedCurve.exists(curve) },   // makereel.py ke liye
         ("original" to JsonPrimitive(original)).takeIf { original.isNotBlank() }, ("effects" to JsonPrimitive(effects)).takeIf { effects.isNotBlank() },
         ("crop" to JsonArray(crop.map { JsonPrimitive(it) })).takeIf { crop.size == 4 }, ("chroma" to JsonPrimitive(chroma)).takeIf { chroma.isNotEmpty() },
-    ))
+    ) + motionFields(mask, keys, duration))
 
     companion object {
-        private val known = setOf("video", "start", "speed", "motion", "duration", "lines", "volume", "filter", "transition", "transitionSeconds", "rotate", "opacity", "zoom", "panX", "panY", "adjust", "look", "animIn", "animOut", "original", "effects", "crop", "chroma")
+        private val known = setOf("video", "start", "speed", "motion", "duration", "lines", "volume", "filter", "transition", "transitionSeconds", "rotate", "opacity", "zoom", "panX", "panY", "adjust", "look", "animIn", "animOut", "original", "effects", "crop", "chroma", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "keys", "keyTrack")
         fun from(o: JsonObject) = Scene(
             o["video"]?.jsonPrimitive?.contentOrNull ?: "",
             o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
@@ -86,6 +95,9 @@ data class Scene(
             o["original"]?.jsonPrimitive?.contentOrNull ?: "",
             o["effects"]?.jsonPrimitive?.contentOrNull ?: "",
             (o["crop"] as? JsonArray).orEmpty().mapNotNull { it.jsonPrimitive.doubleOrNull }, o["chroma"]?.jsonPrimitive?.contentOrNull ?: "",
+            o["fadeIn"]?.jsonPrimitive?.doubleOrNull ?: 0.0, o["fadeOut"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+            o["curve"]?.jsonPrimitive?.contentOrNull ?: "",
+            o["mask"]?.jsonPrimitive?.contentOrNull ?: "", o["keys"]?.jsonPrimitive?.contentOrNull ?: "",
         )
     }
 }
@@ -107,6 +119,9 @@ data class Picture(
     val original: String = "", val effects: String = "",
     val crop: List<Double> = emptyList(),
     val chroma: String = "",
+    val fadeIn: Double = 0.0, val fadeOut: Double = 0.0,
+    val curve: String = "",
+    val mask: String = "", val keys: String = "",
 ) {
     /** Desktop ke renderer ke liye Adjust ka hisaab (scene ke `look` jaisa). */
     private fun look() = takeIf { adjust.any { it.value != 0.0 } }?.let {
@@ -123,11 +138,14 @@ data class Picture(
         ("zoom" to JsonPrimitive(zoom)).takeIf { zoom != 1.0 }, ("panX" to JsonPrimitive(panX)).takeIf { panX != 0.5 }, ("panY" to JsonPrimitive(panY)).takeIf { panY != 0.5 },
         ("motion" to JsonPrimitive(motion)).takeIf { motion.isNotBlank() }, ("from" to JsonPrimitive(from)).takeIf { from > 0 }, ("total" to JsonPrimitive(total)).takeIf { total > 0 },
         ("speed" to JsonPrimitive(speed)).takeIf { speed != 1.0 }, ("volume" to JsonPrimitive(volume)).takeIf { volume != 1.0 },
+        ("fadeIn" to JsonPrimitive(fadeIn)).takeIf { fadeIn > 0 }, ("fadeOut" to JsonPrimitive(fadeOut)).takeIf { fadeOut > 0 },
+        ("curve" to JsonPrimitive(curve)).takeIf { curve.isNotEmpty() },
+        ("speeds" to JsonArray(SpeedCurve.speeds(curve).map { JsonPrimitive(it) })).takeIf { SpeedCurve.exists(curve) },
         ("original" to JsonPrimitive(original)).takeIf { original.isNotBlank() }, ("effects" to JsonPrimitive(effects)).takeIf { effects.isNotBlank() },
-        ("crop" to JsonArray(crop.map { JsonPrimitive(it) })).takeIf { crop.size == 4 }, ("chroma" to JsonPrimitive(chroma)).takeIf { chroma.isNotEmpty() }))
+        ("crop" to JsonArray(crop.map { JsonPrimitive(it) })).takeIf { crop.size == 4 }, ("chroma" to JsonPrimitive(chroma)).takeIf { chroma.isNotEmpty() }) + motionFields(mask, keys, duration))
 
     companion object {
-        private val known = setOf("image", "start", "duration", "x", "y", "width", "lane", "hidden", "opacity", "filter", "adjust", "look", "animIn", "animOut", "zoom", "panX", "panY", "motion", "from", "total", "speed", "volume", "original", "effects", "crop", "chroma")
+        private val known = setOf("image", "start", "duration", "x", "y", "width", "lane", "hidden", "opacity", "filter", "adjust", "look", "animIn", "animOut", "zoom", "panX", "panY", "motion", "from", "total", "speed", "volume", "original", "effects", "crop", "chroma", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "keys", "keyTrack")
         fun from(o: JsonObject): Picture {
             fun num(k: String, d: Double) = o[k]?.jsonPrimitive?.doubleOrNull ?: d
             return Picture(o["image"]?.jsonPrimitive?.contentOrNull ?: "", num("start", 0.0), num("duration", 3.0),
@@ -136,10 +154,21 @@ data class Picture(
                 o["animIn"]?.jsonPrimitive?.contentOrNull ?: "", o["animOut"]?.jsonPrimitive?.contentOrNull ?: "", num("zoom", 1.0), num("panX", 0.5), num("panY", 0.5),
                 o["motion"]?.jsonPrimitive?.contentOrNull ?: "", num("from", 0.0), num("total", 0.0), num("speed", 1.0), num("volume", 1.0),
                 o["original"]?.jsonPrimitive?.contentOrNull ?: "", o["effects"]?.jsonPrimitive?.contentOrNull ?: "",
-                (o["crop"] as? JsonArray).orEmpty().mapNotNull { it.jsonPrimitive.doubleOrNull }, o["chroma"]?.jsonPrimitive?.contentOrNull ?: "")
+                (o["crop"] as? JsonArray).orEmpty().mapNotNull { it.jsonPrimitive.doubleOrNull }, o["chroma"]?.jsonPrimitive?.contentOrNull ?: "", num("fadeIn", 0.0), num("fadeOut", 0.0), o["curve"]?.jsonPrimitive?.contentOrNull ?: "",
+                o["mask"]?.jsonPrimitive?.contentOrNull ?: "", o["keys"]?.jsonPrimitive?.contentOrNull ?: "")
         }
     }
 }
+
+/** Mask aur keyframe: apna string (dobara kholne ko) aur makereel.py ke liye taiyar ganit. */
+private fun motionFields(mask: String, keys: String, duration: Double): List<Pair<String, JsonElement>> = listOfNotNull(
+    ("mask" to JsonPrimitive(mask)).takeIf { mask.isNotEmpty() },
+    Mask.parse(mask)?.let { m -> "maskShape" to JsonObject(mapOf("x" to JsonPrimitive(m.x), "y" to JsonPrimitive(m.y), "w" to JsonPrimitive(m.w), "h" to JsonPrimitive(m.h),
+        "turn" to JsonPrimitive(m.turn), "feather" to JsonPrimitive(m.feather), "reverse" to JsonPrimitive(m.reverse),
+        "points" to JsonArray(m.unit().map { (x, y) -> JsonArray(listOf(JsonPrimitive(x), JsonPrimitive(y))) }))) },
+    ("keys" to JsonPrimitive(keys)).takeIf { keys.isNotEmpty() },
+    ("keyTrack" to JsonArray(Keys.track(keys, duration).map { step -> JsonArray(step.map { JsonPrimitive(it) }) })).takeIf { keys.isNotEmpty() },
+)
 
 data class Reel(
     val format: String = "9:16", val raw: String? = null, val music: String? = null,
