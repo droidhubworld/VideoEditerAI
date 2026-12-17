@@ -1,0 +1,112 @@
+package org.droidhubworld.timeline.ui.mobile
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.droidhubworld.timeline.host.*
+import org.droidhubworld.timeline.model.*
+import org.droidhubworld.timeline.ui.*
+import kotlin.math.roundToInt
+
+internal enum class Panel { FILTERS, TRANSITION, MOTION, SPEED, VOLUME, TEXT, SOUND, CANVAS }
+
+/** Ek tool ki poori sheet: seek, play, naam, saaman, neeche Cancel / Sab par / Ho gaya. */
+@Composable
+internal fun MobilePanel(
+    panel: Panel, host: TimelineHost, timeline: Timeline, selected: Int, time: Double, playing: Boolean,
+    onSeek: (Double) -> Unit, onPlay: () -> Unit, onChange: (Timeline) -> Unit, onTransition: (String) -> Unit,
+    onCancel: () -> Unit, onDone: () -> Unit, modifier: Modifier,
+) {
+    val s = LocalEditorLabels.current
+    val clip = timeline.clips.getOrNull(selected)
+    val start = TimelineModel.starts(timeline).getOrElse(selected) { 0.0 }
+    fun set(c: Clip) = onChange(TimelineModel.update(timeline, selected, c))
+    fun all(change: (Clip) -> Clip) = onChange(timeline.copy(clips = timeline.clips.map(change)))
+    val applyAll: (() -> Unit)? = clip?.let { c ->
+        when (panel) {
+            Panel.FILTERS -> ({ all { it.copy(filter = c.filter) } })
+            Panel.MOTION -> ({ all { it.copy(motion = c.motion) } })
+            Panel.SPEED -> ({ all { it.copy(speed = c.speed) } })
+            Panel.VOLUME -> ({ all { it.copy(volume = c.volume) } })
+            Panel.TRANSITION -> ({ onChange(timeline.copy(clips = timeline.clips.mapIndexed { i, it -> if (i == 0) it else it.copy(transition = c.transition) })) })
+            else -> null
+        }
+    }
+    val title = when (panel) {
+        Panel.FILTERS -> s.filterLabel; Panel.TRANSITION -> s.transition; Panel.MOTION -> s.effects; Panel.SPEED -> s.speedLabel
+        Panel.VOLUME -> s.volumeLabel; Panel.TEXT -> s.titles; Panel.SOUND -> s.music; Panel.CANVAS -> s.canvasLabel
+    }
+    Column(modifier.fillMaxWidth().background(Mo.Bg)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconBtn(if (playing) Icon.Pause else Icon.Play, onPlay, size = 22.dp, tint = Mo.Text)
+            val total = timeline.totalSeconds.toFloat()
+            ThinSlider(time.toFloat(), { onSeek(it.toDouble()) }, 0f..maxOf(0.1f, total), Modifier.weight(1f))
+        }
+        Text(title, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), color = Mo.Text, fontSize = 16.sp)
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
+            when (panel) {
+                Panel.FILTERS -> if (clip != null) {
+                    val picture = rememberFrame(host, host.resolve(timeline, clip.source), clip.start)
+                    Tiles {
+                        Filters.IDS.forEachIndexed { i, id -> Tile(s.filterNames.getOrElse(i) { id }, clip.filter == id, picture, filterColor(id)) { set(clip.copy(filter = id)) } }
+                    }
+                }
+                Panel.TRANSITION -> if (clip != null) Tiles {
+                    Transitions.IDS.forEachIndexed { i, id -> Tile(s.transitionNames.getOrElse(i) { id }, clip.transition == id, icon = Icon.Bowtie) { onTransition(id) } }
+                }
+                Panel.MOTION -> if (clip != null) Tiles {
+                    MOTIONS.forEach { id -> Tile(s.motionName(id), clip.motion == id, icon = Icon.Effects) { set(clip.copy(motion = id)) } }
+                }
+                Panel.SPEED -> if (clip != null) Amount("${clip.speed}x", clip.speed.toFloat(), 0.25f..4f) { set(clip.copy(speed = TimelineModel.round1(it.toDouble()).coerceAtLeast(0.3))) }
+                Panel.VOLUME -> if (clip != null) Amount("${(clip.volume * 100).roundToInt()}%", clip.volume.toFloat(), 0f..1f) { set(clip.copy(volume = (it * 20).roundToInt() / 20.0)) }
+                Panel.TEXT -> TitlesTab(timeline, selected, onChange)
+                Panel.SOUND -> AudioTab(host, timeline, onChange)
+                Panel.CANVAS -> Tiles { listOf("9:16", "16:9").forEach { f -> Tile(f, timeline.format == f, icon = Icon.Crop) { onChange(timeline.copy(format = f)) } } }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pill(s.cancel, Mo.Surface, Mo.Text, onCancel)
+            Spacer(Modifier.weight(1f))
+            if (applyAll != null) Pill(s.applyAll, Mo.Surface, Mo.Text, applyAll)
+            Pill(s.done, Mo.Text, Mo.Bg, onDone)
+        }
+    }
+}
+
+@Composable
+private fun Tiles(content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
+
+@Composable
+private fun Tile(label: String, on: Boolean, picture: ImageBitmap? = null, color: ColorFilter? = null, icon: Icon? = null, onClick: () -> Unit) {
+    Column(Modifier.width(72.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val shape = RoundedCornerShape(10.dp)
+        Box(Modifier.size(72.dp).clip(shape).background(Mo.Surface).border(if (on) 2.dp else 0.dp, if (on) Mo.Text else Mo.Surface, shape), contentAlignment = Alignment.Center) {
+            if (picture != null) Image(picture, null, Modifier.fillMaxSize().padding(if (on) 4.dp else 0.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop, colorFilter = color)
+            else if (icon != null) EdIcon(icon, 26.dp, if (on) Mo.Pick else Mo.Text)
+        }
+        Text(label, color = if (on) Mo.Text else Mo.Dim, fontSize = 11.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Amount(shown: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(shown, color = Mo.Text, fontSize = 20.sp)
+        ThinSlider(value, onChange, range, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun Pill(text: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, onClick: () -> Unit) =
+    Text(text, Modifier.clip(RoundedCornerShape(22.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 9.dp), color = fg, fontSize = 14.sp, maxLines = 1)

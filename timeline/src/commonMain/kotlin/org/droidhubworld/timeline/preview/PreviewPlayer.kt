@@ -34,7 +34,7 @@ internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Doub
     var current = open(i, local)
     // chalne se pehle: poori aawaz aur pehli tasveer taiyar, taki dono saath shuru hon
     val sound = if (out == null) null else try {
-        val clips = timeline.clips.map { PreviewClip(host.resolve(timeline, it.source).orEmpty(), it.start, it.speed, it.duration) }
+        val clips = timeline.clips.map { PreviewClip(host.resolve(timeline, it.source).orEmpty(), it.start, it.speed, it.duration, it.volume) }
         host.previewAudio(clips, timeline.music, from)
     } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
     var bytes = current?.receiveCatching()?.getOrNull()

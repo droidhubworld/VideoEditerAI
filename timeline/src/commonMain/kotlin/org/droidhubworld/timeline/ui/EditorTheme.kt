@@ -32,7 +32,7 @@ internal object Ed {
 }
 
 internal enum class Icon { Folder, Music, Titles, Transition, Effects, Elements, Split, Undo, Redo, Trash, Cut, Crop, Speed, Color, Screen, Sliders,
-    Prev, Next, Play, Pause, Stop, Camera, Volume, Full, Monitor, Render, Marker, Mic, Mixer, Fit, Minus, Plus, Lock, Eye, AddTrack, Link, NewFolder, Search, Back, Copy, Save }
+    Prev, Next, Play, Pause, Stop, Camera, Volume, Full, Monitor, Render, Marker, Mic, Mixer, Fit, Minus, Plus, Lock, Eye, AddTrack, Link, NewFolder, Search, Back, Copy, Save, Home, Upload, More, Down, Filters, Bowtie, Sticker, Captions, Opacity, Keyframe }
 
 /** Apne line-icons (Canvas); koi icon library nahi. 24x24 ke khaane me bane hain. */
 @Composable
@@ -89,6 +89,16 @@ private fun DrawScope.glyph(i: Icon, c: Color) {
         Icon.Link -> { path(9f, 7f, 6f, 8f, 4f, 12f, 6f, 16f, 10f, 16f); path(15f, 7f, 18f, 8f, 20f, 12f, 18f, 16f, 14f, 16f); l(4f, 4f, 20f, 20f) }
         Icon.Search -> { dot(10f, 10f, 6f); l(15f, 15f, 20f, 20f) }
         Icon.Back -> path(15f, 5f, 8f, 12f, 15f, 19f)
+        Icon.Home -> { path(3f, 11f, 12f, 3.5f, 21f, 11f); path(5.5f, 9.5f, 5.5f, 20f, 18.5f, 20f, 18.5f, 9.5f); path(10f, 20f, 10f, 14f, 14f, 14f, 14f, 20f) }
+        Icon.Upload -> { l(12f, 16f, 12f, 4f); path(7f, 9f, 12f, 4f, 17f, 9f); l(5f, 20f, 19f, 20f) }
+        Icon.More -> { dot(12f, 5f, 1.8f, true); dot(12f, 12f, 1.8f, true); dot(12f, 19f, 1.8f, true) }
+        Icon.Down -> path(6f, 9f, 12f, 15f, 18f, 9f)
+        Icon.Sticker -> { path(4f, 4f, 20f, 4f, 20f, 13f, 13f, 20f, 4f, 20f, close = true); path(13f, 20f, 13f, 13f, 20f, 13f); dot(9f, 9f, 1f, true); dot(14f, 9f, 1f, true) }
+        Icon.Captions -> { box(3f, 5f, 18f, 14f); l(7f, 12f, 11f, 12f); l(14f, 12f, 17f, 12f); l(7f, 15.5f, 17f, 15.5f) }
+        Icon.Opacity -> { path(12f, 3f, 18f, 11f, 18.5f, 15f, 16f, 19f, 12f, 21f, 8f, 19f, 5.5f, 15f, 6f, 11f, close = true); l(8f, 15f, 16f, 15f) }
+        Icon.Keyframe -> { path(12f, 2f, 21f, 12f, 12f, 22f, 3f, 12f, close = true); l(8.5f, 12f, 15.5f, 12f); l(12f, 8.5f, 12f, 15.5f) }
+        Icon.Filters -> { dot(12f, 8.5f, 5f); dot(8f, 15f, 5f); dot(16f, 15f, 5f) }
+        Icon.Bowtie -> { path(4f, 6f, 12f, 12f, 4f, 18f, close = true, fill = true); path(20f, 6f, 12f, 12f, 20f, 18f, close = true, fill = true) }
         Icon.Copy -> { box(4f, 8f, 12f, 12f); path(8f, 8f, 8f, 4f, 20f, 4f, 20f, 16f, 16f, 16f) }
         Icon.Save -> { path(4f, 4f, 16f, 4f, 20f, 8f, 20f, 20f, 4f, 20f, close = true); box(8f, 13f, 8f, 7f); l(8f, 4f, 8f, 8f) }
     }
@@ -116,7 +126,7 @@ internal fun ThinSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFl
         .pointerInput(range) { detectDragGestures { ch, _ -> ch.consume(); latest(range.start + (ch.position.x / size.width).coerceIn(0f, 1f) * span) } }) {
         val y = size.height / 2
         val x = ((value - range.start) / span).coerceIn(0f, 1f) * size.width
-        drawLine(Ed.Line, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
+        drawLine(Ed.Dim.copy(alpha = 0.4f), Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
         drawLine(Ed.Accent, Offset(0f, y), Offset(x, y), 3.dp.toPx(), StrokeCap.Round)
         drawCircle(Ed.Accent, 6.dp.toPx(), Offset(x, y))
     }

@@ -31,15 +31,19 @@ data class Scene(
     val video: String = "", val start: Double = 0.0, val speed: Double = 1.0,
     val motion: String = "out", val duration: Double = 3.0, val lines: List<Line> = emptyList(),
     val extra: Map<String, JsonElement> = emptyMap(),
+    val volume: Double = 1.0, val filter: String = "", val transition: String = "",
 ) {
     fun toJson() = JsonObject(extra + mapOf(
         "video" to JsonPrimitive(video), "start" to JsonPrimitive(start), "speed" to JsonPrimitive(speed),
         "motion" to JsonPrimitive(motion), "duration" to JsonPrimitive(duration),
         "lines" to JsonArray(lines.map { it.toJson() }),
+    ) + listOfNotNull(   // default ho to likho hi mat: purani reel.json jaisi ki taisi rahe
+        ("volume" to JsonPrimitive(volume)).takeIf { volume != 1.0 }, ("filter" to JsonPrimitive(filter)).takeIf { filter.isNotBlank() },
+        ("transition" to JsonPrimitive(transition)).takeIf { transition.isNotBlank() },
     ))
 
     companion object {
-        private val known = setOf("video", "start", "speed", "motion", "duration", "lines")
+        private val known = setOf("video", "start", "speed", "motion", "duration", "lines", "volume", "filter", "transition")
         fun from(o: JsonObject) = Scene(
             o["video"]?.jsonPrimitive?.contentOrNull ?: "",
             o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
@@ -48,6 +52,9 @@ data class Scene(
             o["duration"]?.jsonPrimitive?.doubleOrNull ?: 3.0,
             o["lines"]?.jsonArray?.map { Line.from(it.jsonObject) } ?: emptyList(),
             o.filterKeys { it !in known },
+            o["volume"]?.jsonPrimitive?.doubleOrNull ?: 1.0,
+            o["filter"]?.jsonPrimitive?.contentOrNull ?: "",
+            o["transition"]?.jsonPrimitive?.contentOrNull ?: "",
         )
     }
 }

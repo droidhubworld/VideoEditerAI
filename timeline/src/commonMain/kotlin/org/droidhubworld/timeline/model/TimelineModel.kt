@@ -69,7 +69,7 @@ object TimelineModel {
         val i = sceneAt(r, t); val s = r.clips[i]
         val local = round1(t - starts(r)[i])
         val a = s.copy(duration = local)
-        val b = s.copy(start = round1(sourceTime(s, local)), duration = round1(s.duration - local), texts = emptyList())
+        val b = s.copy(start = round1(sourceTime(s, local)), duration = round1(s.duration - local), texts = emptyList(), transition = "")
         return r.copy(clips = r.clips.toMutableList().also { it[i] = a; it.add(i + 1, b) })
     }
 

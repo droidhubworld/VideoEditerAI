@@ -1,5 +1,8 @@
 package org.droidhubworld.timeline.ui
 
+import org.droidhubworld.timeline.model.Filters
+import org.droidhubworld.timeline.model.Transitions
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.host.*
@@ -23,7 +26,7 @@ import androidx.compose.ui.unit.sp
 
 private val COLORS = listOf("gold", "white", "red")
 private val ANIMS = listOf("zin", "zout", "fl", "fr")
-private val MOTIONS = listOf("in", "out", "left", "right")
+internal val MOTIONS = listOf("in", "out", "left", "right")
 
 internal enum class Tab(val icon: Icon) { Media(Icon.Folder), Audio(Icon.Music), Titles(Icon.Titles), Transition(Icon.Transition), Effects(Icon.Effects), Elements(Icon.Elements), Split(Icon.Split) }
 
@@ -53,6 +56,7 @@ internal fun LibraryPanel(host: TimelineHost, timeline: Timeline, selected: Int,
             Tab.Audio -> AudioTab(host, timeline, onChange)
             Tab.Titles -> TitlesTab(timeline, selected, onChange)
             Tab.Effects -> EffectsTab(timeline, selected, onChange)
+            Tab.Transition -> Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { TransitionChips(timeline, selected, onChange) }
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(s.soon, color = Ed.Dim, fontSize = 14.sp) }
         }
     }
@@ -156,8 +160,21 @@ internal fun EffectsTab(timeline: Timeline, selected: Int, onChange: (Timeline) 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(s.sceneN(selected + 1), color = Ed.Accent, fontSize = 14.sp)
         Chips(s.motionLabel, MOTIONS, sc.motion, { s.motionName(it) }) { set(sc.copy(motion = it)) }
-        Setting(s.speedLabel, sc.speed.toFloat(), 0.5f..2f, "${sc.speed}x") { set(sc.copy(speed = TimelineModel.round1(it.toDouble()))) }
+        Setting(s.speedLabel, sc.speed.toFloat(), 0.25f..4f, "${sc.speed}x") { set(sc.copy(speed = TimelineModel.round1(it.toDouble()).coerceAtLeast(0.3))) }
+        Setting(s.volumeLabel, sc.volume.toFloat(), 0f..1f, "${(sc.volume * 100).roundToInt()}%") { set(sc.copy(volume = (it * 20).roundToInt() / 20.0)) }
+        TransitionChips(timeline, selected, onChange)
+        Chips(s.filterLabel, Filters.IDS, sc.filter, { s.filterNames.getOrElse(Filters.IDS.indexOf(it)) { _ -> it } }) { set(sc.copy(filter = it)) }
         Setting(s.durationLabel, sc.duration.toFloat(), 1f..15f, "${sc.duration}s") { set(sc.copy(duration = TimelineModel.round1(it.toDouble()))) }
+    }
+}
+
+@Composable
+private fun TransitionChips(timeline: Timeline, selected: Int, onChange: (Timeline) -> Unit) {
+    val s = LocalEditorLabels.current
+    val c = timeline.clips.getOrNull(selected) ?: return
+    if (selected == 0) Text(s.firstClipNote, color = Ed.Dim, fontSize = 13.sp)
+    else Chips(s.transition, Transitions.IDS, c.transition, { s.transitionNames.getOrElse(Transitions.IDS.indexOf(it)) { _ -> it } }) {
+        onChange(TimelineModel.update(timeline, selected, c.copy(transition = it)))
     }
 }
 

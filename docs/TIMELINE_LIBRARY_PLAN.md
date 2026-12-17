@@ -24,8 +24,8 @@ App (host) देती है:
 1. ✅ **Module अलग करना (हो गया):** desktop पर कोई बदलाव न दिखे; tests पास।
 2. ✅ **Fresh project (desktop, हो गया):** "नया timeline", media import (कई एक साथ), format चुनना, पहली `reel.json` बनाना।
 3. ✅ **Mobile (बना, फ़ोन पर जाँच बाक़ी):** तंग screen का layout, फ़ोन पर media/thumbnail, नया Android player (एक ExoPlayer)। cut पर रुकावट नापना।
-4. **Model बढ़ाना + speed, volume, filters/effects:** हर एक = UI + desktop preview/render + Android preview/render।
-5. **Transitions:** fade, dissolve, slide, wipe, zoom (दोनों platform); कुल लंबाई और text/आवाज़ का समय ठीक करना।
+4. ✅ (speed, आवाज़, filters; फ़ोन पर जाँच बाक़ी) **Model बढ़ाना + speed, volume, filters/effects:** हर एक = UI + desktop preview/render + Android preview/render।
+5. ✅ (बना; फ़ोन पर जाँच बाक़ी) **Transitions:** fade, dissolve, slide, wipe, zoom (दोनों platform); कुल लंबाई और text/आवाज़ का समय ठीक करना।
 
 ## नियम
 कोई feature तभी चालू दिखे जब preview और final video दोनों में काम करे; वरना धुंधला।

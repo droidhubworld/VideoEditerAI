@@ -4,7 +4,8 @@ import kotlinx.serialization.json.*
 
 data class SpecLine(val text: String, val size: Int, val color: String, val anim: String, val rule: Boolean = false)
 
-data class SpecScene(val video: String, val start: Double, val speed: Double, val motion: String, val duration: Double, val lines: List<SpecLine>)
+data class SpecScene(val video: String, val start: Double, val speed: Double, val motion: String, val duration: Double, val lines: List<SpecLine>,
+                     val volume: Double = 1.0, val filter: String = "", val transition: String = "")
 
 /** reel.json (makereel.py wala hi roop). */
 data class ReelSpec(val format: String, val raw: String, val music: String?, val scenes: List<SpecScene>) {
@@ -25,6 +26,7 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                         SpecLine(l.str("text").orEmpty(), (l.num("size") ?: 90.0).toInt(), l.str("color") ?: "white", l.str("anim") ?: "zin",
                             (l["rule"] as? JsonPrimitive)?.booleanOrNull == true)
                     }.filter { it.text.isNotEmpty() || it.rule },
+                    (s.num("volume") ?: 1.0).coerceIn(0.0, 1.0), s.str("filter").orEmpty(), s.str("transition").orEmpty(),
                 )
             }
             return ReelSpec(o.str("format") ?: "9:16", o.str("raw").orEmpty(), o.str("music")?.takeIf { it.isNotBlank() }, scenes)

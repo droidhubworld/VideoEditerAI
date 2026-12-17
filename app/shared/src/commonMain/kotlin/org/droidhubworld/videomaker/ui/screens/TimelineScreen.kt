@@ -65,7 +65,9 @@ fun TimelineScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = nul
     CompositionLocalProvider(LocalContentColor provides EditorText, LocalEditorLabels provides editorLabels(s)) {
     Column(Modifier.fillMaxSize().background(EditorBackground).windowInsetsPadding(WindowInsets.safeDrawing)) {
         val canCreate = MultiPick.handler != null && !runner.running
-        TimelineHeader(proj.substringAfterLast('/'), history, { scope.launch { save() } }, onBack, onNew = if (canCreate) ({ creating = true }) else null)
+        val newVideo: (() -> Unit)? = if (canCreate) ({ creating = true }) else null
+        // phone par editor ki apni upari patti hai; header sirf jab abhi kuch khula nahi
+        if (!isPhone || history == null) TimelineHeader(proj.substringAfterLast('/'), history, { scope.launch { save() } }, onBack, onNew = newVideo)
         if (creating) NewTimelineDialog(engine, { creating = false }) { folder, reel ->
             creating = false; error = null
             proj = folder
@@ -83,7 +85,8 @@ fun TimelineScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = nul
         }
 
         val h = history ?: return@Column
-        TimelineEditor(h, ::set, host, ::export, exportEnabled = !runner.running, modifier = Modifier.weight(1f))
+        TimelineEditor(h, ::set, host, ::export, exportEnabled = !runner.running, modifier = Modifier.weight(1f),
+            onBack = onBack.takeIf { isPhone }, onSave = if (isPhone) ({ scope.launch { save() } }) else null, onNew = newVideo.takeIf { isPhone })
     }
     }
 }

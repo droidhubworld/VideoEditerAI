@@ -22,6 +22,7 @@ import java.io.File
 actual val hasNativePlayer = true
 
 private const val TAG = "TimelinePlayer"
+private const val SETTLE = 1.0   // cut ke itne second baad tak player ka bataya samay bharose ka nahi
 
 /**
  * Ek hi ExoPlayer: saari video clips uski playlist me (katne ke liye clipping), isliye agli clip pehle se buffer hoti hai.
@@ -31,6 +32,7 @@ private const val TAG = "TimelinePlayer"
 actual fun NativePlayer(
     clips: List<PlayClip>, music: String?, time: Double, playing: Boolean,
     onTime: (Double) -> Unit, onEnd: () -> Unit, modifier: Modifier,
+    colorMatrix: FloatArray?,
 ) {
     val context = LocalContext.current
     // ek hi player; bas agli clip ka video decoder pehle se tayyar rehta hai (beech se shuru hone wali clip par cut na atke)
@@ -38,6 +40,7 @@ actual fun NativePlayer(
         ExoPlayer.Builder(context, DefaultRenderersFactory(context).experimentalSetEnableMediaCodecVideoRendererPrewarming(true)).build()
     }
     val speeds = remember { mutableListOf<Float>() }   // playlist ke har item ki speed
+    val volumes = remember { mutableListOf<Float>() }  // aur aawaz (music ka dabav mila kar)
     var aspect by remember { mutableStateOf(0f) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -50,6 +53,7 @@ actual fun NativePlayer(
         val speed = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 speeds.getOrNull(player.currentMediaItemIndex)?.let(player::setPlaybackSpeed)
+                volumes.getOrNull(player.currentMediaItemIndex)?.let { player.volume = it }
             }
         }
         player.addListener(speed)
@@ -106,7 +110,12 @@ actual fun NativePlayer(
     fun positionMs(i: Int, t: Double) = ((clips[i].start + (t - starts[i]).coerceIn(0.0, clips[i].duration) * clips[i].speed) * 1000).toLong() -
         (clips[i].start * 1000).toLong()
 
-    LaunchedEffect(clips) { speeds.clear(); speeds.addAll(videos.map { clips[it].speed.toFloat() }) }
+    // music ho to clip ki apni aawaz dheemi (render jaisa mix)
+    LaunchedEffect(clips, song, sources) {
+        speeds.clear(); speeds.addAll(videos.map { clips[it].speed.toFloat() })
+        volumes.clear(); volumes.addAll(videos.map { clips[it].volume.toFloat() * if (song != null) 0.35f else 1f })
+        volumes.getOrNull(player.currentMediaItemIndex)?.let { player.volume = it }
+    }
     LaunchedEffect(sources) {
         player.setMediaItems(sources.map { (path, from, to) ->
             MediaItem.Builder().setUri(Uri.fromFile(File(path))).apply {
@@ -116,8 +125,6 @@ actual fun NativePlayer(
         })
         player.prepare()
     }
-    // music ho to clip ki apni aawaz dheemi (render jaisa mix)
-    LaunchedEffect(song) { player.volume = if (song != null) 0.35f else 1f }
 
     // ruka hua: playhead wala frame
     LaunchedEffect(clips, sources, time, playing) {
@@ -136,23 +143,50 @@ actual fun NativePlayer(
             song?.let { runCatching { it.seekTo(((t * 1000).toLong() % it.duration.coerceAtLeast(1)).toInt()); it.start() } }
             var first = true
             while (t < total - 0.05) {
-                val i = indexAt(t)
+                var i = indexAt(t)
                 val c = clips[i]
-                val end = starts[i] + c.duration
-                val item = videos.indexOf(i)
+                var end = starts[i] + c.duration
+                var item = videos.indexOf(i)
                 if (item >= 0) {
                     player.setPlaybackSpeed(c.speed.toFloat())
+                    volumes.getOrNull(item)?.let { player.volume = it }
                     // agli timeline-clip video na ho to is clip ke ant par ruko
                     player.pauseAtEndOfMediaItems = videos.getOrNull(item + 1) != i + 1
                     if (first || player.currentMediaItemIndex != item) player.seekTo(item, positionMs(i, t))
                     player.play()
                     val cutAt = SystemClock.elapsedRealtime()
                     var waited = false
-                    while (player.currentMediaItemIndex == item && player.playerError == null) {
-                        delay(30)
+                    var last = 0L
+                    var since = 0.0   // is clip me kitna chal chuke (ghadi ke hisaab se)
+                    while (player.playerError == null) {
+                        val frame = withFrameNanos { it }
+                        val at = player.currentMediaItemIndex
+                        if (at != item) {
+                            // agli video clip: isi ghadi me chalte raho (bahar nikal kar dobara shuru karne se playhead uchhalta tha)
+                            if (at != item + 1 || videos.getOrNull(at) != i + 1) break
+                            item = at; i += 1; end = starts[i] + clips[i].duration
+                            t = starts[i]; since = 0.0   // player ne abhi clip badli: yahi cut ka pal hai
+                            onTime(t)
+                            player.pauseAtEndOfMediaItems = videos.getOrNull(item + 1) != i + 1
+                        }
                         if (player.playbackState == Player.STATE_ENDED || !player.playWhenReady) break
                         if (!waited && player.isPlaying) { waited = true; Log.d(TAG, "clip $i chalu hone me ${SystemClock.elapsedRealtime() - cutAt} ms") }
-                        t = (starts[i] + player.currentPosition / 1000.0 / c.speed).coerceIn(starts[i], end)
+                        if (last == 0L) last = frame
+                        val step = (frame - last) / 1e9
+                        if (step < 0.03) continue   // ~30 baar/second kaafi hai
+                        last = frame
+                        if (player.isPlaying) {
+                            // Timeline apni ghadi se barabar chaal chalti hai. Cut ke turant baad player apni jagah
+                            // aadha second tak aage batata hai (phone par naapa gaya), isliye tab use mat suno;
+                            // baad me bhi farq sirf 10% chaal se mitao, taaki kabhi tez bhaagta na dikhe.
+                            since += step
+                            var next = t + step
+                            if (since > SETTLE) {
+                                val real = starts[i] + player.currentPosition / 1000.0 / clips[i].speed
+                                if (real in starts[i]..end) next += ((real - next) * 0.1).coerceIn(-step * 0.1, step * 0.1)
+                            }
+                            t = maxOf(t, minOf(end, next))
+                        }
                         onTime(t)
                     }
                 }
@@ -177,6 +211,13 @@ actual fun NativePlayer(
 
     AndroidView(factory = { TextureView(it).also(player::setVideoTextureView) }, modifier = modifier, update = { view ->
         val a = aspect
+        val look = colorMatrix?.contentHashCode() ?: 0
+        if (view.tag != look) view.tag = look.also { view.setLayerPaint(colorMatrix?.let { m ->
+            android.graphics.Paint().apply {
+                colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
+                    m[0], m[1], m[2], 0f, 0f, m[3], m[4], m[5], 0f, 0f, m[6], m[7], m[8], 0f, 0f, 0f, 0f, 0f, 1f, 0f))
+            }
+        }) }
         view.post {
             if (a <= 0f || view.width == 0 || view.height == 0) return@post
             // dabbe ko bharo, anupaat na bigde (beech se kaato)

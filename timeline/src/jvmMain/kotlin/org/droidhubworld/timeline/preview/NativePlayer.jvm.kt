@@ -9,4 +9,5 @@ actual val hasNativePlayer = false
 actual fun NativePlayer(
     clips: List<PlayClip>, music: String?, time: Double, playing: Boolean,
     onTime: (Double) -> Unit, onEnd: () -> Unit, modifier: Modifier,
+    colorMatrix: FloatArray?,
 ) = Unit

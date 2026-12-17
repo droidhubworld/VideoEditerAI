@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /** Player ke liye ek clip. `path` null / photo = video nahi (tasveer host dikhata hai, samay chalta rahta hai). */
-data class PlayClip(val path: String?, val start: Double, val speed: Double, val duration: Double)
+data class PlayClip(val path: String?, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0)
 
 private val PHOTO_EXT = setOf("jpg", "jpeg", "png", "webp", "heic", "bmp", "gif")
 fun PlayClip.isVideo() = path != null && path.substringAfterLast('.').lowercase() !in PHOTO_EXT
@@ -20,4 +20,6 @@ expect val hasNativePlayer: Boolean
 expect fun NativePlayer(
     clips: List<PlayClip>, music: String?, time: Double, playing: Boolean,
     onTime: (Double) -> Unit, onEnd: () -> Unit, modifier: Modifier,
+    /** Abhi dikh rahi clip ka `Filters.matrix`. */
+    colorMatrix: FloatArray?,
 )

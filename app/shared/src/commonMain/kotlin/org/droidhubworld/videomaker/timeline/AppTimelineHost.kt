@@ -16,6 +16,9 @@ import org.droidhubworld.videomaker.ui.screens.clipPath
 class AppTimelineHost(private val engine: Engine, private val folder: String) : TimelineHost {
     override fun resolve(timeline: Timeline, source: String) = clipPath(timeline.toReel(), Scene(video = source))
     override suspend fun frame(path: String, seconds: Double) = engine.thumbnail(path, seconds)
+    override fun message(text: String) = org.droidhubworld.videomaker.showToast(text)
+
+    override suspend fun exactFrame(path: String, seconds: Double) = engine.frameAt(path, seconds)
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) =
         engine.previewFrames(path, from, seconds, speed, onFrame)
     override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double) = engine.previewAudio(clips, music, from)

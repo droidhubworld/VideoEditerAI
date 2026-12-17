@@ -4,7 +4,7 @@ import org.droidhubworld.videomaker.config.Config
 import java.io.File
 
 /** Timeline ka ek hissa. `file` null / bina aawaz = utni der khamoshi. */
-internal class AudioPart(val file: File?, val start: Double, val speed: Double, val duration: Double)
+internal class AudioPart(val file: File?, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0)
 
 private const val RATE = 44100
 
@@ -41,7 +41,7 @@ internal fun previewAudioCommand(parts: List<AudioPart>, music: File?, from: Dou
     parts.forEachIndexed { i, p ->
         if (p.file != null && hasAudio(p.file)) {
             cmd += listOf("-ss", p.start.toString(), "-t", (p.duration * p.speed + 0.2).toString(), "-vn", "-i", p.file.path)
-            graph.append("[$i:a:0]${tempo(p.speed)},")
+            graph.append("[$i:a:0]${tempo(p.speed)},volume=${p.volume},")
         } else {
             cmd += listOf("-f", "lavfi", "-t", p.duration.toString(), "-i", "anullsrc=r=$RATE:cl=stereo")
             graph.append("[$i:a]")

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.preview.playReel
+import org.droidhubworld.timeline.ui.mobile.MobileEditor
 
 /** Upar ki patti: wapsi, naam, save ki halat. `history` null = abhi kuch khula nahi. */
 @Composable
@@ -42,9 +43,12 @@ val EditorText get() = Ed.Text
 fun TimelineEditor(
     history: History, onHistory: (History) -> Unit, host: TimelineHost,
     onExport: () -> Unit, exportEnabled: Boolean = true, modifier: Modifier = Modifier,
+    /** Phone layout ki upari patti ke liye (host apna `TimelineHeader` tab na dikhaye). */
+    onBack: (() -> Unit)? = null, onSave: (() -> Unit)? = null, onNew: (() -> Unit)? = null,
 ) {
     var time by remember { mutableStateOf(0.0) }
     var selected by remember { mutableStateOf(0) }
+    var picked by remember { mutableStateOf(-1) }   // phone: sirf tap se chuni clip (-1 = koi nahi)
     var zoom by remember { mutableStateOf(70f) }
     fun edit(r: Timeline) = onHistory(history.push(r))
     var playing by remember { mutableStateOf(false) }
@@ -82,8 +86,10 @@ fun TimelineEditor(
 
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             if (maxWidth < 600.dp) {
-                MobileEditor(host, h, onHistory, at, sel, zoom, playing, canExport, preview,
-                    onZoom = { zoom = it }, onSeek = ::seek, onSelect = ::select, onPlay = ::togglePlay, onExport = onExport)
+                MobileEditor(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
+                    onZoom = { zoom = it }, onSeek = ::seek, onPicked = { picked = it },
+                    onSelect = { i -> picked = if (i == picked) -1 else i; if (picked >= 0) select(picked) }, onPlay = ::togglePlay, onExport = onExport,
+                    onBack = onBack, onSave = onSave, onNew = onNew)
                 return@BoxWithConstraints
             }
             val wide = maxWidth >= 900.dp

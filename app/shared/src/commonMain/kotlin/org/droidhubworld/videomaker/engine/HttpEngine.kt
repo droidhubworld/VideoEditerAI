@@ -163,7 +163,7 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
         val body = buildJsonObject {
             put("from", from)
             if (!music.isNullOrBlank()) put("music", music)
-            putJsonArray("clips") { clips.forEach { c -> addJsonObject { put("path", c.path); put("start", c.start); put("speed", c.speed); put("duration", c.duration) } } }
+            putJsonArray("clips") { clips.forEach { c -> addJsonObject { put("path", c.path); put("start", c.start); put("speed", c.speed); put("duration", c.duration); put("volume", c.volume) } } }
         }
         val r = client.post("$base/preview-audio") { auth(); contentType(ContentType.Application.Json); setBody(body.toString()) }
         if (!r.status.isSuccess()) throw EngineException("preview audio HTTP ${r.status.value}")

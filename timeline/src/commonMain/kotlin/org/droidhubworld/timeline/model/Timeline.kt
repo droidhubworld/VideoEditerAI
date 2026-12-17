@@ -14,6 +14,12 @@ data class Clip(
     val source: String = "", val start: Double = 0.0, val speed: Double = 1.0,
     val motion: String = "out", val duration: Double = 3.0, val texts: List<TextItem> = emptyList(),
     val extra: Any? = null,
+    /** Clip ki apni aawaz 0..1. */
+    val volume: Double = 1.0,
+    /** `Filters.IDS` me se; khali = koi nahi. */
+    val filter: String = "",
+    /** Pichhli clip se is clip me aane ka tareeka (`Transitions.IDS`); khali = seedha cut. */
+    val transition: String = "",
 )
 
 data class Timeline(

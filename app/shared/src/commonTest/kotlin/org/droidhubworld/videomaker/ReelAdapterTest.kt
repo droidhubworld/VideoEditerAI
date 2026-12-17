@@ -1,5 +1,7 @@
 package org.droidhubworld.videomaker
 
+import org.droidhubworld.videomaker.model.Scene
+import kotlin.test.assertFalse
 import org.droidhubworld.timeline.model.TimelineModel
 import org.droidhubworld.videomaker.model.Reel
 import org.droidhubworld.videomaker.timeline.clipFor
@@ -30,5 +32,13 @@ class ReelAdapterTest {
         assertEquals("/v", out.raw)
         assertEquals(listOf("sky", "sky"), out.scenes.map { it.extra.getValue("bg_hint").toString().trim('"') })
         assertEquals(setOf("topic"), out.extra.keys)
+    }
+
+    @Test fun volumeAndFilterSurviveOnlyWhenSet() {
+        val plain = Reel(scenes = listOf(Scene("a.mp4"))).toJson()
+        assertFalse("volume" in plain || "filter" in plain)
+        val set = Reel(scenes = listOf(Scene("a.mp4", volume = 0.5, filter = "bw", transition = "wipe")))
+        val back = Reel.parse(set.toTimeline().toReel().toJson()).scenes[0]
+        assertEquals(0.5, back.volume); assertEquals("bw", back.filter); assertEquals("wipe", back.transition)
     }
 }

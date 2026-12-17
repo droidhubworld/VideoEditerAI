@@ -30,7 +30,7 @@ internal object PreviewProxies {
 
     fun file(context: Context, c: PlayClip): File {
         val src = File(c.path!!)
-        val id = "${if (ffmpeg(context) != null) "ff" else "m3"}|${c.path}|${src.length()}|${src.lastModified()}|${c.start}|${c.duration * c.speed}"
+        val id = "${if (ffmpeg(context) != null) "ff3" else "m3"}|${c.path}|${src.length()}|${src.lastModified()}|${c.start}|${c.duration * c.speed}"
         val name = MessageDigest.getInstance("MD5").digest(id.toByteArray()).joinToString("") { "%02x".format(it) }
         return File(dir(context), "$name.mp4")
     }
@@ -44,8 +44,12 @@ internal object PreviewProxies {
             exe.path, "-y", "-nostdin", "-v", "error",
             "-ss", c.start.toString(), "-t", (c.duration * c.speed).toString(), "-i", c.path!!,
             "-vf", "scale=w='if(gt(iw,ih),-2,720)':h='if(gt(iw,ih),720,-2)',fps=30,format=yuv420p",
+            // output bhi utni hi lambi: ek frame fazool bane to cut par playhead ek frame ruk jata hai
+            "-t", (c.duration * c.speed).toString(),
             "-c:v", "h264_mediacodec", "-b:v", "4M", "-g", "30",
-            "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-f", "mp4", out.path,
+            // aawaz video se der se shuru ho to aage khamoshi bharo: player aawaz ki ghadi par chalta hai,
+            // warna cut par aage kood kar video ke shuru ke frame chhod deta hai
+            "-af", "aresample=async=1:first_pts=0", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-f", "mp4", out.path,
         ).redirectErrorStream(true).start()
         val log = StringBuilder()
         val reader = thread { runCatching { process.inputStream.bufferedReader().forEachLine { if (log.length < 2000) log.appendLine(it) } } }

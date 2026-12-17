@@ -110,12 +110,14 @@ class LocalEngine(
         val project = org.droidhubworld.videomaker.storage.ProjectScope.projectOf(paths, listOf(f.path))
         f.writeText(if (project != null) org.droidhubworld.videomaker.storage.ProjectScope.adoptText(paths, project, content) else content)
     }
-    override suspend fun thumbnail(path: String, seconds: Double): ByteArray = withContext(Dispatchers.IO) {
+    override suspend fun thumbnail(path: String, seconds: Double) = frame(path, seconds, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+    override suspend fun frameAt(path: String, seconds: Double) = frame(path, seconds, MediaMetadataRetriever.OPTION_CLOSEST)
+    private suspend fun frame(path: String, seconds: Double, option: Int): ByteArray = withContext(Dispatchers.IO) {
         val f = paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(f.path)
-            val bmp = r.getFrameAtTime((seconds * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: throw EngineException(tr("Frame not found", "फ़्रेम नहीं मिला", "Frame नहीं मिला"))
+            val bmp = r.getFrameAtTime((seconds * 1_000_000).toLong(), option) ?: throw EngineException(tr("Frame not found", "फ़्रेम नहीं मिला", "Frame नहीं मिला"))
             ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
         } finally { r.release() }
     }

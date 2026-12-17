@@ -5,7 +5,7 @@ import org.droidhubworld.timeline.model.Clip
 import org.droidhubworld.timeline.model.Timeline
 
 /** Preview ki aawaz ke liye timeline ka ek hissa (`path` khali = khamoshi). */
-data class PreviewClip(val path: String, val start: Double, val speed: Double, val duration: Double)
+data class PreviewClip(val path: String, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0)
 
 enum class MediaKind { CLIP, MUSIC }
 
@@ -16,6 +16,9 @@ interface TimelineHost {
 
     /** Ek frame ki JPEG bytes. */
     suspend fun frame(path: String, seconds: Double): ByteArray
+
+    /** Bilkul usi pal ka frame (transition ke liye); `frame` paas ka keyframe de sakta hai. */
+    suspend fun exactFrame(path: String, seconds: Double): ByteArray = frame(path, seconds)
 
     /** `from` second se `seconds` (speed lagne ke baad) tak 24 fps ke JPEG frames. */
     suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit)
@@ -28,6 +31,9 @@ interface TimelineHost {
 
     /** Kai videos/photos ek saath chuno, poori lambai wali clips. null = ye host nahi karta (tab `Picker` chalega). */
     suspend fun pickClips(timeline: Timeline): List<Clip>? = null
+
+    /** Chhota sandesh (phone par toast). */
+    fun message(text: String) {}
 
     /** File chunne ka dialog; `onPick` ko `Clip.source` / music ka path do. */
     @Composable

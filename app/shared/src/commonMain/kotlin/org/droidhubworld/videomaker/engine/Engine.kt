@@ -64,6 +64,9 @@ interface Engine {
     suspend fun thumbnail(path: String, seconds: Double = 0.0): ByteArray
     fun fileUrl(path: String): String
     /** Video ki lambai (second); na pata ho to null. */
+    /** Usi pal ka frame (`thumbnail` paas ka keyframe de sakta hai). */
+    suspend fun frameAt(path: String, seconds: Double): ByteArray = thumbnail(path, seconds)
+
     suspend fun mediaDuration(path: String): Double? = null
     /** Preview ke liye `from` second se `seconds` (speed lagane ke baad) tak 24 fps ke JPEG frames, ek-ek karke. */
     suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {

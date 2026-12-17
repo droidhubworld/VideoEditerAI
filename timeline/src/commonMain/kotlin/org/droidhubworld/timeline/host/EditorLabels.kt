@@ -5,6 +5,27 @@ import androidx.compose.runtime.staticCompositionLocalOf
 /** Editor ke saare shabd. App apni bhasha de; na de to English. */
 class EditorLabels(
     val title: String = "Timeline editor",
+    val volumeLabel: String = "Volume",
+    val cancel: String = "Cancel",
+    val applyAll: String = "Apply to all",
+    val done: String = "Done",
+    val canvasLabel: String = "Canvas",
+    val addAudio: String = "Add audio",
+    val addOverlay: String = "Add overlay",
+    val overlay: String = "Overlay",
+    val sticker: String = "Sticker",
+    val captions: String = "Captions",
+    val voiceover: String = "Voiceover",
+    val adjust: String = "Adjust",
+    val opacity: String = "Opacity",
+    val keyframe: String = "Keyframe",
+    val comingSoon: String = "Coming soon",
+    /** `Transitions.IDS` ke kram me. */
+    val transitionNames: List<String> = listOf("None", "Fade", "Dissolve", "Slide", "Wipe", "Zoom"),
+    val firstClipNote: String = "The first clip has no transition.",
+    val filterLabel: String = "Filter",
+    /** `Filters.IDS` ke kram me. */
+    val filterNames: List<String> = listOf("None", "Warm", "Cool", "B&W", "Sepia", "Vivid", "Bright", "Dark"),
     val split: String = "Split",
     val duplicate: String = "Duplicate",
     val moveBack: String = "Move left",

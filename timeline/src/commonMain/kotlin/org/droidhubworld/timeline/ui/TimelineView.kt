@@ -138,7 +138,7 @@ fun TimelineView(
                                     Box(Modifier.weight(1f).fillMaxHeight()) { frame?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
                                 }
                             }
-                            Text("${sc.source.substringAfterLast('/').ifBlank { "${i + 1}" }} · ${TimelineModel.round1(sc.duration)}s" + if (sc.speed != 1.0) " · ${sc.speed}x" else "",
+                            Text((if (i > 0 && sc.transition.isNotEmpty()) "⇄ " else "") + "${sc.source.substringAfterLast('/').ifBlank { "${i + 1}" }} · ${TimelineModel.round1(sc.duration)}s" + if (sc.speed != 1.0) " · ${sc.speed}x" else "",
                                 Modifier.background(Color(0xAA000000), RoundedCornerShape(bottomEnd = 8.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
                                 color = Color.White, fontSize = 11.sp, maxLines = 1)
                             Box(Modifier.align(Alignment.CenterStart).width(8.dp).fillMaxHeight().background(if (i == selected) Ed.Accent.copy(alpha = 0.7f) else Color(0x33FFFFFF)).grab(Grab.Left))
