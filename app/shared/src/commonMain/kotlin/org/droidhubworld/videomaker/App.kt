@@ -151,7 +151,7 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                 Screen.Project -> current?.let { p -> ProjectScreen(p, reelReady, needClips, onBack = { screen = Screen.Home }, onOpen = { screen = it }) }
                 Screen.Text2Reel -> Text2ReelScreen(engine, current, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } }, onRawSaved = { r -> current = current?.copy(raw = r) })
                 Screen.BestClips -> BestClipsScreen(engine, null, onBack = null)   // project se alag: apna alag kaam
-                Screen.Editor -> SceneEditorScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } }, onTimeline = if (org.droidhubworld.videomaker.ui.components.isPhone) null else { p -> project = p; timelineFromEditor = true; screen = Screen.Timeline })
+                Screen.Editor -> SceneEditorScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } }, onTimeline = { p -> project = p; timelineFromEditor = true; screen = Screen.Timeline })
                 Screen.Timeline -> TimelineScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project,
                     onBack = { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = if (timelineFromEditor) Screen.Editor else if (current != null) Screen.Project else Screen.Home } })
                 Screen.MakeReel -> MakeReelScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { org.droidhubworld.videomaker.ui.state.RunGuard.leave { screen = Screen.Project } } }) { project = it; screen = Screen.Editor }
@@ -161,7 +161,9 @@ private fun AppContent(engine: Engine, serverUrl: String) {
             }
     }
     BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-        if (maxWidth < 600.dp) {
+        if (screen == Screen.Timeline) {
+            body()   // editor ko poori screen (na patti, na vigyapan); wapsi uske Back se
+        } else if (maxWidth < 600.dp) {
             // Phone: bagal ki patti aur upar ka toolbar/drawer abhi chhupe hain; sirf neeche ki patti
             run {
                 Column(Modifier.fillMaxSize()) {
@@ -179,8 +181,6 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                     }   // patti ne status bar ki jagah le li: neeche dobara nahi
                 }
             }
-        } else if (screen == Screen.Timeline) {
-            body()   // editor ko poori khidki (bagal ki patti nahi); wapsi uske Back se
         } else {
             Row(Modifier.fillMaxSize()) {
                 NavigationRail {

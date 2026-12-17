@@ -1,6 +1,6 @@
 package org.droidhubworld.videomaker
 
-import org.droidhubworld.videomaker.ui.editor.AudioOut
+import org.droidhubworld.timeline.preview.AudioOut
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.Clip

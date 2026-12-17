@@ -1,0 +1,12 @@
+package org.droidhubworld.timeline.preview
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+
+actual val hasNativePlayer = false
+
+@Composable
+actual fun NativePlayer(
+    clips: List<PlayClip>, music: String?, time: Double, playing: Boolean,
+    onTime: (Double) -> Unit, onEnd: () -> Unit, modifier: Modifier,
+) = Unit

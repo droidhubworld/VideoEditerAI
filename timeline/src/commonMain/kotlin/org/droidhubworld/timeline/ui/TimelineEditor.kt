@@ -1,0 +1,131 @@
+package org.droidhubworld.timeline.ui
+
+import org.droidhubworld.timeline.preview.hasNativePlayer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.dp
+import org.droidhubworld.timeline.host.*
+import org.droidhubworld.timeline.model.*
+import org.droidhubworld.timeline.preview.playReel
+
+/** Upar ki patti: wapsi, naam, save ki halat. `history` null = abhi kuch khula nahi. */
+@Composable
+fun TimelineHeader(name: String, history: History?, onSave: () -> Unit, onBack: (() -> Unit)? = null, onNew: (() -> Unit)? = null) {
+    val s = LocalEditorLabels.current
+    CompositionLocalProvider(LocalContentColor provides Ed.Text) {
+        Row(Modifier.fillMaxWidth().background(Ed.Deep).padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (onBack != null) IconBtn(Icon.Back, onBack)
+            Text(s.title + (if (name.isNotBlank()) "  ·  $name" else ""), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            if (onNew != null) DarkButton("＋ ${s.newProject}", onNew)
+            history?.let { h ->
+                Text(if (h.dirty) "● ${s.unsaved}" else "✓ ${s.saved}", color = Ed.Dim, style = MaterialTheme.typography.labelMedium)
+                DarkButton(s.save, onSave, enabled = h.dirty)
+            }
+        }
+    }
+}
+
+/** Editor ka rang (host ke apne hisson ke liye). */
+val EditorBackground get() = Ed.Bg
+val EditorText get() = Ed.Text
+
+/**
+ * Poora editor: library, preview, toolbar, tracks. Chaudi screen: library baayen, preview daayen; tang: ek ke neeche ek.
+ * Badlav `onHistory` se bahar jate hain; save aur export host karta hai.
+ */
+@Composable
+fun TimelineEditor(
+    history: History, onHistory: (History) -> Unit, host: TimelineHost,
+    onExport: () -> Unit, exportEnabled: Boolean = true, modifier: Modifier = Modifier,
+) {
+    var time by remember { mutableStateOf(0.0) }
+    var selected by remember { mutableStateOf(0) }
+    var zoom by remember { mutableStateOf(70f) }
+    fun edit(r: Timeline) = onHistory(history.push(r))
+    var playing by remember { mutableStateOf(false) }
+    var live by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(history.present) { if (!playing) live = null }   // undo / badlav: purani tasveer hatao
+    // Play: bina aawaz. Chalte waqt badlav ho to wahin se dobara shuru.
+    LaunchedEffect(playing, history.present) {
+        if (!playing || hasNativePlayer) return@LaunchedEffect   // native player apni ghadi khud chalata hai
+        val timeline = history.present
+        playReel(host, timeline, time) { t, picture -> time = t; selected = TimelineModel.sceneAt(timeline, t); live = picture }
+        time = timeline.totalSeconds
+        playing = false
+    }
+    val h = history
+    CompositionLocalProvider(LocalContentColor provides Ed.Text) {
+    Column(modifier.fillMaxWidth().background(Ed.Bg)) {
+        val timeline = h.present
+        val total = timeline.totalSeconds
+        val at = time.coerceIn(0.0, total)
+        val sel = selected.coerceIn(0, maxOf(0, timeline.clips.lastIndex))
+        val canExport = exportEnabled && timeline.clips.isNotEmpty()
+        fun seek(t: Double) { playing = false; live = null; time = t.coerceIn(0.0, total); selected = TimelineModel.sceneAt(timeline, time) }
+        fun select(i: Int) {
+            playing = false; live = null
+            selected = i
+            val start = TimelineModel.starts(timeline).getOrNull(i) ?: return
+            if (at < start || at >= start + timeline.clips[i].duration) time = start
+        }
+
+        fun togglePlay() { if (!playing && at >= total) time = 0.0; playing = !playing }
+        val preview: @Composable (Modifier) -> Unit = { m ->
+            PreviewPane(host, timeline, at, m, live, playing,
+                onTime = { t -> time = t; selected = TimelineModel.sceneAt(timeline, t) }, onEnd = { playing = false })
+        }
+
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            if (maxWidth < 600.dp) {
+                MobileEditor(host, h, onHistory, at, sel, zoom, playing, canExport, preview,
+                    onZoom = { zoom = it }, onSeek = ::seek, onSelect = ::select, onPlay = ::togglePlay, onExport = onExport)
+                return@BoxWithConstraints
+            }
+            val wide = maxWidth >= 900.dp
+            val view = maxWidth - 128.dp
+            val toolbar: @Composable () -> Unit = {
+                EditorToolbar(
+                    left = listOf(
+                        ToolAction(Icon.Undo, h.past.isNotEmpty()) { onHistory(h.undo()) },
+                        ToolAction(Icon.Redo, h.future.isNotEmpty()) { onHistory(h.redo()) },
+                        ToolAction(Icon.Trash, timeline.clips.size > 1) { edit(TimelineModel.delete(timeline, sel)) },
+                        ToolAction(Icon.Cut, TimelineModel.canSplit(timeline, at)) { edit(TimelineModel.split(timeline, at)) },
+                        ToolAction(Icon.Copy, timeline.clips.isNotEmpty()) { edit(TimelineModel.duplicate(timeline, sel)) },
+                        ToolAction(Icon.Plus, true) { edit(timeline.copy(clips = timeline.clips + Clip())); selected = timeline.clips.size; time = total },
+                        ToolAction(Icon.Crop), ToolAction(Icon.Speed), ToolAction(Icon.Color), ToolAction(Icon.Screen), ToolAction(Icon.Sliders),
+                    ),
+                    render = ToolAction(Icon.Render, canExport) { onExport() },
+                    onFit = { if (total > 0) zoom = ((view.value - 40f) / total.toFloat()).coerceIn(20f, 200f) },
+                    zoom = zoom, onZoom = { zoom = it },
+                )
+            }
+            val library: @Composable (Modifier) -> Unit = { m -> LibraryPanel(host, timeline, sel, ::edit, canExport, onExport, m) }
+            val player: @Composable (Modifier) -> Unit = { m ->
+                Column(m) {
+                    preview(Modifier.fillMaxWidth().weight(1f))
+                    PlayerBar(at, total, playing, ::seek, ::togglePlay)
+                }
+            }
+            val timeline: @Composable (Modifier) -> Unit = { m ->
+                TimelineView(host, timeline, at, sel, zoom, onSeek = ::seek, onSelect = ::select, onCommit = ::edit, modifier = m)
+            }
+            Column(Modifier.fillMaxSize()) {
+                if (wide) Row(Modifier.fillMaxWidth().weight(1.15f)) {
+                    library(Modifier.weight(1.2f).fillMaxHeight())
+                    Box(Modifier.width(2.dp).fillMaxHeight().background(Ed.Line))
+                    player(Modifier.weight(1f).fillMaxHeight())
+                } else player(Modifier.fillMaxWidth().weight(1f))
+                Box(Modifier.fillMaxWidth().height(2.dp).background(Ed.Line))
+                toolbar()
+                timeline(Modifier.fillMaxWidth().weight(1f))
+                if (!wide) library(Modifier.fillMaxWidth().weight(1f))
+            }
+        }
+    }
+    }
+}

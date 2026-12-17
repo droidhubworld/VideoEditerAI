@@ -62,6 +62,7 @@ class ApplicationTest {
                 .inheritIO().start().waitFor()
             assertEquals(0, made)
             client.post("/allow-folder?path=${dir.path}")
+            assertTrue(client.get("/duration?path=${clip.path}").bodyAsText().contains("\"seconds\":3.0"))
             val r = client.get("/preview-frames?path=${clip.path}&t=0.5&seconds=1&speed=2")
             assertEquals(HttpStatusCode.OK, r.status)
             val b = r.readRawBytes()

@@ -1,0 +1,30 @@
+package org.droidhubworld.videomaker.timeline
+
+import org.droidhubworld.timeline.model.Clip
+import org.droidhubworld.timeline.model.TimelineModel
+import org.droidhubworld.videomaker.engine.Engine
+
+/**
+ * Kai videos/photos chunne wala system dialog; desktop `main` aur Android `MainActivity` dete hain. null = is platform par nahi.
+ * `dest`: phone par files yahan (project ke andar) copy hoti hain; desktop ise nahi dekhta (copy nahi karta).
+ */
+object MultiPick {
+    var handler: (suspend (dest: String?) -> List<String>)? = null
+}
+
+internal fun mediaFolder(project: String) = project.takeIf { it.isNotBlank() }?.let { it.trimEnd('/') + "/input/raw" }
+
+private val PHOTOS = setOf("jpg", "jpeg", "png", "webp", "heic", "bmp", "gif")
+
+/** Video poori lambai (max 60s), photo 3s; lambai na pata ho to 5s. */
+internal fun clipFor(path: String, length: Double?): Clip {
+    val photo = path.substringAfterLast('.').lowercase() in PHOTOS
+    val seconds = if (photo) 3.0 else length?.coerceIn(TimelineModel.MIN, TimelineModel.MAX) ?: 5.0
+    return Clip(source = path, duration = TimelineModel.round1(seconds))
+}
+
+/** Chuni files: unke folder ko ijazat, lambai naapo, clips banao. Files copy nahi hoti. */
+internal suspend fun importClips(engine: Engine, paths: List<String>): List<Clip> {
+    paths.map { it.substringBeforeLast('/') }.distinct().forEach { runCatching { engine.allowFolder(it) } }
+    return paths.map { clipFor(it, runCatching { engine.mediaDuration(it) }.getOrNull()) }
+}

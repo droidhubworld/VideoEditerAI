@@ -8,12 +8,18 @@ internal class AudioPart(val file: File?, val start: Double, val speed: Double, 
 
 private const val RATE = 44100
 
-private fun hasAudio(f: File): Boolean {
+/** `ffmpeg -i` ka ब्यौरा (ffprobe ki zaroorat nahi). */
+private fun mediaInfo(f: File): String {
     val p = ProcessBuilder(Config.ffmpegCmd(), "-hide_banner", "-i", f.path).redirectErrorStream(true).start()
     val info = p.inputStream.bufferedReader().readText()
     p.waitFor()
-    return info.lineSequence().any { it.trimStart().startsWith("Stream #") && "Audio:" in it }
+    return info
 }
+
+private fun hasAudio(f: File) = mediaInfo(f).lineSequence().any { it.trimStart().startsWith("Stream #") && "Audio:" in it }
+
+internal fun durationSeconds(f: File): Double? = Regex("Duration: (\\d+):(\\d+):(\\d+(\\.\\d+)?)").find(mediaInfo(f))?.destructured
+    ?.let { (h, m, s) -> h.toInt() * 3600 + m.toInt() * 60 + s.toDouble() }
 
 private fun tempo(speed: Double): String {
     var s = speed

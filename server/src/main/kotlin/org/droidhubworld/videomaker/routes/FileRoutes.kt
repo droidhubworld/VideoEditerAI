@@ -168,6 +168,13 @@ fun Route.fileRoutes() {
         call.respondBytes(bytes, ContentType.Application.OctetStream)
     }
 
+    get("/duration") {
+        val f = safe(call.request.queryParameters["path"])
+        if (f == null || !f.isFile || kindOf(f) != "video") return@get call.error(HttpStatusCode.NotFound, "file nahi mili")
+        val seconds = withContext(Dispatchers.IO) { durationSeconds(f) }
+        call.json(buildJsonObject { if (seconds != null) put("seconds", seconds) })
+    }
+
     // Ek frame ki chhoti tasveer (scene editor ke thumbnail)
     get("/thumb") {
         val f = safe(call.request.queryParameters["path"])

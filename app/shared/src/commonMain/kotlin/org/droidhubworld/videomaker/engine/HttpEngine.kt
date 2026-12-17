@@ -1,5 +1,6 @@
 package org.droidhubworld.videomaker.engine
 
+import org.droidhubworld.timeline.host.PreviewClip
 import io.ktor.utils.io.readAvailable
 import io.ktor.client.*
 import io.ktor.client.call.body
@@ -168,6 +169,9 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
         if (!r.status.isSuccess()) throw EngineException("preview audio HTTP ${r.status.value}")
         return r.body()
     }
+
+    override suspend fun mediaDuration(path: String): Double? =
+        Json.parseToJsonElement(get("/duration", "path" to path)).jsonObject["seconds"]?.jsonPrimitive?.doubleOrNull
 
     override suspend fun setupStatus(): SetupStatus {
         val o = Json.parseToJsonElement(get("/setup/status")).jsonObject

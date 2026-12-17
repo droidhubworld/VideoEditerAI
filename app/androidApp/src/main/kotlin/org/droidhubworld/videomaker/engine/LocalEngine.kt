@@ -120,6 +120,9 @@ class LocalEngine(
         } finally { r.release() }
     }
     override fun fileUrl(path: String): String = "file://$path"
+    override suspend fun mediaDuration(path: String): Double? = withContext(Dispatchers.IO) {
+        paths.safe(path)?.let { org.droidhubworld.videomaker.tools.autocut.AndroidAudioEnergy.durationSeconds(it) }?.takeIf { it > 0 }
+    }
 
     // ---- setup / settings ----
     override suspend fun setupStatus(): SetupStatus = withContext(Dispatchers.IO) {

@@ -82,6 +82,19 @@ class MainActivity : ComponentActivity() {
             kotlinx.coroutines.withContext(Dispatchers.Main) { many.launch("video/*") }
             d.await()
         }
+        // Timeline editor: videos + photos ek saath, project ke andar copy
+        var mediaDone: kotlinx.coroutines.CompletableDeferred<List<android.net.Uri>>? = null
+        val media = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> mediaDone?.complete(uris) }
+        org.droidhubworld.videomaker.timeline.MultiPick.handler = handler@{ dest ->
+            val d = kotlinx.coroutines.CompletableDeferred<List<android.net.Uri>>().also { mediaDone?.complete(emptyList()); mediaDone = it }
+            kotlinx.coroutines.withContext(Dispatchers.Main) { media.launch(arrayOf("video/*", "image/*")) }
+            val uris = d.await()
+            val dir = java.io.File(dest ?: paths.inputs.path)
+            if (uris.isEmpty()) return@handler emptyList()
+            var copied = emptyList<String>()
+            ImportLoader.run { withContext(Dispatchers.IO) { copied = ImportFile.copyFiles(applicationContext, uris, dir, paths) }; copied.size }
+            copied
+        }
         setContent {
             App(engine = engine)
         }

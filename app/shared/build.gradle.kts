@@ -69,6 +69,7 @@ kotlin {
         }
         commonMain.dependencies {
             api(project(":core"))
+            api(project(":timeline"))
             implementation(libs.compose.runtime)
             implementation(libs.kotlinx.serializationJson)
             implementation(libs.ktor.clientCore)

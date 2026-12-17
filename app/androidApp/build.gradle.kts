@@ -68,6 +68,8 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        // libffmpeg.so asal me chalne wala program hai: install par disk par nikalna zaroori
+        jniLibs { useLegacyPackaging = true }
     }
     buildTypes {
         debug {
