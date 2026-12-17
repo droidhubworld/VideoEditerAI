@@ -7,7 +7,7 @@ import java.io.File
 internal class AudioPart(val file: File?, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0)
 
 /** Voiceover: timeline par `start` se `duration` tak. */
-internal class VoicePart(val file: File, val start: Double, val duration: Double, val volume: Double = 1.0)
+internal class VoicePart(val file: File, val start: Double, val duration: Double, val volume: Double = 1.0, val from: Double = 0.0)
 
 private const val RATE = 44100
 
@@ -65,7 +65,7 @@ internal fun previewAudioCommand(parts: List<AudioPart>, music: File?, from: Dou
         said.forEachIndexed { n, v ->
             cmd += listOf("-vn", "-i", v.file.path)
             val ms = (v.start * 1000).toLong()
-            graph.append("[${input++}:a:0]atrim=end=${minOf(v.duration, total - v.start)},aresample=$RATE,aformat=channel_layouts=stereo,adelay=$ms|$ms,volume=${v.volume}[v$n];")
+            graph.append("[${input++}:a:0]atrim=start=${v.from}:end=${v.from + minOf(v.duration, total - v.start)},asetpts=PTS-STARTPTS,aresample=$RATE,aformat=channel_layouts=stereo,adelay=$ms|$ms,volume=${v.volume}[v$n];")
         }
         graph.append("[a1]" + said.indices.joinToString("") { "[v$it]" } + "amix=inputs=${said.size + 1}:duration=first:normalize=0[a2];")
         mixed = "a2"

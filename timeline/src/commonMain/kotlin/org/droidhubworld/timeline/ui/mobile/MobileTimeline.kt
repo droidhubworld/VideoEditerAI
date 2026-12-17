@@ -42,6 +42,8 @@ import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.model.Overlay
 import org.droidhubworld.timeline.model.Stickers
 import org.droidhubworld.timeline.model.Timeline
+import org.droidhubworld.timeline.model.Voice
+import org.droidhubworld.timeline.model.Voices
 import org.droidhubworld.timeline.model.TimelineModel
 import org.droidhubworld.timeline.ui.*
 import kotlin.math.ceil
@@ -56,6 +58,7 @@ private const val RULER = 26f    // samay ki patti; iske neeche se scroll wala h
 private const val ROW = 40f      // overlay patti
 private const val HEAD = 52f     // aankh / khinchne ke nishan, har ek ki chaudai
 
+private data class VoiceEdge(val index: Int, val left: Boolean, val px: Float)
 private data class RowDrag(val lane: Int, val py: Float = 0f, val scroll: Float = 0f)   // ≡ se poori patti; py dp me
 private data class OverlayDrag(val index: Int, val mode: Int, val px: Float, val py: Float = 0f, val scroll: Float = 0f)
 private const val MOVE = 0
@@ -81,6 +84,7 @@ internal fun MobileTimeline(
     host: TimelineHost, timeline: Timeline, time: Double, selected: Int, dpPerSec: Float,
     onZoom: (Float) -> Unit, onSeek: (Double) -> Unit, onSelect: (Int) -> Unit, onCommit: (Timeline) -> Unit,
     onMoved: (Int) -> Unit, onText: (Int) -> Unit, onSound: () -> Unit, onTransition: (Int) -> Unit, onAdd: () -> Unit, onOverlay: () -> Unit, overlay: Int, onPickOverlay: (Int) -> Unit, onCaption: (Int) -> Unit, onVoice: (Int) -> Unit, onMoveVoice: (Int, Double) -> Unit, modifier: Modifier,
+    voicePick: Int = -1, onTrimVoice: (Int, Voice) -> Unit = { _, _ -> },
 ) {
     val s = LocalEditorLabels.current
     val density = LocalDensity.current.density
@@ -210,6 +214,7 @@ internal fun MobileTimeline(
         val voiced = shown.voices.isNotEmpty()
         val base = 33f + (if (words) 30f else 0f) + (if (said) 30f else 0f) + (if (voiced) 30f else 0f)
         var held by remember { mutableStateOf<Pair<Int, Float>?>(null) }   // khisakti voiceover: (kaun, kitne px)   // overlay pattiyon ke neeche kitni jagah
+        var vedge by remember { mutableStateOf<VoiceEdge?>(null) }   // voiceover ka khinchta kinara
         val lanes = TimelineModel.overlayLanes(timeline.overlays)
         val count = (lanes.maxOrNull() ?: -1) + 1
         val content = base + ROW * (maxOf(1, count) + if (bar != null) 1 else 0)
@@ -318,7 +323,7 @@ internal fun MobileTimeline(
                 val left = x(starts[i])
                 val w = (c.duration * dpPerSec).toFloat()
                 if (left > width || left + w < 0 || c.texts.isEmpty()) return@forEachIndexed
-                Box(Modifier.offset(left.dp, yOf(61f).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Mo.Words)
+                Box(Modifier.offset(left.dp, yOf(61f + (if (voiced) 30f else 0f)).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Mo.Words)
                     .clickable { onText(i) }.padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
                     Text(c.texts.joinToString(" · ") { it.text }, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -327,28 +332,58 @@ internal fun MobileTimeline(
                 val left = x(c.start)
                 val w = ((c.end - c.start) * dpPerSec).toFloat()
                 if (left > width || left + w < 0) return@forEachIndexed
-                Box(Modifier.offset(left.dp, yOf(base - 2f - (if (voiced) 30f else 0f)).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF2E6FB7))
+                Box(Modifier.offset(left.dp, yOf(base - 2f).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF2E6FB7))
                     .clickable { onCaption(i) }.padding(horizontal = 5.dp), contentAlignment = Alignment.CenterStart) {
                     Text(c.text, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            // voiceover: dabao = sudhaaro, der tak dabakar khiskao
-            shown.voices.forEachIndexed { i, v ->
+            // voiceover: dabao = chuno (neeche menu), der tak dabakar khiskao, chuni patti ke peele kinare khinch kar chhota-bada
+            shown.voices.forEachIndexed { i, saved ->
+                val pull = vedge?.takeIf { it.index == i }
+                val v = pull?.let { if (it.left) Voices.trimStart(shown, i, it.px / density / dpPerSec.toDouble()) else Voices.trimEnd(shown, i, it.px / density / dpPerSec.toDouble()) } ?: saved
                 val moved = held?.takeIf { it.first == i }?.second ?: 0f
                 val left = x(v.start) + moved / density
                 val w = (v.duration * dpPerSec).toFloat()
-                if (moved == 0f && (left > width || left + w < 0)) return@forEachIndexed
-                Box(Modifier.offset(left.dp, yOf(base - 2f).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFFB83B5E))
-                    .pointerInput(i, v, dpPerSec) {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { held = i to 0f }, onDragCancel = { held = null },
-                            onDragEnd = {
-                                val px = held?.second ?: 0f; held = null
-                                onMoveVoice(i, (v.start + px / density / dpPerSec).coerceIn(0.0, maxOf(0.0, shown.totalSeconds - 0.3)))
-                            },
-                        ) { change, by -> change.consume(); held = i to ((held?.second ?: 0f) + by.x) }
-                    }.clickable { onVoice(i) }.padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
-                    Text("🎙 ${i + 1}", color = Color.White, fontSize = 11.sp, maxLines = 1)
+                if (pull == null && moved == 0f && (left > width || left + w < 0)) return@forEachIndexed
+                val picked = i == voicePick
+                key(i) {
+                    Box(Modifier.offset(left.dp, yOf(61f).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF8DB33A))
+                        .border(if (picked) 2.dp else 0.dp, if (picked) Mo.Pick else Color.Transparent, RoundedCornerShape(6.dp))
+                        .pointerInput(i, saved, dpPerSec) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { held = i to 0f }, onDragCancel = { held = null },
+                                onDragEnd = {
+                                    val px = held?.second ?: 0f; held = null
+                                    onMoveVoice(i, (saved.start + px / density / dpPerSec).coerceIn(0.0, maxOf(0.0, shown.totalSeconds - 0.3)))
+                                },
+                            ) { change, by -> change.consume(); held = i to ((held?.second ?: 0f) + by.x) }
+                        }.clickable { onVoice(i) }, contentAlignment = Alignment.CenterStart) {
+                        // sajavati lakeerein (asli waveform nahi)
+                        Canvas(Modifier.fillMaxSize()) {
+                            var k = (v.from * 40).toInt(); var at = 2.dp.toPx()
+                            while (at < size.width) {
+                                val tall = (2 + (k * 7 + k * k * 3) % 6).dp.toPx()
+                                drawLine(Color(0x804A6318), Offset(at, size.height), Offset(at, size.height - tall), 1.dp.toPx())
+                                at += 3.dp.toPx(); k++
+                            }
+                        }
+                        Row(Modifier.padding(start = if (picked) 16.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            EdIcon(Icon.Mic, 13.dp, Color.White)
+                            Text(if (v.source.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) s.soundTool else s.voiceover, color = Color.White, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                    if (picked) for (onLeft in listOf(true, false)) Box(Modifier.offset((if (onLeft) left - 4f else left + w - 12f).dp, yOf(61f).dp).width(16.dp).height(26.dp)
+                        .pointerInput(i, saved, dpPerSec, onLeft) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { vedge = VoiceEdge(i, onLeft, 0f) }, onDragCancel = { vedge = null },
+                                onDragEnd = {
+                                    val by = (vedge?.px ?: 0f) / density / dpPerSec.toDouble(); vedge = null
+                                    (if (onLeft) Voices.trimStart(shown, i, by) else Voices.trimEnd(shown, i, by))?.let { onTrimVoice(i, it) }
+                                },
+                            ) { change, dx -> change.consume(); vedge = vedge?.let { it.copy(px = it.px + dx) } }
+                        }, contentAlignment = if (onLeft) Alignment.CenterEnd else Alignment.CenterStart) {
+                        Box(Modifier.width(10.dp).height(26.dp).clip(RoundedCornerShape(4.dp)).background(Mo.Pick), contentAlignment = Alignment.Center) { Box(Modifier.width(2.dp).height(12.dp).background(Color(0xFF5A4300))) }
+                    }
                 }
             }
             if (shown.overlays.isEmpty()) Box(Modifier.offset(x(0.0).dp, yOf(base + 30f).dp).wide(maxOf(150f, (shown.totalSeconds * dpPerSec).toFloat()).dp).height(26.dp)

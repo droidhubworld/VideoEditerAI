@@ -59,19 +59,43 @@ fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: 
     val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
     Box(modifier, contentAlignment = Alignment.Center) {
         BoxWithConstraints(Modifier.aspectRatio(ratio).clipToBounds().background(Color.Black), contentAlignment = Alignment.Center) {
-            if (hasNativePlayer) NativePlayer(playClips, timeline.music.takeIf { !muted }, time, playing, onTime, onEnd, Modifier.fillMaxSize(), Filters.matrix(sc?.filter.orEmpty()),
+            // ruke hue clip ke bilkul shuru par harkat na lagayein (warna parda khali dikhe)
+            Framed(sc, if (playing || local > 0.001) sc?.let { ClipAnim.pose(it.animIn, it.animOut, local, it.duration) } ?: AnimPose() else AnimPose()) {
+            if (hasNativePlayer) NativePlayer(playClips, timeline.music.takeIf { !muted }, time, playing, onTime, onEnd, Modifier.fillMaxSize(), sc?.let(Filters::look),
                 if (muted) emptyList() else timeline.voices.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } })
-            if (!native) frame?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filterColor(sc?.filter.orEmpty())) } ?: Text("🎬", fontSize = 34.sp)
+            if (!native) frame?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = sc?.let(::lookColor)) } ?: Text("🎬", fontSize = 34.sp)
+            }
             if (changing) {
                 val pose = Transitions.pose(sc!!.transition, (local / length).toFloat())
                 ends[i - 1]?.let { old ->
-                    Image(old, null, Modifier.fillMaxSize().oldFrame(pose), contentScale = ContentScale.Crop, colorFilter = filterColor(timeline.clips[i - 1].filter))
+                    Box(Modifier.fillMaxSize().oldFrame(pose).background(Color.Black)) {
+                        Framed(timeline.clips[i - 1]) { Image(old, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = lookColor(timeline.clips[i - 1])) }
+                    }
                 }
                 if (pose.cover > 0f) Box(Modifier.fillMaxSize().background((if (pose.white) Color.White else Color.Black).copy(alpha = pose.cover.coerceIn(0f, 1f))))
             }
             sc?.let { TextCard(it.texts, timeline.format, local, it.duration, animate = playing, modifier = Modifier.fillMaxSize()) }
             OverlayLayer(host, timeline, time, if (playing) -1 else selectedOverlay, onPickOverlay, onChangeOverlay, Modifier.fillMaxSize())
             if (timeline.captionStyle.isNotEmpty()) Captions.style(timeline.captionStyle).let { CaptionLayer(Captions.frame(timeline.captions, it, time), it, Modifier.fillMaxSize()) }
+        }
+    }
+}
+
+/** Clip ka ghumav, crop aur opacity. 90/270 par andar ka khana ulta (chaudai↔unchai) taki ghumne ke baad frame bhara rahe. */
+@Composable
+private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), content: @Composable BoxScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+        val turn = clip?.rotate ?: 0
+        val side = turn % 180 != 0
+        val w = maxWidth; val h = maxHeight
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            val z = (clip?.zoom ?: 1.0).toFloat()
+            scaleX = z * pose.scale; scaleY = z * pose.scale
+            translationX = ((z - 1f) * (0.5f - (clip?.panX ?: 0.5).toFloat()) + pose.dx) * size.width
+            translationY = ((z - 1f) * (0.5f - (clip?.panY ?: 0.5).toFloat()) + pose.dy) * size.height
+            alpha = (clip?.opacity ?: 1.0).toFloat() * pose.alpha
+        }, contentAlignment = Alignment.Center) {
+            Box(Modifier.requiredSize(if (side) h else w, if (side) w else h).graphicsLayer { rotationZ = turn.toFloat() }, contentAlignment = Alignment.Center, content = content)
         }
     }
 }

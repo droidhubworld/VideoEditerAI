@@ -1,5 +1,10 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -70,11 +75,17 @@ internal fun MobileEditor(
     PanelBackHandler(stickers != null) { stickers = null }
     var captions by remember { mutableStateOf(false) }
     var captionLine by remember { mutableStateOf(-1) }
+    var voicePick by remember { mutableStateOf(-1) }   // chuna voiceover (-1 = koi nahi)
+    var voiceEdit by remember { mutableStateOf(-1) }   // uski aawaz wala dialog
+    if (voiceEdit >= 0) VoiceEdit(timeline, voiceEdit, time, ::edit) { voiceEdit = -1 }
+    LaunchedEffect(selected, overlay) { if (selected >= 0 || overlay >= 0) voicePick = -1 }
+    PanelBackHandler(voicePick >= 0) { voicePick = -1 }
     PanelBackHandler(captions) { captions = false }
     if (captionLine >= 0) CaptionEdit(timeline, captionLine, ::edit) { captionLine = -1 }
     pickPicture?.let { which -> host.Picker(MediaKind.IMAGE, timeline, { place(it, which); pickPicture = null }, { pickPicture = null }) }
     // transition chunte hi (ya samay badalte hi) utne hi samay ka preview chalao
     var request by remember { mutableStateOf(0) }
+    var replay by remember { mutableStateOf(Triple(0.0, 0.0, 0)) }
     var stopAt by remember { mutableStateOf<Double?>(null) }
     val isPlaying by rememberUpdatedState(playing)
     val play by rememberUpdatedState(onPlay)
@@ -101,9 +112,79 @@ internal fun MobileEditor(
         edit(TimelineModel.update(current.present, selected, change(c)))
         request++
     }
+    // animation chunte hi wahi hissa chala kar dikhao
+    val moving = current.present.clips.getOrNull(selected)
+    fun show(entry: Boolean) {
+        val t = current.present
+        val c = t.clips.getOrNull(selected) ?: return
+        val begin = TimelineModel.starts(t)[selected]
+        val from = if (entry) begin else begin + c.duration - ClipAnim.seconds(c.duration) - 0.3
+        replay = Triple(from, minOf(from + 1.0, begin + c.duration - 0.02), replay.third + 1)
+    }
+    var seen by remember { mutableStateOf("" to "") }
+    LaunchedEffect(panel == Panel.ANIMATION, moving?.animIn, moving?.animOut) {
+        val now = (moving?.animIn ?: "") to (moving?.animOut ?: "")
+        if (panel == Panel.ANIMATION && now != seen) show(now.first != seen.first)
+        seen = now
+    }
+    LaunchedEffect(replay.third) {
+        if (replay.third == 0) return@LaunchedEffect
+        if (isPlaying) play()
+        stopAt = null
+        seekTo(replay.first)
+        delay(250)
+        stopAt = replay.second
+        play()
+    }
+    // Extract audio: clip ki aawaz voiceover patti par, clip chup
+    fun extract() {
+        val c = timeline.clips.getOrNull(selected) ?: return
+        val at = TimelineModel.starts(timeline)[selected]
+        if (c.speed != 1.0) return host.message(s.extractSpeed)
+        if (timeline.voices.any { it.start < at + c.duration - 0.05 && it.start + it.duration > at + 0.05 }) return host.message(s.noRoom)
+        val muted = TimelineModel.update(timeline, selected, c.copy(volume = 0.0))
+        edit(muted.copy(voices = muted.voices + Voice(c.source, at, c.duration, from = c.start, total = c.start + c.duration)))
+        host.message(s.extracted)
+    }
+    // Reverse: nayi ulti file banti hai, clip usi ko dikhati hai (Undo se asli wapas)
+    var reversing by remember { mutableStateOf(-1) }   // -1 = nahi chal raha, warna pratishat
+    var reverseJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun reverse() {
+        val i = selected
+        val c = timeline.clips.getOrNull(i) ?: return
+        val path = host.resolve(timeline, c.source) ?: return
+        if (reversing >= 0) return
+        if (playing) onPlay()
+        reversing = 0
+        reverseJob = scope.launch {
+            try {
+                val made = host.reverse(path, c.start, c.duration * c.speed) { reversing = it }
+                val now = current.present
+                val old = now.clips.getOrNull(i)
+                if (made == null) host.message(s.reverseFailed)
+                else if (old?.source == c.source) edit(TimelineModel.update(now, i, old.copy(source = made, start = 0.0)))
+            } finally { reversing = -1 }
+        }
+    }
+    if (reversing >= 0) AlertDialog(onDismissRequest = {}, containerColor = Mo.Surface,
+        title = { Text(s.reverse, color = Mo.Text) },
+        text = { Column { LinearProgressIndicator({ reversing / 100f }, Modifier.fillMaxWidth()); Text("$reversing%", color = Mo.Dim, fontSize = 12.sp) } },
+        confirmButton = { TextButton({ reverseJob?.cancel() }) { Text(s.cancel, color = Mo.Text) } })
     fun soon() = host.message(s.comingSoon)
     fun add(clips: List<Clip>) = edit(TimelineModel.append(current.present, clips))
     fun import() { scope.launch { val picked = host.pickClips(current.present); if (picked == null) pick = true else add(picked) } }
+    // Replace: nayi file, baaki sab (text, filter, crop...) wahi
+    var swap by remember { mutableStateOf<Int?>(null) }
+    fun put(i: Int, new: Clip) {
+        val now = current.present
+        val old = now.clips.getOrNull(i) ?: return
+        val photo = new.source.substringAfterLast('.').lowercase() in PHOTOS
+        val room = if (photo || new.duration <= 0) old.duration else maxOf(TimelineModel.MIN, TimelineModel.round1(new.duration / old.speed))
+        edit(TimelineModel.update(now, i, old.copy(source = new.source, start = 0.0, duration = minOf(old.duration, room))))
+    }
+    fun replaceClip(i: Int) { scope.launch { val picked = host.pickClips(current.present); if (picked == null) swap = i else picked.firstOrNull()?.let { put(i, it) } } }
+    swap?.let { i -> host.Picker(MediaKind.CLIP, timeline, { put(i, Clip(source = it, duration = 0.0)); swap = null }, { swap = null }) }
+    fun turn(i: Int) { timeline.clips.getOrNull(i)?.let { edit(TimelineModel.update(timeline, i, it.copy(rotate = (it.rotate + 90) % 360))) } }
     if (pick) host.Picker(MediaKind.CLIP, timeline, { add(listOf(Clip(source = it))); pick = false }, { pick = false })
 
     /** Clip wali sheet: chuni clip, ya playhead wali. */
@@ -139,7 +220,7 @@ internal fun MobileEditor(
                 IconBtn(Icon.More, { leaveVoice(); open(Panel.CANVAS) }, !recording, size = 22.dp, tint = Mo.Text)
             } else if (panel == null && !full) MobileTopBar(onBack, onSave, current.dirty, canExport, onExport, { open(Panel.CANVAS) }, onNew)
             // transitions ki sheet ko thodi zyada jagah
-            val top = if (panel == Panel.TRANSITION) minOf(share, 0.48f) else share
+            val top = if (panel == Panel.TRANSITION) minOf(share, 0.48f) else if (voice) minOf(share, 0.46f) else share
             Box(Modifier.fillMaxWidth().weight(if (full) 1f else top)) {
                 preview(Modifier.fillMaxSize())
                 if (voice) TeleprompterCard(prompter, recording)
@@ -175,7 +256,9 @@ internal fun MobileEditor(
                 }
                 MobileTimeline(host, timeline, time, selected, zoom, onZoom, onSeek, onSelect, ::edit,
                     onMoved = onPicked, onText = { open(Panel.TEXT, it) }, onSound = { open(Panel.SOUND) }, onTransition = { open(Panel.TRANSITION, it) }, onAdd = ::import, onOverlay = { choosePicture(-1) },
-                    overlay = overlay, onPickOverlay = onOverlay, onCaption = { captionLine = it }, onVoice = onVoice, onMoveVoice = { i, start -> edit(timeline.copy(voices = timeline.voices.mapIndexed { k, v -> if (k == i) v.copy(start = start) else v })) },
+                    overlay = overlay, onPickOverlay = onOverlay, onCaption = { captionLine = it }, onVoice = { i -> voicePick = if (voicePick == i) -1 else i; if (voicePick >= 0) { onPicked(-1); onOverlay(-1) } },
+                    voicePick = voicePick, onTrimVoice = { i, v -> edit(timeline.copy(voices = timeline.voices.mapIndexed { k, o -> if (k == i) v else o })) },
+                    onMoveVoice = { i, start -> edit(timeline.copy(voices = timeline.voices.mapIndexed { k, v -> if (k == i) v.copy(start = start) else v })) },
                     modifier = Modifier.fillMaxWidth().weight(1f))
                 }
                 if (recording) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } } })
@@ -184,6 +267,19 @@ internal fun MobileEditor(
                 if (session != null) VoiceControls(recording, session.seconds, prompter.shown,
                     onPrompter = { prompter.shown = !prompter.shown; prompter.settings = false },
                     onStart = session.start, onStop = session.stop, onDone = ::leaveVoice)
+                else if (voicePick in timeline.voices.indices) MobileToolbar({ voicePick = -1 }) {
+                    MobileTool(Icon.Scissors, s.split, Voices.canSplit(timeline, voicePick, time)) { edit(Voices.split(timeline, voicePick, time)) }
+                    MobileTool(Icon.Trash, s.delete) { edit(Voices.delete(timeline, voicePick)); voicePick = -1 }
+                    MobileTool(Icon.Speaker, s.volumeLabel) { voiceEdit = voicePick }
+                    MobileTool(Icon.Motion, s.fade) { soon() }
+                    MobileTool(Icon.Cleanup, s.audioCleanup) { soon() }
+                    MobileTool(Icon.VoiceFx, s.voiceEffects) { soon() }
+                    ToolDivider()
+                    MobileTool(Icon.Copy, s.duplicate) {
+                        val copy = Voices.duplicate(timeline, voicePick)
+                        if (copy == null) host.message(s.noRoom) else { edit(copy); voicePick = copy.voices.lastIndex }
+                    }
+                }
                 else if (picture != null) MobileToolbar({ onOverlay(-1) }) {
                     MobileTool(Icon.Scissors, s.split, TimelineModel.canSplitOverlay(timeline, overlay, time)) { edit(TimelineModel.splitOverlay(timeline, overlay, time)) }
                     MobileTool(Icon.Trash, s.delete) { edit(TimelineModel.deleteOverlay(timeline, overlay)); onOverlay(-1) }
@@ -198,30 +294,31 @@ internal fun MobileEditor(
                     MobileTool(Icon.Replace, s.replace) { replaceOverlay(overlay) }
                     MobileTool(Icon.Copy, s.duplicate) { edit(TimelineModel.duplicateOverlay(timeline, overlay)); onOverlay(timeline.overlays.size) }
                 } else if (selected < 0) MobileToolbar(null) {
+                    // main menu: koi clip / patti chuni na ho
                     val some = timeline.clips.isNotEmpty()
-                    MobileTool(Icon.Titles, s.titles, some) { open(Panel.TEXT) }
-                    MobileTool(Icon.Music, s.music) { open(Panel.SOUND) }
-                    MobileTool(Icon.AddTrack, s.overlay, some) { choosePicture(-1) }
+                    MobileTool(Icon.Letter, s.textTool, some) { open(Panel.TEXT) }
+                    MobileTool(Icon.Note, s.soundTool) { open(Panel.SOUND) }
+                    MobileTool(Icon.Pip, s.overlay, some) { choosePicture(-1) }
                     MobileTool(Icon.Sticker, s.sticker, some) { stickers = -1 }
                     MobileTool(Icon.Captions, s.captions, some) { captions = true }
                     MobileTool(Icon.Mic, s.voiceover, some) { onVoiceover() }
-                    MobileTool(Icon.Filters, s.filterLabel, some) { open(Panel.FILTERS) }
-                    MobileTool(Icon.Effects, s.effects, some) { open(Panel.MOTION) }
-                    MobileTool(Icon.Crop, s.canvasLabel) { open(Panel.CANVAS) }
-                    MobileTool(Icon.Plus, s.importMedia) { import() }
+                    ToolDivider()
+                    MobileTool(Icon.Backdrop, s.canvasLabel) { soon() }
+                    MobileTool(Icon.Full, s.aspectRatio) { open(Panel.CANVAS) }
                 } else if (timeline.clips.getOrNull(selected)?.source?.substringAfterLast('.')?.lowercase() in PHOTOS) MobileToolbar({ onPicked(-1) }) {
                     // tasveer wali clip ke apne tools
                     MobileTool(Icon.Scissors, s.split, TimelineModel.canSplit(timeline, time)) { edit(TimelineModel.split(timeline, time)) }
                     MobileTool(Icon.Trash, s.delete, timeline.clips.size > 1) { edit(TimelineModel.delete(timeline, selected)); onPicked(-1) }
                     MobileTool(Icon.Filters, s.filterLabel) { open(Panel.FILTERS) }
                     MobileTool(Icon.Sparkle, s.effects) { open(Panel.MOTION) }
-                    MobileTool(Icon.Tune, s.adjust) { soon() }
-                    MobileTool(Icon.Opacity, s.opacity) { soon() }
-                    MobileTool(Icon.Motion, s.animation) { soon() }
+                    MobileTool(Icon.Tune, s.adjust) { open(Panel.ADJUST) }
+                    MobileTool(Icon.Opacity, s.opacity) { open(Panel.OPACITY) }
+                    MobileTool(Icon.Motion, s.animation) { open(Panel.ANIMATION) }
                     MobileTool(Icon.NoBackground, s.removeBackground) { soon() }
                     ToolDivider()
-                    MobileTool(Icon.Crop, s.crop) { soon() }
-                    MobileTool(Icon.Replace, s.replace) { soon() }
+                    MobileTool(Icon.Crop, s.crop) { open(Panel.CROP) }
+                    MobileTool(Icon.Rotate, s.rotate) { turn(selected) }
+                    MobileTool(Icon.Replace, s.replace) { replaceClip(selected) }
                     MobileTool(Icon.Copy, s.duplicate) { edit(TimelineModel.duplicate(timeline, selected)) }
                 } else MobileToolbar({ onPicked(-1) }) {
                     // jo abhi bane nahi wo "jald aayega" batate hain (soochi claude_work.md me)
@@ -229,20 +326,22 @@ internal fun MobileEditor(
                     MobileTool(Icon.Trash, s.delete, timeline.clips.size > 1) { edit(TimelineModel.delete(timeline, selected)); onPicked(-1) }
                     MobileTool(Icon.Filters, s.filterLabel) { open(Panel.FILTERS) }
                     MobileTool(Icon.Sparkle, s.effects) { open(Panel.MOTION) }
-                    MobileTool(Icon.Tune, s.adjust) { soon() }
-                    MobileTool(Icon.Opacity, s.opacity) { soon() }
+                    MobileTool(Icon.Tune, s.adjust) { open(Panel.ADJUST) }
+                    MobileTool(Icon.Motion, s.animation) { open(Panel.ANIMATION) }
+                    MobileTool(Icon.Opacity, s.opacity) { open(Panel.OPACITY) }
+                    MobileTool(Icon.Crop, s.crop) { open(Panel.CROP) }
                     MobileTool(Icon.NoBackground, s.removeBackground) { soon() }
                     MobileTool(Icon.Join, s.transitions, selected > 0) { open(Panel.TRANSITION) }
                     ToolDivider()
                     MobileTool(Icon.Speaker, s.volumeLabel) { open(Panel.VOLUME) }
                     MobileTool(Icon.Cleanup, s.audioCleanup) { soon() }
                     MobileTool(Icon.VoiceFx, s.voiceEffects) { soon() }
-                    MobileTool(Icon.Extract, s.extractAudio) { soon() }
+                    MobileTool(Icon.Extract, s.extractAudio) { extract() }
                     ToolDivider()
                     MobileTool(Icon.Gauge, s.speedLabel) { open(Panel.SPEED) }
-                    MobileTool(Icon.Reverse, s.reverse) { soon() }
-                    MobileTool(Icon.Rotate, s.rotate) { soon() }
-                    MobileTool(Icon.Replace, s.replace) { soon() }
+                    MobileTool(Icon.Reverse, s.reverse) { reverse() }
+                    MobileTool(Icon.Rotate, s.rotate) { turn(selected) }
+                    MobileTool(Icon.Replace, s.replace) { replaceClip(selected) }
                     MobileTool(Icon.Rearrange, s.rearrange) { host.message(s.rearrangeHint) }
                     MobileTool(Icon.Copy, s.duplicate) { edit(TimelineModel.duplicate(timeline, selected)) }
                     MobileTool(Icon.Titles, s.titles) { open(Panel.TEXT) }

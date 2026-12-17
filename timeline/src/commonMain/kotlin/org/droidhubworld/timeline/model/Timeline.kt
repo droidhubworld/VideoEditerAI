@@ -20,6 +20,16 @@ data class Clip(
     val filter: String = "",
     /** Pichhli clip se is clip me aane ka tareeka (`Transitions.IDS`); khali = seedha cut. */
     val transition: String = "", val transitionSeconds: Double = 0.5,
+    /** Ghadi ki disha me 0/90/180/270; ghumane ke baad frame bharta hai. */
+    val rotate: Int = 0,
+    /** 0..1; kaale parde par. */
+    val opacity: Double = 1.0,
+    /** Crop: kitna bada karke (1 = poora) aur kaunsa hissa (0..1, 0.5 = beech). */
+    val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
+    /** Rang sudhaar, har ek -1..1 (0 = jaisa hai); `Filters.look` dekho. */
+    val brightness: Double = 0.0, val contrast: Double = 0.0, val saturation: Double = 0.0, val warmth: Double = 0.0,
+    /** Clip ke shuru / ant ki harkat (`ClipAnim.IDS`). */
+    val animIn: String = "", val animOut: String = "",
 )
 
 /**
@@ -37,7 +47,13 @@ data class Overlay(
 }
 
 /** Timeline ke upar record ki hui aawaz; samay timeline ka (clips se bandha nahi). */
-data class Voice(val source: String, val start: Double = 0.0, val duration: Double = 1.0, val volume: Double = 1.0)
+data class Voice(
+    val source: String, val start: Double = 0.0, val duration: Double = 1.0, val volume: Double = 1.0,
+    val from: Double = 0.0,    // recording ke andar kahan se (split / baayan kinara chhota karne par)
+    val total: Double = 0.0,   // recording kitni lambi hai; 0 = abhi kaati nahi gayi
+) {
+    val length get() = maxOf(total, from + duration)
+}
 
 data class Timeline(
     val format: String = "9:16", val music: String? = null, val clips: List<Clip> = emptyList(),

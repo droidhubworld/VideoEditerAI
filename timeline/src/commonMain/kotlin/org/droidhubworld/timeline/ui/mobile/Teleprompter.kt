@@ -2,14 +2,13 @@ package org.droidhubworld.timeline.ui.mobile
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -111,7 +110,6 @@ internal fun TeleprompterCard(state: Teleprompter, recording: Boolean, modifier:
 internal fun TeleprompterSettings(state: Teleprompter, modifier: Modifier = Modifier) {
     val s = LocalEditorLabels.current
     PanelBackHandler(true) { state.settings = false }
-    val colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color(0xFF555555))
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).background(SHEET).pointerInput(Unit) { detectTapGestures { } }.padding(horizontal = 18.dp, vertical = 10.dp)) {
         Box(Modifier.align(Alignment.CenterHorizontally).width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(HINT))
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -119,12 +117,28 @@ internal fun TeleprompterSettings(state: Teleprompter, modifier: Modifier = Modi
             Glyph({ check() }, enabled = true, onClick = { state.settings = false })
         }
         Text(s.speedLabel, color = Color.White, fontSize = 14.sp)
-        Slider(state.speed, { state.speed = it }, colors = colors)
+        Line(state.speed, 0f..1f) { state.speed = it }
         Row(Modifier.fillMaxWidth()) {
             Text(s.textSize, Modifier.weight(1f), color = Color.White, fontSize = 14.sp)
             Text("${state.size.toInt()}", color = Color.White, fontSize = 14.sp)
         }
-        Slider(state.size, { state.size = it }, valueRange = 14f..48f, colors = colors)
+        Line(state.size, 14f..48f) { state.size = it }
+    }
+}
+
+/** Patli lakeer aur gol button wala slider: kahin bhi dabao ya khincho. */
+@Composable
+private fun Line(value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
+    val change by rememberUpdatedState(onChange)
+    fun pick(x: Float, width: Int, knob: Float) = change(range.start + ((x - knob) / (width - 2 * knob)).coerceIn(0f, 1f) * (range.endInclusive - range.start))
+    Canvas(Modifier.fillMaxWidth().height(40.dp)
+        .pointerInput(range) { detectTapGestures { pick(it.x, size.width, 10.dp.toPx()) } }
+        .pointerInput(range) { detectHorizontalDragGestures { move, _ -> move.consume(); pick(move.position.x, size.width, 10.dp.toPx()) } }) {
+        val knob = 10.dp.toPx(); val y = size.height / 2
+        val at = knob + (value - range.start) / (range.endInclusive - range.start) * (size.width - 2 * knob)
+        drawLine(Color(0xFF555555), Offset(knob, y), Offset(size.width - knob, y), 3.dp.toPx(), StrokeCap.Round)
+        drawLine(Color.White, Offset(knob, y), Offset(at, y), 3.dp.toPx(), StrokeCap.Round)
+        drawCircle(Color.White, knob, Offset(at, y))
     }
 }
 

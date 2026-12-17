@@ -105,8 +105,8 @@ actual fun NativePlayer(
         while (spoken.isNotEmpty()) {
             spoken.forEach { (v, p) ->
                 val at = clock - v.start
-                val on = at >= 0 && at < v.duration && at * 1000 < p.duration - 100
-                if (on && !p.isPlaying) { p.seekTo((at * 1000).toInt()); p.start() } else if (!on && p.isPlaying) p.pause()
+                val on = at >= 0 && at < v.duration && (v.from + at) * 1000 < p.duration - 100
+                if (on && !p.isPlaying) { p.seekTo(((v.from + at) * 1000).toInt()); p.start() } else if (!on && p.isPlaying) p.pause()
             }
             withFrameNanos { }
         }
@@ -242,7 +242,7 @@ actual fun NativePlayer(
         if (view.tag != look) view.tag = look.also { view.setLayerPaint(colorMatrix?.let { m ->
             android.graphics.Paint().apply {
                 colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
-                    m[0], m[1], m[2], 0f, 0f, m[3], m[4], m[5], 0f, 0f, m[6], m[7], m[8], 0f, 0f, 0f, 0f, 0f, 1f, 0f))
+                    m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
             }
         }) }
         view.post {

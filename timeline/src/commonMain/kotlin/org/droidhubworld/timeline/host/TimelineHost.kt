@@ -44,6 +44,9 @@ interface TimelineHost {
     /** Kai videos/photos ek saath chuno, poori lambai wali clips. null = ye host nahi karta (tab `Picker` chalega). */
     suspend fun pickClips(timeline: Timeline): List<Clip>? = null
 
+    /** `path` ke `start` se `seconds` ka ulta video banao; nayi file ka path. null = nahi bana / host nahi karta. */
+    suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = null
+
     /** Overlay ki tasveer poori (PNG ki paardarshita ke saath). */
     suspend fun image(path: String): ByteArray = frame(path, 0.0)
 

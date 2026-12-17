@@ -135,7 +135,7 @@ internal fun VoicePanel(
 private fun List<Voice>.covered(start: Double, length: Double) = mapNotNull { v ->
     when {
         v.start >= start && v.start < start + length -> null
-        v.start < start && v.start + v.duration > start -> v.copy(duration = start - v.start)
+        v.start < start && v.start + v.duration > start -> v.copy(duration = start - v.start, total = v.length)
         else -> v
     }
 }

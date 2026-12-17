@@ -131,6 +131,14 @@ class LocalEngine(
         paths.safe(path)?.let { com.jugnuclip.app.tools.autocut.AndroidAudioEnergy.durationSeconds(it) }?.takeIf { it > 0 }
     }
 
+    override suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? {
+        val source = paths.safe(path) ?: return null
+        val folder = paths.safe(dest) ?: return null
+        val ffmpeg = java.io.File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.canExecute() } ?: return null
+        val out = java.io.File(folder, "${source.nameWithoutExtension}_rev_${System.currentTimeMillis()}.mp4")
+        return out.path.takeIf { ClipReverser.run(ffmpeg, source, start, seconds, out, java.io.File(context.cacheDir, "reverse"), onProgress) }
+    }
+
     // ---- setup / settings ----
     override suspend fun setupStatus(): SetupStatus = withContext(Dispatchers.IO) {
          SetupStatus(scripts = true, ready = modelsReady(), version = "android-0", cloudConfigured = cloudUrl.isNotBlank(), shareKeywords = settings.shareKeywords, ownTools = false)

@@ -1,5 +1,6 @@
 package com.jugnuclip.app.tools.makereel
 
+import android.media.MediaMetadataRetriever
 import org.droidhubworld.timeline.model.Stickers
 import com.jugnuclip.app.i18n.tr
 import com.jugnuclip.app.jobs.AndroidTool
@@ -51,7 +52,7 @@ class MakeReelTool(
             if (Stickers.isSticker(o.image)) o else resolve(o.image, spec.raw, proj)?.let { o.copy(image = it.path) }
                 ?: null.also { ctx.emit(EngineEvent.Log(tr("⚠️ Overlay picture not found: ${File(o.image).name}", "⚠️ overlay तस्वीर नहीं मिली: ${File(o.image).name}", "⚠️ overlay picture नहीं मिली: ${File(o.image).name}"))) }
         }
-        val voices = spec.voices.mapNotNull { v -> resolve(v.source, spec.raw, proj)?.let { v.copy(source = it.path) } }
+        val voices = spec.voices.mapNotNull { v -> resolve(v.source, spec.raw, proj)?.takeIf(::hasAudio)?.let { v.copy(source = it.path) } }
         renderer.render(spec.copy(overlays = pictures, voices = voices), clips, music, final) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) }
         if (!final.isFile || final.length() == 0L) { ctx.emit(EngineEvent.Error(tr("The video was not created.", "वीडियो नहीं बनी।", "वीडियो बनी नहीं।"))); return 1 }
 
@@ -83,6 +84,10 @@ class MakeReelTool(
         ctx.emit(EngineEvent.Log(tr("⚠️ Scene ${i + 1}: video is short (%.1fs), slowing it down to fill.", "⚠️ दृश्य ${i + 1}: वीडियो छोटा है (%.1fs), धीमा चलाकर भर रहा हूँ।", "⚠️ Scene ${i + 1}: video छोटा है (%.1fs), slow चलाकर भर रहा हूँ।").format(len)))
         return SceneClip(f, 0.0, speed.coerceAtLeast(0.1), false)
     }
+
+    private fun hasAudio(f: File) = runCatching {
+        MediaMetadataRetriever().run { try { setDataSource(f.path); extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) != null } finally { release() } }
+    }.getOrDefault(false)
 
     private companion object { val IMAGES = setOf("jpg", "jpeg", "png", "webp", "heic") }
 }

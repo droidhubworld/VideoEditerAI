@@ -12,7 +12,10 @@ typealias Pose = TextPose
 data class SpecLine(val text: String, val size: Int, val color: String, val anim: String, val rule: Boolean = false)
 
 data class SpecScene(val video: String, val start: Double, val speed: Double, val motion: String, val duration: Double, val lines: List<SpecLine>,
-                     val volume: Double = 1.0, val filter: String = "", val transition: String = "", val transitionSeconds: Double = 0.5)
+                     val volume: Double = 1.0, val filter: String = "", val transition: String = "", val transitionSeconds: Double = 0.5,
+                     val rotate: Int = 0, val opacity: Double = 1.0, val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
+                     val brightness: Double = 0.0, val contrast: Double = 0.0, val saturation: Double = 0.0, val warmth: Double = 0.0,
+                     val animIn: String = "", val animOut: String = "")
 
 /** reel.json (makereel.py wala hi roop). */
 data class SpecPicture(val image: String, val start: Double, val duration: Double, val x: Float, val y: Float, val width: Float)
@@ -38,6 +41,11 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                             (l["rule"] as? JsonPrimitive)?.booleanOrNull == true)
                     }.filter { it.text.isNotEmpty() || it.rule },
                     (s.num("volume") ?: 1.0).coerceIn(0.0, 1.0), s.str("filter").orEmpty(), s.str("transition").orEmpty(), s.num("transitionSeconds") ?: 0.5,
+                    (((s.num("rotate") ?: 0.0).toInt() / 90 * 90) % 360 + 360) % 360, (s.num("opacity") ?: 1.0).coerceIn(0.0, 1.0),
+                    (s.num("zoom") ?: 1.0).coerceIn(1.0, 4.0), (s.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (s.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
+                    (s.num("brightness") ?: 0.0).coerceIn(-1.0, 1.0), (s.num("contrast") ?: 0.0).coerceIn(-1.0, 1.0),
+                    (s.num("saturation") ?: 0.0).coerceIn(-1.0, 1.0), (s.num("warmth") ?: 0.0).coerceIn(-1.0, 1.0),
+                    s.str("animIn").orEmpty(), s.str("animOut").orEmpty(),
                 )
             }
             val overlays = o["overlays"]?.jsonArray.orEmpty().map { it.jsonObject }.sortedBy { it.num("lane") ?: 0.0 }.mapNotNull { p ->   // upar wali patti baad me bane
@@ -48,7 +56,7 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
             return ReelSpec(o.str("format") ?: "9:16", o.str("raw").orEmpty(), o.str("music")?.takeIf { it.isNotBlank() }, scenes, overlays,
                 (o["captions"] as? JsonObject)?.get("lines")?.jsonArray.orEmpty().map { it.jsonObject }.map { Caption(it.num("start") ?: 0.0, it.num("end") ?: 0.0, it.str("text").orEmpty()) },
                 (o["captions"] as? JsonObject)?.str("style").orEmpty(),
-                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0) })
+                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0) })
         }
     }
 }

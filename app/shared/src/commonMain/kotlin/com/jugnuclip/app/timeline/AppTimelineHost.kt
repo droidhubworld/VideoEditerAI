@@ -40,6 +40,11 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
 
     override suspend fun pickClips(timeline: Timeline) = MultiPick.handler?.let { importClips(engine, it(mediaFolder(folder), false)) }
 
+    override suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? {
+        val dest = mediaFolder(folder) ?: return null
+        return engine.reverseClip(dest, path, start, seconds, onProgress)
+    }
+
     /** `captions` tool (desktop: Tools/captions.py, phone: CaptionsTool) chalao aur uski files padho. */
     override suspend fun transcribe(parts: List<SpeechPart>, language: String, translate: Boolean, onProgress: (Int) -> Unit): List<List<Caption>>? {
         // project ke andar (desktop server aur phone dono padh-likh sakte hain); `work` cleanup me hat jata hai

@@ -1,5 +1,6 @@
 package com.jugnuclip.app.model
 
+import org.droidhubworld.timeline.model.Filters
 import kotlinx.serialization.json.*
 
 /**
@@ -32,7 +33,15 @@ data class Scene(
     val motion: String = "out", val duration: Double = 3.0, val lines: List<Line> = emptyList(),
     val extra: Map<String, JsonElement> = emptyMap(),
     val volume: Double = 1.0, val filter: String = "", val transition: String = "", val transitionSeconds: Double = 0.5,
+    val rotate: Int = 0, val opacity: Double = 1.0, val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
+    val brightness: Double = 0.0, val contrast: Double = 0.0, val saturation: Double = 0.0, val warmth: Double = 0.0,
+    val animIn: String = "", val animOut: String = "",
 ) {
+    /** makereel.py ke liye taiyar ganit, taki wahan alag table na ho. */
+    private fun look() = takeIf { brightness != 0.0 || contrast != 0.0 || saturation != 0.0 || warmth != 0.0 }?.let {
+        JsonObject(mapOf("matrix" to JsonArray(Filters.grade(filter, brightness, saturation, warmth).map { JsonPrimitive(it) }), "contrast" to JsonPrimitive(Filters.contrastGain(contrast))))
+    }
+
     fun toJson() = JsonObject(extra + mapOf(
         "video" to JsonPrimitive(video), "start" to JsonPrimitive(start), "speed" to JsonPrimitive(speed),
         "motion" to JsonPrimitive(motion), "duration" to JsonPrimitive(duration),
@@ -41,10 +50,16 @@ data class Scene(
         ("volume" to JsonPrimitive(volume)).takeIf { volume != 1.0 }, ("filter" to JsonPrimitive(filter)).takeIf { filter.isNotBlank() },
         ("transition" to JsonPrimitive(transition)).takeIf { transition.isNotBlank() },
         ("transitionSeconds" to JsonPrimitive(transitionSeconds)).takeIf { transition.isNotBlank() && transitionSeconds != 0.5 },
+        ("rotate" to JsonPrimitive(rotate)).takeIf { rotate != 0 }, ("opacity" to JsonPrimitive(opacity)).takeIf { opacity != 1.0 },
+        ("zoom" to JsonPrimitive(zoom)).takeIf { zoom != 1.0 }, ("panX" to JsonPrimitive(panX)).takeIf { panX != 0.5 }, ("panY" to JsonPrimitive(panY)).takeIf { panY != 0.5 },
+        ("brightness" to JsonPrimitive(brightness)).takeIf { brightness != 0.0 }, ("contrast" to JsonPrimitive(contrast)).takeIf { contrast != 0.0 },
+        ("saturation" to JsonPrimitive(saturation)).takeIf { saturation != 0.0 }, ("warmth" to JsonPrimitive(warmth)).takeIf { warmth != 0.0 },
+        look()?.let { "look" to it },
+        ("animIn" to JsonPrimitive(animIn)).takeIf { animIn.isNotBlank() }, ("animOut" to JsonPrimitive(animOut)).takeIf { animOut.isNotBlank() },
     ))
 
     companion object {
-        private val known = setOf("video", "start", "speed", "motion", "duration", "lines", "volume", "filter", "transition", "transitionSeconds")
+        private val known = setOf("video", "start", "speed", "motion", "duration", "lines", "volume", "filter", "transition", "transitionSeconds", "rotate", "opacity", "zoom", "panX", "panY", "brightness", "contrast", "saturation", "warmth", "look", "animIn", "animOut")
         fun from(o: JsonObject) = Scene(
             o["video"]?.jsonPrimitive?.contentOrNull ?: "",
             o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
@@ -57,6 +72,11 @@ data class Scene(
             o["filter"]?.jsonPrimitive?.contentOrNull ?: "",
             o["transition"]?.jsonPrimitive?.contentOrNull ?: "",
             o["transitionSeconds"]?.jsonPrimitive?.doubleOrNull ?: 0.5,
+            o["rotate"]?.jsonPrimitive?.intOrNull ?: 0, o["opacity"]?.jsonPrimitive?.doubleOrNull ?: 1.0, o["zoom"]?.jsonPrimitive?.doubleOrNull ?: 1.0,
+            o["panX"]?.jsonPrimitive?.doubleOrNull ?: 0.5, o["panY"]?.jsonPrimitive?.doubleOrNull ?: 0.5,
+            o["brightness"]?.jsonPrimitive?.doubleOrNull ?: 0.0, o["contrast"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+            o["saturation"]?.jsonPrimitive?.doubleOrNull ?: 0.0, o["warmth"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+            o["animIn"]?.jsonPrimitive?.contentOrNull ?: "", o["animOut"]?.jsonPrimitive?.contentOrNull ?: "",
         )
     }
 }
@@ -88,7 +108,7 @@ data class Reel(
     val format: String = "9:16", val raw: String? = null, val music: String? = null,
     val scenes: List<Scene> = emptyList(), val extra: Map<String, JsonElement> = emptyMap(),
     val overlays: List<Picture> = emptyList(),
-    val voices: JsonArray? = null,   // [{audio,start,duration,volume}]
+    val voices: JsonArray? = null,   // [{audio,start,duration,volume,from?,total?}]
     val captions: JsonObject? = null,   // {style, look, lines} — editor ka adapter padhta/likhta hai
 ) {
     val totalSeconds get() = scenes.sumOf { it.duration }

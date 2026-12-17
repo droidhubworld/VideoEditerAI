@@ -21,7 +21,7 @@ expect val hasNativePlayer: Boolean
 expect fun NativePlayer(
     clips: List<PlayClip>, music: String?, time: Double, playing: Boolean,
     onTime: (Double) -> Unit, onEnd: () -> Unit, modifier: Modifier,
-    /** Abhi dikh rahi clip ka `Filters.matrix`. */
+    /** Abhi dikh rahi clip ka `Filters.look` (12 ank). */
     colorMatrix: FloatArray?,
     /** Voiceover (`source` = asli path). */
     voices: List<Voice> = emptyList(),

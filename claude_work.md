@@ -239,3 +239,35 @@
 - Web-app pages `/privacy`, `/terms`, `/delete-account` (मतलब `web-app/src/i18n/legal.js`, संपर्क `support@eduversam.in`, mailbox Hostinger में बनाना बाक़ी)। `POST /api/auth/delete` से खाता और जुड़ा data मिटता है; app के Settings में तीनों link। बाक़ी: cloud को public HTTPS पर चलाना, ईमेल inbox, Play Console का Data safety form।
 - Ads: privacy policy में Google AdMob (Android) लिख दिया है; SDK जुड़ चुका है। बाक़ी: AdMob app ID + banner/medium ad unit ID, `play-services-ads` + consent (UMP), `app-ads.txt`, Play Console में Contains ads / Advertising ID / Data safety।
 - AdMob (Android): app ID `ca-app-pub-6961806150629393~9079607494`; `jugnu_bottom_banner` `ca-app-pub-6961806150629393/1723861652`; `jugnu_loader_medium` (300×250) `ca-app-pub-6961806150629393/7525843516`। debug build में सिर्फ़ Google की test IDs। `cloud/web-app/public/app-ads.txt` बना दी है। SDK जुड़ा है (`androidApp/.../ads/AdMobAds.kt`, ads 25.6.0, UMP 4.0.0)।
+
+### Voiceover record screen, teleprompter, voiceover row — बन गया (17 Dec 2026, फ़ोन पर जाँच बाक़ी)
+- सिर्फ़ phone layout (desktop पर पुरानी नीचे वाली patti)। `ui/mobile/Teleprompter.kt`; record का logic `rememberVoiceSession` (`ui/VoicePanel.kt`) में, दोनों जगह एक।
+- Voiceover दबाने पर: preview + play/split/undo/redo + timeline + "Voiceover / Tap or hold to record" + script बटन, लाल record बटन, ✓। Tap = चालू/बंद; दबाए रखो = छोड़ते ही बंद।
+- Teleprompter card: सिर्फ़ preview के अंदर खिसकता है (✥), नीचे की पट्टी से ऊँचाई, ⚙ से Speed और Text size, text दबाने पर पूरी editor sheet + Done। record के समय script अपने-आप ऊपर चलती है। script save नहीं होती (editor खुला रहने तक)।
+- Timeline: हरी Voiceover row (music के ठीक ऊपर; लहरें सजावटी, असली waveform नहीं)। दबाओ = चुनो: पीले किनारों से trim, नीचे menu — Split, Delete, Volume, Duplicate चालू; Fade, Audio cleanup, Voice effects पर "जल्द आएगा"। देर तक दबाकर खिसकाना पहले जैसा।
+- `reel.json` के voices में नए optional field `from`, `total` (split/trim)। preview (Android, desktop server), phone export, `Tools/makereel.py` — सब `from` मानते हैं। **Tools cloud पर दोबारा publish करना बाक़ी।**
+- जाँचना बाक़ी (फ़ोन): असली mic record, hold-to-record, keyboard के ऊपर Done, card खिसकाना, split/trim के बाद preview और export की आवाज़।
+
+### 17 Dec 2026: फ़ोन पर जाँच पूरी, main menu
+- यूज़र ने फ़ोन पर जाँच लिया: voiceover (record, hold, teleprompter, Done), voiceover row (trim/split/export आवाज़), captions/overlay/sticker/transitions export, "Test Ad"। ऊपर के हिस्सों में लिखा "फ़ोन पर जाँच बाक़ी" इन चीज़ों के लिए अब पूरा माना जाए।
+- Phone का main menu (कोई clip/पट्टी न चुनी हो): Text, Sound, Overlay, Sticker, Captions, Voiceover | Canvas, Aspect ratio। Aspect ratio = पहले वाला format sheet; **Canvas (पीछे का background) अभी नहीं बना** ("जल्द आएगा")। Filters/Effects अब clip चुनने पर; media जोड़ना timeline के + से।
+- अगला: clip tools — Replace, Rotate, Opacity, Crop; फिर Reverse, Extract audio, Animation, Adjust।
+
+### 17 Dec 2026: clip tools — Replace, Rotate, Opacity, Crop (फ़ोन पर जाँच बाक़ी)
+- Video और photo दोनों clip के menu में। Replace = नई file, बाकी सब (text/filter/crop) वही, लंबाई नई video से ज़्यादा नहीं। Rotate = हर tap पर 90° (घुमाने के बाद frame भरता है)। Opacity = काले पर्दे पर हल्का, "Apply to all" के साथ। Crop = Zoom (1–3x) + दाएँ-बाएँ / ऊपर-नीचे; free rectangle वाला crop नहीं।
+- `reel.json` scene में optional `rotate, opacity, zoom, panX, panY`। preview (`PreviewPane.Framed`), phone export (Media3), desktop `makereel.py` तीनों। **Tools cloud पर दोबारा publish करना बाक़ी।**
+- जाँचा: build/tests; desktop export के filters test video पर; preview screenshot में rotate + opacity। **नहीं जाँचा:** फ़ोन पर video (TextureView) का घुमाव/crop, Media3 export, Replace का picker।
+- बाक़ी tools: Reverse, Extract audio, Animation, Adjust, Audio cleanup, Voice effects, Remove background (model चाहिए), Fade, Canvas।
+
+### 17 Dec 2026: clip tools — Extract audio, Animation, Adjust (फ़ोन पर जाँच बाक़ी)
+- **Extract audio:** clip की आवाज़ voiceover पट्टी पर ("Sound" नाम), clip चुप। कोई नई file नहीं (`Voice.source` = वही video)। सिर्फ़ 1x speed वाली clip, और पट्टी पर उस जगह कुछ न हो।
+- **Animation:** In/Out — Fade, Zoom, Left, Right, Bottom, Top (0.5s)। `model/ClipAnim.kt`; preview, Media3, `makereel.py`।
+- **Adjust:** Brightness, Contrast, Saturation, Warmth; "Apply to all"। `Filters.look`; reel.json में `brightness…` और desktop के लिए तैयार `look`।
+- जाँचा: build/tests; desktop export के animation filters test video पर। **नहीं जाँचा:** नई sheets का UI, फ़ोन preview, Media3 export। **Tools cloud पर दोबारा publish करना बाक़ी।**
+- **Reverse बाक़ी:** फ़ोन के `libffmpeg.so` में `reverse, areverse` filter नहीं हैं। `scripts/build-ffmpeg-android.sh` में जोड़कर दोबारा बनाना होगा; उसके लिए ffmpeg-8.1.4 source download करना पड़ेगा (यूज़र की अनुमति बाक़ी)।
+
+### 17 Dec 2026: Reverse (सिर्फ़ phone)
+- `scripts/build-ffmpeg-android.sh` में `reverse, areverse` filter और `concat` demuxer जोड़े; source `ffmpeg-8.1.4.tar.xz` (ffmpeg.org, sha256 `8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac`)। `libffmpeg.so` दोबारा बना।
+- `engine/ClipReverser.kt`: 1-1 सेकंड के टुकड़े उलटकर जोड़ता है (memory कम), आवाज़ अलग से उलटी; नई file project के `input/raw` में, clip उसी को दिखाती है (Undo से असली वापस)। progress dialog में Cancel। 1080 से बड़ी video 1080 पर।
+- जाँचा: यही ffmpeg commands फ़ोन पर test video से (frames उलटे, आवाज़ साथ, bt709 tag)। **नहीं जाँचा:** app के अंदर बटन, असली camera video। HDR video के रंग फीके/बदले दिख सकते हैं।
+- Release से पहले LGPL notice में इसी source का link देना है।

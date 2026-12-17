@@ -33,7 +33,7 @@ internal fun MobileTopBar(
         Box {
             IconBtn(Icon.More, { menu = true }, size = 22.dp, tint = Mo.Text)
             DropdownMenu(menu, { menu = false }, containerColor = Mo.Surface) {
-                DropdownMenuItem({ Text(s.canvasLabel, color = Mo.Text) }, { menu = false; onAspect() }, leadingIcon = { EdIcon(Icon.Crop, 20.dp, Mo.Text) })
+                DropdownMenuItem({ Text(s.aspectRatio, color = Mo.Text) }, { menu = false; onAspect() }, leadingIcon = { EdIcon(Icon.Crop, 20.dp, Mo.Text) })
                 if (onNew != null) DropdownMenuItem({ Text(s.newProject, color = Mo.Text) }, { menu = false; onNew() }, leadingIcon = { EdIcon(Icon.Plus, 20.dp, Mo.Text) })
             }
         }

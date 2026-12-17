@@ -20,19 +20,20 @@ internal data class ReelMeta(val raw: String?, val fields: Map<String, JsonEleme
 private fun fields(extra: Any?) = extra as? Map<String, JsonElement> ?: emptyMap()
 
 fun Reel.toTimeline() = Timeline(format, music, scenes.map { s ->
-    Clip(s.video, s.start, s.speed, s.motion, s.duration, s.lines.map { TextItem(it.text, it.color, it.anim, it.size, it.extra) }, s.extra, s.volume, s.filter, s.transition, s.transitionSeconds)
+    Clip(s.video, s.start, s.speed, s.motion, s.duration, s.lines.map { TextItem(it.text, it.color, it.anim, it.size, it.extra) }, s.extra, s.volume, s.filter, s.transition, s.transitionSeconds, s.rotate, s.opacity, s.zoom, s.panX, s.panY, s.brightness, s.contrast, s.saturation, s.warmth, s.animIn, s.animOut)
 }, ReelMeta(raw, extra), overlays.map { Overlay(it.image, it.start, it.duration, it.x, it.y, it.width, it.extra, it.lane, it.hidden) },
     captions.lines(), captions?.get("style")?.jsonPrimitive?.contentOrNull ?: "",
     voices.orEmpty().map {
         val o = it.jsonObject
-        Voice(o["audio"]?.jsonPrimitive?.contentOrNull.orEmpty(), o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0, o["duration"]?.jsonPrimitive?.doubleOrNull ?: 1.0, o["volume"]?.jsonPrimitive?.doubleOrNull ?: 1.0)
+        Voice(o["audio"]?.jsonPrimitive?.contentOrNull.orEmpty(), o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0, o["duration"]?.jsonPrimitive?.doubleOrNull ?: 1.0, o["volume"]?.jsonPrimitive?.doubleOrNull ?: 1.0,
+            o["from"]?.jsonPrimitive?.doubleOrNull ?: 0.0, o["total"]?.jsonPrimitive?.doubleOrNull ?: 0.0)
     })
 
 fun Timeline.toReel(): Reel {
     val meta = extra as? ReelMeta
     return Reel(format, meta?.raw, music, clips.map { c ->
-        Scene(c.source, c.start, c.speed, c.motion, c.duration, c.texts.map { Line(it.text, it.color, it.anim, it.size, fields(it.extra)) }, fields(c.extra), c.volume, c.filter, c.transition, c.transitionSeconds)
-    }, meta?.fields ?: emptyMap(), overlays.map { Picture(it.source, it.start, it.duration, it.x, it.y, it.width, fields(it.extra), it.lane, it.hidden) }, voices = JsonArray(voices.map { JsonObject(mapOf("audio" to JsonPrimitive(it.source), "start" to JsonPrimitive(it.start), "duration" to JsonPrimitive(it.duration), "volume" to JsonPrimitive(it.volume))) }).takeIf { voices.isNotEmpty() }, captions = captionsJson())
+        Scene(c.source, c.start, c.speed, c.motion, c.duration, c.texts.map { Line(it.text, it.color, it.anim, it.size, fields(it.extra)) }, fields(c.extra), c.volume, c.filter, c.transition, c.transitionSeconds, c.rotate, c.opacity, c.zoom, c.panX, c.panY, c.brightness, c.contrast, c.saturation, c.warmth, c.animIn, c.animOut)
+    }, meta?.fields ?: emptyMap(), overlays.map { Picture(it.source, it.start, it.duration, it.x, it.y, it.width, fields(it.extra), it.lane, it.hidden) }, voices = JsonArray(voices.map { JsonObject(mapOf("audio" to JsonPrimitive(it.source), "start" to JsonPrimitive(it.start), "duration" to JsonPrimitive(it.duration), "volume" to JsonPrimitive(it.volume)) + (if (it.from > 0) mapOf("from" to JsonPrimitive(it.from)) else emptyMap()) + (if (it.total > 0) mapOf("total" to JsonPrimitive(it.total)) else emptyMap())) }).takeIf { voices.isNotEmpty() }, captions = captionsJson())
 }
 
 private fun JsonObject?.lines(): List<Caption> = (this?.get("lines") as? JsonArray).orEmpty().map {

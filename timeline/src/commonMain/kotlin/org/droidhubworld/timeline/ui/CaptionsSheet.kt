@@ -81,7 +81,7 @@ internal fun CaptionsSheet(host: TimelineHost, timeline: Timeline, onChange: (Ti
         val video = source.clips.indices.filter { source.clips[it].source.substringAfterLast('.').lowercase() !in PICTURES }
         val voices = source.voices
         // sirf wahi hissa sunna hai jo timeline par hai (poori video nahi)
-        val parts = if (spoken) voices.mapNotNull { v -> host.resolve(source, v.source)?.let { SpeechPart(it, 0.0, v.duration) } }
+        val parts = if (spoken) voices.mapNotNull { v -> host.resolve(source, v.source)?.let { SpeechPart(it, v.from, v.duration) } }
         else video.mapNotNull { i ->
             val c = source.clips[i]
             host.resolve(source, c.source)?.let { SpeechPart(it, c.start, c.duration * c.speed) }

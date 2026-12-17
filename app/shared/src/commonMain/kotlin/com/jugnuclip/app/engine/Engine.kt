@@ -77,6 +77,9 @@ interface Engine {
         throw UnsupportedOperationException("preview frames")
     }
     /** Poori reel ki aawaz `from` second se (PCM s16le, stereo, 44100 Hz); null = is platform par nahi. */
+    /** Clip ka ulta roop `dest` folder me; nayi file ka path. null = is platform par nahi / nahi bana. */
+    suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = null
+
     suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList()): ByteArray? = null
 
     // --- setup, settings, keywords ---

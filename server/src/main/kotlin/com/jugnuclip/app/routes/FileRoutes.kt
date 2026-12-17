@@ -166,7 +166,7 @@ fun Route.fileRoutes() {
                 val v = e.jsonObject
                 fun n(k: String, d: Double) = v[k]?.jsonPrimitive?.doubleOrNull ?: d
                 val file = v["path"]?.jsonPrimitive?.contentOrNull?.let { safe(it) }?.takeIf { it.isFile } ?: return@mapNotNull null
-                VoicePart(file, n("start", 0.0).coerceAtLeast(0.0), n("duration", 1.0).coerceIn(0.05, 3600.0), n("volume", 1.0).coerceIn(0.0, 1.0))
+                VoicePart(file, n("start", 0.0).coerceAtLeast(0.0), n("duration", 1.0).coerceIn(0.05, 3600.0), n("volume", 1.0).coerceIn(0.0, 1.0), n("from", 0.0).coerceIn(0.0, 3600.0))
             }
         }.getOrDefault(emptyList())
         val bytes = withContext(Dispatchers.IO) {

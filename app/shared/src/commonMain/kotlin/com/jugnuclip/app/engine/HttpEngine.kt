@@ -170,7 +170,7 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
         val body = buildJsonObject {
             put("from", from)
             if (!music.isNullOrBlank()) put("music", music)
-            putJsonArray("voices") { voices.forEach { v -> addJsonObject { put("path", v.source); put("start", v.start); put("duration", v.duration); put("volume", v.volume) } } }
+            putJsonArray("voices") { voices.forEach { v -> addJsonObject { put("path", v.source); put("start", v.start); put("duration", v.duration); put("volume", v.volume); put("from", v.from) } } }
             putJsonArray("clips") { clips.forEach { c -> addJsonObject { put("path", c.path); put("start", c.start); put("speed", c.speed); put("duration", c.duration); put("volume", c.volume) } } }
         }
         val r = client.post("$base/preview-audio") { auth(); contentType(ContentType.Application.Json); setBody(body.toString()) }
