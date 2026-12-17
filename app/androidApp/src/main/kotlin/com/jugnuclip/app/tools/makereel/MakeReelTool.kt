@@ -1,5 +1,6 @@
 package com.jugnuclip.app.tools.makereel
 
+import org.droidhubworld.timeline.model.Cutout
 import android.media.MediaMetadataRetriever
 import org.droidhubworld.timeline.model.Stickers
 import com.jugnuclip.app.i18n.tr
@@ -42,6 +43,18 @@ class MakeReelTool(
         }
         val music = spec.music?.let { resolve(it, spec.raw, proj) }
         if (spec.music != null && music == null) ctx.emit(EngineEvent.Log(tr("⚠️ Music file not found, making the video without music.", "⚠️ संगीत फ़ाइल नहीं मिली, बिना संगीत के बना रहा हूँ।", "⚠️ music file नहीं मिली, बिना music के बना रहा हूँ।")))
+
+        // Cut out wale scene / overlay ke mask (jo pehle ban chuke hain wo dobara nahi)
+        val cutter = com.jugnuclip.app.cutout.CutoutMaker(paths, com.jugnuclip.app.config.AppConfig.cloudUrl)
+        val cuts = spec.scenes.indices.filter { spec.scenes[it].chroma == Cutout.MODE }.map { Triple(clips[it].file, clips[it].start, spec.scenes[it].duration * clips[it].speed) } +
+            spec.overlays.filter { it.chroma == Cutout.MODE }.mapNotNull { o -> resolve(o.image, spec.raw, proj)?.let { Triple(it, o.from, o.duration * o.speed) } }
+        for ((n, cut) in cuts.withIndex()) {
+            ctx.emit(EngineEvent.Log(tr("Removing background ${n + 1}/${cuts.size}", "background हटा रहा हूँ ${n + 1}/${cuts.size}", "background हटा रहा हूँ ${n + 1}/${cuts.size}")))
+            runCatching { cutter.make(cut.first, cut.second, cut.third, ctx.isStopped) {} }.onFailure {
+                if (it is java.util.concurrent.CancellationException) throw it
+                return fail(ctx, tr("Background could not be removed: ${it.message}", "background हट नहीं पाया: ${it.message}", "background remove नहीं हुआ: ${it.message}"))
+            }
+        }
 
         val outDir = (out0?.let { paths.safe(it) } ?: proj).also { it.mkdirs() }
         val total = spec.scenes.sumOf { it.duration }

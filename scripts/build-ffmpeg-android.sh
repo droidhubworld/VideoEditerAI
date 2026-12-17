@@ -24,7 +24,7 @@ mkdir -p "$BUILD" "$OUT" && cd "$BUILD"
   --enable-decoder=h264,hevc,vp9,mpeg4,aac,mp3,mjpeg,png,pcm_s16le \
   --enable-encoder=h264_mediacodec,mpeg4,aac \
   --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,extract_extradata,h264_metadata \
-  --enable-filter=scale,fps,format,setpts,transpose,hflip,vflip,rotate,null,trim,aresample,aformat,anull,atrim,reverse,areverse \
+  --enable-filter=scale,fps,format,setpts,transpose,hflip,vflip,rotate,null,trim,aresample,aformat,anull,atrim,reverse,areverse,highpass,afftdn,lowpass,volume,asetrate,atempo,aecho,afftfilt \
   --extra-ldflags="-Wl,-z,max-page-size=16384"
 make -j"$(sysctl -n hw.ncpu)" ffmpeg
 "$TC/llvm-strip" -o "$OUT/libffmpeg.so" ffmpeg

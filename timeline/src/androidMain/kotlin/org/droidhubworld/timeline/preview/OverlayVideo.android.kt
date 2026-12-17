@@ -1,0 +1,59 @@
+package org.droidhubworld.timeline.preview
+
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import org.droidhubworld.timeline.model.ChromaKey
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.net.Uri
+import android.view.TextureView
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import org.droidhubworld.timeline.model.CropRect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.draw.clipToBounds
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import java.io.File
+import kotlin.math.abs
+
+@Composable
+actual fun OverlayVideo(
+    path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
+    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?,) {
+    val context = LocalContext.current
+    val player = remember(path) {
+        ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))); prepare() }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
+    LaunchedEffect(player, speed, volume) { player.setPlaybackSpeed(speed.toFloat()); player.volume = volume.toFloat() }
+    LaunchedEffect(player, playing) { if (playing) { player.seekTo((at * 1000).toLong()); player.play() } else player.pause() }
+    // ruka hua: usi pal ka frame; chalte waqt sirf tab jodo jab saaf peechhe / aage ho
+    LaunchedEffect(player, at) {
+        val ms = (at * 1000).toLong()
+        if (!playing || abs(player.currentPosition - ms) > 400) player.seekTo(ms)
+    }
+    // TextureView ka bada kiya (crop) hissa apne dabbe se bahar bhi banta hai, isliye kaatna zaroori
+    // ek baar chroma laga to wahi view rahta hai (surface baar-baar na badle)
+    var keyable by remember(path) { mutableStateOf(false) }
+    if (chroma != null || matte != null) keyable = true
+    key(keyable) {
+    AndroidView(factory = { videoView(it, player, keyable) }, modifier = modifier.clipToBounds(), update = { view ->
+        view.alpha = alpha
+        (view as? KeyTextureView)?.let { it.key = chroma; it.matte = matte?.asAndroidBitmap() }
+        view.setLayerPaint(look?.let { m ->
+            Paint().apply {
+                colorFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
+                    m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f)))
+            }
+        })
+        view.post { view.setTransform(Matrix().apply {
+            setScale((1 / window.w).toFloat(), (1 / window.h).toFloat())
+            postTranslate((-window.x / window.w * view.width).toFloat(), (-window.y / window.h * view.height).toFloat())
+        }) }
+    })
+    }
+}

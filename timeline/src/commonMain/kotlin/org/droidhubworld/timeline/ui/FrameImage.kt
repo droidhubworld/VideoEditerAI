@@ -2,12 +2,16 @@ package org.droidhubworld.timeline.ui
 
 import org.droidhubworld.timeline.model.Timeline
 import org.droidhubworld.timeline.model.Stickers
+import org.droidhubworld.timeline.model.Overlay
+import org.droidhubworld.timeline.model.CropRect
+import org.droidhubworld.timeline.model.isVideo
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.droidhubworld.timeline.host.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -101,13 +105,18 @@ internal fun rememberPicture(host: TimelineHost, path: String?): ImageBitmap? {
 
 /** Overlay ki tasveer: sticker library ke andar se, baaki host ki file. */
 @Composable
-internal fun rememberOverlayPicture(host: TimelineHost, timeline: Timeline, source: String): ImageBitmap? =
-    rememberPicture(host, if (Stickers.isSticker(source)) source else host.resolve(timeline, source))
+internal fun rememberOverlayPicture(host: TimelineHost, timeline: Timeline, source: String, at: Double = 0.0): ImageBitmap? {
+    val path = if (Stickers.isSticker(source)) source else host.resolve(timeline, source)
+    return if (Overlay(source).isVideo) rememberFrame(host, path, at, full = true) else rememberPicture(host, path)
+}
 
 /** Sticker ho to sheet ka `frame` wala dabba, warna poori tasveer. */
-internal fun DrawScope.drawPicture(picture: ImageBitmap, sticker: Boolean, frame: Int, left: Int, top: Int, width: Int, height: Int) {
+internal fun DrawScope.drawPicture(picture: ImageBitmap, sticker: Boolean, frame: Int, left: Int, top: Int, width: Int, height: Int, alpha: Float = 1f,
+    window: CropRect = CropRect(), color: ColorFilter? = null) {
     val w = if (sticker) picture.width / Stickers.COLUMNS else picture.width
     val h = if (sticker) picture.height / Stickers.COLUMNS else picture.height
     val src = if (sticker) IntOffset(frame % Stickers.COLUMNS * w, frame / Stickers.COLUMNS * h) else IntOffset.Zero
-    drawImage(picture, srcOffset = src, srcSize = IntSize(w, h), dstOffset = IntOffset(left, top), dstSize = IntSize(width.coerceAtLeast(1), height.coerceAtLeast(1)))
+    val cw = (w * window.w).toInt().coerceAtLeast(1); val ch = (h * window.h).toInt().coerceAtLeast(1)
+    val cut = IntOffset(src.x + (w * window.x).toInt(), src.y + (h * window.y).toInt())
+    drawImage(picture, srcOffset = cut, srcSize = IntSize(cw, ch), dstOffset = IntOffset(left, top), dstSize = IntSize(width.coerceAtLeast(1), height.coerceAtLeast(1)), alpha = alpha, colorFilter = color)
 }

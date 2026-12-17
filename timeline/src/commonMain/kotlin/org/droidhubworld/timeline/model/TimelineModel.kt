@@ -45,11 +45,12 @@ object TimelineModel {
 
     // ---- overlay ----
     /** `at` par nayi tasveer (3s, ya jitna video bacha ho; ant par ho to thoda pehle se). */
-    fun addOverlay(r: Timeline, source: String, at: Double, width: Double = 0.5): Timeline {
+    /** `length` = video overlay ki file kitni lambi (tasveer ke liye 0). */
+    fun addOverlay(r: Timeline, source: String, at: Double, width: Double = 0.5, length: Double = 0.0): Timeline {
         val total = r.totalSeconds
         val start = round1(at.coerceIn(0.0, maxOf(0.0, total - 1.0)))
-        val duration = round1(minOf(3.0, total - start).coerceAtLeast(MIN))
-        val o = Overlay(source, start, duration, width = width)
+        val duration = round1(minOf(if (length > 0) length else 3.0, total - start).coerceAtLeast(MIN))
+        val o = Overlay(source, start, duration, width = width, total = length)
         val lanes = overlayLanes(r.overlays)
         val others = r.overlays.mapIndexed { k, it -> it.copy(lane = lanes[k]) }
         var lane = freeLane(others, o, 0)
@@ -123,7 +124,7 @@ object TimelineModel {
         val first = round1(t - o.start)
         return r.copy(overlays = r.overlays.toMutableList().also {
             it[i] = o.copy(duration = first)
-            it.add(i + 1, o.copy(start = round1(o.start + first), duration = round1(o.duration - first)))
+            it.add(i + 1, o.copy(start = round1(o.start + first), duration = round1(o.duration - first), from = if (o.isVideo) o.from + first * o.speed else o.from))
         })
     }
 

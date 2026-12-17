@@ -1,6 +1,5 @@
 package org.droidhubworld.timeline.ui.mobile
 
-import org.droidhubworld.timeline.model.ClipAnim
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,7 +18,7 @@ import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.*
 import kotlin.math.roundToInt
 
-internal enum class Panel { FILTERS, TRANSITION, MOTION, SPEED, VOLUME, TEXT, SOUND, CANVAS, OPACITY, CROP, ADJUST, ANIMATION }
+internal enum class Panel { FILTERS, TRANSITION, SPEED, VOLUME, TEXT, SOUND, CANVAS }
 
 /** Ek tool ki poori sheet: seek, play, naam, saaman, neeche Cancel / Sab par / Ho gaya. */
 @Composable
@@ -36,20 +35,15 @@ internal fun MobilePanel(
     val applyAll: (() -> Unit)? = clip?.let { c ->
         when (panel) {
             Panel.FILTERS -> ({ all { it.copy(filter = c.filter) } })
-            Panel.MOTION -> ({ all { it.copy(motion = c.motion) } })
             Panel.SPEED -> ({ all { it.copy(speed = c.speed) } })
             Panel.VOLUME -> ({ all { it.copy(volume = c.volume) } })
-            Panel.OPACITY -> ({ all { it.copy(opacity = c.opacity) } })
-            Panel.ADJUST -> ({ all { it.copy(brightness = c.brightness, contrast = c.contrast, saturation = c.saturation, warmth = c.warmth) } })
-            Panel.ANIMATION -> ({ all { it.copy(animIn = c.animIn, animOut = c.animOut) } })
             Panel.TRANSITION -> ({ onChange(timeline.copy(clips = timeline.clips.mapIndexed { i, it -> if (i == 0) it else it.copy(transition = c.transition, transitionSeconds = c.transitionSeconds) })) })
             else -> null
         }
     }
     val title = when (panel) {
-        Panel.FILTERS -> s.filterLabel; Panel.TRANSITION -> s.transition; Panel.MOTION -> s.effects; Panel.SPEED -> s.speedLabel
+        Panel.FILTERS -> s.filterLabel; Panel.TRANSITION -> s.transition; Panel.SPEED -> s.speedLabel
         Panel.VOLUME -> s.volumeLabel; Panel.TEXT -> s.titles; Panel.SOUND -> s.music; Panel.CANVAS -> s.aspectRatio
-        Panel.OPACITY -> s.opacity; Panel.CROP -> s.crop; Panel.ADJUST -> s.adjust; Panel.ANIMATION -> s.animation
     }
     Column(modifier.fillMaxWidth().background(Mo.Bg)) {
         // seek patti, uske neeche beech me play
@@ -76,48 +70,9 @@ internal fun MobilePanel(
                     }
                 }
                 Panel.TRANSITION -> Unit   // apni alag sheet (upar)
-                Panel.MOTION -> if (clip != null) Tiles {
-                    MOTIONS.forEach { id -> Tile(s.motionName(id), clip.motion == id, icon = Icon.Effects) { set(clip.copy(motion = id)) } }
-                }
                 Panel.SPEED -> if (clip != null) Amount("${clip.speed}x", clip.speed.toFloat(), 0.25f..4f) { set(clip.copy(speed = TimelineModel.round1(it.toDouble()).coerceAtLeast(0.3))) }
                 Panel.VOLUME -> if (clip != null) Amount("${(clip.volume * 100).roundToInt()}%", clip.volume.toFloat(), 0f..1f) { set(clip.copy(volume = (it * 20).roundToInt() / 20.0)) }
-                Panel.OPACITY -> if (clip != null) Amount("${(clip.opacity * 100).roundToInt()}%", clip.opacity.toFloat(), 0f..1f) { set(clip.copy(opacity = (it * 20).roundToInt() / 20.0)) }
                 // crop: bada karo, phir chuno kaunsa hissa dikhe
-                Panel.CROP -> if (clip != null) Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).verticalScroll(rememberScrollState())) {
-                    fun step(v: Float) = (v * 100).roundToInt() / 100.0
-                    listOf(
-                        Triple("${s.zoomLabel}  ${(clip.zoom * 100).roundToInt()}%", clip.zoom.toFloat() to 1f..3f) { v: Float -> set(clip.copy(zoom = step(v))) },
-                        Triple("← →", clip.panX.toFloat() to 0f..1f) { v: Float -> set(clip.copy(panX = step(v))) },
-                        Triple("↑ ↓", clip.panY.toFloat() to 0f..1f) { v: Float -> set(clip.copy(panY = step(v))) },
-                    ).forEach { (label, at, change) ->
-                        Row(Modifier.height(36.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(label, Modifier.width(96.dp), color = Mo.Text, fontSize = 13.sp)
-                            ThinSlider(at.first, change, at.second, Modifier.weight(1f), color = Mo.Text)
-                        }
-                    }
-                }
-                Panel.ADJUST -> if (clip != null) Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).verticalScroll(rememberScrollState())) {
-                    fun step(v: Float) = (v * 20).roundToInt() / 20.0
-                    listOf<Triple<String, Double, (Double) -> Clip>>(
-                        Triple(s.brightnessLabel, clip.brightness) { clip.copy(brightness = it) }, Triple(s.contrastLabel, clip.contrast) { clip.copy(contrast = it) },
-                        Triple(s.saturationLabel, clip.saturation) { clip.copy(saturation = it) }, Triple(s.warmthLabel, clip.warmth) { clip.copy(warmth = it) },
-                    ).forEach { (label, value, with) ->
-                        Row(Modifier.height(36.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("$label  ${(value * 100).roundToInt()}", Modifier.width(120.dp), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
-                            ThinSlider(value.toFloat(), { set(with(step(it))) }, -1f..1f, Modifier.weight(1f), color = Mo.Text)
-                        }
-                    }
-                }
-                Panel.ANIMATION -> if (clip != null) Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(true, false).forEach { entry ->
-                        Text(if (entry) s.animIn else s.animOut, Modifier.padding(horizontal = 16.dp), color = Mo.Dim, fontSize = 12.sp)
-                        Tiles {
-                            ClipAnim.IDS.forEachIndexed { i, id ->
-                                Tile(s.animNames.getOrElse(i) { id }, (if (entry) clip.animIn else clip.animOut) == id, icon = Icon.Motion) { set(if (entry) clip.copy(animIn = id) else clip.copy(animOut = id)) }
-                            }
-                        }
-                    }
-                }
                 Panel.TEXT -> TitlesTab(timeline, selected, onChange)
                 Panel.SOUND -> AudioTab(host, timeline, onChange)
                 Panel.CANVAS -> Tiles { listOf("9:16", "16:9").forEach { f -> Tile(f, timeline.format == f, icon = Icon.Crop) { onChange(timeline.copy(format = f)) } } }

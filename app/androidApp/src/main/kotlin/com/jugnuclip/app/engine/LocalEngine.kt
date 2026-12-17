@@ -1,5 +1,6 @@
 package com.jugnuclip.app.engine
 
+import kotlinx.coroutines.isActive
 import com.jugnuclip.app.i18n.tr
 import com.jugnuclip.app.engine.AdConfig
 import android.app.ActivityManager
@@ -114,6 +115,11 @@ class LocalEngine(
     override suspend fun frameAt(path: String, seconds: Double) = frame(path, seconds, MediaMetadataRetriever.OPTION_CLOSEST)
     private suspend fun frame(path: String, seconds: Double, option: Int): ByteArray = withContext(Dispatchers.IO) {
         val f = paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")
+        // tasveer wali clip: retriever isse frame nahi nikaalta (preview aur thumbnail khali rahte)
+        if (f.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "gif")) {
+            val still = com.jugnuclip.app.tools.makereel.loadPicture(f, 1080) ?: throw EngineException(tr("Frame not found", "फ़्रेम नहीं मिला", "Frame नहीं मिला"))
+            return@withContext ByteArrayOutputStream().also { still.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
+        }
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(f.path)
@@ -137,6 +143,33 @@ class LocalEngine(
         val ffmpeg = java.io.File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.canExecute() } ?: return null
         val out = java.io.File(folder, "${source.nameWithoutExtension}_rev_${System.currentTimeMillis()}.mp4")
         return out.path.takeIf { ClipReverser.run(ffmpeg, source, start, seconds, out, java.io.File(context.cacheDir, "reverse"), onProgress) }
+    }
+
+    override suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? {
+        val source = paths.safe(path) ?: return null
+        val folder = paths.safe(dest) ?: return null
+        val ffmpeg = java.io.File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.canExecute() } ?: return null
+        val out = AudioCleaner.target(source, folder, effects)
+        val seconds = mediaDuration(path) ?: 0.0
+        return out.path.takeIf { AudioCleaner.run(ffmpeg, source, effects, seconds, out, onProgress) }
+    }
+
+    override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? {
+        val source = paths.safe(path) ?: return false
+        return withContext(Dispatchers.IO) {
+            try {
+                com.jugnuclip.app.cutout.CutoutMaker(paths, cloudUrl).make(source, from, seconds, { !isActive }, onProgress)
+                true
+            } catch (e: java.util.concurrent.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("Cutout", "mask", e); false
+            }
+        }
+    }
+
+    override suspend fun matte(path: String, seconds: Double): ByteArray? = withContext(Dispatchers.IO) {
+        paths.safe(path)?.let { java.io.File(org.droidhubworld.timeline.model.Cutout.file(it.path, seconds)) }?.takeIf { it.isFile }?.readBytes()
     }
 
     // ---- setup / settings ----

@@ -45,6 +45,15 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
         return engine.reverseClip(dest, path, start, seconds, onProgress)
     }
 
+    override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit) = engine.cutout(path, from, seconds, onProgress)
+
+    override suspend fun matte(path: String, seconds: Double) = engine.matte(path, seconds)
+
+    override suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? {
+        val dest = mediaFolder(folder) ?: return null
+        return engine.processAudio(dest, path, effects, onProgress)
+    }
+
     /** `captions` tool (desktop: Tools/captions.py, phone: CaptionsTool) chalao aur uski files padho. */
     override suspend fun transcribe(parts: List<SpeechPart>, language: String, translate: Boolean, onProgress: (Int) -> Unit): List<List<Caption>>? {
         // project ke andar (desktop server aur phone dono padh-likh sakte hain); `work` cleanup me hat jata hai

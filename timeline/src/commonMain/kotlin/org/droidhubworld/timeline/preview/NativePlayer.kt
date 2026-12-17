@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.preview
 
+import androidx.compose.ui.graphics.ImageBitmap
+import org.droidhubworld.timeline.model.ChromaKey
 import org.droidhubworld.timeline.model.Voice
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,4 +27,8 @@ expect fun NativePlayer(
     colorMatrix: FloatArray?,
     /** Voiceover (`source` = asli path). */
     voices: List<Voice> = emptyList(),
+    /** Abhi dikh rahi clip ka chroma key. */
+    chroma: ChromaKey? = null,
+    /** Cut out ka is pal wala mask. */
+    matte: ImageBitmap? = null,
 )

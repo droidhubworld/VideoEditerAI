@@ -4,6 +4,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -21,7 +22,7 @@ import org.droidhubworld.timeline.ui.*
 @Composable
 internal fun MobileTopBar(
     onHome: (() -> Unit)?, onSave: (() -> Unit)?, dirty: Boolean, canExport: Boolean, onExport: () -> Unit,
-    onAspect: () -> Unit, onNew: (() -> Unit)?,
+    onAspect: () -> Unit, onNew: (() -> Unit)?, autoSave: Boolean = false, onAutoSave: ((Boolean) -> Unit)? = null,
 ) {
     val s = LocalEditorLabels.current
     var menu by remember { mutableStateOf(false) }
@@ -34,6 +35,8 @@ internal fun MobileTopBar(
             IconBtn(Icon.More, { menu = true }, size = 22.dp, tint = Mo.Text)
             DropdownMenu(menu, { menu = false }, containerColor = Mo.Surface) {
                 DropdownMenuItem({ Text(s.aspectRatio, color = Mo.Text) }, { menu = false; onAspect() }, leadingIcon = { EdIcon(Icon.Crop, 20.dp, Mo.Text) })
+                if (onAutoSave != null) DropdownMenuItem({ Text(s.autoSave, color = Mo.Text) }, { onAutoSave(!autoSave) },
+                    leadingIcon = { Checkbox(autoSave, null, Modifier.size(20.dp)) })
                 if (onNew != null) DropdownMenuItem({ Text(s.newProject, color = Mo.Text) }, { menu = false; onNew() }, leadingIcon = { EdIcon(Icon.Plus, 20.dp, Mo.Text) })
             }
         }

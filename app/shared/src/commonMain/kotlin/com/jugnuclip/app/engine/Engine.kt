@@ -80,6 +80,12 @@ interface Engine {
     /** Clip ka ulta roop `dest` folder me; nayi file ka path. null = is platform par nahi / nahi bana. */
     suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = null
 
+    suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? = null
+
+    suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
+
+    suspend fun matte(path: String, seconds: Double): ByteArray? = null
+
     suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList()): ByteArray? = null
 
     // --- setup, settings, keywords ---

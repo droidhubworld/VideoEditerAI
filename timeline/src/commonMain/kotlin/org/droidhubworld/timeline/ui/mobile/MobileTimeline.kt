@@ -8,6 +8,14 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -35,6 +43,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.LocalEditorLabels
@@ -45,11 +54,15 @@ import org.droidhubworld.timeline.model.Timeline
 import org.droidhubworld.timeline.model.Voice
 import org.droidhubworld.timeline.model.Voices
 import org.droidhubworld.timeline.model.TimelineModel
+import org.droidhubworld.timeline.model.isVideo
 import org.droidhubworld.timeline.ui.*
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
+private const val LEAP = 96f   // itne dp sarakne par hi timeline ki cheezein dobara banti hain
 private const val TILE = 56f
+private const val SHARE = 6   // itne paas-paas wale khaanon me ek hi frame: 6 = lagbhag 16% frame banane padte hain
 private const val PRELOAD = 2 * TILE   // screen ke bahar itni tasveerein pehle se
 private const val SQUARE = 48f
 private const val HANDLE = 18f
@@ -75,20 +88,28 @@ private fun Modifier.wide(width: Dp) = wrapContentWidth(Alignment.Start, unbound
 
 private fun clock(t: Double) = "${t.toInt() / 60}:${(t.toInt() % 60).toString().padStart(2, '0')}"
 
+/** Apne hi dayre me: samay badalne par sirf yahi dobara banta hai. */
+@Composable
+private fun TimeLabel(time: () -> Double, total: Double, modifier: Modifier) {
+    val now by rememberUpdatedState(time)
+    val shown by remember { derivedStateOf { clock(now()) } }
+    Text("$shown / ${clock(total)}", modifier.padding(top = 2.dp).clip(RoundedCornerShape(14.dp)).background(Mo.Surface).padding(horizontal = 12.dp, vertical = 4.dp), color = Mo.Text, fontSize = 12.sp)
+}
+
 /**
  * Playhead beech me sthir; ungli se timeline sarakti hai, do ungli se zoom. Patriyan: text, aawaz, video
  * (clips ke beech transition ke gol button, chuni clip par peele kinare, daayen "+"). `dpPerSec` = zoom.
  */
 @Composable
 internal fun MobileTimeline(
-    host: TimelineHost, timeline: Timeline, time: Double, selected: Int, dpPerSec: Float,
+    host: TimelineHost, timeline: Timeline, time: () -> Double, selected: Int, dpPerSec: Float,
     onZoom: (Float) -> Unit, onSeek: (Double) -> Unit, onSelect: (Int) -> Unit, onCommit: (Timeline) -> Unit,
     onMoved: (Int) -> Unit, onText: (Int) -> Unit, onSound: () -> Unit, onTransition: (Int) -> Unit, onAdd: () -> Unit, onOverlay: () -> Unit, overlay: Int, onPickOverlay: (Int) -> Unit, onCaption: (Int) -> Unit, onVoice: (Int) -> Unit, onMoveVoice: (Int, Double) -> Unit, modifier: Modifier,
-    voicePick: Int = -1, onTrimVoice: (Int, Voice) -> Unit = { _, _ -> },
+    voicePick: Int = -1, onTrimVoice: (Int, Voice) -> Unit = { _, _ -> }, playing: Boolean = false,
 ) {
     val s = LocalEditorLabels.current
     val density = LocalDensity.current.density
-    val now by rememberUpdatedState(time)
+    val clockOf by rememberUpdatedState(time)   // composition me mat padho: scroll ke har kadam par sab dobara banta tha
     val zoom by rememberUpdatedState(dpPerSec)
     val seek by rememberUpdatedState(onSeek)
     val scale by rememberUpdatedState(onZoom)
@@ -96,6 +117,9 @@ internal fun MobileTimeline(
     val current by rememberUpdatedState(timeline)
     val moved by rememberUpdatedState(onMoved)
     val commit by rememberUpdatedState(onCommit)
+    val flinger = rememberCoroutineScope()
+    val fling = remember { arrayOfNulls<Job>(1) }   // tez swipe ke baad ki chaal
+    LaunchedEffect(playing) { if (playing) fling[0]?.cancel() }
     var bar by remember { mutableStateOf<OverlayDrag?>(null) }
     var vscroll by remember { mutableStateOf(0f) }   // dp; 0 = neeche (aawaz) dikhe, badhao to upar ki pattiyan
     var vmax by remember { mutableStateOf(0f) }
@@ -116,7 +140,7 @@ internal fun MobileTimeline(
         for (c in timeline.clips) {
             val path = host.resolve(timeline, c.source) ?: continue
             val tiles = ceil(c.duration * dpPerSec / TILE).toInt().coerceAtLeast(1)
-            for (k in 0 until tiles) {
+            for (k in 0 until tiles step SHARE) {
                 if (left-- <= 0) return@LaunchedEffect
                 preloadFrame(host, path, TimelineModel.sourceTime(c, minOf(c.duration, k * TILE / dpPerSec.toDouble())))
             }
@@ -129,12 +153,19 @@ internal fun MobileTimeline(
         // ek ungli: pehle jis disha me chale wahi (aade = samay, khade = pattiyan); do ungli = zoom
         .pointerInput(Unit) {
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
+                val down = awaitFirstDown(requireUnconsumed = false)
+                fling[0]?.cancel()   // ungli lagte hi chaal ruke
+                val speed = VelocityTracker().apply { addPointerInputChange(down) }
+                var fingers = 1
+                var released = false
                 var axis = 0
                 var far = Offset.Zero
                 while (true) {
                     val event = awaitPointerEvent()
-                    if (event.changes.none { it.pressed } || event.changes.any { it.isConsumed }) break
+                    fingers = maxOf(fingers, event.changes.count { it.pressed })
+                    event.changes.firstOrNull { it.id == down.id }?.let { speed.addPointerInputChange(it) }
+                    if (event.changes.any { it.isConsumed }) break
+                    if (event.changes.none { it.pressed }) { released = true; break }
                     val z = event.calculateZoom()
                     if (z != 1f) scale((zoom * z).coerceIn(20f, 200f))
                     var pan = event.calculatePan()
@@ -144,8 +175,21 @@ internal fun MobileTimeline(
                         axis = if (kotlin.math.abs(far.x) >= kotlin.math.abs(far.y)) 1 else 2
                         pan = far
                     }
-                    if (axis == 1) seek(now - pan.x / density / zoom) else vscroll = (vscroll + pan.y / density).coerceIn(0f, vmax)
+                    if (axis == 1) seek(clockOf() - pan.x / density / zoom) else vscroll = (vscroll + pan.y / density).coerceIn(0f, vmax)
                     event.changes.forEach { it.consume() }
+                }
+                // tez chhoda: timeline apni raftaar se aage sarakti rahe aur dheere ruke
+                val vx = if (released && axis == 1 && fingers == 1) speed.calculateVelocity().x else 0f
+                if (abs(vx) > 300f * density) fling[0] = flinger.launch {
+                    var at = clockOf()
+                    var gone = 0f
+                    AnimationState(0f, vx).animateDecay(exponentialDecay()) {
+                        // kisi aur ne samay badla (Prev / Next) to chaal chhod do
+                        if (abs(clockOf() - at) > 0.05) { cancelAnimation(); return@animateDecay }
+                        val next = (at - (value - gone) / density / zoom).coerceIn(0.0, current.totalSeconds)
+                        gone = value
+                        if (next == at) cancelAnimation() else { at = next; seek(next) }
+                    }
                 }
             }
         }
@@ -163,7 +207,7 @@ internal fun MobileTimeline(
             detectDragGesturesAfterLongPress(
                 onDragStart = { at ->
                     val x = at.x / density
-                    val t = now + (x - size.width / density / 2) / zoom
+                    val t = clockOf() + (x - size.width / density / 2) / zoom
                     if (at.y >= size.height - 70f * density && t >= 0 && t < current.totalSeconds) held = Held(TimelineModel.sceneAt(current, t), x)
                 },
                 onDragEnd = ::drop, onDragCancel = { held = null },
@@ -177,13 +221,18 @@ internal fun MobileTimeline(
         val overlayY = if (shown.clips.any { it.texts.isNotEmpty() }) textY - 30f else textY
         // baayan kinara khinchte waqt daayan kinara (aur aage ki clips) apni jagah rahein
         val held0 = if (trim?.first == true) (timeline.clips.getOrNull(selected)?.duration ?: 0.0) - (shown.clips.getOrNull(selected)?.duration ?: 0.0) else 0.0
-        fun x(t: Double) = (width / 2 + (t - time + held0) * dpPerSec).toFloat()
+        // cheezein `anchor` wale samay par ek baar lagti hain; beech ki chaal sirf khiskane (`shift`) se, bina dobara banaye
+        val anchor by remember(dpPerSec) { derivedStateOf { floor(clockOf() * dpPerSec / LEAP) * LEAP / dpPerSec } }
+        val shift = Modifier.offset { IntOffset(((anchor - clockOf()) * dpPerSec).toFloat().dp.roundToPx(), 0) }
+        fun x(t: Double) = (width / 2 + (t - anchor + held0) * dpPerSec).toFloat()
 
         // samay ki patti
         val step = if (dpPerSec >= 70) 1 else if (dpPerSec >= 35) 2 else 5
-        for (t in 0..shown.totalSeconds.toInt() step step) {
-            val at = x(t.toDouble())
-            if (at in -40f..width) Text(clock(t.toDouble()), Modifier.offset(x = at.dp, y = 7.dp), color = Mo.Dim, fontSize = 11.sp)
+        Box(shift.fillMaxSize()) {
+            for (t in 0..shown.totalSeconds.toInt() step step) {
+                val at = x(t.toDouble())
+                if (at in -40f..width + LEAP) Text(clock(t.toDouble()), Modifier.offset(x = at.dp, y = 7.dp), color = Mo.Dim, fontSize = 11.sp)
+            }
         }
 
         val drag = held
@@ -228,7 +277,7 @@ internal fun MobileTimeline(
             val o = r.overlays.getOrNull(d.index) ?: return r to null
             val own = TimelineModel.overlayLanes(r.overlays)
             val sec = (d.px / density / zoom).toDouble()
-            val points = listOf(0.0, now, r.totalSeconds) + TimelineModel.starts(r) +
+            val points = listOf(0.0, clockOf(), r.totalSeconds) + TimelineModel.starts(r) +
                 r.overlays.filterIndexed { k, _ -> k != d.index }.flatMap { listOf(it.start, it.start + it.duration) }
             fun near(t: Double) = points.minByOrNull { kotlin.math.abs(it - t) }?.takeIf { kotlin.math.abs(it - t) * zoom <= 8 }
             val end = o.start + o.duration
@@ -243,8 +292,12 @@ internal fun MobileTimeline(
                     val up = ((d.py / density - (scrolled - d.scroll)) / ROW).roundToInt()
                     o.copy(start = start, lane = (own[d.index] - up).coerceIn(0, (own.maxOrNull() ?: 0) + 1))
                 }
-                LEFT -> { val start = (near(o.start + sec) ?: (o.start + sec)).coerceIn(0.0, maxOf(0.0, end - TimelineModel.MIN)); edge = start; o.copy(start = start, duration = end - start, lane = own[d.index]) }
-                else -> { val stop = maxOf(o.start + TimelineModel.MIN, near(end + sec) ?: (end + sec)); edge = stop; o.copy(duration = stop - o.start, lane = own[d.index]) }
+                LEFT -> {
+                    val first = if (o.isVideo) maxOf(0.0, o.start - o.from / o.speed) else 0.0   // file ke shuru se pehle nahi
+                    val start = (near(o.start + sec) ?: (o.start + sec)).coerceIn(first, maxOf(first, end - TimelineModel.MIN)); edge = start
+                    o.copy(start = start, duration = end - start, lane = own[d.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from)
+                }
+                else -> { val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE; val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, near(end + sec) ?: (end + sec))); edge = stop; o.copy(duration = stop - o.start, lane = own[d.index]) }
             }
             return TimelineModel.placeOverlay(r, d.index, next, compact) to edge
         }
@@ -313,7 +366,7 @@ internal fun MobileTimeline(
             }
         }
 
-        Box(Modifier.offset(y = RULER.dp).fillMaxWidth().height(region.dp).clipToBounds()) {
+        Box(Modifier.offset(y = RULER.dp).fillMaxWidth().height(region.dp).clipToBounds()) { Box(shift.fillMaxSize()) {
             // aawaz (sabse neeche), uske upar text
             Box(Modifier.offset(x(0.0).dp, yOf(31f).dp).wide(maxOf(150f, (shown.totalSeconds * dpPerSec).toFloat()).dp).height(30.dp).clip(RoundedCornerShape(5.dp))
                 .background(Mo.Audio).clickable(onClick = onSound).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
@@ -322,7 +375,7 @@ internal fun MobileTimeline(
             shown.clips.forEachIndexed { i, c ->
                 val left = x(starts[i])
                 val w = (c.duration * dpPerSec).toFloat()
-                if (left > width || left + w < 0 || c.texts.isEmpty()) return@forEachIndexed
+                if (left > width + LEAP || left + w < 0 || c.texts.isEmpty()) return@forEachIndexed
                 Box(Modifier.offset(left.dp, yOf(61f + (if (voiced) 30f else 0f)).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Mo.Words)
                     .clickable { onText(i) }.padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
                     Text(c.texts.joinToString(" · ") { it.text }, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -331,7 +384,7 @@ internal fun MobileTimeline(
             if (said) shown.captions.forEachIndexed { i, c ->
                 val left = x(c.start)
                 val w = ((c.end - c.start) * dpPerSec).toFloat()
-                if (left > width || left + w < 0) return@forEachIndexed
+                if (left > width + LEAP || left + w < 0) return@forEachIndexed
                 Box(Modifier.offset(left.dp, yOf(base - 2f).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF2E6FB7))
                     .clickable { onCaption(i) }.padding(horizontal = 5.dp), contentAlignment = Alignment.CenterStart) {
                     Text(c.text, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -344,7 +397,7 @@ internal fun MobileTimeline(
                 val moved = held?.takeIf { it.first == i }?.second ?: 0f
                 val left = x(v.start) + moved / density
                 val w = (v.duration * dpPerSec).toFloat()
-                if (pull == null && moved == 0f && (left > width || left + w < 0)) return@forEachIndexed
+                if (pull == null && moved == 0f && (left > width + LEAP || left + w < 0)) return@forEachIndexed
                 val picked = i == voicePick
                 key(i) {
                     Box(Modifier.offset(left.dp, yOf(61f).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF8DB33A))
@@ -369,7 +422,7 @@ internal fun MobileTimeline(
                         }
                         Row(Modifier.padding(start = if (picked) 16.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             EdIcon(Icon.Mic, 13.dp, Color.White)
-                            Text(if (v.source.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) s.soundTool else s.voiceover, color = Color.White, fontSize = 11.sp, maxLines = 1)
+                            Text(if (v.source.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) "♪ ${s.extractedAudio}" else s.voiceover, color = Color.White, fontSize = 11.sp, maxLines = 1)
                         }
                     }
                     if (picked) for (onLeft in listOf(true, false)) Box(Modifier.offset((if (onLeft) left - 4f else left + w - 12f).dp, yOf(61f).dp).width(16.dp).height(26.dp)
@@ -401,7 +454,7 @@ internal fun MobileTimeline(
                 val y = yOf(from)
                 val z = if (held) 1f else 0f   // uthai patti baaki sab ke upar se guzre
                 val off = timeline.overlays.indices.any { lanes[it] == lane && timeline.overlays[it].hidden }
-                Box(Modifier.zIndex(z).offset(0.dp, y.dp).fillMaxWidth().height((ROW - 2f).dp).background(if (held) Color(0xFF3A3A3A) else Color(0x0DFFFFFF)))
+                Box(Modifier.zIndex(z).offset(0.dp, y.dp).wide((width + LEAP).dp).height((ROW - 2f).dp).background(if (held) Color(0xFF3A3A3A) else Color(0x0DFFFFFF)))
                 if (head + panel > 0f) Row(Modifier.zIndex(z).offset(head.dp, y.dp).wide(panel.dp).height((ROW - 2f).dp).background(if (held) Color(0xFF3A3A3A) else Mo.Surface).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(HEAD.dp).fillMaxHeight().pointerInput(lane, count) {
                         detectVerticalDragGestures(
@@ -444,7 +497,7 @@ internal fun MobileTimeline(
                 val top = yOf(from)
                 val z = if (held || floating) 2f else 0f
                 val tall = (ROW - 2f).dp
-                val picture = rememberOverlayPicture(host, shown, o.source)
+                val picture = rememberOverlayPicture(host, shown, o.source, o.from)
                 Box(Modifier.zIndex(z).offset(left.dp, top.dp).wide(w.dp).height(tall).alpha(if (o.hidden) .4f else 1f)
                     .clip(if (on) RectangleShape else RoundedCornerShape(6.dp)).background(Mo.Surface)
                     .clickable { pickOverlay(if (chosenOverlay == i) -1 else i) }.moves(i)) {
@@ -468,15 +521,16 @@ internal fun MobileTimeline(
                     }
                 }
             } }
-        }
+        } }
         // hari lakeer: khinchte waqt hamesha, hilte kinare par (kisi kinare ke paas ho to wahin chipki)
-        if (edge != null) Box(Modifier.offset((x(edge) - 1f).dp, 22.dp).width(2.dp).fillMaxHeight().background(Color(0xFFB6D936)))
+        if (edge != null) Box(shift.offset((x(edge) - 1f).dp, 22.dp).width(2.dp).fillMaxHeight().background(Color(0xFFB6D936)))
 
         // video
+        Box(shift.fillMaxSize()) {
         shown.clips.forEachIndexed { i, c -> key(i) {
             val left = x(starts[i])
             val w = (c.duration * dpPerSec).toFloat()
-            if (left <= width + PRELOAD && left + w >= -PRELOAD) {   // (return@key se compiler galat class banata hai)
+            if (left <= width + LEAP + PRELOAD && left + w >= -PRELOAD) {   // (return@key se compiler galat class banata hai)
             val shape = RoundedCornerShape(5.dp)
             val on = i == selected
             Box(Modifier.offset(left.dp, videoY.dp).wide(w.dp).height(58.dp).padding(end = if (on) 0.dp else 1.dp).clip(if (on) RectangleShape else shape).background(Mo.Surface)
@@ -487,7 +541,7 @@ internal fun MobileTimeline(
                 val last = (((width + PRELOAD - left) / TILE).toInt()).coerceIn(first, tiles - 1)
                 for (k in first..last) key(k) {
                     Box(Modifier.offset((k * TILE).dp).width(TILE.dp).fillMaxHeight()) {
-                        rememberFrame(host, path, TimelineModel.sourceTime(c, minOf(c.duration, k * TILE / dpPerSec.toDouble())))?.let {
+                        rememberFrame(host, path, TimelineModel.sourceTime(c, minOf(c.duration, (k - k % SHARE) * TILE / dpPerSec.toDouble())))?.let {
                             Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filterColor(c.filter))
                         }
                     }
@@ -500,7 +554,7 @@ internal fun MobileTimeline(
         // do clips ke beech: transition ka button (chuni clip ke dono kinaron par handle hote hain)
         for (i in 1..shown.clips.lastIndex) {
             val at = x(starts[i])
-            if (i == selected || i == selected + 1 || at < -20f || at > width + 20f) continue
+            if (i == selected || i == selected + 1 || at < -20f || at > width + LEAP + 20f) continue
             val set = shown.clips[i].transition.isNotEmpty()
             Box(Modifier.offset((at - 14f).dp, (videoY + 15f).dp).size(28.dp).clip(CircleShape).background(if (set) Mo.Pick else Color(0xFFC5C7DA))
                 .border(2.dp, Mo.Bg, CircleShape).clickable { onTransition(i) }, contentAlignment = Alignment.Center) {
@@ -521,7 +575,7 @@ internal fun MobileTimeline(
                                         val result = trimmed(current, selected, t)
                                         commit(result)
                                         // left trim ke baad bhi nazara wahi rahe
-                                        if (t.first) seek(now - ((current.clips.getOrNull(selected)?.duration ?: 0.0) - (result.clips.getOrNull(selected)?.duration ?: 0.0)))
+                                        if (t.first) seek(clockOf() - ((current.clips.getOrNull(selected)?.duration ?: 0.0) - (result.clips.getOrNull(selected)?.duration ?: 0.0)))
                                     }
                                     trim = null
                                 },
@@ -531,14 +585,14 @@ internal fun MobileTimeline(
                 }
             }
         }
+        }
         Box(Modifier.offset((width - 46).dp, (videoY + 7f).dp).size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).clickable(onClick = onAdd), contentAlignment = Alignment.Center) {
             Text("+", color = Color.Black, fontSize = 26.sp)
         }
         }
 
         if (drag == null) Box(Modifier.offset((width / 2 - 1).dp, 24.dp).width(2.dp).fillMaxHeight().background(Color.White))
-        Text("${clock(time)} / ${clock(shown.totalSeconds)}", Modifier.align(Alignment.TopCenter).padding(top = 2.dp)
-            .clip(RoundedCornerShape(14.dp)).background(Mo.Surface).padding(horizontal = 12.dp, vertical = 4.dp), color = Mo.Text, fontSize = 12.sp)
+        TimeLabel(time, shown.totalSeconds, Modifier.align(Alignment.TopCenter))
         Box(Modifier.align(Alignment.TopStart).padding(2.dp)) { IconBtn(Icon.Prev, { onSeek(0.0) }, size = 14.dp, tint = Mo.Text) }
         Box(Modifier.align(Alignment.TopEnd).padding(2.dp)) { IconBtn(Icon.Next, { onSeek(shown.totalSeconds) }, size = 14.dp, tint = Mo.Text) }
     }

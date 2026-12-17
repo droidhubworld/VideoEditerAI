@@ -26,10 +26,18 @@ data class Clip(
     val opacity: Double = 1.0,
     /** Crop: kitna bada karke (1 = poora) aur kaunsa hissa (0..1, 0.5 = beech). */
     val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
-    /** Rang sudhaar, har ek -1..1 (0 = jaisa hai); `Filters.look` dekho. */
-    val brightness: Double = 0.0, val contrast: Double = 0.0, val saturation: Double = 0.0, val warmth: Double = 0.0,
+    /** Rang sudhaar: `Adjust.IDS` -> -1..1 (sharpen, vignette 0..1); jo nahi hai wo 0. */
+    val adjust: Map<String, Double> = emptyMap(),
     /** Clip ke shuru / ant ki harkat (`ClipAnim.IDS`). */
     val animIn: String = "", val animOut: String = "",
+    /** Audio cleanup laga ho to asli file (`source` saaf wali hai); khali = nahi laga. */
+    val original: String = "",
+    /** `AudioFx`: aawaz par kya laga hai. */
+    val effects: String = "",
+    /** Crop screen ka dabba; laga ho to kata hissa frame me poora baithta hai (kinare kaale). */
+    val crop: CropRect? = null,
+    /** `ChromaKey` ("00b140:81"); khali = background waisa hi. */
+    val chroma: String = "",
 )
 
 /**
@@ -42,6 +50,21 @@ data class Overlay(
     val extra: Any? = null,
     val lane: Int = 0,   // timeline par patti (0 = neeche); upar wali patti video par bhi upar
     val hidden: Boolean = false,   // patti ki aankh band: preview aur final video dono me nahi
+    val opacity: Double = 1.0,
+    val filter: String = "",
+    val adjust: Map<String, Double> = emptyMap(),   // `Adjust.DETAIL` wale tasveer par nahi lagte
+    val animIn: String = "", val animOut: String = "",
+    /** Crop: dabba wahi rehta hai, andar tasveer ka `1 / zoom` hissa; `panX`/`panY` kaunsa. */
+    val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
+    /** Effects: "" / in / out / left / right. */
+    val motion: String = "",
+    // ---- sirf video overlay ----
+    val from: Double = 0.0,   // file me kahan se
+    val total: Double = 0.0,  // file kitni lambi hai; 0 = pata nahi
+    val speed: Double = 1.0, val volume: Double = 1.0,
+    val original: String = "", val effects: String = "",   // aawaz: `Clip` jaisa hi
+    val crop: CropRect? = null,
+    val chroma: String = "",   // `Clip.chroma` jaisa
 ) {
     fun shows(t: Double) = t >= start - 1e-6 && t < start + duration - 1e-6
 }
@@ -49,8 +72,11 @@ data class Overlay(
 /** Timeline ke upar record ki hui aawaz; samay timeline ka (clips se bandha nahi). */
 data class Voice(
     val source: String, val start: Double = 0.0, val duration: Double = 1.0, val volume: Double = 1.0,
-    val from: Double = 0.0,    // recording ke andar kahan se (split / baayan kinara chhota karne par)
+    val from: Double = 0.0,    // recording ke andar kahan se (split / baayan kinara chhota karne par
     val total: Double = 0.0,   // recording kitni lambi hai; 0 = abhi kaati nahi gayi
+    val original: String = "",   // Audio cleanup laga ho to asli file
+    val effects: String = "",    // `AudioFx`
+    val speed: Double = 1.0,     // sirf export: video overlay ki aawaz
 ) {
     val length get() = maxOf(total, from + duration)
 }

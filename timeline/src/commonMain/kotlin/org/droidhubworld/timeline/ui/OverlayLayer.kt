@@ -1,6 +1,23 @@
 package org.droidhubworld.timeline.ui
 
+import org.droidhubworld.timeline.model.Cutout
+import org.droidhubworld.timeline.preview.keyedCopy
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import org.droidhubworld.timeline.preview.keyEffect
+import org.droidhubworld.timeline.model.ChromaKey
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.Canvas
+import org.droidhubworld.timeline.preview.hasNativePlayer
+import org.droidhubworld.timeline.preview.OverlayVideo
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -22,10 +39,21 @@ import kotlin.math.roundToInt
 /** Tasveer frame me kahan (export wala hi hisaab). */
 private fun place(o: Overlay, picture: ImageBitmap, frame: Size): Rect {
     val w = (o.width * frame.width).toFloat()
-    val h = w * picture.height / picture.width
+    val cut = o.crop ?: CropRect()
+    val h = w * ((picture.height * cut.h) / (picture.width * cut.w)).toFloat()
     val left = (o.x * frame.width).toFloat() - w / 2
     val top = (o.y * frame.height).toFloat() - h / 2
     return Rect(left, top, left + w, top + h)
+}
+
+/** Animation lagne ke baad tasveer kahan aur kitni saaf. Bilkul shuru par ruki ho to animation nahi (gayab na dikhe). */
+private fun posed(o: Overlay, picture: ImageBitmap, frame: Size, time: Double): Triple<Rect, Float, Float> {
+    val r = place(o, picture, frame)
+    val local = time - o.start
+    val pose = if (local > 0.001) ClipAnim.pose(o.animIn, o.animOut, local, o.duration) else AnimPose()
+    val w = r.width * pose.scale; val h = r.height * pose.scale
+    val left = r.center.x - w / 2 + pose.dx * frame.width; val top = r.center.y - h / 2 + pose.dy * frame.height
+    return Triple(Rect(left, top, left + w, top + h), o.opacity.toFloat() * pose.alpha, pose.turn)
 }
 
 /**
@@ -35,19 +63,48 @@ private fun place(o: Overlay, picture: ImageBitmap, frame: Size): Rect {
 @Composable
 internal fun OverlayLayer(
     host: TimelineHost, timeline: Timeline, time: Double, selected: Int,
-    onPick: ((Int) -> Unit)?, onChange: ((Int, Overlay) -> Unit)?, modifier: Modifier = Modifier,
+    onPick: ((Int) -> Unit)?, onChange: ((Int, Overlay) -> Unit)?, modifier: Modifier = Modifier, playing: Boolean = false,
 ) {
     var moving by remember { mutableStateOf<Overlay?>(null) }   // ungli chalte waqt wala roop
+    val mattes = remember { mutableMapOf<Int, ImageBitmap>() }
     val shown = timeline.overlays.mapIndexed { i, o ->
         val now = if (i == selected) moving ?: o else o
-        Triple(i, now, rememberOverlayPicture(host, timeline, o.source))
+        // video: native player ho to yahan sirf naap (pehla frame); warna is pal ka frame
+        val raw = rememberOverlayPicture(host, timeline, o.source, if (hasNativePlayer) o.from else o.sourceAt(time))
+        val cut = now.chroma == Cutout.MODE
+        val path = if (cut) host.resolve(timeline, o.source) else null
+        // video native player par chalta hai to mask wahan lagta hai, yahan sirf naap
+        val matte = key(i) { rememberMatte(host, path, if (now.isVideo) now.sourceAt(time) else 0.0, cut) }
+        if (matte != null) mattes[i] = matte else mattes.remove(i)
+        Triple(i, now, remember(raw, now.chroma, matte) { raw?.let { image ->
+            ChromaKey.parse(now.chroma)?.let { keyedCopy(image, it) } ?: if (matte != null && !(hasNativePlayer && now.isVideo)) cutImage(image, matte) else image
+        } })
     }.filter { !it.second.hidden && it.second.shows(time) && it.third != null }.sortedBy { it.second.lane }
     val latest by rememberUpdatedState(shown)
     val chosen by rememberUpdatedState(selected)
     val pick by rememberUpdatedState(onPick)
     val change by rememberUpdatedState(onChange)
 
-    Canvas(if (onChange == null) modifier else modifier.pointerInput(Unit) {
+    BoxWithConstraints(modifier) {
+    val full = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+    val density = LocalDensity.current
+    if (hasNativePlayer) shown.filter { it.second.isVideo }.forEach { (i, o, picture) ->
+        val path = host.resolve(timeline, o.source) ?: return@forEach
+        key(i, path) {
+            val (r, alpha, turn) = posed(o, picture!!, full, time)
+            with(density) {
+                OverlayVideo(path, o.sourceAt(time), playing, o.speed, o.volume, o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start),
+                    Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn }, ChromaKey.parse(o.chroma), mattes[i])
+            }
+        }
+    }
+    val keyLayers = shown.mapNotNull { (i, o, _) ->
+        key(i) {
+            val effect = remember(o.chroma) { ChromaKey.parse(o.chroma)?.let(::keyEffect) }
+            effect?.let { i to (rememberGraphicsLayer() to it) }
+        }
+    }.toMap()
+    Canvas(if (onChange == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val frame = Size(size.width.toFloat(), size.height.toFloat())
@@ -78,8 +135,22 @@ internal fun OverlayLayer(
     }) {
         shown.forEach { (i, o, picture) ->
             val r = place(o, picture!!, size)
-            drawPicture(picture, Stickers.isSticker(o.source), Stickers.frameAt(time - o.start), r.left.roundToInt(), r.top.roundToInt(), r.width.roundToInt(), r.height.roundToInt())
+            if (!(hasNativePlayer && o.isVideo)) {
+                val (box, alpha, turn) = posed(o, picture, size, time)
+                rotate(turn, box.center) {
+                val part = keyLayers[i]
+                if (part == null) drawPicture(picture, Stickers.isSticker(o.source), Stickers.frameAt(time - o.start), box.left.roundToInt(), box.top.roundToInt(), box.width.roundToInt(), box.height.roundToInt(),
+                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start)))
+                else {
+                    part.first.record(IntSize(size.width.toInt(), size.height.toInt())) { drawPicture(picture, Stickers.isSticker(o.source), Stickers.frameAt(time - o.start), box.left.roundToInt(), box.top.roundToInt(), box.width.roundToInt(), box.height.roundToInt(),
+                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start))) }
+                    part.first.renderEffect = part.second
+                    drawLayer(part.first)
+                }
+                }
+            }
             if (i == selected) drawRect(Color(0xFFFBC02D), Offset(r.left, r.top), Size(r.width, r.height), style = Stroke(2.dp.toPx()))
         }
+    }
     }
 }

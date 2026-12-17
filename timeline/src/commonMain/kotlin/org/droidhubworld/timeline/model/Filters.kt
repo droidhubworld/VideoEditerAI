@@ -14,28 +14,37 @@ object Filters {
         return FloatArray(9) { i -> (1 - s) * lum[i % 3] + if (i / 3 == i % 3) s else 0f }
     }
 
-    /** Filter + sudhaar ka 3x3 (contrast ke bina). */
-    fun grade(filter: String, brightness: Double, saturation: Double, warmth: Double): FloatArray {
-        val f = matrix(filter) ?: floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
-        val s = saturation(1f + saturation.toFloat() * if (saturation > 0) .5f else 1f)
-        val light = 1f + brightness.toFloat() * .3f
-        val warm = warmth.toFloat() * .15f
-        val gains = floatArrayOf(light * (1 + warm), light, light * (1 - warm))
-        return FloatArray(9) { i -> val r = i / 3; val c = i % 3; gains[r] * (0..2).sumOf { k -> (s[r * 3 + k] * f[k * 3 + c]).toDouble() }.toFloat() }
+    /** Filter + rang wale sudhaar ka 3x3 (levels aur contrast ke bina; wo `tone` me). */
+    fun grade(filter: String, adjust: Map<String, Double>): FloatArray {
+        fun v(id: String) = adjust[id]?.toFloat() ?: 0f
+        var m = matrix(filter) ?: floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+        val sat = v("saturation")
+        m = times(saturation(1f + sat * if (sat > 0) .5f else 1f), m)
+        val skin = v("skinTone")   // surmai rang waisa hi rehta hai
+        m = times(floatArrayOf(1 + .1f * skin, -.1f * skin, 0f, -.05f * skin, 1 + .05f * skin, 0f, 0f, 0f, 1f), m)
+        val light = 1f + v("brightness") * .3f
+        val warm = v("warmth") * .15f
+        val tint = v("tint")
+        val blue = v("blueTone")
+        return times(gain(light * (1 + warm) * (1 + .1f * tint) * (1 - .05f * blue), light * (1 - .15f * tint), light * (1 - warm) * (1 + .1f * tint) * (1 + .2f * blue)), m)
     }
 
-    /** 1 = jaisa hai. */
-    fun contrastGain(contrast: Double) = 1f + contrast.toFloat() * .5f
+    private fun times(a: FloatArray, b: FloatArray) = FloatArray(9) { i -> (0..2).sumOf { k -> (a[i / 3 * 3 + k] * b[k * 3 + i % 3]).toDouble() }.toFloat() }
+
+    /** Har channel par: black / white point, phir contrast. [kala star, safed star, contrast gain] */
+    fun tone(adjust: Map<String, Double>) = floatArrayOf(
+        (adjust["blackPoint"] ?: 0.0).toFloat() * .15f, 1f - (adjust["whitePoint"] ?: 0.0).toFloat() * .2f, 1f + (adjust["contrast"] ?: 0.0).toFloat() * .5f)
 
     /** 12 ank: 3x3 matrix, phir R, G, B me jodne wala (0..1 pe). null = kuchh badalna nahi. */
-    fun look(filter: String, brightness: Double = 0.0, contrast: Double = 0.0, saturation: Double = 0.0, warmth: Double = 0.0): FloatArray? {
-        if (matrix(filter) == null && brightness == 0.0 && contrast == 0.0 && saturation == 0.0 && warmth == 0.0) return null
-        val m = grade(filter, brightness, saturation, warmth)
-        val k = contrastGain(contrast)
-        return FloatArray(12) { i -> if (i < 9) m[i] * k else (1f - k) * .5f }
+    fun look(filter: String, adjust: Map<String, Double> = emptyMap()): FloatArray? {
+        if (matrix(filter) == null && adjust.none { it.value != 0.0 && it.key !in Adjust.DETAIL }) return null
+        val m = grade(filter, adjust)
+        val (black, white, k) = tone(adjust)
+        val scale = k / (white - black)
+        return FloatArray(12) { i -> if (i < 9) m[i] * scale else -black * scale + (1f - k) * .5f }
     }
 
-    fun look(c: Clip) = look(c.filter, c.brightness, c.contrast, c.saturation, c.warmth)
+    fun look(c: Clip) = look(c.filter, c.adjust)
 
     /** null = filter nahi (ya anjaan naam). */
     fun matrix(id: String): FloatArray? = when (id) {

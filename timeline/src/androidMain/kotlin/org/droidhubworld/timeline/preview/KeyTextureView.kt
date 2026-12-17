@@ -1,0 +1,191 @@
+package org.droidhubworld.timeline.preview
+
+import android.opengl.GLUtils
+import android.graphics.Bitmap
+import androidx.media3.exoplayer.ExoPlayer
+import android.content.Context
+import android.graphics.SurfaceTexture
+import android.opengl.*
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.util.Log
+import android.view.Surface
+import android.view.TextureView
+import org.droidhubworld.timeline.model.ChromaKey
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+private const val VERTEX = """
+attribute vec2 aPos;
+uniform mat4 uTex;
+varying vec2 vUv;
+varying vec2 vPos;
+void main() { vPos = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); vUv = (uTex * vec4(aPos * 0.5 + 0.5, 0.0, 1.0)).xy; }
+"""
+
+// `ChromaKey.alpha` wala hi sutra; nikalta rang premultiplied. sim = -1 -> kuch nahi kat'ta
+private const val FRAGMENT = """
+#extension GL_OES_EGL_image_external : require
+precision mediump float;
+uniform samplerExternalOES uVideo;
+uniform vec3 uKey;
+uniform float uSim, uBlend, uNeutral, uHasMatte;
+uniform sampler2D uMatte;
+varying vec2 vUv;
+varying vec2 vPos;
+vec2 chroma(vec3 c) { return vec2(dot(c, vec3(-0.148, -0.289, 0.437)), dot(c, vec3(0.437, -0.367, -0.071))); }
+void main() {
+  vec3 x = texture2D(uVideo, vUv).rgb;
+  float d;
+  if (uNeutral > 0.5) { vec3 n = x - uKey; d = sqrt(dot(n, n) / 3.0); }
+  else { vec2 n = chroma(x) - chroma(uKey); d = sqrt(dot(n, n) / 2.0); }
+  float a = clamp((d - uSim) / uBlend, 0.0, 1.0);
+  if (uHasMatte > 0.5) a *= texture2D(uMatte, vec2(vPos.x, 1.0 - vPos.y)).a;
+  gl_FragColor = vec4(x * a, a);
+}
+"""
+
+/**
+ * Video ka chroma key, har Android version par: player `onSurface` wale surface par likhta hai, OpenGL har frame
+ * ko key karke is view par banata hai. View ka `setTransform` / `setLayerPaint` pehle jaisa hi chalta hai.
+ */
+internal class KeyTextureView(context: Context, private val onSurface: (Surface?) -> Unit) : TextureView(context), TextureView.SurfaceTextureListener {
+    var key: ChromaKey? = null
+        set(value) { if (field != value) { field = value; gl?.post { draw(fresh = false) } } }
+
+    /** Cut out ka is pal wala mask. */
+    var matte: Bitmap? = null
+        set(value) { if (field !== value) { field = value; gl?.post { draw(fresh = false) } } }
+
+    private var gl: Handler? = null
+    private val main = Handler(Looper.getMainLooper())
+    private var surface: Surface? = null
+    @Volatile private var wide = 1
+    @Volatile private var high = 1
+    // sirf GL thread
+    private var display = EGL14.EGL_NO_DISPLAY
+    private var context2 = EGL14.EGL_NO_CONTEXT
+    private var window = EGL14.EGL_NO_SURFACE
+    private var input: SurfaceTexture? = null
+    private var program = 0
+    private var texture = 0
+    private var hasFrame = false
+    private var mask = 0
+    private var masked: Bitmap? = null
+    private val matrix = FloatArray(16)
+    private val quad = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
+        put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)); position(0)
+    }
+
+    init { isOpaque = false; surfaceTextureListener = this }
+
+    override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
+        wide = width; high = height
+        val thread = HandlerThread("chroma").apply { start() }
+        val handler = Handler(thread.looper).also { gl = it }
+        handler.post {
+            runCatching { open(st) }.onFailure { Log.w("Chroma", "GL", it); return@post }
+            val made = SurfaceTexture(texture).also { input = it }
+            made.setOnFrameAvailableListener({ draw(fresh = true) }, handler)
+            val out = Surface(made)
+            main.post { if (gl === handler) { surface = out; onSurface(out) } else out.release() }
+        }
+    }
+
+    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) {
+        wide = width; high = height; gl?.post { draw(fresh = false) }
+    }
+
+    override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+
+    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+        val handler = gl ?: return true
+        gl = null
+        onSurface(null)
+        surface?.release(); surface = null
+        handler.post { close(); st.release(); handler.looper.quitSafely() }
+        return false
+    }
+
+    private fun open(st: SurfaceTexture) {
+        display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        val version = IntArray(2)
+        check(EGL14.eglInitialize(display, version, 0, version, 1))
+        val configs = arrayOfNulls<EGLConfig>(1)
+        EGL14.eglChooseConfig(display, intArrayOf(EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+            EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8, EGL14.EGL_NONE), 0, configs, 0, 1, IntArray(1), 0)
+        context2 = EGL14.eglCreateContext(display, configs[0], EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0)
+        window = EGL14.eglCreateWindowSurface(display, configs[0], st, intArrayOf(EGL14.EGL_NONE), 0)
+        check(EGL14.eglMakeCurrent(display, window, window, context2))
+        program = GLES20.glCreateProgram()
+        for ((type, source) in listOf(GLES20.GL_VERTEX_SHADER to VERTEX, GLES20.GL_FRAGMENT_SHADER to FRAGMENT)) {
+            val shader = GLES20.glCreateShader(type)
+            GLES20.glShaderSource(shader, source); GLES20.glCompileShader(shader); GLES20.glAttachShader(program, shader)
+        }
+        GLES20.glLinkProgram(program)
+        val linked = IntArray(1); GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, linked, 0)
+        check(linked[0] != 0) { GLES20.glGetProgramInfoLog(program) }
+        val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); texture = ids[0]
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+    }
+
+    private fun draw(fresh: Boolean) {
+        val video = input ?: return
+        if (window == EGL14.EGL_NO_SURFACE) return
+        if (fresh) { video.updateTexImage(); video.getTransformMatrix(matrix); hasFrame = true }
+        if (!hasFrame) return
+        val k = key
+        GLES20.glViewport(0, 0, wide, high)
+        GLES20.glUseProgram(program)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
+        fun at(name: String) = GLES20.glGetUniformLocation(program, name)
+        GLES20.glUniform1i(at("uVideo"), 0)
+        val m = matte
+        if (m != null && m !== masked) {
+            if (mask == 0) { val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); mask = ids[0] }
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, mask)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, m, 0)
+            masked = m
+        }
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, mask)
+        GLES20.glUniform1i(at("uMatte"), 1)
+        GLES20.glUniform1f(at("uHasMatte"), if (m != null) 1f else 0f)
+        GLES20.glUniformMatrix4fv(at("uTex"), 1, false, matrix, 0)
+        GLES20.glUniform3f(at("uKey"), k?.r ?: 0f, k?.g ?: 0f, k?.b ?: 0f)
+        GLES20.glUniform1f(at("uSim"), k?.similarity ?: -1f)
+        GLES20.glUniform1f(at("uBlend"), k?.blend ?: 1f)
+        GLES20.glUniform1f(at("uNeutral"), if (k?.neutral == true) 1f else 0f)
+        val pos = GLES20.glGetAttribLocation(program, "aPos")
+        GLES20.glEnableVertexAttribArray(pos)
+        GLES20.glVertexAttribPointer(pos, 2, GLES20.GL_FLOAT, false, 0, quad)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        EGL14.eglSwapBuffers(display, window)
+    }
+
+    private fun close() {
+        input?.release(); input = null
+        if (display == EGL14.EGL_NO_DISPLAY) return
+        EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+        if (window != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, window)
+        if (context2 != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context2)
+        window = EGL14.EGL_NO_SURFACE
+        mask = 0; masked = null
+    }
+}
+
+/** Player ka view: chroma wala GL se, warna seedha TextureView. */
+internal fun videoView(context: Context, player: ExoPlayer, keyable: Boolean): TextureView = if (!keyable) TextureView(context).also(player::setVideoTextureView)
+else KeyTextureView(context) { surface ->
+    if (surface == null) player.clearVideoSurface() else { player.setVideoSurface(surface); player.seekTo(player.currentPosition) }
+}

@@ -47,6 +47,9 @@ interface TimelineHost {
     /** `path` ke `start` se `seconds` ka ulta video banao; nayi file ka path. null = nahi bana / host nahi karta. */
     suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = null
 
+    /** `effects` (`AudioFx`) lagi aawaz wali nayi file (video wahi); nahi bana / host nahi karta to null. */
+    suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? = null
+
     /** Overlay ki tasveer poori (PNG ki paardarshita ke saath). */
     suspend fun image(path: String): ByteArray = frame(path, 0.0)
 
@@ -61,6 +64,11 @@ interface TimelineHost {
 
     /** Chhota sandesh (phone par toast). */
     fun message(text: String) {}
+
+    /** Cut out ke mask banao (`Cutout`). true = ban gaye, false = nakam, null = yahan pehle se nahi bante (export me bante hain). */
+    suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
+    /** Us pal ka mask (PNG); null = nahi hai. */
+    suspend fun matte(path: String, seconds: Double): ByteArray? = null
 
     /** File chunne ka dialog; `onPick` ko `Clip.source` / music ka path do. */
     @Composable

@@ -99,25 +99,25 @@
   - Glitch/pixel: TV glitch, TV glitch 2, Pixels, Pixel sorter (2), OS 95
 - [ ] **चुनी clip का toolbar (reference के क्रम/icons में; जो नहीं बने उन पर toast "जल्द आएगा") — एक-एक करके बनाने हैं:**
   - चालू: Split, Delete, Filters, Effects (अभी zoom/pan), Transitions, Volume, Speed, Duplicate, Titles; Rearrange = clip दबाकर खींचने का संकेत
-  - [ ] 1. Replace (clip की file बदलो)
-  - [ ] 2. Rotate
-  - [ ] 3. Reverse
-  - [ ] 4. Adjust (brightness, contrast, saturation)
-  - [ ] 5. Opacity
-  - [ ] 6. Extract audio
-  - [ ] 7. Audio cleanup (शोर हटाना)
+  - [x] 1. Replace (clip की file बदलो) (phone पर जाँच बाक़ी)
+  - [x] 2. Rotate (phone पर जाँच बाक़ी)
+  - [x] 3. Reverse (phone पर जाँच बाक़ी)
+  - [x] 4. Adjust (brightness, contrast, saturation) (phone पर जाँच बाक़ी)
+  - [x] 5. Opacity (phone पर जाँच बाक़ी)
+  - [x] 6. Extract audio (phone पर जाँच बाक़ी)
+  - [x] 7. Audio cleanup (शोर हटाना) (app में जाँच बाक़ी)
   - [ ] 8. Voice effects
   - [ ] 9. Remove background (model चाहिए; download से पहले इजाज़त)
   - तस्वीर वाली clip का toolbar अलग: Split, Delete, Filters, Effects, Adjust, Opacity, Animation, Remove background | Crop, Replace, Duplicate (Overlay बनने पर उसका भी यही)
-  - [ ] 10. Animation (तस्वीर के आने/जाने की हरकत)
-  - [ ] 11. Crop
+  - [x] 10. Animation (तस्वीर के आने/जाने की हरकत) (phone पर जाँच बाक़ी)
+  - [x] 11. Crop (phone पर जाँच बाक़ी)
 - [ ] **Editor के बाक़ी tools — एक-एक करके बनाने हैं** (अभी बटन हैं, दबाने पर toast "जल्द आएगा"; हर एक preview **और** final video दोनों में चलना चाहिए, तभी चालू करो):
   - [x] 1. Overlay: तस्वीर बन गई (phone पर जाँच बाक़ी); video overlay बाक़ी
   - [x] 2. Sticker (phone पर जाँच बाक़ी)
   - [x] 3. Captions (phone पर जाँच बाक़ी) (आवाज़ से अपने-आप)
   - [x] 4. Voiceover (phone पर जाँच बाक़ी) (mic से record)
-  - [ ] 5. Adjust (brightness, contrast, saturation)
-  - [ ] 6. Opacity
+  - [x] 5. Adjust (brightness, contrast, saturation) (phone पर जाँच बाक़ी)
+  - [x] 6. Opacity (phone पर जाँच बाक़ी)
   - [ ] 7. Keyframe
   - [ ] 8. ज़्यादा video effects (blur, glitch, 3D आदि; अभी Effects में सिर्फ़ zoom/pan)
 - [x] Phone editor: preview 60% / timeline वाला हिस्सा 40%; clip सिर्फ़ tap से चुनी जाती है (दोबारा tap या खाली जगह पर tap से हटती है)।
@@ -271,3 +271,166 @@
 - `engine/ClipReverser.kt`: 1-1 सेकंड के टुकड़े उलटकर जोड़ता है (memory कम), आवाज़ अलग से उलटी; नई file project के `input/raw` में, clip उसी को दिखाती है (Undo से असली वापस)। progress dialog में Cancel। 1080 से बड़ी video 1080 पर।
 - जाँचा: यही ffmpeg commands फ़ोन पर test video से (frames उलटे, आवाज़ साथ, bt709 tag)। **नहीं जाँचा:** app के अंदर बटन, असली camera video। HDR video के रंग फीके/बदले दिख सकते हैं।
 - Release से पहले LGPL notice में इसी source का link देना है।
+
+### 17 Dec 2026: Opacity — overlay पर भी, नई sheet (फ़ोन पर जाँच बाक़ी)
+- `ui/mobile/OpacitySheet.kt`: toolbar की जगह card (Apply to all का गोला, ✓, 50% पर निशान); preview और timeline दिखते रहते हैं। clip और overlay दोनों; पूरा बदलाव एक Undo।
+- `Overlay.opacity` → reel.json `overlays[].opacity`; preview, Media3, `makereel.py`। **Tools cloud पर दोबारा publish करना बाक़ी।**
+- जाँच PDF: `/Volumes/MyExternalDrive/VideoEditor/docs/JugnuClip-clip-tools-test.pdf`
+
+### 17 Dec 2026: Adjust — पूरी sheet, 13 options (फ़ोन पर जाँच बाक़ी)
+- `ui/mobile/AdjustSheet.kt`: icons की पट्टी, ruler (−100..100), Warmth/Tint/Blue tone के रंगीन slider, Sharpen/Vignette 0..100, Apply to all, ✓। एक Undo।
+- `Clip.adjust: Map` (`model/Adjust.kt`); reel.json scene `adjust` + desktop के लिए `look`। रंग वाले 9 color matrix से; Highlights/Shadows/Sharpen/Vignette: Android preview `DetailEffect` (API 33+), export `DetailShader` (GL), desktop `makereel.py`।
+- सीमाएँ: Skin tone और Blue tone सीधे matrix वाले अंदाज़े हैं; desktop export का Vignette preview से थोड़ा अलग दिखेगा।
+- जाँचा: build/tests, sheet का screenshot, desktop filters test frame पर। **नहीं जाँचा:** फ़ोन का shader (preview और export दोनों)। **Tools cloud पर दोबारा publish करना बाक़ी।**
+- Adjust की पट्टी: बीच वाला अपने-आप चुना जाता है (snap), tap करने पर वही बीच में आता है, किनारे धुंधले, click का ripple नहीं (card के गोले और ✓ पर भी)। फ़ोन पर उँगली से scroll की जाँच बाक़ी।
+
+### 17 Dec 2026: Rotate — पूरी screen (फ़ोन पर जाँच बाक़ी)
+- `ui/mobile/RotateScreen.kt`: toolbar का Rotate अब पूरी screen खोलता है: preview पर pinch (zoom 1..4, घुमाना, खिसकाना), grid और बाहर grey घेरा, play + clip का seek bar, −180..180 slider, 90° उल्टी घड़ी बटन, Cancel / Reset / Done। पूरा बदलाव एक Undo।
+- `rotate` अब कोई भी पूरा degree; frame हमेशा भरा रहता है। Preview `PreviewPane.Framed`, export `tools/makereel/TurnedFill.kt`, desktop `makereel.py` `turned_fit`।
+- जाँचा: build/tests, screen के screenshot, desktop filter test frame पर। **नहीं जाँचा:** फ़ोन पर उँगलियों का gesture, video player का तिरछा घूमना, Media3 export। **Tools cloud पर दोबारा publish करना बाक़ी।**
+- **बदलाव:** घुमाने पर अपने-आप zoom नहीं होता; तस्वीर 0° वाले नाप में घूमती है, खाली जगह काली, बाहर का हिस्सा grey और सफ़ेद किनारा। grid सिर्फ़ preview पर उँगली लगने पर। zoom सिर्फ़ pinch से। slider −180 पर टिकता है (`rotate` अब −180..180)। `TurnedFill` का नाम `Turned`।
+
+### 17 Dec 2026: Crop — पूरी screen (फ़ोन पर जाँच बाक़ी)
+- toolbar का Crop अब `RotateScreen(cropping = true)`: "Pinch to crop and move your media", pinch zoom, उँगली से चारों तरफ़, grid, seek bar, Cancel/Reset/Done। पुरानी Crop sheet (`Panel.CROP`) हटाई।
+- खिसकाव का नया हिसाब `model/Framing.kt` (test `FramingTest`): frame से जितना बाहर बचा उतना खिसकता है, इसलिए चौड़ा video बिना zoom के भी दाएँ-बाएँ होता है। export: `Turned` (Media3), `placed_fit` (makereel.py)।
+
+### 17 Dec 2026: Main video clip का menu reference के क्रम में
+- Split, Delete, Filters, Effects, Adjust, Opacity, Remove background, Transitions | Volume, Audio cleanup, Voice effects, Extract audio | Speed, Reverse, Rotate, Replace, Rearrange, Duplicate (18) | हमारे extra: Animation, Crop, Titles।
+- "Filter" का English नाम "Filters"। photo clip का menu वैसा ही है।
+- Extract किए audio की पट्टी पर अब "♪ Extracted audio" (पहले "Sound")।
+- Reverse का dialog अब पूरी screen: title, चेतावनी, लाल गोल progress, नीचे ad (`LocalAdSlot`, plan वालों को नहीं), सबसे नीचे Cancel; back से बंद नहीं होता। फ़ोन पर जाँच बाक़ी।
+
+### 17 Dec 2026: Audio cleanup (app में जाँच बाक़ी)
+- clip और voiceover के menu से: card में Off / Reduce noise, Apply to all, ✓। `AudioCleaner.kt` ffmpeg से नई file बनाता है (video copy, आवाज़ `highpass=f=80,afftdn=nr=20:nf=-30`); `Clip.original` / `Voice.original` में पुरानी file, Off करने पर वही लौटती है। preview और export में अलग से कुछ नहीं करना पड़ता।
+- जाँचा (Mac के ffmpeg से): शोर क़रीब 20 dB घटा, बोली वैसी ही। desktop पर यह button काम नहीं करता (सिर्फ़ Android)।
+- FFmpeg 8.1.4 दोबारा download (sha256 पहले वाले से मिला) और `highpass,afftdn` के साथ बनाया। फ़ोन पर command line से जाँचा: शोर घटा, बोली वैसी, video copy। `BusyDialog.kt` = पहले का ReverseDialog।
+- **बदलाव:** popup (card) हटाया; button दबाते ही progress, दोबारा दबाने पर असली आवाज़ (toast)। Apply to all अब नहीं। Cancel का test `AudioCleanerTest` (process रुकता है, .part हटती है); फ़ोन पर Cancel की जाँच बाक़ी।
+- फ़ोन पर Cancel जाँचा (17 Dec): रद्द run के बाद कोई ffmpeg process, .part या अधूरी file नहीं बची। **ठीक किया:** हर source की एक ही साफ़ file (`<नाम>_clean_<size>`), दोबारा लगाने पर वही तुरंत लगती है। पहले बनी `_clean_<समय>` copies फ़ोन पर पड़ी रहेंगी।
+- फ़ोन पर Cancel खुद दबाकर जाँचा (17 Dec 22:10, नया build): 32% पर Cancel, FFmpeg 0.7 सेकंड के अंदर बंद, कोई नई या .part file नहीं, clip पहले जैसी। progress के नीचे Test Ad भी दिखा।
+
+## Voice effects (17 Dec)
+- clip और voiceover दोनों पर: None, Deep, Chipmunk, Echo, Robot, Phone, Cave। progress और Cancel वाली screen वही; Audio cleanup के साथ भी लग सकता है (हर बार असली file से बनता है, `AudioFx`)।
+- सिर्फ़ Android (desktop पर processing नहीं)।
+- बाक़ी: libffmpeg.so को नए filters (lowpass, volume, asetrate, atempo, aecho, afftfilt) के साथ दोबारा बनाना — ffmpeg-8.1.4 source download की अनुमति चाहिए। तब तक फ़ोन पर effect नहीं लगेगा।
+- libffmpeg.so नए filters के साथ दोबारा बनाया (17 Dec 22:15); फ़ोन पर command से सब effects चले। app के अंदर से जाँच install के बाद।
+- 17 Dec: tasveer wali grid (4 column, apni drawings) aur nayi awaazein Alien, Ghost, Helium, Monster (kul 11); chunte hi us clip ka hissa play hota hai, dobara dabane par fir.
+
+## Timeline scroll aur LeakCanary (17 Dec)
+- Naap (phone, debug build, pehle): 344 frame me 28% janky, 90th percentile 65ms.
+- Sudhar: scroll ke har kadam par poori timeline dobara nahi banti (`MobileTimeline` samay lambda se, 96dp ke `anchor` par cheezein, beech me sirf khiskana). Install ke baad dobara naapna baaki.
+- LeakCanary 2.14 sirf debug build me (memory leak; scroll ki atkan isse nahi pakadti).
+- Tez swipe par momentum (fling) joda: pehle ungli uthte hi timeline ruk jati thi (ek swipe ≈ 5-6 sec).
+- Timeline ke thumbnail frame aadhe: paas ke 6 khaanon me ek hi frame (`SHARE = 6`, lagbhag 16%).
+
+## Overlay ke tools (17 Dec)
+- Menu reference jaisa: Split, Delete, Filters, Effects, Adjust, Opacity, Animation, Remove background | Volume, Audio cleanup, Voice effects, Extract audio | Speed, Reverse, Crop, Replace, Duplicate.
+- Bane: Filters, Adjust (highlights / shadows / sharpen / vignette chhod kar), Animation, Crop (zoom + pan sliders); preview, Android export aur makereel.py teeno me (desktop export test clip par jancha).
+- Aawaz / raftaar wale 6 button "sirf video clip par" toast dikhate hain (overlay abhi sirf tasveer / sticker). Effects aur Remove background: jald.
+
+## Video overlay (17 Dec)
+- Overlay me ab video bhi: Volume, Audio cleanup, Voice effects, Extract audio, Speed, Reverse; Effects (zoom in/out, left/right) tasveer aur video dono par.
+- Preview: Android me apna chhota ExoPlayer (`preview/OverlayVideo`), baaki platform par frame. Export: Android `VideoFrames` (MediaMetadataRetriever; dheema ho sakta hai), makereel.py; aawaz voiceover ki tarah milti hai.
+- Jaanch: desktop export test clip par (samay, speed, aawaz, crop + effect). Phone par preview aur export abhi nahi jaanche.
+- Baaki: Remove background (model download, anumati chahiye).
+
+## Crop screen (17 Dec)
+- Poori screen (`ui/mobile/CropScreen.kt`): 3x3 jaali, kone/kinare khincho, andar se khiskao, do ungli se chhota-bada, Original/Free/1:1/4:5/16:9/9:16/5:4, Reset. Clip aur overlay dono.
+- reel.json: `crop: [x,y,w,h]`. Kata hissa frame me poora baithta hai (kinare kaale). Android (Media3 Crop) aur makereel.py dono me.
+- Jaanch: desktop export aur screen ka screenshot. Phone par abhi nahi.
+- Crop: डब्बा हमेशा screen की चौड़ाई पर fit; छोड़ते ही video zoom होकर fit। दो उँगली से zoom और move, एक उँगली से अंदर खींचकर move। image clip और image overlay पर भी यही (sticker पर नहीं)।
+
+## Auto save (17 Dec)
+- Timeline editor: बदलाव के 1.2s बाद reel.json अपने-आप save। डिफ़ॉल्ट चालू; phone में ⋮ menu और desktop header में "Auto save" switch (याद रहता है, key `editor.autosave`)।
+- चालू हो तो phone पर Save button सिर्फ़ save fail होने पर। Phone/desktop पर अभी जाँचा नहीं।
+- Video overlay crop: preview में TextureView को डब्बे में काटा (`clipToBounds`)।
+
+## Export "Codec exception" (17 Dec)
+- वजह: phone (SM6375) पर C2_NO_MEMORY; editor के preview player decoder पकड़े रहते थे और resource manager ने export के codec छीन लिए।
+- Fix: export के दौरान TimelineEditor compose से हटता है; output H.264 (पहले input जैसा HEVC)।
+- बाक़ी: video overlay के frame MediaMetadataRetriever से हर बार नया decoder लेते हैं (धीमा, memory भारी)। phone पर export दोबारा जाँचना है।
+
+## Effects grid (17 Dec)
+- Clip और overlay दोनों पर 4 column grid, Apply to all, ✓ (`ui/mobile/EffectsSheet.kt`, `model/Effects.kt`)। एक समय में एक effect (`motion` field)।
+- **बने (14):** Slow zoom in/out, Slow pan L/R/U/D, Camera shake, Night vision, X-ray, Vivid, Teal & orange, Nostalgia, Infrared film, Flashes। (पहले 4 थे, 10 नए।)
+- **बाक़ी (grid में हैं, दबाने पर "जल्द आएगा"):** Blurred, Aura, Edge blur, Fisheye, Glass, Prism, Mirror, Ghost image, Light leak, Lens flare, Old film, Film cuts, Torn paper, Crumpled paper, Tiles, Magnify, Spin, Stretch blur, Thermal, Retro TV, 1994, 3D glasses।
+- Preview में clip की harkat अब दिखती है (पहले सिर्फ़ export में थी)।
+- जाँच: desktop export में सब effects सही; grid का screenshot। फ़ोन पर preview और export अभी नहीं।
+
+## Animation screen (reference video जैसा) — 2026-12-18
+
+**माँग:** reference screen-recording जैसी Animation screen; अभी 10 नई animations, बाक़ी पर "जल्द आएगा"। Effects screen में कोई बदलाव नहीं।
+
+### Process (आगे भी इसी तरह)
+1. Video से 1 fps की contact sheet: `ffmpeg -i video.mp4 -vf "fps=1,scale=220:-1,tile=6x3" sheet%02d.png` — पता चला कि screen "Animation" की है, tabs In / Out / Combo।
+2. हर tile को काटकर 8 fps की पट्टी (`crop=96:96:x:y,fps=8,tile=16x1`) — इससे हर animation की चाल दिखती है।
+3. चाल को गणित में लिखा: `timeline/.../model/ClipAnim.kt` (preview और Android render यही चलाते हैं), उसकी नकल `VideoEditor/Tools/makereel.py` (`anim_parts`, `combo_parts`)।
+4. Build + test, फिर desktop export से frames निकालकर और screen का screenshot लेकर जाँच।
+
+### क्या बना
+- `ui/mobile/AnimationSheet.kt`: ✕ (सब वापस), ✓ (रखो), In / Out / Combo, Apply to all, 5 column की चलती tiles। clip और overlay दोनों पर।
+- पुरानी 6: fade, zoom, left, right, up, down।
+- नई In/Out 6: zoomup, spin, swing, spinfly, rise, bounce।
+- नई Combo 4 (पूरी clip पर): c_sway, c_pulse, c_float, c_rock। Combo `animIn` में `c_` से रखा जाता है; Combo चुनने से In/Out हट जाते हैं।
+- `AnimPose` में `turn` (घुमाव) जुड़ा: preview, overlay, Android export, desktop export।
+- पुराना Animation panel और overlay sheet का animation हिस्सा हटाया।
+
+### बाक़ी ("Soon" toast) और tiles की गिनती
+Video में scroll करके गिनी गई rows (5 column, "None" के अलावा): **In 56, Out 41, Combo 22**। grid में अब ठीक इतनी tiles हैं।
+- बनी हुई: In 12, Out 12, Combo 4। बाक़ी Soon: In 44, Out 29, Combo 18 (`ClipAnim.SOON_IN / SOON_OUT / SOON_COMBO`)।
+- Soon tile भी चलती है (`ui/mobile/SoonThumb.kt`: 16 तरह की झलक, दिशा बदलकर) और ऊपर दाएँ "Soon" निशान है। यह झलक सिर्फ़ tile की है, video पर अभी कुछ नहीं लगता।
+- grid lazy है: सिर्फ़ दिखने वाली tiles चलती हैं।
+- नई animation बनाते समय: `ClipAnim` + `makereel.py` में जोड़ो; Soon की गिनती अपने-आप घटेगी।
+
+### जाँच
+- हुआ: build + tests; desktop export में नई animations; screen का screenshot।
+- बाक़ी: फ़ोन पर install करके tiles की चाल, replay, और export।
+- reference में tiles पर sample photos हैं; हमारे app में उसी clip का frame दिखता है (दूसरों की तस्वीरें copy नहीं कीं)।
+
+## Remove background (Chroma key) — 2026-12-18
+
+**माँग:** reference जैसी screen: Cut out / Chroma key / None, pin से रंग चुनना, Intensity, seek और play, Cancel / Done। Android 10 और ऊपर हर version पर चले।
+
+### क्या बना
+- `ui/mobile/KeyScreen.kt`: पूरी screen। clip, photo clip और overlay पर (sticker पर नहीं)।
+- `model/ChromaKey.kt`: reel.json में `"chroma": "00c000:50"` (रंग : intensity 0..100)। सूत्र ffmpeg के `chromakey` (रंगीन) और `colorkey` (काला / सफ़ेद) जैसा।
+- कटा हिस्सा: clip पर काला; overlay पर नीचे का video दिखता है।
+
+### कहाँ कैसे लगता है
+- Video preview (Android, हर version): `preview/KeyTextureView.kt` — player OpenGL से होकर बनता है।
+- रुकी तस्वीर: Android 13+ और desktop पर shader, पुराने Android पर CPU से कटी नकल।
+- Android export: clip पर `ChromaEffect` (GL), overlay पर pixel से।
+- Desktop export: `makereel.py` का `chroma_filter`।
+
+### जाँच
+- हुआ: build + tests; desktop export (green screen और काला background); screen का screenshot (desktop)।
+- बाक़ी: फ़ोन पर live preview (खासकर `KeyTextureView`), pin से रंग चुनना, फ़ोन का export।
+
+### बाक़ी काम
+- iOS / web पर live preview नहीं।
+
+## Cut out (AI से background हटाना) — 2026-12-18
+
+### Model कैसे चुना (तीनों आपकी अनुमति से download, एक ही frame पर परखे)
+- MODNet quantized (6.6 MB): **बेकार**, बच्चे का ज़्यादातर हिस्सा कट गया।
+- MediaPipe selfie (0.46 MB): तेज़, पर नीचे के हिस्से में चूक।
+- **MODNet पूरा (25.9 MB, Apache 2.0): चुना।** 512 (लंबी भुजा) पर सबसे अच्छा; 896 पर उल्टा ख़राब। Mac पर ~0.1 s / frame।
+- Library: onnxruntime-android 1.32.0 (MIT)। APK ~49 MB हो गया।
+
+### ढाँचा
+- Mask **एक बार** बनता है: `<video का folder>/.cutout/<file>/00012.png` (alpha), 15 प्रति second; photo का एक। preview और export वही पढ़ते हैं (`model/Cutout.kt`)।
+- reel.json: `"chroma": "cut"`।
+- फ़ोन: `cutout/CutoutMaker.kt` (model पहली बार Hugging Face से, sha256 पक्का; बीच में रोक सकते हैं)। Export से पहले छूटे mask अपने-आप बनते हैं।
+- Preview: `KeyTextureView` में mask texture; रुकी तस्वीर पर `ui/Matte.kt`।
+- Export: फ़ोन पर `MatteEffect` (clip) और pixel (overlay); desktop पर `Tools/cutout.py` + `makereel.py`।
+- साथ में ठीक हुआ: अजीब अनुपात वाली video में `setsar=1` न होने से desktop export टूटता था।
+
+### जाँच
+- हुआ: build + tests; desktop export (clip, video overlay, photo overlay)।
+- बाक़ी: **फ़ोन पर सब कुछ** — model download, mask की रफ़्तार, preview, export।
+
+### ध्यान रखें / बाक़ी
+- इस Mac के `Tools/venv` में onnxruntime नहीं है (`setup_tools.py` में जोड़ दिया); बिना उसके desktop export बिना काटे बनता है और ⚠ लिखता है।
+- Desktop app के preview में Cut out नहीं दिखता, सिर्फ़ export में।
+- `Tools/cutout.py`, `makereel.py`, `setup_tools.py` cloud पर दोबारा publish करने हैं; model की backup `v1/tools/models/android/modnet.onnx` पर रखनी है।
+- Play Store / LGPL notice के साथ onnxruntime (MIT) और MODNet (Apache 2.0) का notice जोड़ना है।
+- MODNet इंसानों के लिए है; सामान / जानवर पर भरोसेमंद नहीं।

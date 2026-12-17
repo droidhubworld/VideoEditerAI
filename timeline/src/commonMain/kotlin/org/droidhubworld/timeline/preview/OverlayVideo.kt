@@ -1,0 +1,17 @@
+package org.droidhubworld.timeline.preview
+
+import androidx.compose.ui.graphics.ImageBitmap
+import org.droidhubworld.timeline.model.ChromaKey
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import org.droidhubworld.timeline.model.CropRect
+
+/**
+ * Video overlay ka apna chhota player (`hasNativePlayer` wali jagah par; baaki jagah frame tasveer bante hain).
+ * `at` = source me kahan (second). `window` = source ka dikhne wala hissa, `look` = `Filters.look` (12 ank).
+ */
+@Composable
+expect fun OverlayVideo(
+    path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
+    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey? = null, matte: ImageBitmap? = null,
+)

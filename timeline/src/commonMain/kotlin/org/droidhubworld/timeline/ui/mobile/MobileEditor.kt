@@ -2,9 +2,6 @@ package org.droidhubworld.timeline.ui.mobile
 
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -21,6 +18,7 @@ import kotlinx.coroutines.launch
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.preview.PanelBackHandler
+import org.droidhubworld.timeline.ui.rememberShape
 import org.droidhubworld.timeline.ui.*
 
 private val PHOTOS = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "gif")
@@ -35,6 +33,7 @@ internal fun MobileEditor(
     canExport: Boolean, preview: @Composable (Modifier) -> Unit,
     onZoom: (Float) -> Unit, onSeek: (Double) -> Unit, onSelect: (Int) -> Unit, onPicked: (Int) -> Unit, onPlay: () -> Unit, onExport: () -> Unit,
     onBack: (() -> Unit)?, onSave: (() -> Unit)?, onNew: (() -> Unit)?,
+    autoSave: Boolean, onAutoSave: ((Boolean) -> Unit)?,
     overlay: Int = -1, onOverlay: (Int) -> Unit = {},
     onVoiceover: () -> Unit = {}, onVoice: (Int) -> Unit = {},
     voice: Boolean = false, onCloseVoice: () -> Unit = {}, onRecording: (Boolean) -> Unit = {}, prompter: Teleprompter = remember { Teleprompter() },
@@ -50,16 +49,19 @@ internal fun MobileEditor(
     var pick by remember { mutableStateOf(false) }
     fun edit(r: Timeline) = onHistory(current.push(r))
     var pickPicture by remember { mutableStateOf<Int?>(null) }   // dialog: -1 = nayi, warna kis overlay ki tasveer badalni
-    fun place(source: String, replace: Int) {
+    // overlay: tasveer ya video; `length` video ki lambai (0 = tasveer / pata nahi)
+    fun place(source: String, replace: Int, length: Double = 0.0) {
         val now = current.present
         val old = now.overlays.getOrNull(replace)
-        if (old != null) edit(TimelineModel.setOverlay(now, replace, old.copy(source = source)))
-        else { edit(TimelineModel.addOverlay(now, source, time)); onOverlay(now.overlays.size) }
+        val video = Overlay(source).isVideo
+        if (old != null) edit(TimelineModel.setOverlay(now, replace, old.copy(source = source, from = 0.0, total = if (video) length else 0.0, original = "", effects = "",
+            duration = if (video && length > 0) minOf(old.duration, length / old.speed) else old.duration)))
+        else { edit(TimelineModel.addOverlay(now, source, time, length = if (video) length else 0.0)); onOverlay(now.overlays.size) }
     }
     fun choosePicture(replace: Int) {
         scope.launch {
-            val picked = host.pickImages(current.present)
-            if (picked == null) pickPicture = replace else picked.firstOrNull()?.let { place(it, replace) }
+            val picked = host.pickClips(current.present)
+            if (picked == null) pickPicture = replace else picked.firstOrNull()?.let { place(it.source, replace, it.duration) }
         }
     }
     var stickers by remember { mutableStateOf<Int?>(null) }   // sticker sheet: -1 = naya, warna kis overlay ko badalna
@@ -82,7 +84,7 @@ internal fun MobileEditor(
     PanelBackHandler(voicePick >= 0) { voicePick = -1 }
     PanelBackHandler(captions) { captions = false }
     if (captionLine >= 0) CaptionEdit(timeline, captionLine, ::edit) { captionLine = -1 }
-    pickPicture?.let { which -> host.Picker(MediaKind.IMAGE, timeline, { place(it, which); pickPicture = null }, { pickPicture = null }) }
+    pickPicture?.let { which -> host.Picker(MediaKind.CLIP, timeline, { place(it, which); pickPicture = null }, { pickPicture = null }) }
     // transition chunte hi (ya samay badalte hi) utne hi samay ka preview chalao
     var request by remember { mutableStateOf(0) }
     var replay by remember { mutableStateOf(Triple(0.0, 0.0, 0)) }
@@ -113,20 +115,6 @@ internal fun MobileEditor(
         request++
     }
     // animation chunte hi wahi hissa chala kar dikhao
-    val moving = current.present.clips.getOrNull(selected)
-    fun show(entry: Boolean) {
-        val t = current.present
-        val c = t.clips.getOrNull(selected) ?: return
-        val begin = TimelineModel.starts(t)[selected]
-        val from = if (entry) begin else begin + c.duration - ClipAnim.seconds(c.duration) - 0.3
-        replay = Triple(from, minOf(from + 1.0, begin + c.duration - 0.02), replay.third + 1)
-    }
-    var seen by remember { mutableStateOf("" to "") }
-    LaunchedEffect(panel == Panel.ANIMATION, moving?.animIn, moving?.animOut) {
-        val now = (moving?.animIn ?: "") to (moving?.animOut ?: "")
-        if (panel == Panel.ANIMATION && now != seen) show(now.first != seen.first)
-        seen = now
-    }
     LaunchedEffect(replay.third) {
         if (replay.third == 0) return@LaunchedEffect
         if (isPlaying) play()
@@ -143,12 +131,75 @@ internal fun MobileEditor(
         if (c.speed != 1.0) return host.message(s.extractSpeed)
         if (timeline.voices.any { it.start < at + c.duration - 0.05 && it.start + it.duration > at + 0.05 }) return host.message(s.noRoom)
         val muted = TimelineModel.update(timeline, selected, c.copy(volume = 0.0))
-        edit(muted.copy(voices = muted.voices + Voice(c.source, at, c.duration, from = c.start, total = c.start + c.duration)))
+        edit(muted.copy(voices = muted.voices + Voice(c.source, at, c.duration, from = c.start, total = c.start + c.duration, original = c.original, effects = c.effects)))
         host.message(s.extracted)
     }
     // Reverse: nayi ulti file banti hai, clip usi ko dikhati hai (Undo se asli wapas)
     var reversing by remember { mutableStateOf(-1) }   // -1 = nahi chal raha, warna pratishat
     var reverseJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var cleaned by remember { mutableStateOf(-1) }   // -1 = nahi chal raha, warna pratishat
+    var cleanJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+    var fxSheet by remember { mutableStateOf(0) }   // Voice effects: 0 = band, 1 = clip, 2 = voiceover
+    var busyVoice by remember { mutableStateOf(false) }   // progress ka naam: effect ya cleanup
+    PanelBackHandler(fxSheet != 0) { fxSheet = 0 }
+
+    /** Clip / voiceover ko shuru se aakhir tak ek baar chalao. */
+    fun hear(kind: Int, i: Int) {
+        val t = current.present
+        val (from, length) = when (kind) {
+            1 -> t.voices.getOrNull(i)?.let { it.start to it.duration } ?: return
+            2 -> t.overlays.getOrNull(i)?.let { it.start to it.duration } ?: return
+            else -> (t.clips.getOrNull(i) ?: return).let { TimelineModel.starts(t)[i] to it.duration }
+        }
+        replay = Triple(from, from + length - 0.02, replay.third + 1)
+    }
+
+    /** Chuni clip ([voice] = voiceover) ki aawaz: [change] batata hai naya `AudioFx`; asli file se banta hai. */
+    fun sound(kind: Int, change: (clean: Boolean, fx: String) -> Pair<Boolean, String>) {
+        if (cleaned >= 0) return
+        val i = when (kind) { 1 -> voicePick; 2 -> overlay; else -> selected }
+        fun read(t: Timeline): Triple<String, String, String>? = when (kind) {
+            1 -> t.voices.getOrNull(i)?.let { Triple(it.source, it.original, it.effects) }
+            2 -> t.overlays.getOrNull(i)?.let { Triple(it.source, it.original, it.effects) }
+            else -> t.clips.getOrNull(i)?.let { Triple(it.source, it.original, it.effects) }
+        }
+        val (source, original, effects) = read(timeline) ?: return
+        val wasClean = AudioFx.clean(original, effects)
+        val wasVoice = AudioFx.voice(original, effects)
+        val (clean, fx) = change(wasClean, wasVoice)
+        if (clean == wasClean && fx == wasVoice) return
+        val base = original.ifEmpty { source }
+        val wanted = AudioFx.join(clean, fx)
+        fun swap(to: String) {
+            val t = current.present
+            val keep = if (wanted.isEmpty()) "" else base
+            when (kind) {
+                1 -> t.voices.getOrNull(i)?.let { v -> edit(t.copy(voices = t.voices.mapIndexed { k, o -> if (k == i) v.copy(source = to, original = keep, effects = wanted) else o })) }
+                2 -> t.overlays.getOrNull(i)?.let { v -> edit(t.copy(overlays = t.overlays.mapIndexed { k, o -> if (k == i) v.copy(source = to, original = keep, effects = wanted) else o })) }
+                else -> t.clips.getOrNull(i)?.let { edit(TimelineModel.update(t, i, it.copy(source = to, original = keep, effects = wanted))) }
+            }
+        }
+        fun told() { if (clean != wasClean) host.message(if (clean) s.cleanupDone else s.cleanupRemoved) }
+        if (wanted.isEmpty()) { swap(base); told(); if (fx != wasVoice) hear(kind, i); return }
+        val path = host.resolve(timeline, base) ?: return
+        stopAt = null
+        if (playing) onPlay()
+        busyVoice = fx != wasVoice
+        cleaned = 0
+        cleanJob = scope.launch {
+            try {
+                val made = host.processAudio(path, wanted) { cleaned = it }
+                // beech me wahi cheez badal gayi ho to kuchh na chhedo
+                val same = source == read(current.present)?.first
+                if (made == null) host.message(s.cleanupFailed)
+                else if (same) { swap(made); told(); if (fx != wasVoice) hear(kind, i) }
+            } finally { cleaned = -1 }
+        }
+    }
+    fun cleanUp(kind: Int) = sound(kind) { clean, fx -> !clean to fx }
+    if (cleaned >= 0) BusyDialog(if (busyVoice) s.voiceFxTitle else s.cleaningTitle, s.cleaningNote, cleaned) { cleanJob?.cancel() }
+
     fun reverse() {
         val i = selected
         val c = timeline.clips.getOrNull(i) ?: return
@@ -162,15 +213,145 @@ internal fun MobileEditor(
                 val now = current.present
                 val old = now.clips.getOrNull(i)
                 if (made == null) host.message(s.reverseFailed)
-                else if (old?.source == c.source) edit(TimelineModel.update(now, i, old.copy(source = made, start = 0.0)))
+                else if (old?.source == c.source) edit(TimelineModel.update(now, i, old.copy(source = made, start = 0.0, original = "", effects = "")))
             } finally { reversing = -1 }
         }
     }
-    if (reversing >= 0) AlertDialog(onDismissRequest = {}, containerColor = Mo.Surface,
-        title = { Text(s.reverse, color = Mo.Text) },
-        text = { Column { LinearProgressIndicator({ reversing / 100f }, Modifier.fillMaxWidth()); Text("$reversing%", color = Mo.Dim, fontSize = 12.sp) } },
-        confirmButton = { TextButton({ reverseJob?.cancel() }) { Text(s.cancel, color = Mo.Text) } })
+    if (reversing >= 0) BusyDialog(s.reversingTitle, s.reversingNote, reversing) { reverseJob?.cancel() }
+    // Opacity: clip ho ya overlay. `dim` = sheet khulte waqt ki halat; har badlav usi par, isliye Undo ek hi kadam
+    var dim by remember { mutableStateOf<History?>(null) }
+    var dimAll by remember { mutableStateOf(false) }
+    var adjusting by remember { mutableStateOf(false) }   // yahi card Adjust ka bhi
+    val onOverlayPick = overlay >= 0
+    LaunchedEffect(selected, overlay) { if (dim != null) { if (selected < 0 && overlay < 0) dim = null else { dim = current; dimAll = false } } }
+    PanelBackHandler(dim != null) { dim = null }
+    fun setOpacity(value: Double, all: Boolean) {
+        val base = dim ?: return
+        val t = base.present
+        onHistory(base.push(
+            if (onOverlayPick) t.copy(overlays = t.overlays.mapIndexed { i, o -> if (all || i == overlay) o.copy(opacity = value) else o })
+            else t.copy(clips = t.clips.mapIndexed { i, c -> if (all || i == selected) c.copy(opacity = value) else c })))
+    }
+    fun setAdjust(map: Map<String, Double>, all: Boolean) {
+        val base = dim ?: return
+        val t = base.present
+        if (onOverlayPick) { onHistory(base.push(t.copy(overlays = t.overlays.mapIndexed { i, o -> if (all || i == overlay) o.copy(adjust = map) else o }))); return }
+        onHistory(base.push(t.copy(clips = t.clips.mapIndexed { i, c -> if (all || i == selected) c.copy(adjust = map) else c })))
+    }
+    fun openAdjust() {
+        val span = timeline.overlays.getOrNull(overlay)?.let { it.start to it.duration }
+            ?: timeline.clips.getOrNull(selected)?.let { TimelineModel.starts(timeline)[selected] to it.duration } ?: return
+        if (time < span.first || time >= span.first + span.second) onSeek(span.first)
+        dimAll = false; adjusting = true
+        dim = current
+    }
+    fun openOpacity() {
+        adjusting = false
+        // jiska badal rahe ho wo dikhe: playhead uske andar lao
+        val span = timeline.overlays.getOrNull(overlay)?.let { it.start to it.duration }
+            ?: timeline.clips.getOrNull(selected)?.let { TimelineModel.starts(timeline)[selected] to it.duration } ?: return
+        if (time < span.first || time >= span.first + span.second) onSeek(span.first)
+        dimAll = false
+        dim = current
+    }
     fun soon() = host.message(s.comingSoon)
+    fun videoOnly() = host.message(s.onlyVideo)
+    // overlay ki sheet (Filters / Animation / Crop): `before` = khulte waqt ki halat, taaki Undo ek hi kadam ho
+    var sheet by remember { mutableStateOf<Pair<OverlayTool, History>?>(null) }
+    var sheetAll by remember { mutableStateOf(false) }
+    LaunchedEffect(overlay) { sheet = null }
+    PanelBackHandler(sheet != null) { sheet = null }
+    // video overlay ke tools: tasveer par batao ki ye video ke liye hai
+    fun onVideo(run: (Overlay) -> Unit) { val o = timeline.overlays.getOrNull(overlay) ?: return; if (o.isVideo) run(o) else videoOnly() }
+    fun setPicture(i: Int, o: Overlay) { val now = current.present; edit(now.copy(overlays = now.overlays.mapIndexed { k, it -> if (k == i) o else it })) }
+    fun extractOverlay(o: Overlay) {
+        if (o.speed != 1.0) return host.message(s.extractSpeed)
+        if (timeline.voices.any { it.start < o.start + o.duration - 0.05 && it.start + it.duration > o.start + 0.05 }) return host.message(s.noRoom)
+        val now = current.present
+        edit(now.copy(overlays = now.overlays.mapIndexed { k, it -> if (k == overlay) o.copy(volume = 0.0) else it },
+            voices = now.voices + Voice(o.source, o.start, o.duration, from = o.from, total = maxOf(o.total, o.from + o.duration), original = o.original, effects = o.effects)))
+        host.message(s.extracted)
+    }
+    fun reverseOverlay(o: Overlay) {
+        val i = overlay
+        val path = host.resolve(timeline, o.source) ?: return
+        if (reversing >= 0) return
+        if (playing) onPlay()
+        reversing = 0
+        reverseJob = scope.launch {
+            try {
+                val length = o.duration * o.speed
+                val made = host.reverse(path, o.from, length) { reversing = it }
+                val old = current.present.overlays.getOrNull(i)
+                if (made == null) host.message(s.reverseFailed)
+                else if (old?.source == o.source) setPicture(i, old.copy(source = made, from = 0.0, total = length, original = "", effects = ""))
+            } finally { reversing = -1 }
+        }
+    }
+    // Effects ki grid: 1 = clip, 2 = overlay; poora chunav ek hi undo
+    var effects by remember { mutableStateOf<Pair<Int, History>?>(null) }
+    var effectsAll by remember { mutableStateOf(false) }
+    LaunchedEffect(selected, overlay) { effects = null }
+    PanelBackHandler(effects != null) { effects = null }
+    fun openEffects(kind: Int) {
+        val (start, length) = if (kind == 2) timeline.overlays.getOrNull(overlay)?.let { it.start to it.duration } ?: return
+        else (timeline.clips.getOrNull(selected) ?: return).let { TimelineModel.starts(timeline)[selected] to it.duration }
+        if (time < start || time >= start + length) onSeek(start)
+        effectsAll = false; effects = kind to current
+    }
+    fun setEffect(id: String, all: Boolean) {
+        val (kind, base) = effects ?: return
+        val t = base.present
+        val (start, length) = if (kind == 2) t.overlays.getOrNull(overlay)?.let { it.start to it.duration } ?: return
+        else (t.clips.getOrNull(selected) ?: return).let { TimelineModel.starts(t)[selected] to it.duration }
+        onHistory(base.push(if (kind == 2) t.copy(overlays = t.overlays.mapIndexed { i, o -> if (all || i == overlay) o.copy(motion = if (id == "none") "" else id) else o })
+        else t.copy(clips = t.clips.mapIndexed { i, c -> if (all || i == selected) c.copy(motion = id) else c })))
+        // chunte hi thoda chala kar dikhao
+        replay = Triple(start, start + minOf(2.0, length) - 0.02, replay.third + 1)
+    }
+    // Animation ki grid: 1 = clip, 2 = overlay; ✓ tak ek hi undo, ✕ par sab wapas
+    var anims by remember { mutableStateOf<Pair<Int, History>?>(null) }
+    var animsAll by remember { mutableStateOf(false) }
+    LaunchedEffect(selected, overlay) { anims = null }
+    fun cancelAnims() { anims?.let { onHistory(it.second) }; anims = null }
+    PanelBackHandler(anims != null) { cancelAnims() }
+    fun openAnims(kind: Int) {
+        val (start, length) = if (kind == 2) timeline.overlays.getOrNull(overlay)?.let { it.start to it.duration } ?: return
+        else (timeline.clips.getOrNull(selected) ?: return).let { TimelineModel.starts(timeline)[selected] to it.duration }
+        if (time < start || time >= start + length) onSeek(start)
+        animsAll = false; anims = kind to current
+    }
+    fun setAnim(animIn: String, animOut: String, all: Boolean) {
+        val (kind, base) = anims ?: return
+        val t = base.present
+        val (start, length) = if (kind == 2) t.overlays.getOrNull(overlay)?.let { it.start to it.duration } ?: return
+        else (t.clips.getOrNull(selected) ?: return).let { TimelineModel.starts(t)[selected] to it.duration }
+        val before = if (kind == 2) current.present.overlays.getOrNull(overlay)?.let { it.animIn to it.animOut } else current.present.clips.getOrNull(selected)?.let { it.animIn to it.animOut }
+        onHistory(base.push(if (kind == 2) t.copy(overlays = t.overlays.mapIndexed { i, o -> if (all || i == overlay) o.copy(animIn = animIn, animOut = animOut) else o })
+        else t.copy(clips = t.clips.mapIndexed { i, c -> if (all || i == selected) c.copy(animIn = animIn, animOut = animOut) else c })))
+        // jo badla wahi hissa chala kar dikhao
+        val end = start + length
+        val entry = animIn.startsWith("c_") || animIn != before?.first
+        val from = if (entry) start else maxOf(start, end - ClipAnim.seconds(length) - 0.3)
+        replay = Triple(from, minOf(from + if (animIn.startsWith("c_")) 2.0 else 1.0, end - 0.02), replay.third + 1)
+    }
+    fun openSheet(tool: OverlayTool) {
+        val o = timeline.overlays.getOrNull(overlay) ?: return
+        if (time < o.start || time >= o.start + o.duration) onSeek(o.start)
+        sheetAll = false; sheet = tool to current
+    }
+    fun setOverlay(o: Overlay, all: Boolean) {
+        val (tool, base) = sheet ?: return
+        val t = base.present
+        onHistory(base.push(t.copy(overlays = t.overlays.mapIndexed { i, old ->
+            when {
+                i == overlay -> o
+                !all -> old
+                tool == OverlayTool.FILTERS -> old.copy(filter = o.filter)
+                else -> old.copy(animIn = o.animIn, animOut = o.animOut)
+            }
+        })))
+    }
     fun add(clips: List<Clip>) = edit(TimelineModel.append(current.present, clips))
     fun import() { scope.launch { val picked = host.pickClips(current.present); if (picked == null) pick = true else add(picked) } }
     // Replace: nayi file, baaki sab (text, filter, crop...) wahi
@@ -180,11 +361,10 @@ internal fun MobileEditor(
         val old = now.clips.getOrNull(i) ?: return
         val photo = new.source.substringAfterLast('.').lowercase() in PHOTOS
         val room = if (photo || new.duration <= 0) old.duration else maxOf(TimelineModel.MIN, TimelineModel.round1(new.duration / old.speed))
-        edit(TimelineModel.update(now, i, old.copy(source = new.source, start = 0.0, duration = minOf(old.duration, room))))
+        edit(TimelineModel.update(now, i, old.copy(source = new.source, original = "", effects = "", start = 0.0, duration = minOf(old.duration, room))))
     }
     fun replaceClip(i: Int) { scope.launch { val picked = host.pickClips(current.present); if (picked == null) swap = i else picked.firstOrNull()?.let { put(i, it) } } }
     swap?.let { i -> host.Picker(MediaKind.CLIP, timeline, { put(i, Clip(source = it, duration = 0.0)); swap = null }, { swap = null }) }
-    fun turn(i: Int) { timeline.clips.getOrNull(i)?.let { edit(TimelineModel.update(timeline, i, it.copy(rotate = (it.rotate + 90) % 360))) } }
     if (pick) host.Picker(MediaKind.CLIP, timeline, { add(listOf(Clip(source = it))); pick = false }, { pick = false })
 
     /** Clip wali sheet: chuni clip, ya playhead wali. */
@@ -203,6 +383,36 @@ internal fun MobileEditor(
         panel = null
     }
     PanelBackHandler(panel != null) { cancel() }
+
+    // Rotate ka poora parda: shuru ka haal yaad rahe, poora badlav ek hi undo
+    var turning by remember { mutableStateOf<History?>(null) }
+    var cropping by remember { mutableStateOf(false) }   // yahi parda Crop ka bhi
+    var cutting by remember { mutableStateOf(0) }   // Crop screen: 0 = band, 1 = clip, 2 = overlay
+    PanelBackHandler(cutting != 0) { cutting = 0 }
+    var keying by remember { mutableStateOf(0) }   // Remove background screen: 0 = band, 1 = clip, 2 = overlay
+    PanelBackHandler(keying != 0) { keying = 0 }
+    fun openKey(kind: Int) {
+        val source = (if (kind == 1) timeline.clips.getOrNull(selected)?.source else timeline.overlays.getOrNull(overlay)?.source) ?: return
+        if (Stickers.isSticker(source)) return host.message(s.comingSoon)
+        if (playing) onPlay()
+        stopAt = null; keying = kind
+    }
+    fun openRotate(crop: Boolean = false) {
+        if (crop) { if (selected in timeline.clips.indices) { if (playing) onPlay(); stopAt = null; cutting = 1 }; return }
+        cropping = crop
+        val c = timeline.clips.getOrNull(selected) ?: return
+        val start = TimelineModel.starts(timeline)[selected]
+        if (time < start || time >= start + c.duration) onSeek(start)
+        stopAt = null
+        turning = current
+    }
+    fun closeRotate(keep: Boolean) {
+        val base = turning ?: return
+        if (playing) onPlay()
+        stopAt = null; turning = null
+        onHistory(if (!keep || current.present == base.present) base else base.push(current.present))
+    }
+    PanelBackHandler(turning != null) { closeRotate(false) }
     PanelBackHandler(full) { full = false }
 
     // voiceover ki record screen: toolbar ki jagah bada laal button
@@ -211,6 +421,60 @@ internal fun MobileEditor(
     fun leaveVoice() { session?.stop?.invoke(); onCloseVoice() }
     PanelBackHandler(voice) { if (recording) session?.stop?.invoke() else onCloseVoice() }
 
+    if (cutting != 0) {
+        val clip = timeline.clips.getOrNull(selected).takeIf { cutting == 1 }
+        val over = timeline.overlays.getOrNull(overlay).takeIf { cutting == 2 }
+        if (clip != null || over != null) {
+            val source = clip?.source ?: over!!.source
+            val photo = source.substringAfterLast('.').lowercase() in PHOTOS
+            val speed = clip?.speed ?: over!!.speed
+            CropScreen(host, host.resolve(timeline, source), !photo && !Stickers.isSticker(source), clip?.start ?: over!!.from, (clip?.duration ?: over!!.duration) * speed, speed,
+                if (clip != null) clip.crop else over!!.crop, onCancel = { cutting = 0 },
+                onDone = { rect ->
+                    // purana chutki wala zoom / khiskav ab is dabbe me hi aa gaya
+                    if (clip != null && rect != clip.crop) edit(TimelineModel.update(timeline, selected, clip.copy(crop = rect, zoom = 1.0, panX = 0.5, panY = 0.5)))
+                    if (over != null && rect != over.crop) edit(timeline.copy(overlays = timeline.overlays.mapIndexed { i, o -> if (i == overlay) over.copy(crop = rect, zoom = 1.0, panX = 0.5, panY = 0.5) else o }))
+                    cutting = 0
+                })
+            return
+        }
+    }
+
+    if (keying != 0) {
+        val clip = timeline.clips.getOrNull(selected).takeIf { keying == 1 }
+        val over = timeline.overlays.getOrNull(overlay).takeIf { keying == 2 }
+        if (clip != null || over != null) {
+            val source = clip?.source ?: over!!.source
+            val speed = clip?.speed ?: over!!.speed
+            KeyScreen(host, host.resolve(timeline, source), source.substringAfterLast('.').lowercase() !in PHOTOS, clip?.start ?: over!!.from,
+                (clip?.duration ?: over!!.duration) * speed, speed, clip?.chroma ?: over!!.chroma, onCancel = { keying = 0 },
+                onDone = { chroma ->
+                    if (clip != null && chroma != clip.chroma) edit(TimelineModel.update(timeline, selected, clip.copy(chroma = chroma)))
+                    if (over != null && chroma != over.chroma) edit(timeline.copy(overlays = timeline.overlays.mapIndexed { i, o -> if (i == overlay) over.copy(chroma = chroma) else o }))
+                    keying = 0
+                })
+            return
+        }
+    }
+
+    val spun = turning
+    val spinning = timeline.clips.getOrNull(selected)
+    // 0° par bhi chahiye taki ghumane se pehle hi naap taiyar ho
+    val spinShape = rememberShape(host, timeline, spinning?.takeIf { spun != null }?.copy(rotate = 1))
+    if (spun != null && spinning != null) {
+        val start = TimelineModel.starts(timeline)[selected]
+        val end = start + spinning.duration - 0.02
+        RotateScreen(cropping, spinning, spinShape, timeline.format, playing, ((time - start) / spinning.duration).toFloat().coerceIn(0f, 1f),
+            onPlay = {
+                if (!playing) { if (time < start || time >= end - 0.05) onSeek(start); stopAt = end }
+                onPlay()
+            },
+            onSeek = { onSeek(start + it * (end - start)) },
+            onChange = { c -> val t = spun.present; onHistory(spun.push(t.copy(clips = t.clips.mapIndexed { i, o -> if (i == selected) c else o }))) },
+            onMenu = ::soon, onCancel = { closeRotate(false) }, onDone = { closeRotate(true) }, preview = preview)
+        return
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize().background(Mo.Bg)) {
         val height = maxHeight
         Column(Modifier.fillMaxSize()) {
@@ -218,9 +482,9 @@ internal fun MobileEditor(
                 if (onBack != null) IconBtn(Icon.Home, { leaveVoice(); onBack() }, !recording, size = 24.dp, tint = Mo.Text)
                 Spacer(Modifier.weight(1f))
                 IconBtn(Icon.More, { leaveVoice(); open(Panel.CANVAS) }, !recording, size = 22.dp, tint = Mo.Text)
-            } else if (panel == null && !full) MobileTopBar(onBack, onSave, current.dirty, canExport, onExport, { open(Panel.CANVAS) }, onNew)
+            } else if (panel == null && !full) MobileTopBar(onBack, onSave, current.dirty, canExport, onExport, { open(Panel.CANVAS) }, onNew, autoSave, onAutoSave)
             // transitions ki sheet ko thodi zyada jagah
-            val top = if (panel == Panel.TRANSITION) minOf(share, 0.48f) else if (voice) minOf(share, 0.46f) else share
+            val top = if (sheet != null) minOf(share, 0.5f) else if (fxSheet != 0 || effects != null || anims != null) minOf(share, 0.5f) else if (panel == Panel.TRANSITION) minOf(share, 0.48f) else if (voice) minOf(share, 0.46f) else if (dim != null) minOf(share, if (adjusting) 0.42f else 0.5f) else share
             Box(Modifier.fillMaxWidth().weight(if (full) 1f else top)) {
                 preview(Modifier.fillMaxSize())
                 if (voice) TeleprompterCard(prompter, recording)
@@ -254,12 +518,15 @@ internal fun MobileEditor(
                     IconBtn(Icon.Undo, { onHistory(history.undo()) }, history.past.isNotEmpty(), size = 22.dp, tint = Mo.Text)
                     IconBtn(Icon.Redo, { onHistory(history.redo()) }, history.future.isNotEmpty(), size = 22.dp, tint = Mo.Text)
                 }
-                MobileTimeline(host, timeline, time, selected, zoom, onZoom, onSeek, onSelect, ::edit,
-                    onMoved = onPicked, onText = { open(Panel.TEXT, it) }, onSound = { open(Panel.SOUND) }, onTransition = { open(Panel.TRANSITION, it) }, onAdd = ::import, onOverlay = { choosePicture(-1) },
-                    overlay = overlay, onPickOverlay = onOverlay, onCaption = { captionLine = it }, onVoice = { i -> voicePick = if (voicePick == i) -1 else i; if (voicePick >= 0) { onPicked(-1); onOverlay(-1) } },
-                    voicePick = voicePick, onTrimVoice = { i, v -> edit(timeline.copy(voices = timeline.voices.mapIndexed { k, o -> if (k == i) v else o })) },
-                    onMoveVoice = { i, start -> edit(timeline.copy(voices = timeline.voices.mapIndexed { k, v -> if (k == i) v.copy(start = start) else v })) },
-                    modifier = Modifier.fillMaxWidth().weight(1f))
+                // samay badalne par MobileTimeline dobara na bane: samay lambda se, aur har callback sthir
+                val clockNow by rememberUpdatedState(time)
+                val timeOf = remember { { clockNow } }
+                MobileTimeline(host, timeline, timeOf, selected, zoom, steady(onZoom), steady(onSeek), steady(onSelect), steady(::edit),
+                    onMoved = steady(onPicked), onText = steady { i: Int -> open(Panel.TEXT, i) }, onSound = steady0 { open(Panel.SOUND) }, onTransition = steady { i: Int -> open(Panel.TRANSITION, i) }, onAdd = steady0(::import), onOverlay = steady0 { choosePicture(-1) },
+                    overlay = overlay, onPickOverlay = steady(onOverlay), onCaption = steady { i: Int -> captionLine = i }, onVoice = steady { i: Int -> voicePick = if (voicePick == i) -1 else i; if (voicePick >= 0) { onPicked(-1); onOverlay(-1) } },
+                    voicePick = voicePick, onTrimVoice = steady2 { i: Int, v: Voice -> val t = current.present; edit(t.copy(voices = t.voices.mapIndexed { k, o -> if (k == i) v else o })) },
+                    onMoveVoice = steady2 { i: Int, start: Double -> val t = current.present; edit(t.copy(voices = t.voices.mapIndexed { k, v -> if (k == i) v.copy(start = start) else v })) },
+                    modifier = Modifier.fillMaxWidth().weight(1f), playing = playing)
                 }
                 if (recording) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } } })
                 }
@@ -267,13 +534,45 @@ internal fun MobileEditor(
                 if (session != null) VoiceControls(recording, session.seconds, prompter.shown,
                     onPrompter = { prompter.shown = !prompter.shown; prompter.settings = false },
                     onStart = session.start, onStop = session.stop, onDone = ::leaveVoice)
+                else if (dim != null && adjusting && (picture != null || selected in timeline.clips.indices)) {
+                    val values = picture?.adjust ?: timeline.clips[selected].adjust
+                    AdjustSheet(values, dimAll, { id, v -> setAdjust(if (v == 0.0) values - id else values + (id to v), dimAll) },
+                        { dimAll = it; setAdjust(values, it) }, { dim = null }, if (picture != null) Adjust.IDS - Adjust.DETAIL else Adjust.IDS)
+                }
+                else if (anims?.first == 1 && selected in timeline.clips.indices) {
+                    val clip = timeline.clips[selected]
+                    AnimationSheet(rememberFrame(host, host.resolve(timeline, clip.source), clip.start), clip.animIn, clip.animOut, animsAll,
+                        { animsAll = it; setAnim(clip.animIn, clip.animOut, it) }, { i, o -> setAnim(i, o, animsAll) }, { host.message(s.comingSoon) }, ::cancelAnims, { anims = null })
+                }
+                else if (anims?.first == 2 && picture != null) AnimationSheet(rememberOverlayPicture(host, timeline, picture.source), picture.animIn, picture.animOut, animsAll,
+                    { animsAll = it; setAnim(picture.animIn, picture.animOut, it) }, { i, o -> setAnim(i, o, animsAll) }, { host.message(s.comingSoon) }, ::cancelAnims, { anims = null })
+                else if (effects?.first == 1 && selected in timeline.clips.indices) {
+                    val clip = timeline.clips[selected]
+                    EffectsSheet(rememberFrame(host, host.resolve(timeline, clip.source), clip.start), clip.motion, effectsAll,
+                        { effectsAll = it; setEffect(clip.motion, it) }, { setEffect(it, effectsAll) }, { host.message(s.comingSoon) }, { effects = null })
+                }
+                else if (effects?.first == 2 && picture != null) EffectsSheet(rememberOverlayPicture(host, timeline, picture.source), picture.motion, effectsAll,
+                    { effectsAll = it; setEffect(picture.motion.ifEmpty { "none" }, it) }, { setEffect(it, effectsAll) }, { host.message(s.comingSoon) }, { effects = null })
+                else if (sheet != null && picture != null) OverlaySheet(sheet!!.first, picture, rememberOverlayPicture(host, timeline, picture.source), sheetAll,
+                    { sheetAll = it; setOverlay(picture, it) }, { setOverlay(it, sheetAll) },
+                    { sheet = null })
+                else if (dim != null && !adjusting && (picture != null || selected in timeline.clips.indices)) {
+                    val value = picture?.opacity ?: timeline.clips[selected].opacity
+                    OpacitySheet(value.toFloat(), dimAll, { setOpacity((it * 100).toInt() / 100.0, dimAll) }, { dimAll = it; setOpacity(value, it) }, { dim = null })
+                }
+                else if (fxSheet == 2 && voicePick in timeline.voices.indices) VoiceFxSheet(timeline.voices[voicePick].let { AudioFx.voice(it.original, it.effects) },
+                    { id -> if (timeline.voices[voicePick].let { AudioFx.voice(it.original, it.effects) } == id) hear(1, voicePick) else sound(1) { clean, _ -> clean to id } }, { fxSheet = 0 })
+                else if (fxSheet == 1 && selected in timeline.clips.indices) VoiceFxSheet(timeline.clips[selected].let { AudioFx.voice(it.original, it.effects) },
+                    { id -> if (timeline.clips[selected].let { AudioFx.voice(it.original, it.effects) } == id) hear(0, selected) else sound(0) { clean, _ -> clean to id } }, { fxSheet = 0 })
+                else if (fxSheet == 3 && picture != null) VoiceFxSheet(AudioFx.voice(picture.original, picture.effects),
+                    { id -> if (AudioFx.voice(picture.original, picture.effects) == id) hear(2, overlay) else sound(2) { clean, _ -> clean to id } }, { fxSheet = 0 })
                 else if (voicePick in timeline.voices.indices) MobileToolbar({ voicePick = -1 }) {
                     MobileTool(Icon.Scissors, s.split, Voices.canSplit(timeline, voicePick, time)) { edit(Voices.split(timeline, voicePick, time)) }
                     MobileTool(Icon.Trash, s.delete) { edit(Voices.delete(timeline, voicePick)); voicePick = -1 }
                     MobileTool(Icon.Speaker, s.volumeLabel) { voiceEdit = voicePick }
                     MobileTool(Icon.Motion, s.fade) { soon() }
-                    MobileTool(Icon.Cleanup, s.audioCleanup) { soon() }
-                    MobileTool(Icon.VoiceFx, s.voiceEffects) { soon() }
+                    MobileTool(Icon.Cleanup, s.audioCleanup) { cleanUp(1) }
+                    MobileTool(Icon.VoiceFx, s.voiceEffects) { fxSheet = 2 }
                     ToolDivider()
                     MobileTool(Icon.Copy, s.duplicate) {
                         val copy = Voices.duplicate(timeline, voicePick)
@@ -281,16 +580,24 @@ internal fun MobileEditor(
                     }
                 }
                 else if (picture != null) MobileToolbar({ onOverlay(-1) }) {
+                    // aawaz / raftaar wale tools sirf video overlay par; tasveer par batate hain
                     MobileTool(Icon.Scissors, s.split, TimelineModel.canSplitOverlay(timeline, overlay, time)) { edit(TimelineModel.splitOverlay(timeline, overlay, time)) }
                     MobileTool(Icon.Trash, s.delete) { edit(TimelineModel.deleteOverlay(timeline, overlay)); onOverlay(-1) }
-                    MobileTool(Icon.Filters, s.filterLabel) { soon() }
-                    MobileTool(Icon.Sparkle, s.effects) { soon() }
-                    MobileTool(Icon.Tune, s.adjust) { soon() }
-                    MobileTool(Icon.Opacity, s.opacity) { soon() }
-                    MobileTool(Icon.Motion, s.animation) { soon() }
-                    MobileTool(Icon.NoBackground, s.removeBackground) { soon() }
+                    MobileTool(Icon.Filters, s.filterLabel) { openSheet(OverlayTool.FILTERS) }
+                    MobileTool(Icon.Sparkle, s.effects) { openEffects(2) }
+                    MobileTool(Icon.Tune, s.adjust) { openAdjust() }
+                    MobileTool(Icon.Opacity, s.opacity) { openOpacity() }
+                    MobileTool(Icon.Motion, s.animation) { openAnims(2) }
+                    MobileTool(Icon.NoBackground, s.removeBackground) { openKey(2) }
                     ToolDivider()
-                    MobileTool(Icon.Crop, s.crop) { soon() }
+                    MobileTool(Icon.Speaker, s.volumeLabel) { onVideo { openSheet(OverlayTool.VOLUME) } }
+                    MobileTool(Icon.Cleanup, s.audioCleanup) { onVideo { cleanUp(2) } }
+                    MobileTool(Icon.VoiceFx, s.voiceEffects) { onVideo { fxSheet = 3 } }
+                    MobileTool(Icon.Extract, s.extractAudio) { onVideo(::extractOverlay) }
+                    ToolDivider()
+                    MobileTool(Icon.Gauge, s.speedLabel) { onVideo { openSheet(OverlayTool.SPEED) } }
+                    MobileTool(Icon.Reverse, s.reverse) { onVideo(::reverseOverlay) }
+                    MobileTool(Icon.Crop, s.crop) { if (Stickers.isSticker(picture.source)) host.message(s.comingSoon) else { if (playing) onPlay(); cutting = 2 } }
                     MobileTool(Icon.Replace, s.replace) { replaceOverlay(overlay) }
                     MobileTool(Icon.Copy, s.duplicate) { edit(TimelineModel.duplicateOverlay(timeline, overlay)); onOverlay(timeline.overlays.size) }
                 } else if (selected < 0) MobileToolbar(null) {
@@ -310,14 +617,14 @@ internal fun MobileEditor(
                     MobileTool(Icon.Scissors, s.split, TimelineModel.canSplit(timeline, time)) { edit(TimelineModel.split(timeline, time)) }
                     MobileTool(Icon.Trash, s.delete, timeline.clips.size > 1) { edit(TimelineModel.delete(timeline, selected)); onPicked(-1) }
                     MobileTool(Icon.Filters, s.filterLabel) { open(Panel.FILTERS) }
-                    MobileTool(Icon.Sparkle, s.effects) { open(Panel.MOTION) }
-                    MobileTool(Icon.Tune, s.adjust) { open(Panel.ADJUST) }
-                    MobileTool(Icon.Opacity, s.opacity) { open(Panel.OPACITY) }
-                    MobileTool(Icon.Motion, s.animation) { open(Panel.ANIMATION) }
-                    MobileTool(Icon.NoBackground, s.removeBackground) { soon() }
+                    MobileTool(Icon.Sparkle, s.effects) { openEffects(1) }
+                    MobileTool(Icon.Tune, s.adjust) { openAdjust() }
+                    MobileTool(Icon.Opacity, s.opacity) { openOpacity() }
+                    MobileTool(Icon.Motion, s.animation) { openAnims(1) }
+                    MobileTool(Icon.NoBackground, s.removeBackground) { openKey(1) }
                     ToolDivider()
-                    MobileTool(Icon.Crop, s.crop) { open(Panel.CROP) }
-                    MobileTool(Icon.Rotate, s.rotate) { turn(selected) }
+                    MobileTool(Icon.Crop, s.crop) { openRotate(crop = true) }
+                    MobileTool(Icon.Rotate, s.rotate) { openRotate() }
                     MobileTool(Icon.Replace, s.replace) { replaceClip(selected) }
                     MobileTool(Icon.Copy, s.duplicate) { edit(TimelineModel.duplicate(timeline, selected)) }
                 } else MobileToolbar({ onPicked(-1) }) {
@@ -325,25 +632,26 @@ internal fun MobileEditor(
                     MobileTool(Icon.Scissors, s.split, TimelineModel.canSplit(timeline, time)) { edit(TimelineModel.split(timeline, time)) }
                     MobileTool(Icon.Trash, s.delete, timeline.clips.size > 1) { edit(TimelineModel.delete(timeline, selected)); onPicked(-1) }
                     MobileTool(Icon.Filters, s.filterLabel) { open(Panel.FILTERS) }
-                    MobileTool(Icon.Sparkle, s.effects) { open(Panel.MOTION) }
-                    MobileTool(Icon.Tune, s.adjust) { open(Panel.ADJUST) }
-                    MobileTool(Icon.Motion, s.animation) { open(Panel.ANIMATION) }
-                    MobileTool(Icon.Opacity, s.opacity) { open(Panel.OPACITY) }
-                    MobileTool(Icon.Crop, s.crop) { open(Panel.CROP) }
-                    MobileTool(Icon.NoBackground, s.removeBackground) { soon() }
+                    MobileTool(Icon.Sparkle, s.effects) { openEffects(1) }
+                    MobileTool(Icon.Tune, s.adjust) { openAdjust() }
+                    MobileTool(Icon.Opacity, s.opacity) { openOpacity() }
+                    MobileTool(Icon.NoBackground, s.removeBackground) { openKey(1) }
                     MobileTool(Icon.Join, s.transitions, selected > 0) { open(Panel.TRANSITION) }
                     ToolDivider()
                     MobileTool(Icon.Speaker, s.volumeLabel) { open(Panel.VOLUME) }
-                    MobileTool(Icon.Cleanup, s.audioCleanup) { soon() }
-                    MobileTool(Icon.VoiceFx, s.voiceEffects) { soon() }
+                    MobileTool(Icon.Cleanup, s.audioCleanup) { cleanUp(0) }
+                    MobileTool(Icon.VoiceFx, s.voiceEffects) { fxSheet = 1 }
                     MobileTool(Icon.Extract, s.extractAudio) { extract() }
                     ToolDivider()
                     MobileTool(Icon.Gauge, s.speedLabel) { open(Panel.SPEED) }
                     MobileTool(Icon.Reverse, s.reverse) { reverse() }
-                    MobileTool(Icon.Rotate, s.rotate) { turn(selected) }
+                    MobileTool(Icon.Rotate, s.rotate) { openRotate() }
                     MobileTool(Icon.Replace, s.replace) { replaceClip(selected) }
                     MobileTool(Icon.Rearrange, s.rearrange) { host.message(s.rearrangeHint) }
                     MobileTool(Icon.Copy, s.duplicate) { edit(TimelineModel.duplicate(timeline, selected)) }
+                    ToolDivider()   // reference ke alawa hamare apne
+                    MobileTool(Icon.Motion, s.animation) { openAnims(1) }
+                    MobileTool(Icon.Crop, s.crop) { openRotate(crop = true) }
                     MobileTool(Icon.Titles, s.titles) { open(Panel.TEXT) }
                 }
             }
@@ -355,3 +663,11 @@ internal fun MobileEditor(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.92f))
     }
 }
+
+/** Hamesha wahi lambda, andar naya kaam: taaki neeche wala composable bekaar me dobara na bane. */
+@Composable
+private fun steady0(f: () -> Unit): () -> Unit { val now by rememberUpdatedState(f); return remember { { now() } } }
+@Composable
+private fun <A> steady(f: (A) -> Unit): (A) -> Unit { val now by rememberUpdatedState(f); return remember { { a: A -> now(a) } } }
+@Composable
+private fun <A, B> steady2(f: (A, B) -> Unit): (A, B) -> Unit { val now by rememberUpdatedState(f); return remember { { a: A, b: B -> now(a, b) } } }

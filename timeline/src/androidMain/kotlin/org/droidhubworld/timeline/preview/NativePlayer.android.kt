@@ -1,5 +1,8 @@
 package org.droidhubworld.timeline.preview
 
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import org.droidhubworld.timeline.model.ChromaKey
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberUpdatedState
@@ -15,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.draw.clipToBounds
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -37,8 +41,7 @@ private const val SETTLE = 1.0   // cut ke itne second baad tak player ka bataya
 actual fun NativePlayer(
     clips: List<PlayClip>, music: String?, time: Double, playing: Boolean,
     onTime: (Double) -> Unit, onEnd: () -> Unit, modifier: Modifier,
-    colorMatrix: FloatArray?, voices: List<Voice>,
-) {
+    colorMatrix: FloatArray?, voices: List<Voice>, chroma: ChromaKey?, matte: ImageBitmap?,) {
     val context = LocalContext.current
     // ek hi player; bas agli clip ka video decoder pehle se tayyar rehta hai (beech se shuru hone wali clip par cut na atke)
     val player = remember {
@@ -236,8 +239,12 @@ actual fun NativePlayer(
         }
     }
 
-    AndroidView(factory = { TextureView(it).also(player::setVideoTextureView) }, modifier = modifier, update = { view ->
+    var keyable by remember { mutableStateOf(false) }
+    if (chroma != null || matte != null) keyable = true
+    key(keyable) {
+    AndroidView(factory = { videoView(it, player, keyable) }, modifier = modifier.clipToBounds(), update = { view ->
         val a = aspect
+        (view as? KeyTextureView)?.let { it.key = chroma; it.matte = matte?.asAndroidBitmap() }
         val look = colorMatrix?.contentHashCode() ?: 0
         if (view.tag != look) view.tag = look.also { view.setLayerPaint(colorMatrix?.let { m ->
             android.graphics.Paint().apply {
@@ -252,4 +259,5 @@ actual fun NativePlayer(
             view.setTransform(Matrix().apply { setScale(maxOf(1f, a / box), maxOf(1f, box / a), view.width / 2f, view.height / 2f) })
         }
     })
+    }
 }

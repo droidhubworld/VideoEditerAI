@@ -1,10 +1,18 @@
 package com.jugnuclip.app.tools.makereel
 
+import android.graphics.PorterDuffXfermode
+import android.graphics.PorterDuff
+import org.droidhubworld.timeline.model.Cutout
+import org.droidhubworld.timeline.model.ChromaKey
 import org.droidhubworld.timeline.model.ClipAnim
-import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.transformer.Effects
 import org.droidhubworld.timeline.model.Captions
 import org.droidhubworld.timeline.model.Stickers
+import org.droidhubworld.timeline.model.window
+import org.droidhubworld.timeline.model.CropRect
+import org.droidhubworld.timeline.model.Effects as Fx
+import org.droidhubworld.timeline.model.isVideo
+import org.droidhubworld.timeline.model.Overlay
 import android.graphics.Rect
 import android.content.Context
 import android.graphics.Bitmap
@@ -20,12 +28,16 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.audio.SpeedProvider
+import androidx.media3.common.Effect
+import androidx.media3.effect.ScaleAndRotateTransformation
+import androidx.media3.effect.Crop
 import androidx.media3.effect.*
 import androidx.media3.transformer.*
 import org.droidhubworld.timeline.model.Filters
@@ -62,8 +74,12 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             val length = minOf(v.duration, total - v.start)
             if (length < 0.1) continue
             val media = MediaItem.Builder().setUri(Uri.fromFile(File(v.source)))
-                .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs((v.from * 1000).toLong()).setEndPositionMs(((v.from + length) * 1000).toLong()).build()).build()
-            val said = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(listOf(volume(v.volume.toFloat())), emptyList())).build()
+                .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs((v.from * 1000).toLong()).setEndPositionMs(((v.from + length * v.speed) * 1000).toLong()).build()).build()
+            val said = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(listOf(volume(v.volume.toFloat())), emptyList()))
+                .apply { if (v.speed != 1.0) setSpeed(object : SpeedProvider {
+                    override fun getSpeed(timeUs: Long) = v.speed.toFloat()
+                    override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
+                }) }.build()
             sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
                 .apply { if (v.start > 0.01) addGap((v.start * 1_000_000).toLong()) }.addItem(said).build()
         }
@@ -102,6 +118,16 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             }
         }
         val dim = s.opacity.toFloat()
+        // ghumav ya khiskav ho to poori tasveer par ek hi baar (pehle bharkar kaatne se kinare kho jate)
+        val placed = s.crop == null && (s.rotate != 0 || s.panX != 0.5 || s.panY != 0.5)
+        // Crop screen ka dabba: pehle kato, ghumao, phir poora frame me bithao (kinare kaale)
+        val framed: List<Effect> = s.crop?.let { c ->
+            listOfNotNull(
+                Crop((2 * c.x - 1).toFloat(), (2 * (c.x + c.w) - 1).toFloat().coerceAtMost(1f), (1 - 2 * (c.y + c.h)).toFloat().coerceAtLeast(-1f), (1 - 2 * c.y).toFloat()),
+                if (s.rotate != 0) ScaleAndRotateTransformation.Builder().setRotationDegrees(-s.rotate.toFloat()).build() else null,
+                Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT),
+            )
+        } ?: listOf(if (!placed) Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP) else Turned(s.rotate, w, h, s.zoom.toFloat(), s.panX.toFloat(), s.panY.toFloat()))
         val moving = s.animIn.isNotEmpty() || s.animOut.isNotEmpty()
         fun poseAt(seconds: Double) = ClipAnim.pose(s.animIn, s.animOut, seconds, s.duration)
         val slide = object : MatrixTransformation {
@@ -109,7 +135,8 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             override fun getMatrix(presentationTimeUs: Long): Matrix {
                 if (first == C.TIME_UNSET) first = presentationTimeUs
                 val p = poseAt((presentationTimeUs - first).coerceAtLeast(0) / 1e6)
-                return Matrix().apply { postScale(p.scale, p.scale); postTranslate(2 * p.dx, -2 * p.dy) }
+                // NDC chaukor hai: ghumane se pehle pixel ke anupaat me lao
+                return Matrix().apply { postScale(w / 2f, h / 2f); postRotate(-p.turn); postScale(p.scale * 2f / w, p.scale * 2f / h); postTranslate(2 * p.dx, -2 * p.dy) }
             }
         }
         val fade = object : RgbMatrix {
@@ -121,19 +148,20 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             }
         }
         val video = listOf(
-            // ghumav bharne se pehle; Media3 ulti ghadi ginta hai
-            *listOfNotNull(if (s.rotate != 0) ScaleAndRotateTransformation.Builder().setRotationDegrees(360f - s.rotate).build() else null).toTypedArray(),
-            Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP), camera,
-            *listOfNotNull(if (s.zoom != 1.0) crop else null).toTypedArray(),
+            *listOfNotNull(ChromaKey.parse(s.chroma)?.let(::ChromaEffect)).toTypedArray(),   // asli rang par, sabse pehle
+            *listOfNotNull(if (s.chroma == Cutout.MODE) MatteEffect(c.file.path, c.start, c.speed) else null).toTypedArray(),
+            *framed.toTypedArray(), camera,
+            *listOfNotNull(if (!placed && s.zoom != 1.0) crop else null).toTypedArray(),
             *listOfNotNull(if (dim < 1f) colors(floatArrayOf(dim, 0f, 0f, 0f, dim, 0f, 0f, 0f, dim)) else null).toTypedArray(),
             *listOfNotNull(
-                Filters.look(s.filter, s.brightness, s.contrast, s.saturation, s.warmth)?.let(::colors),
+                tint(s),
                 // rang-sudhaar se pehle, taaki pichhle frame par bhi wahi lage
                 before?.let { transitionOverlay(w, h, s, it.first, it.second) }?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) },
             ).toTypedArray(),
             Contrast(.08f), HslAdjustment.Builder().adjustSaturation(12f).build(),
             // harkat rang ke baad (khali jagah kaali rahe), text se pehle
             *(if (moving) arrayOf(slide, fade) else emptyArray()),
+            *listOfNotNull(detail(s.adjust)).toTypedArray(),
             OverlayEffect(ImmutableList.of<TextureOverlay>(text)),
             // overlay tasveer video ke rang-sudhaar aur text ke baad: sabse upar
             *listOfNotNull(pictureOverlay(spec, from, s.duration, sheets)?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) }).toTypedArray(),
@@ -150,11 +178,19 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         return b.build()
     }
 
+    private fun detail(adjust: Map<String, Double>): DetailEffect? {
+        fun v(id: String) = (adjust[id] ?: 0.0).toFloat()
+        return if (listOf("highlights", "shadows", "sharpen", "vignette").all { v(it) == 0f }) null else DetailEffect(v("highlights"), v("shadows"), v("sharpen"), v("vignette"))
+    }
+
     /** Is scene ke samay me aane wali overlay tasveerein. */
     private fun pictureOverlay(spec: ReelSpec, from: Double, duration: Double, sheets: Map<String, Bitmap>): BitmapOverlay? {
         val w = spec.width; val h = spec.height
         val here = spec.overlays.filter { it.start < from + duration && it.start + it.duration > from }
-            .mapNotNull { o -> (sheets[o.image] ?: loadPicture(File(o.image)))?.let { o to it } }
+            .mapNotNull { o ->
+                if (Overlay(o.image).isVideo) VideoFrames.open(File(o.image), maxOf(w, h))?.let { Picked(o, null, it) }
+                else (sheets[o.image] ?: loadPicture(File(o.image)))?.let { still -> Picked(o, ChromaKey.parse(o.chroma)?.let { keyed(still, it) } ?: if (o.chroma == Cutout.MODE) cut(still, o.image, 0.0) else still, null) }
+            }
         if (here.isEmpty()) return null
         val canvasBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(canvasBitmap)
@@ -165,22 +201,58 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                 if (first == C.TIME_UNSET) first = presentationTimeUs
                 val t = from + (presentationTimeUs - first).coerceAtLeast(0) / 1e6
                 canvasBitmap.eraseColor(Color.TRANSPARENT)
-                for ((o, picture) in here) {
+                for ((o, still, video) in here) {
                     if (t < o.start - 1e-3 || t >= o.start + o.duration - 1e-3) continue
-                    val width = o.width * w
-                    val height = width * picture.height / picture.width
-                    val left = o.x * w - width / 2; val top = o.y * h - height / 2
-                    // sticker: sheet ka is pal wala dabba (anupaat sheet jaisa hi)
-                    val src = if (!Stickers.isSticker(o.image)) null else Stickers.frameAt(t - o.start).let { n ->
-                        val fw = picture.width / Stickers.COLUMNS; val fh = picture.height / Stickers.COLUMNS
-                        Rect(n % Stickers.COLUMNS * fw, n / Stickers.COLUMNS * fh, (n % Stickers.COLUMNS + 1) * fw, (n / Stickers.COLUMNS + 1) * fh)
+                    val picture = still ?: video?.at(o.from + (t - o.start) * o.speed)?.let { frame -> ChromaKey.parse(o.chroma)?.let { keyed(frame, it) } ?: if (o.chroma == Cutout.MODE) cut(frame, o.image, o.from + (t - o.start) * o.speed) else frame } ?: continue
+                    // crop + Effects (preview wala hi ganit)
+                    val window = Overlay(o.image, o.start, o.duration, zoom = o.zoom, panX = o.panX, panY = o.panY, motion = o.motion, crop = o.crop).window(t)
+                    val cut = o.crop ?: CropRect()
+                    val pose = ClipAnim.pose(o.animIn, o.animOut, t - o.start, o.duration)
+                    val width = o.width * w * pose.scale
+                    val height = width * (picture.height * cut.h).toFloat() / (picture.width * cut.w).toFloat()
+                    val left = o.x * w - width / 2 + pose.dx * w; val top = o.y * h - height / 2 + pose.dy * h
+                    // sticker: sheet ka is pal wala dabba (anupaat sheet jaisa hi); phir crop wala hissa
+                    val sticker = Stickers.isSticker(o.image)
+                    val fw = if (sticker) picture.width / Stickers.COLUMNS else picture.width
+                    val fh = if (sticker) picture.height / Stickers.COLUMNS else picture.height
+                    val n = if (sticker) Stickers.frameAt(t - o.start) else 0
+                    val cw = (fw * window.w).toInt().coerceAtLeast(1); val ch = (fh * window.h).toInt().coerceAtLeast(1)
+                    val x = n % Stickers.COLUMNS * fw + (fw * window.x).toInt()
+                    val y = n / Stickers.COLUMNS * fh + (fh * window.y).toInt()
+                    paint.alpha = (o.opacity * pose.alpha * 255).toInt()
+                    paint.colorFilter = Fx.color(Filters.look(o.filter, o.adjust), o.motion, t - o.start)?.let { m ->
+                        ColorMatrixColorFilter(floatArrayOf(m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
                     }
-                    canvas.drawBitmap(picture, src, RectF(left, top, left + width, top + height), paint)
+                    canvas.save()
+                    canvas.rotate(pose.turn, (left + width / 2).toFloat(), (top + height / 2).toFloat())
+                    canvas.drawBitmap(picture, Rect(x, y, x + cw, y + ch), RectF(left, top, left + width, top + height), paint)
+                    canvas.restore()
                 }
                 return canvasBitmap
             }
+            override fun release() { super.release(); here.forEach { it.video?.close() } }
         }
     }
+
+    /** Overlay ki tasveer ka rang kaat kar (preview wala hi sutra). */
+    private fun keyed(source: Bitmap, key: ChromaKey): Bitmap {
+        val w = source.width; val h = source.height
+        val pixels = IntArray(w * h)
+        source.getPixels(pixels, 0, w, 0, 0, w, h)
+        for (i in pixels.indices) pixels[i] = key.apply(pixels[i])
+        return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    /** Cut out: mask ke bahar paardarshi. */
+    private fun cut(frame: Bitmap, source: String, seconds: Double): Bitmap {
+        val mask = BitmapFactory.decodeFile(Cutout.file(source, seconds)) ?: return frame
+        val out = frame.copy(Bitmap.Config.ARGB_8888, true).apply { setHasAlpha(true) }
+        Canvas(out).drawBitmap(mask, null, Rect(0, 0, out.width, out.height), Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+        mask.recycle()
+        return out
+    }
+
+    private data class Picked(val overlay: SpecPicture, val still: Bitmap?, val video: VideoFrames?)
 
     private fun captionOverlay(spec: ReelSpec, from: Double, duration: Double): BitmapOverlay? {
         if (spec.captionStyle.isEmpty() || spec.captions.none { it.start < from + duration && it.end > from }) return null
@@ -246,26 +318,50 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                     getFrameAtTime(((c.start + s.duration * c.speed - 0.05) * 1_000_000).toLong().coerceAtLeast(0), MediaMetadataRetriever.OPTION_CLOSEST)
                 } finally { release() }
             }
-        }.getOrNull()?.let { if (s.rotate == 0) it else Bitmap.createBitmap(it, 0, 0, it.width, it.height, Matrix().apply { postRotate(s.rotate.toFloat()) }, true) } ?: return null
+        }.getOrNull()?.let { full ->
+            val c2 = s.crop ?: return@let full
+            val x = (full.width * c2.x).toInt(); val y = (full.height * c2.y).toInt()
+            Bitmap.createBitmap(full, x, y, (full.width * c2.w).toInt().coerceIn(1, full.width - x), (full.height * c2.h).toInt().coerceIn(1, full.height - y))
+        } ?: return null
         val (z, x, y) = CardAnim.camera(s.motion, 1f, s.duration.toFloat())
-        val fill = maxOf(w.toFloat() / source.width, h.toFloat() / source.height)
+        val turned = s.rotate % 180 != 0
+        val fill = if (s.crop == null) Turned.scale(source.width, source.height, w, h)
+        else minOf(w.toFloat() / (if (turned) source.height else source.width), h.toFloat() / (if (turned) source.width else source.height))
         val matrix = Matrix().apply {
+            postTranslate(-source.width / 2f, -source.height / 2f)
             postScale(fill, fill)
-            postTranslate((w - source.width * fill) / 2f, (h - source.height * fill) / 2f)
-            postScale(z, z, w / 2f, h / 2f)
-            postTranslate((z - 1) * (1 - 2 * x) * w / 2f, (z - 1) * (1 - 2 * y) * h / 2f)
+            postRotate(s.rotate.toFloat())
+            postTranslate(w / 2f, h / 2f)
             val crop = s.zoom.toFloat()
             postScale(crop, crop, w / 2f, h / 2f)
-            postTranslate((crop - 1) * (1 - 2 * s.panX.toFloat()) * w / 2f, (crop - 1) * (1 - 2 * s.panY.toFloat()) * h / 2f)
+            val (dx, dy) = Turned.shift(source.width, source.height, w, h, s.rotate, crop, s.panX.toFloat(), s.panY.toFloat())
+            postTranslate(dx, dy)
+            postScale(z, z, w / 2f, h / 2f)
+            postTranslate((z - 1) * (1 - 2 * x) * w / 2f, (z - 1) * (1 - 2 * y) * h / 2f)
         }
         val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-            Filters.look(s.filter, s.brightness, s.contrast, s.saturation, s.warmth)?.let { m ->
+            Fx.color(Filters.look(s.filter, s.adjust), s.motion, s.duration)?.let { m ->
                 colorFilter = ColorMatrixColorFilter(floatArrayOf(
                     m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
             }
         }
         paint.alpha = (s.opacity * 255).toInt()
         return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Canvas(it).apply { drawColor(Color.BLACK); drawBitmap(source, matrix, paint) } }
+    }
+
+    /** Filter + Adjust, aur rang wale Effects (Flashes samay ke saath badalta hai). */
+    private fun tint(s: SpecScene): RgbMatrix? {
+        val base = Filters.look(s.filter, s.adjust)
+        if (s.motion !in Fx.COLOR) return base?.let(::colors)
+        return object : RgbMatrix {
+            private var first = C.TIME_UNSET
+            override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
+                if (first == C.TIME_UNSET) first = presentationTimeUs
+                val m = Fx.color(base, s.motion, (presentationTimeUs - first).coerceAtLeast(0) / 1e6)
+                    ?: floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+                return colors(m).getMatrix(presentationTimeUs, useHdr)
+            }
+        }
     }
 
     /** 3x3 filter -> Media3 ki 4x4 (column-major) matrix. */
@@ -284,7 +380,8 @@ internal suspend fun exportComposition(context: Context, composition: Compositio
     var transformer: Transformer? = null
     try {
         suspendCancellableCoroutine<Unit> { cont ->
-            val t = Transformer.Builder(context).addListener(object : Transformer.Listener {
+            // H.264: HEVC se kam bhaari, aur har phone / app par chalta hai
+            val t = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264).addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) { if (cont.isActive) cont.resume(Unit) }
                 override fun onError(composition: Composition, exportResult: ExportResult, e: ExportException) { if (cont.isActive) cont.resumeWithException(e) }
             }).build()

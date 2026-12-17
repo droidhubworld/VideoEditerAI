@@ -1,6 +1,10 @@
 package com.jugnuclip.app.tools.makereel
 
 import org.droidhubworld.timeline.model.Voice
+import org.droidhubworld.timeline.model.CropRect
+import org.droidhubworld.timeline.model.Effects
+import org.droidhubworld.timeline.model.Overlay
+import org.droidhubworld.timeline.model.isVideo
 import org.droidhubworld.timeline.model.Caption
 import kotlinx.serialization.json.*
 import org.droidhubworld.timeline.model.TextAnim
@@ -14,11 +18,15 @@ data class SpecLine(val text: String, val size: Int, val color: String, val anim
 data class SpecScene(val video: String, val start: Double, val speed: Double, val motion: String, val duration: Double, val lines: List<SpecLine>,
                      val volume: Double = 1.0, val filter: String = "", val transition: String = "", val transitionSeconds: Double = 0.5,
                      val rotate: Int = 0, val opacity: Double = 1.0, val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
-                     val brightness: Double = 0.0, val contrast: Double = 0.0, val saturation: Double = 0.0, val warmth: Double = 0.0,
-                     val animIn: String = "", val animOut: String = "")
+                     val adjust: Map<String, Double> = emptyMap(),
+                     val animIn: String = "", val animOut: String = "", val crop: CropRect? = null, val chroma: String = "")
 
 /** reel.json (makereel.py wala hi roop). */
-data class SpecPicture(val image: String, val start: Double, val duration: Double, val x: Float, val y: Float, val width: Float)
+data class SpecPicture(val image: String, val start: Double, val duration: Double, val x: Float, val y: Float, val width: Float, val opacity: Float = 1f,
+    val filter: String = "", val adjust: Map<String, Double> = emptyMap(), val animIn: String = "", val animOut: String = "",
+    val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
+    val motion: String = "", val from: Double = 0.0, val speed: Double = 1.0, val volume: Double = 1.0, val crop: CropRect? = null,
+    val chroma: String = "")
 
 data class ReelSpec(val format: String, val raw: String, val music: String?, val scenes: List<SpecScene>, val overlays: List<SpecPicture> = emptyList(),
     val captions: List<Caption> = emptyList(), val captionStyle: String = "",
@@ -31,6 +39,7 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
             val o = Json.parseToJsonElement(text).jsonObject
             fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
             fun JsonObject.num(k: String) = (this[k] as? JsonPrimitive)?.doubleOrNull
+            fun JsonObject.crop() = CropRect.from((this["crop"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.doubleOrNull })
             val scenes = o["scenes"]?.jsonArray.orEmpty().map { e ->
                 val s = e.jsonObject
                 SpecScene(
@@ -41,22 +50,27 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                             (l["rule"] as? JsonPrimitive)?.booleanOrNull == true)
                     }.filter { it.text.isNotEmpty() || it.rule },
                     (s.num("volume") ?: 1.0).coerceIn(0.0, 1.0), s.str("filter").orEmpty(), s.str("transition").orEmpty(), s.num("transitionSeconds") ?: 0.5,
-                    (((s.num("rotate") ?: 0.0).toInt() / 90 * 90) % 360 + 360) % 360, (s.num("opacity") ?: 1.0).coerceIn(0.0, 1.0),
+                    ((s.num("rotate") ?: 0.0).toInt() % 360 + 360) % 360, (s.num("opacity") ?: 1.0).coerceIn(0.0, 1.0),
                     (s.num("zoom") ?: 1.0).coerceIn(1.0, 4.0), (s.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (s.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
-                    (s.num("brightness") ?: 0.0).coerceIn(-1.0, 1.0), (s.num("contrast") ?: 0.0).coerceIn(-1.0, 1.0),
-                    (s.num("saturation") ?: 0.0).coerceIn(-1.0, 1.0), (s.num("warmth") ?: 0.0).coerceIn(-1.0, 1.0),
-                    s.str("animIn").orEmpty(), s.str("animOut").orEmpty(),
+                    (s["adjust"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it.coerceIn(-1.0, 1.0) } }.toMap(),
+                    s.str("animIn").orEmpty(), s.str("animOut").orEmpty(), s.crop(), s.str("chroma").orEmpty(),
                 )
             }
             val overlays = o["overlays"]?.jsonArray.orEmpty().map { it.jsonObject }.sortedBy { it.num("lane") ?: 0.0 }.mapNotNull { p ->   // upar wali patti baad me bane
                 if (p.str("hidden") == "true") return@mapNotNull null
                 SpecPicture(p.str("image")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null, p.num("start") ?: 0.0, p.num("duration") ?: 3.0,
-                    (p.num("x") ?: 0.5).toFloat(), (p.num("y") ?: 0.5).toFloat(), (p.num("width") ?: 0.5).toFloat())
+                    (p.num("x") ?: 0.5).toFloat(), (p.num("y") ?: 0.5).toFloat(), (p.num("width") ?: 0.5).toFloat(), (p.num("opacity") ?: 1.0).coerceIn(0.0, 1.0).toFloat(),
+                    p.str("filter").orEmpty(), (p["adjust"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it.coerceIn(-1.0, 1.0) } }.toMap(),
+                    p.str("animIn").orEmpty(), p.str("animOut").orEmpty(),
+                    (p.num("zoom") ?: 1.0).coerceIn(1.0, 4.0), (p.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (p.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
+                    p.str("motion").orEmpty(), maxOf(0.0, p.num("from") ?: 0.0), (p.num("speed") ?: 1.0).coerceIn(0.25, 4.0), (p.num("volume") ?: 1.0).coerceIn(0.0, 1.0), p.crop(), p.str("chroma").orEmpty())
             }
             return ReelSpec(o.str("format") ?: "9:16", o.str("raw").orEmpty(), o.str("music")?.takeIf { it.isNotBlank() }, scenes, overlays,
                 (o["captions"] as? JsonObject)?.get("lines")?.jsonArray.orEmpty().map { it.jsonObject }.map { Caption(it.num("start") ?: 0.0, it.num("end") ?: 0.0, it.str("text").orEmpty()) },
                 (o["captions"] as? JsonObject)?.str("style").orEmpty(),
-                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0) })
+                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0) } +
+                    // video overlay ki apni aawaz bhi voiceover ki tarah milti hai
+                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed) })
         }
     }
 }
@@ -70,14 +84,6 @@ object CardAnim {
     fun scrim(t: Float, duration: Float) = TextAnim.scrim(t, duration)
 
     /** Zoom aur crop ki jagah (xFrac/yFrac 0..1) `motion` ke hisaab se; `p` = scene ka hissa 0..1, `t` second. */
-    fun camera(motion: String, p: Float, t: Float): Triple<Float, Float, Float> {
-        val punch = .15f * maxOf(0f, 1f - t * 30f / 8f)   // cut par chhota sa jhatka
-        return when (motion) {
-            "in" -> Triple(1.05f + .10f * p + punch, .5f, .5f)
-            "out" -> Triple(1.17f - .10f * p + punch, .5f, .5f)
-            "left" -> Triple(1.14f + punch, 1f - p, .5f)
-            "right" -> Triple(1.14f + punch, p, .5f)
-            else -> Triple(1.1f, .5f, .5f)
-        }
-    }
+    fun camera(motion: String, p: Float, t: Float): Triple<Float, Float, Float> =
+        Effects.camera(motion, p.toDouble(), t.toDouble()).let { Triple(it.first.toFloat(), it.second.toFloat(), it.third.toFloat()) }
 }

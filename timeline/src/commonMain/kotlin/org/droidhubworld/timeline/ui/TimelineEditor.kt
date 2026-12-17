@@ -1,6 +1,7 @@
 package org.droidhubworld.timeline.ui
 
 import org.droidhubworld.timeline.preview.hasNativePlayer
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -16,13 +17,20 @@ import org.droidhubworld.timeline.ui.mobile.MobileEditor
 
 /** Upar ki patti: wapsi, naam, save ki halat. `history` null = abhi kuch khula nahi. */
 @Composable
-fun TimelineHeader(name: String, history: History?, onSave: () -> Unit, onBack: (() -> Unit)? = null, onNew: (() -> Unit)? = null) {
+fun TimelineHeader(
+    name: String, history: History?, onSave: () -> Unit, onBack: (() -> Unit)? = null, onNew: (() -> Unit)? = null,
+    autoSave: Boolean = false, onAutoSave: ((Boolean) -> Unit)? = null,
+) {
     val s = LocalEditorLabels.current
     CompositionLocalProvider(LocalContentColor provides Ed.Text) {
         Row(Modifier.fillMaxWidth().background(Ed.Deep).padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (onBack != null) IconBtn(Icon.Back, onBack)
             Text(s.title + (if (name.isNotBlank()) "  ·  $name" else ""), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1)
             if (onNew != null) DarkButton("＋ ${s.newProject}", onNew)
+            if (history != null && onAutoSave != null) Row(Modifier.clickable { onAutoSave(!autoSave) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Checkbox(autoSave, null, Modifier.size(18.dp))
+                Text(s.autoSave, color = Ed.Dim, style = MaterialTheme.typography.labelMedium)
+            }
             history?.let { h ->
                 Text(if (h.dirty) "● ${s.unsaved}" else "✓ ${s.saved}", color = Ed.Dim, style = MaterialTheme.typography.labelMedium)
                 DarkButton(s.save, onSave, enabled = h.dirty)
@@ -45,6 +53,7 @@ fun TimelineEditor(
     onExport: () -> Unit, exportEnabled: Boolean = true, modifier: Modifier = Modifier,
     /** Phone layout ki upari patti ke liye (host apna `TimelineHeader` tab na dikhaye). */
     onBack: (() -> Unit)? = null, onSave: (() -> Unit)? = null, onNew: (() -> Unit)? = null,
+    autoSave: Boolean = false, onAutoSave: ((Boolean) -> Unit)? = null,
 ) {
     var time by remember { mutableStateOf(0.0) }
     var selected by remember { mutableStateOf(0) }
@@ -97,7 +106,7 @@ fun TimelineEditor(
                 MobileEditor(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
                     onZoom = { zoom = it }, onSeek = ::seek, onPicked = { picked = it },
                     onSelect = { i -> overlayPick = -1; picked = if (i == picked) -1 else i; if (picked >= 0) select(picked) }, onPlay = ::togglePlay, onExport = onExport,
-                    onBack = onBack, onSave = onSave, onNew = onNew,
+                    onBack = onBack, onSave = onSave, onNew = onNew, autoSave = autoSave, onAutoSave = onAutoSave,
                     overlay = overlayPick, onOverlay = { overlayPick = it; if (it >= 0) picked = -1 },
                     onVoiceover = { picked = -1; overlayPick = -1; voiceOpen = true }, onVoice = { voiceLine = it },
                     voice = voiceOpen, onCloseVoice = { voiceOpen = false; prompter.editing = false; prompter.settings = false }, onRecording = { recording = it }, prompter = prompter)

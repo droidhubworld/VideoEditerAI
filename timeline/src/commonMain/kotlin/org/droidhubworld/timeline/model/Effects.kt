@@ -1,0 +1,63 @@
+package org.droidhubworld.timeline.model
+
+import kotlin.math.sin
+
+/**
+ * Effects: clip aur overlay ke `motion` field me ek hi id. Kuch harkat (camera), kuch rang.
+ * Ganit yahin; Android export yahi use karta hai, makereel.py me iski nakal hai.
+ */
+object Effects {
+    val MOTION = listOf("in", "out", "left", "right", "up", "down", "shake")
+    val COLOR = listOf("night", "xray", "vivid", "teal", "nostalgia", "infrared", "flash")
+    /** Grid me dikhte hain, abhi bane nahi. */
+    val SOON = listOf("blur", "aura", "edgeblur", "fisheye", "glass", "prism", "mirror", "ghost", "leak", "flare", "oldfilm", "filmcut",
+        "torn", "crumpled", "tiles", "magnify", "spin", "stretch", "thermal", "retrotv", "vhs", "glasses3d")
+    /** Grid ka kram; `EditorLabels.effectNames` isi kram me. */
+    val IDS = listOf("none") + MOTION + COLOR + SOON
+
+    fun shake(seconds: Double) = Pair(.5 + .4 * sin(seconds * 37), .5 + .4 * sin(seconds * 29 + 1))
+
+    /** Clip ka camera: (zoom, x, y). `p` = scene ka hissa 0..1, `seconds` = scene ke andar samay. */
+    fun camera(motion: String, p: Double, seconds: Double, punch: Boolean = true): Triple<Double, Double, Double> {
+        val jolt = if (punch) .15 * maxOf(0.0, 1 - seconds * 30 / 8) else 0.0   // cut par chhota sa jhatka
+        return when (motion) {
+            "in" -> Triple(1.05 + .10 * p + jolt, .5, .5)
+            "out" -> Triple(1.17 - .10 * p + jolt, .5, .5)
+            "left" -> Triple(1.14 + jolt, 1 - p, .5)
+            "right" -> Triple(1.14 + jolt, p, .5)
+            "up" -> Triple(1.14 + jolt, .5, 1 - p)
+            "down" -> Triple(1.14 + jolt, .5, p)
+            "shake" -> shake(seconds).let { Triple(1.12 + jolt, it.first, it.second) }
+            "none", in COLOR -> Triple(1.0, .5, .5)
+            else -> Triple(1.1, .5, .5)
+        }
+    }
+
+    // 3x3 (r, g, b ki kataarein) + 3 jod (0..1)
+    private fun matrix(id: String): FloatArray? = when (id) {
+        "night" -> floatArrayOf(.03f, .12f, .01f, .36f, 1.15f, .14f, .04f, .14f, .02f, 0f, 0f, 0f)
+        "xray" -> floatArrayOf(-.3f, -.59f, -.11f, -.3f, -.59f, -.11f, -.3f, -.59f, -.11f, 1f, 1f, 1f)
+        "vivid" -> floatArrayOf(1.54f, -.39f, -.07f, -.2f, 1.35f, -.07f, -.2f, -.39f, 1.67f, -.05f, -.05f, -.05f)
+        "teal" -> floatArrayOf(1.2f, 0f, -.1f, 0f, 1.02f, 0f, -.1f, .1f, 1f, -.03f, 0f, .06f)
+        "nostalgia" -> floatArrayOf(.70f, .38f, .09f, .17f, .84f, .08f, .14f, .27f, .56f, .04f, .02f, 0f)
+        "infrared" -> floatArrayOf(0f, 1.3f, 0f, 1f, 0f, 0f, 0f, .2f, .8f, 0f, 0f, 0f)
+        else -> null
+    }
+
+    private fun flash(seconds: Double): Float {
+        val phase = seconds.mod(1.0)
+        return if (phase < .083) .5f else if (phase < .166) .33f else if (phase < .25) .17f else 0f
+    }
+
+    /** `base` (filter + adjust) ke upar effect ka rang; dono na hon to null. */
+    fun color(base: FloatArray?, id: String, seconds: Double): FloatArray? {
+        val over = if (id == "flash") flash(seconds).takeIf { it > 0f }?.let { floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, it, it, it) }
+        else matrix(id)
+        if (over == null) return base
+        if (base == null) return over
+        return FloatArray(12) { i ->
+            if (i < 9) (0..2).fold(0f) { sum, k -> sum + over[i / 3 * 3 + k] * base[k * 3 + i % 3] }
+            else (0..2).fold(over[i]) { sum, k -> sum + over[(i - 9) * 3 + k] * base[9 + k] }
+        }
+    }
+}

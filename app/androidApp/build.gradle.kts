@@ -35,12 +35,14 @@ dependencies {
     implementation(libs.kotlinx.coroutinesCore)
     implementation(libs.kotlinx.serializationJson)
     implementation(libs.play.services.ads)
+    implementation(libs.onnxruntime.android)   // Cut out (background hatana)
     implementation(libs.user.messaging.platform)
 
     testImplementation(libs.kotlin.testJunit)
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+    debugImplementation(libs.leakcanary)   // memory leak: phone par "Leaks" icon aur `adb logcat -s LeakCanary`
 }
 
 android {
