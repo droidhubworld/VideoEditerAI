@@ -1,0 +1,121 @@
+package org.droidhubworld.timeline.model
+
+/** Ek caption line: samay timeline ke second me. */
+data class Caption(val start: Double, val end: Double, val text: String)
+
+/** Sunne ke liye file ka ek tukda (source ke second). */
+data class SpeechPart(val path: String, val from: Double, val length: Double)
+
+/** Caption ka roop. Rang 0xAARRGGBB. `word` = ek baar me ek shabd; `typing` = shabd ek-ek karke aayein. */
+data class CaptionStyle(
+    val id: String, val word: Boolean = false, val color: Long = 0xFFFFFFFF, val active: Long? = null, val activeBg: Long? = null,
+    val bg: Long? = null, val outline: Long? = null, val font: String = "sans", val italic: Boolean = false, val upper: Boolean = false,
+    val typing: Boolean = false,
+)
+
+/** Kisi pal par kya dikhana hai: saare shabd, abhi wala, aur kitne dikhane hain. */
+data class CaptionFrame(val words: List<String>, val active: Int, val shown: Int)
+
+/**
+ * Captions ka saara hisaab yahin: preview aur phone export ise hi use karte hain; makereel.py me yahi sutra dohraya hai.
+ * Whisper line ka samay deta hai, shabdon ka samay unki lambai ke anupaat me baanta jaata hai.
+ */
+object Captions {
+    val styles = listOf(
+        CaptionStyle("box", active = 0xFF64A8FF, bg = 0xE6111111),
+        CaptionStyle("pill", activeBg = 0xFF4A90FF, outline = 0xFF111111),
+        CaptionStyle("pink", word = true, outline = 0xFFC2186B, upper = true),
+        CaptionStyle("type", color = 0xFFFFD54F, bg = 0xF0101010, font = "mono", typing = true),
+        CaptionStyle("punch", word = true, outline = 0xFF000000, italic = true, upper = true),
+        CaptionStyle("bubble", word = true, color = 0xFFAD1457, bg = 0xFFFFFFFF, font = "serif"),
+        CaptionStyle("mono", word = true, bg = 0xFF111111, font = "mono"),
+        CaptionStyle("paper", color = 0xFF111111, bg = 0xFFFFFFFF),
+        CaptionStyle("comic", word = true, outline = 0xFF7B1FA2, italic = true, font = "serif"),
+        CaptionStyle("violet", active = 0xFFE0A0FF, bg = 0xFF33267A, upper = true),
+        CaptionStyle("outline", word = true, outline = 0xFF000000),
+        CaptionStyle("cream", color = 0xFF111111, activeBg = 0xFFFFE08A, bg = 0xFFFFF6CC, font = "serif"),
+        CaptionStyle("plain", word = true, outline = 0x99000000),
+        CaptionStyle("yellow", color = 0xFFFFFFFF, active = 0xFFFFD600, outline = 0xFF000000),
+    )
+    fun style(id: String) = styles.firstOrNull { it.id == id } ?: styles.first()
+
+    private const val WORDS = 6
+    private const val CHARS = 32
+
+    fun words(text: String) = text.split(' ', '\n', '\t').filter { it.isNotBlank() }
+
+    /** Har shabd ka (shuru, khatm). */
+    fun timed(c: Caption): List<Pair<Double, Double>> {
+        val w = words(c.text)
+        val total = w.sumOf { it.length + 1 }.toDouble()
+        var t = c.start
+        return w.map { val from = t; t += (c.end - c.start) * (it.length + 1) / total; from to t }
+    }
+
+    fun frame(lines: List<Caption>, style: CaptionStyle, t: Double): CaptionFrame? {
+        val line = lines.lastOrNull { t >= it.start && t < it.end } ?: return null
+        var w = words(line.text).ifEmpty { return null }
+        if (style.upper) w = w.map { it.uppercase() }
+        val at = timed(line).indexOfLast { t >= it.first }.coerceIn(0, w.lastIndex)
+        return if (style.word) CaptionFrame(listOf(w[at]), 0, 1) else CaptionFrame(w, at, if (style.typing) at + 1 else w.size)
+    }
+
+    /** Lambi baat ko chhoti lines me (6 shabd / 32 akshar tak). */
+    fun split(c: Caption): List<Caption> {
+        val w = words(c.text)
+        if (w.isEmpty()) return emptyList()
+        val times = timed(c)
+        val out = mutableListOf<Caption>()
+        var from = 0
+        for (i in w.indices) {
+            val size = w.subList(from, i + 1).sumOf { it.length + 1 }
+            val last = i == w.lastIndex || i - from + 1 >= WORDS || size + w[i + 1].length > CHARS
+            if (last) { out += Caption(times[from].first, times[i].second, w.subList(from, i + 1).joinToString(" ")); from = i + 1 }
+        }
+        return out
+    }
+
+    /** Saare tukde jodkar ek hi aawaz banti hai (Whisper 30s ke hisse me chalta hai); beech me itni khamoshi. CaptionsTool / captions.py me bhi yahi. */
+    const val GAP = 1.0
+
+    /** Jodi hui aawaz ki lines -> har tukde ki apni lines (source ke samay me). */
+    fun unjoin(heard: List<Caption>, parts: List<SpeechPart>): List<List<Caption>> {
+        val offsets = parts.runningFold(0.0) { at, p -> at + p.length + GAP }
+        fun part(t: Double) = (parts.indices.lastOrNull { t >= offsets[it] - GAP / 2 } ?: 0)
+        val out = List(parts.size) { mutableListOf<Caption>() }
+        heard.forEach { line ->
+            val w = words(line.text)
+            timed(line).withIndex().groupBy { part((it.value.first + it.value.second) / 2) }.forEach { (i, group) ->
+                val a = (group.first().value.first - offsets[i]).coerceIn(0.0, parts[i].length)
+                val b = (group.last().value.second - offsets[i]).coerceIn(0.0, parts[i].length)
+                if (b > a) out[i] += Caption(parts[i].from + a, parts[i].from + b, group.joinToString(" ") { w[it.index] })
+            }
+        }
+        return out
+    }
+
+    /** Voiceover: har record ki apni lines -> timeline ke samay par. */
+    fun fromVoices(voices: List<Voice>, heard: List<List<Caption>>): List<Caption> = voices.indices.flatMap { i ->
+        val v = voices[i]
+        heard.getOrNull(i).orEmpty().filter { !tag.matches(it.text) }.flatMap(::split).mapNotNull { line ->
+            val b = minOf(line.end, v.duration)
+            if (b - line.start < 0.15) null else Caption(v.start + line.start, v.start + b, line.text)
+        }
+    }.sortedBy { it.start }
+
+    /** `[संगीत]`, `(music)` jaise tag bola hua nahi. */
+    private val tag = Regex("""^\s*[\[(♪*].*[\])♪*]?\s*$""")
+
+    /** Har clip ki apni source wali lines -> timeline ke samay par (clip ke kaat aur speed ke hisaab se). */
+    fun fromClips(r: Timeline, heard: Map<Int, List<Caption>>): List<Caption> {
+        val starts = TimelineModel.starts(r)
+        return r.clips.indices.flatMap { i ->
+            val c = r.clips[i]
+            val to = c.start + c.duration * c.speed
+            heard[i].orEmpty().filter { !tag.matches(it.text) }.flatMap(::split).mapNotNull { line ->
+                val a = maxOf(line.start, c.start); val b = minOf(line.end, to)
+                if (b - a < 0.15) null else Caption(starts[i] + (a - c.start) / c.speed, starts[i] + (b - c.start) / c.speed, line.text)
+            }
+        }
+    }
+}

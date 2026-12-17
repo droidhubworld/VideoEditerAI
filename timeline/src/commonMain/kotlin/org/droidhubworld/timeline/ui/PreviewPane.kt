@@ -15,7 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -33,11 +34,13 @@ internal fun lineColor(name: String) = when (name) { "gold" -> Color(0xFFFFD35A)
 @Composable
 fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: Modifier = Modifier, live: ImageBitmap? = null,
     playing: Boolean = false, onTime: (Double) -> Unit = {}, onEnd: () -> Unit = {},
+    selectedOverlay: Int = -1, onPickOverlay: ((Int) -> Unit)? = null, onChangeOverlay: ((Int, Overlay) -> Unit)? = null,
+    muted: Boolean = false,   // record karte waqt: koi aawaz mic me na jaye
 ) {
     val i = TimelineModel.sceneAt(timeline, time)
     val sc = timeline.clips.getOrNull(i)
     val local = if (sc == null) 0.0 else (time - TimelineModel.starts(timeline)[i]).coerceIn(0.0, sc.duration)
-    val playClips = if (hasNativePlayer) timeline.clips.map { PlayClip(host.resolve(timeline, it.source), it.start, it.speed, it.duration, it.volume) } else emptyList()
+    val playClips = if (hasNativePlayer) timeline.clips.map { PlayClip(host.resolve(timeline, it.source), it.start, it.speed, it.duration, if (muted) 0.0 else it.volume) } else emptyList()
     val native = playClips.getOrNull(i)?.isVideo() == true
     // chalte waqt (`live`) har pal ka thumbnail na mangao: scene ki shuruaat wala kaafi hai
     val still = rememberFrame(host, sc?.takeIf { !native }?.let { host.resolve(timeline, it.source) }, sc?.let { TimelineModel.sourceTime(it, if (live != null) 0.0 else local) } ?: 0.0, full = true)
@@ -56,27 +59,32 @@ fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: 
     val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
     Box(modifier, contentAlignment = Alignment.Center) {
         BoxWithConstraints(Modifier.aspectRatio(ratio).clipToBounds().background(Color.Black), contentAlignment = Alignment.Center) {
-            if (hasNativePlayer) NativePlayer(playClips, timeline.music, time, playing, onTime, onEnd, Modifier.fillMaxSize(), Filters.matrix(sc?.filter.orEmpty()))
+            if (hasNativePlayer) NativePlayer(playClips, timeline.music.takeIf { !muted }, time, playing, onTime, onEnd, Modifier.fillMaxSize(), Filters.matrix(sc?.filter.orEmpty()),
+                if (muted) emptyList() else timeline.voices.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } })
             if (!native) frame?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filterColor(sc?.filter.orEmpty())) } ?: Text("🎬", fontSize = 34.sp)
             if (changing) {
                 val pose = Transitions.pose(sc!!.transition, (local / length).toFloat())
                 ends[i - 1]?.let { old ->
-                    Image(old, null, Modifier.fillMaxSize().graphicsLayer {
-                        alpha = pose.alpha; translationX = pose.shiftX * size.width; scaleX = pose.scale; scaleY = pose.scale
-                    }.drawWithContent { clipRect(right = size.width * pose.visible) { this@drawWithContent.drawContent() } },
-                        contentScale = ContentScale.Crop, colorFilter = filterColor(timeline.clips[i - 1].filter))
+                    Image(old, null, Modifier.fillMaxSize().oldFrame(pose), contentScale = ContentScale.Crop, colorFilter = filterColor(timeline.clips[i - 1].filter))
                 }
-                if (pose.black > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = pose.black.coerceIn(0f, 1f))))
+                if (pose.cover > 0f) Box(Modifier.fillMaxSize().background((if (pose.white) Color.White else Color.Black).copy(alpha = pose.cover.coerceIn(0f, 1f))))
             }
-            // timeline.json ka size 1080 (ya 1920) chaudai ke hisaab se hai
-            val scale = maxWidth.value / if (timeline.format == "16:9") 1920f else 1080f
-            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                sc?.texts?.forEach { l ->
-                    Text(l.text, color = lineColor(l.color), textAlign = TextAlign.Center,
-                        style = TextStyle(fontSize = (l.size * scale).coerceAtLeast(9f).sp, lineHeight = (l.size * scale * 1.2f).coerceAtLeast(11f).sp,
-                            fontWeight = FontWeight.ExtraBold, shadow = Shadow(Color.Black, blurRadius = 8f)))
-                }
-            }
+            sc?.let { TextCard(it.texts, timeline.format, local, it.duration, animate = playing, modifier = Modifier.fillMaxSize()) }
+            OverlayLayer(host, timeline, time, if (playing) -1 else selectedOverlay, onPickOverlay, onChangeOverlay, Modifier.fillMaxSize())
+            if (timeline.captionStyle.isNotEmpty()) Captions.style(timeline.captionStyle).let { CaptionLayer(Captions.frame(timeline.captions, it, time), it, Modifier.fillMaxSize()) }
         }
+    }
+}
+
+/** Pichhle frame par transition ka is pal wala roop. */
+internal fun Modifier.oldFrame(pose: TransitionPose) = graphicsLayer {
+    alpha = pose.alpha; translationX = pose.shiftX * size.width; translationY = pose.shiftY * size.height; scaleX = pose.scale; scaleY = pose.scale
+}.drawWithContent {
+    val xy = Transitions.region(pose, size.width, size.height)
+    if (xy == null) drawContent() else {
+        val path = Path().apply {
+            moveTo(xy[0], xy[1]); for (i in 2 until xy.size step 2) lineTo(xy[i], xy[i + 1]); close()
+        }
+        clipPath(path) { this@drawWithContent.drawContent() }
     }
 }

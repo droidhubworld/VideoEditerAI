@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useApp } from "../components/AppContext.jsx";
-import { useRouter } from "../components/Router.jsx";
+import { Link, useRouter } from "../components/Router.jsx";
+import { LEGAL } from "../i18n/legal.js";
 import { api } from "../api/client.js";
 import { useConfirm } from "../components/Confirm.jsx";
 
@@ -78,6 +79,7 @@ export default function Account() {
         </form>
         <hr />
         <button className="btn btn-ghost" onClick={logout}>{t.logout}</button>
+        <p><small><Link to="/delete-account">{LEGAL[lang].del.title}</Link></small></p>
       </div>
     </main>
   );

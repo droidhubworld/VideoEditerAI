@@ -32,7 +32,8 @@ internal object Ed {
 }
 
 internal enum class Icon { Folder, Music, Titles, Transition, Effects, Elements, Split, Undo, Redo, Trash, Cut, Crop, Speed, Color, Screen, Sliders,
-    Prev, Next, Play, Pause, Stop, Camera, Volume, Full, Monitor, Render, Marker, Mic, Mixer, Fit, Minus, Plus, Lock, Eye, AddTrack, Link, NewFolder, Search, Back, Copy, Save, Home, Upload, More, Down, Filters, Bowtie, Sticker, Captions, Opacity, Keyframe }
+    Prev, Next, Play, Pause, Stop, Camera, Volume, Full, Monitor, Render, Marker, Mic, Mixer, Fit, Minus, Plus, Lock, Eye, AddTrack, Link, NewFolder, Search, Back, Copy, Save, Home, Upload, More, Down, Filters, Bowtie, Sticker, Captions, Opacity, Keyframe,
+    Scissors, Sparkle, Tune, NoBackground, Join, Speaker, Cleanup, VoiceFx, Extract, Gauge, Reverse, Rotate, Replace, Rearrange, Motion, EyeOff, Grip }
 
 /** Apne line-icons (Canvas); koi icon library nahi. 24x24 ke khaane me bane hain. */
 @Composable
@@ -96,6 +97,27 @@ private fun DrawScope.glyph(i: Icon, c: Color) {
         Icon.Sticker -> { path(4f, 4f, 20f, 4f, 20f, 13f, 13f, 20f, 4f, 20f, close = true); path(13f, 20f, 13f, 13f, 20f, 13f); dot(9f, 9f, 1f, true); dot(14f, 9f, 1f, true) }
         Icon.Captions -> { box(3f, 5f, 18f, 14f); l(7f, 12f, 11f, 12f); l(14f, 12f, 17f, 12f); l(7f, 15.5f, 17f, 15.5f) }
         Icon.Opacity -> { path(12f, 3f, 18f, 11f, 18.5f, 15f, 16f, 19f, 12f, 21f, 8f, 19f, 5.5f, 15f, 6f, 11f, close = true); l(8f, 15f, 16f, 15f) }
+        Icon.Scissors -> { dot(7f, 17.5f, 2.6f); dot(17f, 17.5f, 2.6f); l(8.8f, 15.6f, 16f, 7f); l(15.2f, 15.6f, 8f, 7f); l(12f, 2f, 12f, 4f); l(12f, 6.5f, 12f, 8f) }
+        Icon.Sparkle -> { path(10f, 4f, 12f, 11f, 19f, 13f, 12f, 15f, 10f, 22f, 8f, 15f, 1f, 13f, 8f, 11f, close = true); l(18f, 2f, 18f, 8f); l(15f, 5f, 21f, 5f) }
+        Icon.Tune -> { l(3f, 8f, 8f, 8f); dot(11f, 8f, 2.6f); l(14f, 8f, 21f, 8f); l(3f, 16f, 11f, 16f); dot(14f, 16f, 2.6f); l(17f, 16f, 21f, 16f) }
+        Icon.NoBackground -> { path(3f, 8f, 3f, 3f, 8f, 3f); path(16f, 3f, 21f, 3f, 21f, 8f); path(21f, 16f, 21f, 21f, 16f, 21f); path(8f, 21f, 3f, 21f, 3f, 16f); dot(12f, 9f, 3f); drawArc(c, 180f, 180f, false, p(6.5f, 14f), Size(11f * u, 8f * u), style = w) }
+        Icon.Join -> { path(3f, 6f, 12f, 12f, 3f, 18f, close = true); path(21f, 6f, 12f, 12f, 21f, 18f, close = true) }
+        Icon.Speaker -> { path(3f, 9f, 7f, 9f, 12f, 4f, 12f, 20f, 7f, 15f, 3f, 15f, close = true); drawArc(c, -50f, 100f, false, p(10f, 8f), Size(7f * u, 8f * u), style = w); drawArc(c, -55f, 110f, false, p(9f, 4f), Size(12f * u, 16f * u), style = w) }
+        Icon.Cleanup -> { path(12f, 3f, 4f, 3f, 4f, 17f, 8f, 17f, 11f, 21f, 14f, 17f, 20f, 17f, 20f, 11f); path(17f, 1.5f, 18.3f, 5.2f, 22f, 6.5f, 18.3f, 7.8f, 17f, 11.5f, 15.7f, 7.8f, 12f, 6.5f, 15.7f, 5.2f, close = true); l(8f, 9f, 8f, 12f); l(11f, 8f, 11f, 13f) }
+        Icon.VoiceFx -> { dot(9f, 8f, 3.5f); drawArc(c, 180f, 180f, false, p(3f, 15f), Size(12f * u, 11f * u), style = w); l(16f, 7f, 16f, 11f); l(19f, 4f, 19f, 14f); l(22f, 7f, 22f, 11f) }
+        Icon.Extract -> { path(21f, 11f, 21f, 4f, 3f, 4f, 3f, 20f, 12f, 20f); path(7f, 8f, 13f, 11.5f, 7f, 15f, close = true, fill = true); l(15f, 17f, 15f, 21f); l(18f, 14f, 18f, 21f); l(21f, 17f, 21f, 21f) }
+        Icon.Gauge -> { drawArc(c, 130f, 280f, false, p(3f, 3f), Size(18f * u, 18f * u), style = w); l(12f, 12f, 16f, 8f); dot(12f, 12f, 1.5f, true); l(7f, 19.5f, 9f, 19.8f); l(15f, 19.8f, 17f, 19.5f) }
+        Icon.Reverse -> { box(3f, 5f, 18f, 14f); path(12f, 8.5f, 7f, 12f, 12f, 15.5f, close = true, fill = true); path(17.5f, 8.5f, 12.5f, 12f, 17.5f, 15.5f, close = true, fill = true) }
+        Icon.Rotate -> { drawArc(c, -90f, 130f, false, p(3f, 4f), Size(17f * u, 17f * u), style = w); path(14f, 1.5f, 11.5f, 4f, 14f, 6.5f); for (k in 0..4) drawArc(c, 60f + k * 34f, 14f, false, p(3f, 4f), Size(17f * u, 17f * u), style = w) }
+        Icon.Replace -> { drawArc(c, 180f, 150f, false, p(4f, 4f), Size(16f * u, 16f * u), style = w); path(19.5f, 3f, 19.5f, 8.5f, 14f, 8.5f); drawArc(c, 0f, 150f, false, p(4f, 4f), Size(16f * u, 16f * u), style = w); path(4.5f, 21f, 4.5f, 15.5f, 10f, 15.5f) }
+        Icon.Rearrange -> { l(4f, 8f, 20f, 8f); path(16f, 4f, 20f, 8f, 16f, 12f); l(4f, 16f, 20f, 16f); path(8f, 12f, 4f, 16f, 8f, 20f) }
+        Icon.EyeOff -> {
+            l(2f, 12f, 7f, 7f); l(7f, 7f, 12f, 5.5f); l(12f, 5.5f, 17f, 7f); l(17f, 7f, 22f, 12f)
+            l(2f, 12f, 7f, 17f); l(7f, 17f, 12f, 18.5f); l(12f, 18.5f, 17f, 17f); l(17f, 17f, 22f, 12f)
+            dot(12f, 12f, 3f); l(4f, 21f, 20f, 3f)
+        }
+        Icon.Grip -> { l(5f, 9f, 19f, 9f); l(5f, 15f, 19f, 15f) }
+        Icon.Motion -> { dot(15.5f, 12f, 6f); l(2f, 8f, 7f, 8f); l(2f, 12f, 6f, 12f); l(2f, 16f, 7f, 16f) }
         Icon.Keyframe -> { path(12f, 2f, 21f, 12f, 12f, 22f, 3f, 12f, close = true); l(8.5f, 12f, 15.5f, 12f); l(12f, 8.5f, 12f, 15.5f) }
         Icon.Filters -> { dot(12f, 8.5f, 5f); dot(8f, 15f, 5f); dot(16f, 15f, 5f) }
         Icon.Bowtie -> { path(4f, 6f, 12f, 12f, 4f, 18f, close = true, fill = true); path(20f, 6f, 12f, 12f, 20f, 18f, close = true, fill = true) }
@@ -118,7 +140,7 @@ internal fun DarkButton(text: String, onClick: () -> Unit, filled: Boolean = fal
 
 /** Patli patti + gol nishaan (seek / zoom / scroll / settings). */
 @Composable
-internal fun ThinSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float>, modifier: Modifier = Modifier) {
+internal fun ThinSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float>, modifier: Modifier = Modifier, color: Color = Ed.Accent) {
     val span = (range.endInclusive - range.start).takeIf { it > 0f } ?: 1f
     val latest by rememberUpdatedState(onChange)
     Canvas(modifier.height(16.dp)
@@ -127,8 +149,8 @@ internal fun ThinSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFl
         val y = size.height / 2
         val x = ((value - range.start) / span).coerceIn(0f, 1f) * size.width
         drawLine(Ed.Dim.copy(alpha = 0.4f), Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
-        drawLine(Ed.Accent, Offset(0f, y), Offset(x, y), 3.dp.toPx(), StrokeCap.Round)
-        drawCircle(Ed.Accent, 6.dp.toPx(), Offset(x, y))
+        drawLine(color, Offset(0f, y), Offset(x, y), 3.dp.toPx(), StrokeCap.Round)
+        drawCircle(color, 6.dp.toPx(), Offset(x, y))
     }
 }
 

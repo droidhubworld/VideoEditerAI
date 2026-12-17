@@ -8,12 +8,13 @@ SRC="${1:?Tools folder ka path do}"
 DEST="${2:-cloud-data}/tools"
 mkdir -p "$DEST/textanim"
 [ -f "$(dirname "$0")/models.json" ] && cp "$(dirname "$0")/models.json" "${2:-cloud-data}/models.json"
-for f in picker.py doctor.py setup_tools.py deadair.py THIRD_PARTY_NOTICES.txt bg_keywords.json; do
+for f in captions.py picker.py doctor.py setup_tools.py deadair.py THIRD_PARTY_NOTICES.txt bg_keywords.json; do
   if [ -f "$SRC/$f" ]; then cp "$SRC/$f" "$DEST/$f"; else echo "chhoota: $f"; fi
 done
-for f in card.html cards.html styles.html render.js render2.js rendercard.js package.json package-lock.json; do
+for f in rendercaptions.js card.html cards.html styles.html render.js render2.js rendercard.js package.json package-lock.json; do
   if [ -f "$SRC/textanim/$f" ]; then cp "$SRC/textanim/$f" "$DEST/textanim/$f"; else echo "chhoota: textanim/$f"; fi
 done
+mkdir -p "$DEST/stickers"; cp "$SRC"/stickers/*.png "$DEST/stickers/" 2>/dev/null || echo "chhoota: stickers"
 echo "Published to $DEST"; find "$DEST" -type f | wc -l | xargs echo "files:"
 
 # ---- Models (bade): Whisper "small" aur (agar chaho) CLIP. `-L` = symlink ki jagah asli file.

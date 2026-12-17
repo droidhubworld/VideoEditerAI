@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui
 
+import androidx.compose.ui.window.Dialog
 import org.droidhubworld.timeline.model.Filters
 import org.droidhubworld.timeline.model.Transitions
 import kotlin.math.roundToInt
@@ -32,7 +33,8 @@ internal enum class Tab(val icon: Icon) { Media(Icon.Folder), Audio(Icon.Music),
 
 /** Upar baayen: tabs + EXPORT, unke neeche chune tab ka saaman. */
 @Composable
-internal fun LibraryPanel(host: TimelineHost, timeline: Timeline, selected: Int, onChange: (Timeline) -> Unit, canExport: Boolean, onExport: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LibraryPanel(host: TimelineHost, timeline: Timeline, selected: Int, onChange: (Timeline) -> Unit, canExport: Boolean, onExport: () -> Unit, modifier: Modifier = Modifier,
+    onVoiceover: () -> Unit = {}, onVoice: (Int) -> Unit = {}) {
     val s = LocalEditorLabels.current
     var tab by remember { mutableStateOf(Tab.Media) }
     val names = listOf(s.media, s.music, s.titles, s.transition, s.effects, s.elements, s.splitScreen)
@@ -56,8 +58,49 @@ internal fun LibraryPanel(host: TimelineHost, timeline: Timeline, selected: Int,
             Tab.Audio -> AudioTab(host, timeline, onChange)
             Tab.Titles -> TitlesTab(timeline, selected, onChange)
             Tab.Effects -> EffectsTab(timeline, selected, onChange)
+            Tab.Elements -> ElementsTab(host, timeline, onChange, onVoiceover, onVoice)
             Tab.Transition -> Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { TransitionChips(timeline, selected, onChange) }
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(s.soon, color = Ed.Dim, fontSize = 14.sp) }
+        }
+    }
+}
+
+/** Video ke upar tasveerein: jodo, samay / jagah / naap badlo. (Preview par ungli ya mouse se bhi khiskti hain.) */
+@Composable
+private fun ElementsTab(host: TimelineHost, timeline: Timeline, onChange: (Timeline) -> Unit, onVoiceover: () -> Unit, onVoice: (Int) -> Unit) {
+    val s = LocalEditorLabels.current
+    val scope = rememberCoroutineScope()
+    var pick by remember { mutableStateOf(false) }
+    val latest by rememberUpdatedState(timeline)
+    fun add(source: String) = onChange(TimelineModel.addOverlay(latest, source, 0.0))
+    var stickers by remember { mutableStateOf(false) }
+    if (stickers) Dialog(onDismissRequest = { stickers = false }) {
+        StickerSheet(host, { onChange(TimelineModel.addOverlay(latest, it.source, 0.0, it.kind.width)); stickers = false }, { stickers = false }, Modifier.width(360.dp).height(520.dp))
+    }
+    var captions by remember { mutableStateOf(false) }
+    if (captions) Dialog(onDismissRequest = { captions = false }) {
+        CaptionsSheet(host, timeline, onChange, { captions = false }, Modifier.width(400.dp).height(620.dp))
+    }
+    if (pick) host.Picker(MediaKind.IMAGE, timeline, { add(it); pick = false }, { pick = false })
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DarkButton(s.addOverlay, { scope.launch { val got = host.pickImages(latest); if (got == null) pick = true else got.firstOrNull()?.let(::add) } },
+            enabled = timeline.clips.isNotEmpty())
+        DarkButton(s.sticker, { stickers = true }, enabled = timeline.clips.isNotEmpty())
+        DarkButton(s.captions, { captions = true }, enabled = timeline.clips.isNotEmpty())
+        DarkButton(s.voiceover, onVoiceover, enabled = timeline.clips.isNotEmpty())
+        timeline.voices.forEachIndexed { i, v -> DarkButton("🎙 ${i + 1}  ·  ${v.start.toInt()}s – ${(v.start + v.duration).toInt()}s", { onVoice(i) }) }
+        val total = maxOf(1.0, timeline.totalSeconds).toFloat()
+        timeline.overlays.forEachIndexed { i, o ->
+            fun set(n: Overlay) = onChange(TimelineModel.setOverlay(timeline, i, n))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(o.source.substringAfterLast('/').removePrefix(Stickers.PREFIX), Modifier.weight(1f), color = Ed.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                DarkButton(s.remove, { onChange(TimelineModel.deleteOverlay(timeline, i)) })
+            }
+            Setting("Start", o.start.toFloat(), 0f..total, "${o.start}s") { set(o.copy(start = it.toDouble())) }
+            Setting(s.durationLabel, o.duration.toFloat(), 0.5f..total, "${o.duration}s") { set(o.copy(duration = it.toDouble())) }
+            Setting("Size", o.width.toFloat(), 0.08f..2f, "${(o.width * 100).toInt()}%") { set(o.copy(width = it.toDouble())) }
+            Setting("X", o.x.toFloat(), 0f..1f, "${(o.x * 100).toInt()}%") { set(o.copy(x = it.toDouble())) }
+            Setting("Y", o.y.toFloat(), 0f..1f, "${(o.y * 100).toInt()}%") { set(o.copy(y = it.toDouble())) }
         }
     }
 }
@@ -175,6 +218,10 @@ private fun TransitionChips(timeline: Timeline, selected: Int, onChange: (Timeli
     if (selected == 0) Text(s.firstClipNote, color = Ed.Dim, fontSize = 13.sp)
     else Chips(s.transition, Transitions.IDS, c.transition, { s.transitionNames.getOrElse(Transitions.IDS.indexOf(it)) { _ -> it } }) {
         onChange(TimelineModel.update(timeline, selected, c.copy(transition = it)))
+    }
+    if (selected > 0 && c.transition.isNotEmpty()) Setting(s.durationLabel, c.transitionSeconds.toFloat(),
+        Transitions.MIN_SECONDS.toFloat()..Transitions.MAX_SECONDS.toFloat(), "${c.transitionSeconds}s") {
+        onChange(TimelineModel.update(timeline, selected, c.copy(transitionSeconds = TimelineModel.round1(it.toDouble()))))
     }
 }
 

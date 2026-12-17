@@ -86,11 +86,36 @@
 - [x] **Cut पर तेज़ भागना, असली कारण (फ़ोन पर log से नापकर ठीक):** कई clips में आवाज़ video से 0.5–0.9 सेकंड देर से शुरू होती है; player आवाज़ की घड़ी पर cut पर आगे कूदता और video के शुरू के frames छोड़ता था (30 frame तक)। preview file में अब `aresample=async=1:first_pts=0` से ख़ामोशी भरती है; output पर `-t` से फ़ालतू frame भी नहीं बनता। दोबारा नाप: तीनों cut पर छलांग नहीं।
 - [ ] Cut के बाद 1–2 frame तेज़ चाल (ठीक किया, फ़ोन पर जाँच बाक़ी): playhead अब frame-clock से बराबर चलता है, player के समय से फ़र्क़ धीरे-धीरे मिटता है, और लगातार video clips में गिनती दोबारा शुरू नहीं होती।
 - [ ] Play के समय झपकना (ठीक किया, फ़ोन पर जाँच बाक़ी): clip के screen से बाहर जाने पर बाक़ी thumbnails दोबारा load होते थे; अब thumbnails छोटे करके cache, पहले से तैयार, और preview का रंग हर frame पर दोबारा नहीं लगता।
+- [ ] Preview में text card का animation (बन गया, फ़ोन पर जाँच बाक़ी): गणित `timeline/.../model/TextAnim.kt` में, export (`CardAnim`) भी वही लेता है। रुके preview में पूरा text टिका दिखता है, Play पर animation।
+- [ ] Clip की हरकत (Effects: zoom/pan) preview में नहीं दिखती, सिर्फ़ final video में — ठीक करना है।
+- [ ] **Transitions sheet (reference जैसी; फ़ोन पर जाँच बाक़ी):** `ui/mobile/TransitionSheet.kt`; समय 0.2–2.0 s (`transitionSeconds`, clip की आधी लंबाई से ज़्यादा नहीं); चुनते ही उतने समय का preview; sheet की seek bar और play सिर्फ़ उतने ही हिस्से के; Cancel / Reset / Done + Apply to all। ज्यामिति `model/Transitions.kt` (preview + Android export), desktop `makereel.py` xfade।
+  - बन गए (11): Dissolve, Fade black, Fade white, Wipe up, Wipe left, Wipe corner, Wipe circle, Wipe radial, Slide left, Slide up, Zoom
+- [ ] **बाक़ी transitions (sheet में धुँधले डिब्बे हैं, दबाने पर toast "जल्द आएगा"; एक-एक करके; preview और final video दोनों में चलें तभी चालू करो):**
+  - Wipe: Wipe vertical (नीचे), Wipe radial 2, Wipe (दाएँ), Wipe (दूसरा तिरछा), Rubber wipe, Eraser effect, Venetian
+  - Slide: Slide right, Slide down, Slide fade, Slide fade R, Slide fade L, Sliding, Smooth
+  - Whip/zoom: Whip pan up, Whip pan, Whip pan left, Tunnel zoom, Snap cut, Dynamic (2), Camera (2), After image
+  - Split/आकार: Split vertical, Split panel, Grid, Diamond, Double, Hip shapes, Collage, Cinematic, Tear, Cel flame
+  - रोशनी: Light burst, Film burn, Exposure (3), Ambient, Crossfade (2)
+  - Glitch/pixel: TV glitch, TV glitch 2, Pixels, Pixel sorter (2), OS 95
+- [ ] **चुनी clip का toolbar (reference के क्रम/icons में; जो नहीं बने उन पर toast "जल्द आएगा") — एक-एक करके बनाने हैं:**
+  - चालू: Split, Delete, Filters, Effects (अभी zoom/pan), Transitions, Volume, Speed, Duplicate, Titles; Rearrange = clip दबाकर खींचने का संकेत
+  - [ ] 1. Replace (clip की file बदलो)
+  - [ ] 2. Rotate
+  - [ ] 3. Reverse
+  - [ ] 4. Adjust (brightness, contrast, saturation)
+  - [ ] 5. Opacity
+  - [ ] 6. Extract audio
+  - [ ] 7. Audio cleanup (शोर हटाना)
+  - [ ] 8. Voice effects
+  - [ ] 9. Remove background (model चाहिए; download से पहले इजाज़त)
+  - तस्वीर वाली clip का toolbar अलग: Split, Delete, Filters, Effects, Adjust, Opacity, Animation, Remove background | Crop, Replace, Duplicate (Overlay बनने पर उसका भी यही)
+  - [ ] 10. Animation (तस्वीर के आने/जाने की हरकत)
+  - [ ] 11. Crop
 - [ ] **Editor के बाक़ी tools — एक-एक करके बनाने हैं** (अभी बटन हैं, दबाने पर toast "जल्द आएगा"; हर एक preview **और** final video दोनों में चलना चाहिए, तभी चालू करो):
-  - [ ] 1. Overlay (तस्वीर/video ऊपर; timeline पर अलग पट्टी)
-  - [ ] 2. Sticker
-  - [ ] 3. Captions (आवाज़ से अपने-आप)
-  - [ ] 4. Voiceover (mic से record)
+  - [x] 1. Overlay: तस्वीर बन गई (phone पर जाँच बाक़ी); video overlay बाक़ी
+  - [x] 2. Sticker (phone पर जाँच बाक़ी)
+  - [x] 3. Captions (phone पर जाँच बाक़ी) (आवाज़ से अपने-आप)
+  - [x] 4. Voiceover (phone पर जाँच बाक़ी) (mic से record)
   - [ ] 5. Adjust (brightness, contrast, saturation)
   - [ ] 6. Opacity
   - [ ] 7. Keyframe
@@ -160,3 +185,57 @@
 - `local.properties` पर `cp local.properties.example local.properties` से `sdk.dir` का नमूना रह जाता है — असली path भरना ज़रूरी।
 - Release-guard `doFirst` में न रखो (config cache टूटता है); config-time पर `gradle.startParameter.taskNames` से जाँचो।
 - Compose में `windowInsetsPadding(safeDrawing)` स्क्रॉल के अंदर लगाओ; ऊपर की patti हो तो नीचे `consumeWindowInsets`।
+
+### Timeline editor: Overlay (तस्वीर) — बन गया
+- जोड़ना: phone में main toolbar → Overlay (या "Add overlay" पट्टी); desktop में Elements tab। अभी सिर्फ़ तस्वीर (PNG की पारदर्शिता बनी रहती है)।
+- preview पर दबाकर चुनो, उंगली से खिसकाओ, दो उंगली से छोटा-बड़ा; पट्टी पर खिसकाना और पीले handles से समय घटाना-बढ़ाना।
+- चुनने पर: Split, Delete, Replace, Duplicate चलते हैं; Filters, Effects, Adjust, Opacity, Animation, Remove background, Crop अभी toast।
+- reel.json: `overlays: [{image,start,duration,x,y,width}]`; `model/Timeline.kt` (Overlay), `ui/OverlayLayer.kt`, phone export `Media3ReelRenderer.pictureOverlay`, desktop `Tools/makereel.py` (Tools दोबारा publish करने होंगे)।
+- जाँचा: build + tests, desktop render के frames, editor की desktop तस्वीर। phone पर जाँच बाक़ी।
+- [ ] बाद में: video overlay (picture-in-picture)।
+- सुधार (आपकी जाँच के बाद): समय में टकराने वाली हर overlay की अलग पंक्ति (`TimelineModel.overlayLanes`); चुनी हुई पट्टी सीधे खिसकती है, बाक़ी दबाकर रखकर; handles video clip जैसे। desktop पर drag करके जाँचा, phone पर बाक़ी।
+- पंक्तियाँ आपकी मर्ज़ी की: पट्टी ऊपर-नीचे खींचकर किसी भी पंक्ति में (टकराए तो ऊपर की खाली पंक्ति); reel.json में `lane`; ऊपर की पंक्ति video पर भी ऊपर। खींचते समय किनारे/playhead पर चिपकती है (हरी लकीर); पट्टी में तस्वीर की filmstrip।
+- Overlay वाला हिस्सा (video पट्टी नीचे स्थिर): ऊपर-नीचे scroll; हर पंक्ति के आगे (timeline के शुरू में) ≡ से पंक्ति का क्रम और 👁 से छुपाना (`hidden`, preview + दोनों export); खींचते समय हरी लकीर हमेशा; उठाई पट्टी उंगली के साथ, छोड़ने पर animation; किनारे के पास auto-scroll।
+- [ ] बाद में: आवाज़ पंक्ति पर 🔊 mute (reference में है)।
+- पंक्ति बदलने पर अदला-बदली: दूसरी पंक्ति में टकराने वाली पट्टी आपकी पुरानी पंक्ति में आती है, न टकराए तो दोनों एक पंक्ति में। आँख और ≡ screen के बाएँ किनारे पर।
+- ≡ से पंक्ति खींचना: उठाई पंक्ति सबसे ऊपर बनती है, उंगली के साथ लगातार चलती है, बाक़ी सरककर जगह देती हैं; किनारे पर auto-scroll (खिसकाव दो बार जुड़ने वाली खामी ठीक)।
+
+### Timeline editor: Sticker — बन गया
+- Sheet: खोज, Stickers / GIFs / Emoji; हर एक में 5 अपने animated (16 frame, 12 fps)। phone: Sticker बटन; desktop: Elements tab।
+- overlay जैसा ही चलता है (`image: "sticker:<id>"`); toolbar में Replace से दूसरा sticker। overlay/sticker अब text के ऊपर बनते हैं।
+- चित्र `scripts/make_stickers.py` से बनते हैं (हमारे अपने; कोई बाहरी art नहीं): `timeline/.../composeResources/files/stickers` और `Tools/stickers`। `publish-tools.sh` अब stickers भी भेजता है — Tools दोबारा publish करो।
+- [ ] बाद में: और stickers, असली GIF / अपनी sticker file import, पूरा emoji set।
+
+### Timeline editor: Captions — बन गया
+- Sheet (reference जैसी): Audio source, बोली की भाषा, अनुवाद, 14 styles (All / Word by word / Line by line), Cancel / Apply style / Generate।
+- आवाज़ से text: phone पर `whisper/CaptionsTool.kt` (whisper.cpp; model Setup से), desktop पर `Tools/captions.py`; दोनों job `captions`।
+- दिखना: preview `ui/CaptionLayer.kt`, phone export `CaptionPainter.kt`, desktop `textanim/rendercaptions.js` + `makereel.py`। हिसाब `model/Captions.kt` (makereel.py में वही सूत्र)।
+- timeline पर नीली पंक्ति; line दबाकर text सुधारो या हटाओ। reel.json: `captions: {style, look, lines}`।
+- सीमाएँ: शब्द का समय अंदाज़े से (लंबाई के अनुपात में); अनुवाद सिर्फ़ English; Voiceover source बाद में; clips बदलने के बाद captions अपने-आप नहीं खिसकते (दोबारा Generate)।
+- Tools दोबारा publish करो (captions.py, rendercaptions.js, makereel.py)।
+
+#### Captions की रफ़्तार (फ़ोन CPH2467 पर नापा, 26s आवाज़)
+- पहले ~340s (और पूरी video सुनता था, यानी उससे भी ज़्यादा) → अब भाषा चुनी हो तो ~50s।
+- सिर्फ़ timeline वाले हिस्से, जोड़कर एक बार (`--part from length file`; वापस बाँटना `Captions.unjoin`)।
+- ggml के CPU backend अलग-अलग .so (`GGML_CPU_ALL_VARIANTS`); dotprod/fp16 अपने-आप (Autocut का Whisper भी तेज़ हुआ)।
+- सिर्फ़ तेज़ cores (`WhisperEngine.threads()`), `temperature_inc = 0.4`।
+- Auto-detect धीमा है (~90s); भाषा चुनना तेज़। शोर/गाने पर text बेमतलब आता है।
+- ठीक किया: सुनते समय style के नमूनों का animation बंद (वह डेढ़ core खाता था); Cancel अब Whisper को तुरंत रोकता है; % के साथ बीता समय।
+- प्रगति का % अब बीच में अंदाज़े से बढ़ता है (95% तक), क्योंकि Whisper सिर्फ़ 30s का हिस्सा पूरा होने पर बताता है।
+- ठीक किया: Whisper का आधा कटा अक्षर app को crash कराता था (NewStringUTF); अब text bytes में आता है। Cancel फ़ोन पर जाँचा: Whisper तुरंत रुकता है।
+- Generate दबने पर sheet हटकर प्रगति dialog में (% , समय, Cancel); dialog सिर्फ़ Cancel से बंद होता है।
+
+### Timeline editor: Voiceover — बन गया
+- toolbar में Voiceover → लाल button: video बिना आवाज़ के चलती है, mic record होता है; दोबारा दबाओ या video ख़त्म हो तो रुकता है।
+- timeline पर गुलाबी पंक्ति: दबाकर आवाज़ कम-ज़्यादा / playhead पर ले जाना / हटाना; देर तक दबाकर खिसकाना। नया record पुराने की जगह लेता है।
+- फ़ाइल: project के `input/voice/` में; reel.json: `voices: [{audio,start,duration,volume}]`।
+- Mic: phone `voice/PhoneMic.kt` (m4a, RECORD_AUDIO इजाज़त), desktop `DesktopMic.kt` (wav)।
+- आवाज़: preview (Android MediaPlayer, desktop server `preview-audio`), phone export Media3, desktop `makereel.py`। voiceover हो तो music 35%।
+- Captions का Audio source "Voiceover" भी चालू।
+- जाँचा: desktop final video, editor तस्वीरें (नक़ली mic)। **बाक़ी:** असली mic (phone/desktop) और phone export। Tools दोबारा publish करो।
+
+- 17 दिसंबर: package `com.jugnuclip.app` (छोटे अक्षर)। फ़ोन पर install करके पुराने app का data (41 फ़ाइलें, ~912 MB) copy किया और paths सुधारे; पुराना app अभी लगा है। ध्यान: system check 3 GB खाली जगह माँगता है, models पहले से हों तब भी।
+- App icon: logo 05 (कैंची + film वाले पंख), स्रोत `docs/logo/jugnu-05.png`। `scripts/make_icon.py apply . 05` से सब platforms के लिए बनता है। स्रोत सिर्फ़ 375px है; साफ़ बड़े आकार के लिए 1024px+ फ़ाइल चाहिए।
+- Web-app pages `/privacy`, `/terms`, `/delete-account` (मतलब `web-app/src/i18n/legal.js`, संपर्क `support@eduversam.in`, mailbox Hostinger में बनाना बाक़ी)। `POST /api/auth/delete` से खाता और जुड़ा data मिटता है; app के Settings में तीनों link। बाक़ी: cloud को public HTTPS पर चलाना, ईमेल inbox, Play Console का Data safety form।
+- Ads: privacy policy में Google AdMob (Android) लिख दिया है; SDK जुड़ चुका है। बाक़ी: AdMob app ID + banner/medium ad unit ID, `play-services-ads` + consent (UMP), `app-ads.txt`, Play Console में Contains ads / Advertising ID / Data safety।
+- AdMob (Android): app ID `ca-app-pub-6961806150629393~9079607494`; `jugnu_bottom_banner` `ca-app-pub-6961806150629393/1723861652`; `jugnu_loader_medium` (300×250) `ca-app-pub-6961806150629393/7525843516`। debug build में सिर्फ़ Google की test IDs। `cloud/web-app/public/app-ads.txt` बना दी है। SDK जुड़ा है (`androidApp/.../ads/AdMobAds.kt`, ads 25.6.0, UMP 4.0.0)।

@@ -3,10 +3,10 @@ plugins {
     alias(libs.plugins.ktor)
 }
 
-group = "org.droidhubworld.videomaker"
+group = "com.jugnuclip.app"
 version = "1.0.0"
 application {
-    mainClass = "org.droidhubworld.videomaker.cloud.CloudAppKt"
+    mainClass = "com.jugnuclip.app.cloud.CloudAppKt"
 }
 
 // `./gradlew :cloud:run` ka working folder project ka root ho, taaki `CLOUD_DATA=./cloud-data` wahi folder dikhe jahan data hai

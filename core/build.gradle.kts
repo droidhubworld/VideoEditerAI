@@ -18,7 +18,7 @@ kotlin {
         browser()
     }
     android {
-        namespace = "org.droidhubworld.videomaker.core"
+        namespace = "com.jugnuclip.app.core"
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) {
                 minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()

@@ -245,3 +245,9 @@ input:focus-visible, .btn:focus-visible, a:focus-visible { outline: 3px solid #c
 
 .bug-title { word-break: break-word; margin: 4px 0; }
 .bug-body { max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-all; background: #1d1b2e; color: #e9e7ff; border-radius: 10px; padding: 12px; font-size: 12px; margin-top: 8px; }
+
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin-bottom: 10px; }
+.legal { padding: 32px 0 56px; max-width: 760px; }
+.legal h2 { font-size: 20px; margin-top: 28px; }
+.legal li { margin: 6px 0; }
+.agree { display: block; margin-top: 12px; }

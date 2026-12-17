@@ -1,5 +1,8 @@
 package org.droidhubworld.timeline.ui
 
+import org.droidhubworld.timeline.model.Timeline
+import org.droidhubworld.timeline.model.Stickers
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.droidhubworld.timeline.host.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Canvas
@@ -46,6 +49,12 @@ private object FrameCache {
         }
     }
 
+    private val pictures = LinkedHashMap<String, ImageBitmap>()
+    fun picture(path: String) = pictures[path]
+    suspend fun loadPicture(host: TimelineHost, path: String): ImageBitmap? = pictures[path]
+        ?: runCatching { val bytes = if (Stickers.isSticker(path)) Stickers.bytes(path) else host.image(path); withContext(Dispatchers.Default) { bytes.decodeToImageBitmap() } }.getOrNull()
+            ?.also { pictures[path] = it; while (pictures.size > 20) pictures.remove(pictures.keys.first()) }
+
     private fun shrink(b: ImageBitmap): ImageBitmap {
         val k = THUMB_SIDE.toFloat() / maxOf(b.width, b.height)
         if (k >= 1f) return b
@@ -80,4 +89,25 @@ internal fun rememberFrame(host: TimelineHost, path: String?, seconds: Double, e
         FrameCache.load(host, path, t, exact, full)?.let { shown = it }
     }
     return ready ?: shown
+}
+
+/** Overlay ki poori tasveer (paardarshita ke saath). */
+@Composable
+internal fun rememberPicture(host: TimelineHost, path: String?): ImageBitmap? {
+    var shown by remember(path) { mutableStateOf(path?.let(FrameCache::picture)) }
+    LaunchedEffect(path) { if (path != null && shown == null) shown = FrameCache.loadPicture(host, path) }
+    return shown
+}
+
+/** Overlay ki tasveer: sticker library ke andar se, baaki host ki file. */
+@Composable
+internal fun rememberOverlayPicture(host: TimelineHost, timeline: Timeline, source: String): ImageBitmap? =
+    rememberPicture(host, if (Stickers.isSticker(source)) source else host.resolve(timeline, source))
+
+/** Sticker ho to sheet ka `frame` wala dabba, warna poori tasveer. */
+internal fun DrawScope.drawPicture(picture: ImageBitmap, sticker: Boolean, frame: Int, left: Int, top: Int, width: Int, height: Int) {
+    val w = if (sticker) picture.width / Stickers.COLUMNS else picture.width
+    val h = if (sticker) picture.height / Stickers.COLUMNS else picture.height
+    val src = if (sticker) IntOffset(frame % Stickers.COLUMNS * w, frame / Stickers.COLUMNS * h) else IntOffset.Zero
+    drawImage(picture, srcOffset = src, srcSize = IntSize(w, h), dstOffset = IntOffset(left, top), dstSize = IntSize(width.coerceAtLeast(1), height.coerceAtLeast(1)))
 }

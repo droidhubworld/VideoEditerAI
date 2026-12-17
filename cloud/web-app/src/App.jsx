@@ -14,8 +14,11 @@ import AdminLogin from "./pages/AdminLogin.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import AdminBugs from "./pages/AdminBugs.jsx";
 import AdminAds from "./pages/AdminAds.jsx";
+import Legal from "./pages/Legal.jsx";
+import DeleteAccount from "./pages/DeleteAccount.jsx";
 
-const PAGES = { "/": Home, "/login": Login, "/signup": Signup, "/account": Account, "/forgot": Forgot, "/reset": Reset, "/admin": AdminDashboard, "/admin/bugs": AdminBugs, "/admin/ads": AdminAds, "/admin/login": AdminLogin };
+const PAGES = { "/": Home, "/login": Login, "/signup": Signup, "/account": Account, "/forgot": Forgot, "/reset": Reset, "/admin": AdminDashboard, "/admin/bugs": AdminBugs, "/admin/ads": AdminAds, "/admin/login": AdminLogin,
+  "/privacy": () => <Legal page="privacy" />, "/terms": () => <Legal page="terms" />, "/delete-account": DeleteAccount };
 
 function Pages() {
   const { path } = useRouter();

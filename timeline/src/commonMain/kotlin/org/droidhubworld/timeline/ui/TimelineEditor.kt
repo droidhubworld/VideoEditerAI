@@ -52,13 +52,18 @@ fun TimelineEditor(
     var zoom by remember { mutableStateOf(70f) }
     fun edit(r: Timeline) = onHistory(history.push(r))
     var playing by remember { mutableStateOf(false) }
+    var voiceOpen by remember { mutableStateOf(false) }
+    var recording by remember { mutableStateOf(false) }
+    var voiceLine by remember { mutableStateOf(-1) }
+    val prompter = remember { org.droidhubworld.timeline.ui.mobile.Teleprompter() }
     var live by remember { mutableStateOf<ImageBitmap?>(null) }
+    var overlayPick by remember { mutableStateOf(-1) }   // phone: chuni overlay tasveer
     LaunchedEffect(history.present) { if (!playing) live = null }   // undo / badlav: purani tasveer hatao
     // Play: bina aawaz. Chalte waqt badlav ho to wahin se dobara shuru.
     LaunchedEffect(playing, history.present) {
         if (!playing || hasNativePlayer) return@LaunchedEffect   // native player apni ghadi khud chalata hai
         val timeline = history.present
-        playReel(host, timeline, time) { t, picture -> time = t; selected = TimelineModel.sceneAt(timeline, t); live = picture }
+        playReel(host, timeline, time, muted = recording) { t, picture -> time = t; selected = TimelineModel.sceneAt(timeline, t); live = picture }
         time = timeline.totalSeconds
         playing = false
     }
@@ -80,16 +85,22 @@ fun TimelineEditor(
 
         fun togglePlay() { if (!playing && at >= total) time = 0.0; playing = !playing }
         val preview: @Composable (Modifier) -> Unit = { m ->
-            PreviewPane(host, timeline, at, m, live, playing,
-                onTime = { t -> time = t; selected = TimelineModel.sceneAt(timeline, t) }, onEnd = { playing = false })
+            PreviewPane(host, timeline, at, m, live, playing, muted = recording,
+                onTime = { t -> time = t; selected = TimelineModel.sceneAt(timeline, t) }, onEnd = { playing = false },
+                selectedOverlay = overlayPick, onPickOverlay = { overlayPick = it; if (it >= 0) picked = -1 },
+                onChangeOverlay = { i, o -> edit(TimelineModel.setOverlay(timeline, i, o)) })
         }
 
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth < 600.dp) {
                 MobileEditor(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
                     onZoom = { zoom = it }, onSeek = ::seek, onPicked = { picked = it },
-                    onSelect = { i -> picked = if (i == picked) -1 else i; if (picked >= 0) select(picked) }, onPlay = ::togglePlay, onExport = onExport,
-                    onBack = onBack, onSave = onSave, onNew = onNew)
+                    onSelect = { i -> overlayPick = -1; picked = if (i == picked) -1 else i; if (picked >= 0) select(picked) }, onPlay = ::togglePlay, onExport = onExport,
+                    onBack = onBack, onSave = onSave, onNew = onNew,
+                    overlay = overlayPick, onOverlay = { overlayPick = it; if (it >= 0) picked = -1 },
+                    onVoiceover = { picked = -1; overlayPick = -1; voiceOpen = true }, onVoice = { voiceLine = it },
+                    voice = voiceOpen, onCloseVoice = { voiceOpen = false; prompter.editing = false; prompter.settings = false }, onRecording = { recording = it }, prompter = prompter)
                 return@BoxWithConstraints
             }
             val wide = maxWidth >= 900.dp
@@ -110,7 +121,7 @@ fun TimelineEditor(
                     zoom = zoom, onZoom = { zoom = it },
                 )
             }
-            val library: @Composable (Modifier) -> Unit = { m -> LibraryPanel(host, timeline, sel, ::edit, canExport, onExport, m) }
+            val library: @Composable (Modifier) -> Unit = { m -> LibraryPanel(host, timeline, sel, ::edit, canExport, onExport, m, onVoiceover = { voiceOpen = true }, onVoice = { voiceLine = it }) }
             val player: @Composable (Modifier) -> Unit = { m ->
                 Column(m) {
                     preview(Modifier.fillMaxWidth().weight(1f))
@@ -131,6 +142,9 @@ fun TimelineEditor(
                 timeline(Modifier.fillMaxWidth().weight(1f))
                 if (!wide) library(Modifier.fillMaxWidth().weight(1f))
             }
+            if (voiceOpen) VoicePanel(host, h.present, at, playing, ::togglePlay, ::seek, { recording = it }, ::edit, { voiceOpen = false })   // desktop
+        }
+        if (voiceLine >= 0) VoiceEdit(timeline, voiceLine, at, ::edit) { voiceLine = -1 }
         }
     }
     }

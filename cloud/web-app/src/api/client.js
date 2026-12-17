@@ -51,6 +51,7 @@ export const api = {
   forgot: (email) => call("/api/auth/forgot", { method: "POST", body: { email } }),
   reset: (token, password) => call("/api/auth/reset", { method: "POST", body: { token, password } }),
   changePassword: (current, password, csrf) => call("/api/auth/password", { method: "POST", body: { current, password }, csrf }),
+  deleteAccount: (password, csrf) => call("/api/auth/delete", { method: "POST", body: { password }, csrf }),
   devices: () => call("/api/devices"),
   removeDevice: (id, csrf) => call(`/api/devices/${encodeURIComponent(id)}`, { method: "DELETE", csrf }),
 };

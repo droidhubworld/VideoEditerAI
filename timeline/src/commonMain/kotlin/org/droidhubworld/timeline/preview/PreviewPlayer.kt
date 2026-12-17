@@ -16,7 +16,7 @@ private val PHOTOS = setOf("jpg", "jpeg", "png", "webp", "heic")
  * `from` second se timeline chalao. `onFrame(samay, tasveer)`: tasveer null = thehri hui tasveer hi dikhao (photo / frame na mile).
  * Agla scene pehle se mangaya jata hai taki cut par rukna kam ho.
  */
-internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Double, onFrame: (Double, ImageBitmap?) -> Unit) = coroutineScope {
+internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Double, muted: Boolean = false, onFrame: (Double, ImageBitmap?) -> Unit) = coroutineScope {
     if (timeline.clips.isEmpty()) return@coroutineScope
     val starts = TimelineModel.starts(timeline)
     fun open(i: Int, local: Double): ReceiveChannel<ByteArray>? {
@@ -28,14 +28,15 @@ internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Doub
             } catch (e: CancellationException) { throw e } catch (e: Exception) { /* frame na mile to thehri tasveer */ }
         }
     }
-    val out = PreviewSound.create?.invoke()
+    val out = if (muted) null else PreviewSound.create?.invoke()
     var i = TimelineModel.sceneAt(timeline, from)
     var local = (from - (starts.getOrNull(i) ?: 0.0)).coerceAtLeast(0.0)
     var current = open(i, local)
     // chalne se pehle: poori aawaz aur pehli tasveer taiyar, taki dono saath shuru hon
     val sound = if (out == null) null else try {
         val clips = timeline.clips.map { PreviewClip(host.resolve(timeline, it.source).orEmpty(), it.start, it.speed, it.duration, it.volume) }
-        host.previewAudio(clips, timeline.music, from)
+        val voices = timeline.voices.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }
+        host.previewAudio(clips, timeline.music, from, voices)
     } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
     var bytes = current?.receiveCatching()?.getOrNull()
     var received = if (bytes == null) 0 else 1

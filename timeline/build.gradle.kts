@@ -8,6 +8,10 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+compose.resources {
+    packageOfResClass = "org.droidhubworld.timeline.resources"
+}
+
 kotlin {
     iosArm64()
     iosSimulatorArm64()

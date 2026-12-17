@@ -1,4 +1,4 @@
-# VideoMaker: server और वेबऐप कैसे चलाएँ
+# JugnuClip: server और वेबऐप कैसे चलाएँ
 
 सब कुछ `/Volumes/MyExternalDrive/projects/VideoMaker` में है। नीचे के सारे commands इसी folder से चलाओ।
 
@@ -109,7 +109,7 @@ npm run build          # तैयार रूप cloud/src/main/resources/web 
 ./gradlew :app:desktopApp:run     # desktop ऐप (अपना server भीतर चलाता है)
 ./gradlew :server:run             # सिर्फ़ local server (PORT=8080, VIDEOMAKER_HOST=127.0.0.1 रखो)
 ```
-User के Mac पर सब कुछ `~/Library/Application Support/VideoMaker` (निजी) और `~/Movies/VideoMaker` (कामकाजी folder) में रहता है।
+User के Mac पर सब कुछ `~/Library/Application Support/JugnuClip` (निजी) और `~/Movies/JugnuClip` (कामकाजी folder) में रहता है।
 | नाम | काम |
 |---|---|
 | `VIDEOMAKER_HOME` | निजी folder (Tools, settings) |
@@ -191,9 +191,9 @@ env न हों तो बिना हस्ताक्षर का DMG ब
 | `VIDEOMAKER_ALLOWED_ORIGINS` | कौन सी वेबसाइटें (`Origin`) browser से server को बुला सकती हैं, comma से। खाली = कोई नहीं (CORS बंद) | खाली |
 | `VIDEOMAKER_CLOUD_URL` | **चलाते समय**: cloud का पता (dev के लिए, सबसे ऊपर चलता है)। **DMG बनाते समय**: ऐप में बंद हो जाता है, नीचे देखो | — |
 | `VIDEOMAKER_API_KEY` | API कुंजी सीधे env से (Keychain से ऊपर) | Keychain |
-| `VIDEOMAKER_HOME` | ऐप का private folder (Tools, config, कुंजी) | `~/Library/Application Support/VideoMaker` |
+| `VIDEOMAKER_HOME` | ऐप का private folder (Tools, config, कुंजी) | `~/Library/Application Support/JugnuClip` |
 | `VIDEOMAKER_TOOLS` | Tools का folder | `<HOME>/Tools` |
-| `VIDEOMAKER_ROOT` (या `VIDEOMAKER_WORKSPACE`) | user का काम का folder (Rew, Output, Export) | `~/Movies/VideoMaker` |
+| `VIDEOMAKER_ROOT` (या `VIDEOMAKER_WORKSPACE`) | user का काम का folder (Rew, Output, Export) | `~/Movies/JugnuClip` |
 | `VIDEOMAKER_TRUSTED_PUBKEY` | manifest के हस्ताक्षर की जाँच की दूसरी सार्वजनिक कुंजी (base64) | ऐप में बंधी कुंजी |
 | `VIDEOMAKER_ALLOW_INSECURE=1` | सिर्फ़ परीक्षण: बिना https के cloud | बंद |
 | `VIDEOMAKER_SECRET_STORE=file` | Keychain की जगह `.secrets` फ़ाइल (tests/दूसरे OS) | macOS पर Keychain |
@@ -279,7 +279,7 @@ VIDEOMAKER_ENV=production ./gradlew :app:desktopApp:packageDmg
 
 ## Crash / error log (bug dhundhne ke liye)
 
-Sab kuch sirf is computer par rehta hai, kahin bheja nahi jata. Folder: `~/Library/Application Support/VideoMaker/logs/`
+Sab kuch sirf is computer par rehta hai, kahin bheja nahi jata. Folder: `~/Library/Application Support/JugnuClip/logs/`
 
 | File | Kya hai |
 |---|---|
@@ -308,7 +308,7 @@ cloud.url.debug=http://10.0.2.2:8090
 cloud.url.release=https://cloud.आपका-डोमेन.com
 ```
   असली phone पर debug के लिए `adb reverse tcp:8090 tcp:8090` चलाकर `cloud.url.debug=http://localhost:8090` रखो। release में `https://` न हो तो build रुक जाता है। debug build में ही http की छूट है।
-- सारा data ऐप के private `filesDir` में (`config/`, `projects/`, `models/`, `work/`)। Gallery (Movies/VideoMaker) में सिर्फ़ final video जाती है (`GalleryExporter`, Android 10+)।
+- सारा data ऐप के private `filesDir` में (`config/`, `projects/`, `models/`, `work/`)। Gallery (Movies/JugnuClip) में सिर्फ़ final video जाती है (`GalleryExporter`, Android 10+)।
 - कम से कम 4 GB RAM (4 GB वाले phone Android को ~3.4–3.9 GB दिखाते हैं, इसलिए सीमा 3.4 GB), 3 GB खाली जगह, arm64।
 - Debug चलाना: `./gradlew :app:androidApp:installDebug`
 

@@ -3,10 +3,10 @@ plugins {
     alias(libs.plugins.ktor)
 }
 
-group = "org.droidhubworld.videomaker"
+group = "com.jugnuclip.app"
 version = "1.0.0"
 application {
-    mainClass = "org.droidhubworld.videomaker.ApplicationKt"
+    mainClass = "com.jugnuclip.app.ApplicationKt"
 }
 
 dependencies {

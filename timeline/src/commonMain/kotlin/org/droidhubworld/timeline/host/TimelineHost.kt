@@ -1,5 +1,8 @@
 package org.droidhubworld.timeline.host
 
+import org.droidhubworld.timeline.model.Voice
+import org.droidhubworld.timeline.model.Caption
+import org.droidhubworld.timeline.model.SpeechPart
 import androidx.compose.runtime.Composable
 import org.droidhubworld.timeline.model.Clip
 import org.droidhubworld.timeline.model.Timeline
@@ -7,7 +10,13 @@ import org.droidhubworld.timeline.model.Timeline
 /** Preview ki aawaz ke liye timeline ka ek hissa (`path` khali = khamoshi). */
 data class PreviewClip(val path: String, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0)
 
-enum class MediaKind { CLIP, MUSIC }
+enum class MediaKind { CLIP, MUSIC, IMAGE }
+
+/** Mic se record. `start` ijazat maangta hai (na mile to false); `stop` bani hui file ka path deta hai. */
+interface VoiceRecorder {
+    suspend fun start(timeline: Timeline): Boolean
+    fun stop(): String?
+}
 
 /** Editor ko jo cheezein app se chahiye: media kahan hai, uski tasveer/aawaz, aur file chunna. */
 interface TimelineHost {
@@ -24,13 +33,28 @@ interface TimelineHost {
     suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit)
 
     /** Poori timeline ki aawaz `from` se (PCM s16le, stereo, 44100); null = bina aawaz. */
-    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double): ByteArray? = null
+    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList()): ByteArray? = null
+
+    /** null = is platform par recording nahi. */
+    val recorder: VoiceRecorder? get() = null
 
     /** Is timeline ke liye maujood videos (`Clip.source` jaise naam). */
     suspend fun mediaLibrary(timeline: Timeline): List<String> = emptyList()
 
     /** Kai videos/photos ek saath chuno, poori lambai wali clips. null = ye host nahi karta (tab `Picker` chalega). */
     suspend fun pickClips(timeline: Timeline): List<Clip>? = null
+
+    /** Overlay ki tasveer poori (PNG ki paardarshita ke saath). */
+    suspend fun image(path: String): ByteArray = frame(path, 0.0)
+
+    /** Sirf tasveerein chunne ka system dialog; null = ye host nahi karta (tab `Picker(IMAGE)` chalega). */
+    suspend fun pickImages(timeline: Timeline): List<String>? = null
+
+    /**
+     * Har tukde ki bol (source ke second me), usi kram me. `language` = "auto" / "hi" / "en"…; `translate` = English me.
+     * null = ye host captions nahi banata.
+     */
+    suspend fun transcribe(parts: List<SpeechPart>, language: String, translate: Boolean, onProgress: (Int) -> Unit): List<List<Caption>>? = null
 
     /** Chhota sandesh (phone par toast). */
     fun message(text: String) {}

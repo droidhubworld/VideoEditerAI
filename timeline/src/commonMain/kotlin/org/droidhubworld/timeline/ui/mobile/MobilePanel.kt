@@ -24,7 +24,7 @@ internal enum class Panel { FILTERS, TRANSITION, MOTION, SPEED, VOLUME, TEXT, SO
 @Composable
 internal fun MobilePanel(
     panel: Panel, host: TimelineHost, timeline: Timeline, selected: Int, time: Double, playing: Boolean,
-    onSeek: (Double) -> Unit, onPlay: () -> Unit, onChange: (Timeline) -> Unit, onTransition: (String) -> Unit,
+    onSeek: (Double) -> Unit, onPlay: () -> Unit, onChange: (Timeline) -> Unit, onTransition: (String) -> Unit, onSeconds: (Double) -> Unit, onReset: () -> Unit, onSoon: () -> Unit,
     onCancel: () -> Unit, onDone: () -> Unit, modifier: Modifier,
 ) {
     val s = LocalEditorLabels.current
@@ -38,7 +38,7 @@ internal fun MobilePanel(
             Panel.MOTION -> ({ all { it.copy(motion = c.motion) } })
             Panel.SPEED -> ({ all { it.copy(speed = c.speed) } })
             Panel.VOLUME -> ({ all { it.copy(volume = c.volume) } })
-            Panel.TRANSITION -> ({ onChange(timeline.copy(clips = timeline.clips.mapIndexed { i, it -> if (i == 0) it else it.copy(transition = c.transition) })) })
+            Panel.TRANSITION -> ({ onChange(timeline.copy(clips = timeline.clips.mapIndexed { i, it -> if (i == 0) it else it.copy(transition = c.transition, transitionSeconds = c.transitionSeconds) })) })
             else -> null
         }
     }
@@ -47,10 +47,19 @@ internal fun MobilePanel(
         Panel.VOLUME -> s.volumeLabel; Panel.TEXT -> s.titles; Panel.SOUND -> s.music; Panel.CANVAS -> s.canvasLabel
     }
     Column(modifier.fillMaxWidth().background(Mo.Bg)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconBtn(if (playing) Icon.Pause else Icon.Play, onPlay, size = 22.dp, tint = Mo.Text)
-            val total = timeline.totalSeconds.toFloat()
-            ThinSlider(time.toFloat(), { onSeek(it.toDouble()) }, 0f..maxOf(0.1f, total), Modifier.weight(1f))
+        // seek patti, uske neeche beech me play
+        // transitions me patti sirf utne hisse ki jitni der transition chalta hai; baaki tools me poora video
+        val part = clip?.takeIf { panel == Panel.TRANSITION }?.let { c -> Transitions.seconds(c).takeIf { it > 0 } ?: minOf(c.transitionSeconds, c.duration / 2) }
+        val from = if (part != null) start else 0.0
+        val length = (part ?: timeline.totalSeconds).toFloat()
+        ThinSlider((time - from).toFloat().coerceIn(0f, maxOf(0.1f, length)),
+            // bilkul shuru par ruka preview nayi clip dikhata hai, isliye zara aage
+            { onSeek(from + if (part != null) maxOf(0.002, it.toDouble()) else it.toDouble()) },
+            0f..maxOf(0.1f, length), Modifier.fillMaxWidth().padding(horizontal = 20.dp), color = Mo.Text)
+        Box(Modifier.align(Alignment.CenterHorizontally)) { IconBtn(if (playing) Icon.Pause else Icon.Play, onPlay, size = 24.dp, tint = Mo.Text) }
+        if (panel == Panel.TRANSITION && clip != null) {
+            TransitionSheet(clip, selected == 0, onTransition, onSeconds, { applyAll?.invoke() }, onSoon, onCancel, onReset, onDone, Modifier.fillMaxWidth().weight(1f))
+            return@Column
         }
         Text(title, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), color = Mo.Text, fontSize = 16.sp)
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -61,9 +70,7 @@ internal fun MobilePanel(
                         Filters.IDS.forEachIndexed { i, id -> Tile(s.filterNames.getOrElse(i) { id }, clip.filter == id, picture, filterColor(id)) { set(clip.copy(filter = id)) } }
                     }
                 }
-                Panel.TRANSITION -> if (clip != null) Tiles {
-                    Transitions.IDS.forEachIndexed { i, id -> Tile(s.transitionNames.getOrElse(i) { id }, clip.transition == id, icon = Icon.Bowtie) { onTransition(id) } }
-                }
+                Panel.TRANSITION -> Unit   // apni alag sheet (upar)
                 Panel.MOTION -> if (clip != null) Tiles {
                     MOTIONS.forEach { id -> Tile(s.motionName(id), clip.motion == id, icon = Icon.Effects) { set(clip.copy(motion = id)) } }
                 }
@@ -103,10 +110,10 @@ private fun Tile(label: String, on: Boolean, picture: ImageBitmap? = null, color
 private fun Amount(shown: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(shown, color = Mo.Text, fontSize = 20.sp)
-        ThinSlider(value, onChange, range, Modifier.fillMaxWidth())
+        ThinSlider(value, onChange, range, Modifier.fillMaxWidth(), color = Mo.Text)
     }
 }
 
 @Composable
-private fun Pill(text: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, onClick: () -> Unit) =
+internal fun Pill(text: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, onClick: () -> Unit) =
     Text(text, Modifier.clip(RoundedCornerShape(22.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 9.dp), color = fg, fontSize = 14.sp, maxLines = 1)

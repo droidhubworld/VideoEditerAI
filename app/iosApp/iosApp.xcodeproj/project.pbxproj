@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		4C79C51F8851CB441CB50058 /* VideoMaker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VideoMaker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C79C51F8851CB441CB50058 /* JugnuClip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JugnuClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -66,7 +66,7 @@
 		D74CC89FC1B110E1CD92B514 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				4C79C51F8851CB441CB50058 /* VideoMaker.app */,
+				4C79C51F8851CB441CB50058 /* JugnuClip.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -94,7 +94,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = 4C79C51F8851CB441CB50058 /* VideoMaker.app */;
+			productReference = 4C79C51F8851CB441CB50058 /* JugnuClip.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */

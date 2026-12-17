@@ -43,6 +43,96 @@ object TimelineModel {
         return update(r, i, s.copy(start = round1(maxOf(0.0, s.start + d * s.speed)), duration = round1(s.duration - d)))
     }
 
+    // ---- overlay ----
+    /** `at` par nayi tasveer (3s, ya jitna video bacha ho; ant par ho to thoda pehle se). */
+    fun addOverlay(r: Timeline, source: String, at: Double, width: Double = 0.5): Timeline {
+        val total = r.totalSeconds
+        val start = round1(at.coerceIn(0.0, maxOf(0.0, total - 1.0)))
+        val duration = round1(minOf(3.0, total - start).coerceAtLeast(MIN))
+        val o = Overlay(source, start, duration, width = width)
+        val lanes = overlayLanes(r.overlays)
+        val others = r.overlays.mapIndexed { k, it -> it.copy(lane = lanes[k]) }
+        var lane = freeLane(others, o, 0)
+        while (others.any { it.lane == lane && it.hidden }) lane = freeLane(others, o, lane + 1)   // band patti me mat daalo
+        return r.copy(overlays = others + o.copy(lane = lane))
+    }
+    fun setOverlay(r: Timeline, i: Int, o: Overlay) = placeOverlay(r, i, o)
+
+    /**
+     * `i` wali overlay ko `o` jaisa rakho.
+     * Doosri patti me le gaye aur wahan takraaye: takraane wali aapki purani patti me aa jaati hai (adla-badli);
+     * na takraye to dono usi patti me. Usi patti me takraaye to aap upar ki khaali patti me.
+     * `compact` = khaali pattiyan hata do (ungli chhodne par).
+     */
+    fun placeOverlay(r: Timeline, i: Int, o: Overlay, compact: Boolean = true): Timeline {
+        if (i !in r.overlays.indices) return r
+        val next = o.copy(start = round1(o.start.coerceAtLeast(0.0)), duration = round1(o.duration.coerceAtLeast(MIN)),
+            x = o.x.coerceIn(0.0, 1.0), y = o.y.coerceIn(0.0, 1.0), width = o.width.coerceIn(0.08, 2.0))
+        val lanes = overlayLanes(r.overlays)
+        val list = r.overlays.mapIndexed { k, it -> it.copy(lane = lanes[k]) }.toMutableList()
+        val from = lanes[i]
+        val want = next.lane.coerceAtLeast(0)
+        val others = list.indices.filter { it != i }
+        val lane = if (want != from) want else freeLane(others.map { list[it] }, next, want)
+        // jis patti me gayi, us ki aankh wala haal le
+        list[i] = next.copy(lane = lane, hidden = others.firstOrNull { list[it].lane == lane }?.let { list[it].hidden } ?: next.hidden)
+        val pushed = others.filter { list[it].lane == lane && clash(list[it], next) }
+        val settled = (list.indices - pushed.toSet()).map { list[it] }.toMutableList()
+        for (k in pushed) {
+            list[k] = list[k].copy(lane = freeLane(settled, list[k], from), hidden = r.overlays[i].hidden)
+            settled += list[k]
+        }
+        return r.copy(overlays = if (compact) compactLanes(list) else list)
+    }
+
+    private fun clash(a: Overlay, b: Overlay) = a.start < b.start + b.duration - 1e-6 && b.start < a.start + a.duration - 1e-6
+    private fun freeLane(others: List<Overlay>, o: Overlay, from: Int): Int {
+        var lane = from
+        while (others.any { it.lane == lane && clash(it, o) }) lane++
+        return lane
+    }
+    private fun compactLanes(list: List<Overlay>): List<Overlay> {
+        val used = list.map { it.lane }.distinct().sorted()
+        return list.map { it.copy(lane = used.indexOf(it.lane)) }
+    }
+    fun setLaneHidden(r: Timeline, lane: Int, hidden: Boolean): Timeline {
+        val lanes = overlayLanes(r.overlays)
+        return r.copy(overlays = r.overlays.mapIndexed { k, o -> o.copy(lane = lanes[k], hidden = if (lanes[k] == lane) hidden else o.hidden) })
+    }
+    /** Poori patti ko upar-neeche le jao; beech ki pattiyan ek-ek khisak jaati hain. */
+    fun moveLane(r: Timeline, from: Int, to: Int): Timeline {
+        val lanes = overlayLanes(r.overlays)
+        val order = (0..(lanes.maxOrNull() ?: return r)).toMutableList()
+        if (from !in order.indices || to !in order.indices) return r
+        order.add(to, order.removeAt(from))
+        return r.copy(overlays = r.overlays.mapIndexed { k, o -> o.copy(lane = order.indexOf(lanes[k])) })
+    }
+    fun deleteOverlay(r: Timeline, i: Int) = r.copy(overlays = r.overlays.filterIndexed { k, _ -> k != i })
+    fun duplicateOverlay(r: Timeline, i: Int): Timeline {
+        val o = r.overlays.getOrNull(i) ?: return r
+        val lanes = overlayLanes(r.overlays)
+        val others = r.overlays.mapIndexed { k, it -> it.copy(lane = lanes[k]) }
+        val copy = o.copy(x = (o.x + 0.06).coerceAtMost(1.0), y = (o.y + 0.04).coerceAtMost(1.0))
+        return r.copy(overlays = others + copy.copy(lane = freeLane(others, copy, lanes[i])))
+    }
+    fun canSplitOverlay(r: Timeline, i: Int, t: Double) =
+        r.overlays.getOrNull(i)?.let { t - it.start >= MIN && it.start + it.duration - t >= MIN } == true
+    fun splitOverlay(r: Timeline, i: Int, t: Double): Timeline {
+        if (!canSplitOverlay(r, i, t)) return r
+        val o = r.overlays[i]
+        val first = round1(t - o.start)
+        return r.copy(overlays = r.overlays.toMutableList().also {
+            it[i] = o.copy(duration = first)
+            it.add(i + 1, o.copy(start = round1(o.start + first), duration = round1(o.duration - first)))
+        })
+    }
+
+    /** Har overlay ki patti: apni maangi hui; takraye (purani reel.json) to upar ki khaali patti. */
+    fun overlayLanes(list: List<Overlay>): List<Int> {
+        val placed = mutableListOf<Overlay>()
+        return list.map { o -> freeLane(placed, o, o.lane.coerceAtLeast(0)).also { placed += o.copy(lane = it) } }
+    }
+
     fun move(r: Timeline, from: Int, to: Int): Timeline {
         if (from !in r.clips.indices || to !in r.clips.indices || from == to) return r
         return r.copy(clips = r.clips.toMutableList().also { it.add(to, it.removeAt(from)) })

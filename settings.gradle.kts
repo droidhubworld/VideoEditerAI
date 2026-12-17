@@ -1,4 +1,4 @@
-rootProject.name = "VideoMaker"
+rootProject.name = "JugnuClip"
 
 pluginManagement {
     repositories {

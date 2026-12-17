@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.preview
 
+import org.droidhubworld.timeline.model.Voice
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
@@ -22,4 +23,6 @@ expect fun NativePlayer(
     onTime: (Double) -> Unit, onEnd: () -> Unit, modifier: Modifier,
     /** Abhi dikh rahi clip ka `Filters.matrix`. */
     colorMatrix: FloatArray?,
+    /** Voiceover (`source` = asli path). */
+    voices: List<Voice> = emptyList(),
 )

@@ -1,5 +1,10 @@
 package org.droidhubworld.timeline.preview
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import org.droidhubworld.timeline.model.Voice
 import android.graphics.Matrix
 import android.media.MediaPlayer
 import android.net.Uri
@@ -32,7 +37,7 @@ private const val SETTLE = 1.0   // cut ke itne second baad tak player ka bataya
 actual fun NativePlayer(
     clips: List<PlayClip>, music: String?, time: Double, playing: Boolean,
     onTime: (Double) -> Unit, onEnd: () -> Unit, modifier: Modifier,
-    colorMatrix: FloatArray?,
+    colorMatrix: FloatArray?, voices: List<Voice>,
 ) {
     val context = LocalContext.current
     // ek hi player; bas agli clip ka video decoder pehle se tayyar rehta hai (beech se shuru hone wali clip par cut na atke)
@@ -86,6 +91,28 @@ actual fun NativePlayer(
 
     // halki preview files: rukne par ek-ek karke banti hain; chalte waqt nahi (player se muqabla na ho)
     var made by remember { mutableStateOf(0) }
+    // voiceover: har record ka apna halka MediaPlayer, timeline ki ghadi ke saath chalu / band
+    val spoken = remember(voices) {
+        voices.mapNotNull { v ->
+            if (!File(v.source).isFile) null
+            else runCatching { v to MediaPlayer().apply { setDataSource(v.source); prepare(); setVolume(v.volume.toFloat(), v.volume.toFloat()) } }.getOrNull()
+        }
+    }
+    DisposableEffect(spoken) { onDispose { spoken.forEach { it.second.release() } } }
+    val clock by rememberUpdatedState(time)
+    LaunchedEffect(spoken, playing) {
+        if (!playing) { spoken.forEach { if (it.second.isPlaying) it.second.pause() }; return@LaunchedEffect }
+        while (spoken.isNotEmpty()) {
+            spoken.forEach { (v, p) ->
+                val at = clock - v.start
+                val on = at >= 0 && at < v.duration && at * 1000 < p.duration - 100
+                if (on && !p.isPlaying) { p.seekTo((at * 1000).toInt()); p.start() } else if (!on && p.isPlaying) p.pause()
+            }
+            withFrameNanos { }
+        }
+    }
+    // bolne ke peeche music dheema (render jaisa)
+    LaunchedEffect(song, voices.isEmpty()) { val v = if (voices.isEmpty()) 1f else 0.35f; song?.setVolume(v, v) }
     LaunchedEffect(Unit) { PreviewProxies.clean(context) }
     LaunchedEffect(clips, playing) {
         if (playing) return@LaunchedEffect

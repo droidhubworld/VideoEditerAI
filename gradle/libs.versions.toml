@@ -20,6 +20,8 @@ hikari = "6.2.1"
 material3 = "1.13.0"
 
 [libraries]
+play-services-ads = { module = "com.google.android.gms:play-services-ads", version = "25.6.0" }
+user-messaging-platform = { module = "com.google.android.ump:user-messaging-platform", version = "4.0.0" }
 androidx-lifecycle-viewmodelCompose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-runtimeCompose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }

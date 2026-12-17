@@ -18,14 +18,16 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "org.droidhubworld.videomaker.MainKt"
+        mainClass = "com.jugnuclip.app.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "org.droidhubworld.videomaker"
+            packageName = "JugnuClip"
             packageVersion = "1.0.0"
             macOS {
-                bundleID = "org.droidhubworld.videomaker"
+                iconFile.set(project.file("icons/JugnuClip.icns"))
+                bundleID = "com.jugnuclip.app"
+                infoPlist { extraKeysRawXml = "<key>NSMicrophoneUsageDescription</key><string>Voiceover record karne ke liye mic chahiye.</string>" }
                 // Hastakshar aur notarization tabhi jab Apple Developer khata ho aur ye env set hon (docs/RUN.md me tareeqa).
                 // Env na ho to normal (bina hastakshar ka) DMG banta hai.
                 System.getenv("APPLE_SIGN_IDENTITY")?.takeIf { it.isNotBlank() }?.let { id ->

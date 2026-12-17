@@ -28,11 +28,14 @@ dependencies {
     implementation(project(":app:shared"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.compose.foundation)
     implementation(libs.androidx.media3.transformer)
     implementation(libs.androidx.media3.effect)
     implementation(libs.androidx.media3.common)
     implementation(libs.kotlinx.coroutinesCore)
     implementation(libs.kotlinx.serializationJson)
+    implementation(libs.play.services.ads)
+    implementation(libs.user.messaging.platform)
 
     testImplementation(libs.kotlin.testJunit)
 
@@ -41,7 +44,7 @@ dependencies {
 }
 
 android {
-    namespace = "org.droidhubworld.videomaker"
+    namespace = "com.jugnuclip.app"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
@@ -49,7 +52,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.droidhubworld.videomaker"
+        applicationId = "com.jugnuclip.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
@@ -74,9 +77,16 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "CLOUD_URL", "\"$debugCloudUrl\"")
+            // Google ki saarvajanik TEST IDs: testing me asli ad par click karne se AdMob khata band ho sakta hai
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField("String", "AD_BANNER", "\"ca-app-pub-3940256099942544/6300978111\"")
+            buildConfigField("String", "AD_MEDIUM", "\"ca-app-pub-3940256099942544/6300978111\"")
         }
         release {
             buildConfigField("String", "CLOUD_URL", "\"$releaseCloudUrl\"")
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-6961806150629393~9079607494"
+            buildConfigField("String", "AD_BANNER", "\"ca-app-pub-6961806150629393/1723861652\"")
+            buildConfigField("String", "AD_MEDIUM", "\"ca-app-pub-6961806150629393/7525843516\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

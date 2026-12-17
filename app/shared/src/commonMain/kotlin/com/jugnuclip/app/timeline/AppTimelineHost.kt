@@ -1,0 +1,95 @@
+package com.jugnuclip.app.timeline
+
+import org.droidhubworld.timeline.model.Voice
+import org.droidhubworld.timeline.host.VoiceRecorder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.*
+import org.droidhubworld.timeline.model.Caption
+import org.droidhubworld.timeline.model.Captions
+import org.droidhubworld.timeline.model.SpeechPart
+import com.jugnuclip.app.model.EngineEvent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import org.droidhubworld.timeline.host.MediaKind
+import org.droidhubworld.timeline.host.PreviewClip
+import org.droidhubworld.timeline.host.TimelineHost
+import org.droidhubworld.timeline.model.Timeline
+import com.jugnuclip.app.engine.Engine
+import com.jugnuclip.app.model.Scene
+import com.jugnuclip.app.ui.components.PickerDialog
+import com.jugnuclip.app.ui.screens.clipPath
+
+/** Editor library ko is app ka engine aur file chooser dena. */
+class AppTimelineHost(private val engine: Engine, private val folder: String) : TimelineHost {
+    override fun resolve(timeline: Timeline, source: String) = clipPath(timeline.toReel(), Scene(video = source))
+    override suspend fun frame(path: String, seconds: Double) = engine.thumbnail(path, seconds)
+    override fun message(text: String) = com.jugnuclip.app.showToast(text)
+
+    override suspend fun exactFrame(path: String, seconds: Double) = engine.frameAt(path, seconds)
+    override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) =
+        engine.previewFrames(path, from, seconds, speed, onFrame)
+    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>) = engine.previewAudio(clips, music, from, voices)
+
+    override suspend fun mediaLibrary(timeline: Timeline): List<String> {
+        val raw = timeline.toReel().raw ?: return emptyList()
+        return engine.listFiles(raw).items.filter { it.kind == "video" }.map { it.name }
+    }
+
+    override suspend fun pickClips(timeline: Timeline) = MultiPick.handler?.let { importClips(engine, it(mediaFolder(folder), false)) }
+
+    /** `captions` tool (desktop: Tools/captions.py, phone: CaptionsTool) chalao aur uski files padho. */
+    override suspend fun transcribe(parts: List<SpeechPart>, language: String, translate: Boolean, onProgress: (Int) -> Unit): List<List<Caption>>? {
+        // project ke andar (desktop server aur phone dono padh-likh sakte hain); `work` cleanup me hat jata hai
+        val out = if (folder.isNotBlank()) "${folder.trimEnd('/')}/work/captions" else engine.inputFolder("captions", clear = true) ?: return null
+        val job = engine.startJob("captions", listOf("--out", out, "--lang", language) + (if (translate) listOf("--translate") else emptyList()) +
+            parts.flatMap { listOf("--part", it.from.toString(), it.length.toString(), it.path) })
+        var error: String? = null
+        try {
+            engine.events(job.id).collect { e ->
+                if (e is EngineEvent.Progress) onProgress((e.fraction * 100).toInt())
+                if (e is EngineEvent.Error) error = e.text
+            }
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { runCatching { engine.stop(job.id) } }
+            throw e
+        }
+        if (engine.job(job.id).status != "done") error(error ?: "captions")
+        val segments = Json.parseToJsonElement(engine.readText("$out/c0.json")).jsonObject["segments"]?.jsonArray.orEmpty()
+        return Captions.unjoin(segments.map { val o = it.jsonObject; Caption(o["start"]!!.jsonPrimitive.double, o["end"]!!.jsonPrimitive.double, o["text"]!!.jsonPrimitive.content.trim()) }, parts)
+    }
+
+    override val recorder: VoiceRecorder? get() = VoiceCapture.mic?.let { mic ->
+        object : VoiceRecorder {
+            override suspend fun start(timeline: Timeline): Boolean {
+                val dir = if (folder.isNotBlank()) "${folder.trimEnd('/')}/input/voice" else engine.inputFolder("voice", clear = false) ?: return false
+                return mic.start(dir)
+            }
+            override fun stop() = mic.stop()
+        }
+    }
+
+    override suspend fun image(path: String) = engine.imageBytes(path)
+
+    override suspend fun pickImages(timeline: Timeline): List<String>? {
+        val handler = MultiPick.handler ?: return null
+        val picked = handler(mediaFolder(folder), true).filter { it.substringAfterLast('.').lowercase() in PHOTOS }
+        picked.map { it.substringBeforeLast('/') }.distinct().forEach { runCatching { engine.allowFolder(it) } }
+        return picked
+    }
+
+    @Composable
+    override fun Picker(kind: MediaKind, timeline: Timeline, onPick: (String) -> Unit, onClose: () -> Unit) {
+        val reel = timeline.toReel()
+        val scope = rememberCoroutineScope()
+        // chuni file ke folder ko ijazat, warna preview use padh nahi paata
+        fun allowThen(p: String) { scope.launch { runCatching { engine.allowFolder(p.substringBeforeLast('/')) }; onPick(p) } }
+        if (kind == MediaKind.MUSIC) PickerDialog(engine, false, setOf("audio"), reel.music, ::allowThen, onClose)
+        else PickerDialog(engine, false, if (kind == MediaKind.IMAGE) setOf("image") else setOf("video", "image"), reel.raw, { p ->
+            val raw = reel.raw?.trimEnd('/')
+            onPick(if (raw != null && p.startsWith("$raw/")) p.removePrefix("$raw/") else p)
+        }, onClose)
+    }
+}

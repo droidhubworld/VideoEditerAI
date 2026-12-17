@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.LocalEditorLabels
@@ -46,7 +47,7 @@ internal fun MobileToolbar(onCollapse: (() -> Unit)?, tools: @Composable RowScop
         if (onCollapse != null) Box(Modifier.padding(start = 10.dp).size(40.dp).clip(CircleShape).background(Mo.Bg).clickable(onClick = onCollapse), contentAlignment = Alignment.Center) {
             EdIcon(Icon.Down, 22.dp, Mo.Text)
         }
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), content = tools)
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.Top, content = tools)
     }
 }
 
@@ -56,6 +57,10 @@ internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, onCl
     Column(Modifier.widthIn(min = 70.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         EdIcon(icon, 22.dp, color)
-        Text(label, color = color, fontSize = 11.sp, maxLines = 1)
+        Text(label, color = color, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
+
+/** Tools ke samooh ke beech patli lakeer. */
+@Composable
+internal fun RowScope.ToolDivider() = Box(Modifier.padding(horizontal = 6.dp).align(Alignment.CenterVertically).width(1.dp).height(34.dp).background(Mo.Dim.copy(alpha = 0.4f)))
