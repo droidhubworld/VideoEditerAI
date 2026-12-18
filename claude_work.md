@@ -662,3 +662,8 @@ Video में scroll करके गिनी गई rows (5 column, "None" �
 - **"+" दबाने पर popup:** "Text to Reel" (नाम वाला नया-project dialog) या "Video editor" (video चुनो → project अपने आप बने → सीधे editor; कुछ न चुनो तो वह खाली project हट जाता है)। `quickEdit()` HomeScreen.kt में; Home के Video editor टाइल में भी वही।
 - Desktop का Home पहले जैसा। नए शब्द `TimelineStrings` में (`homeQuick`, `homeQuickHint`, `homeCreateWith`), तीनों भाषाओं में।
 - "+" popup सुंदर किया: सादे dialog की जगह गोल सफ़ेद कार्ड, भीतर दो रंगीन चौड़े विकल्प (गोल सफ़ेद icon, नाम, एक पंक्ति, तीर) — Text to Reel (बैंगनी→गुलाबी) और Video editor (cyan→बैंगनी); नीचे Cancel। नया शब्द `homePlusText` तीनों भाषाओं में।
+
+### Google Cloud (Linux VM) पर cloud चलाने की guide (2026-12-18)
+- नया doc `docs/DEPLOY_GCP.md`: बिना Docker, Ubuntu VM पर Java 21 + PostgreSQL + systemd + Nginx + certbot (HTTPS); क्रम से सारे commands (VM, static IP, firewall, DNS, `.env.production`, `installDist` से package, `rsync` से cloud-data, नया संस्करण चढ़ाना, backup, सुरक्षा सूची, अटकने की तालिका)।
+- **जाँचा नहीं:** यह असली VM पर चलाकर नहीं देखा; `installDist` की सही-सलामती और Ubuntu पर Java 21 का package नाम पहली बार चलाते समय पक्का करना।
+- PDF भी बनी: `docs/DEPLOY_GCP.pdf` (7 पन्ने, A4; Markdown → HTML → Chrome headless; पन्ना 1 देखा, हिंदी और code ठीक)। Markdown बदलो तो दोबारा बनानी होगी।
