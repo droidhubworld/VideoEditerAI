@@ -44,7 +44,7 @@ internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Doub
             pieces.mapIndexed { n, (start, speed, length) -> PreviewClip(host.resolve(timeline, c.source).orEmpty(), start, speed, length, c.volume,
                 if (n == 0) c.fadeIn else 0.0, if (n == pieces.lastIndex) c.fadeOut else 0.0) }
         }
-        val voices = timeline.voices.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }
+        val voices = timeline.voices.filter { !it.muted }.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }
         host.previewAudio(clips, timeline.music, from, voices)
     } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
     var bytes = current?.receiveCatching()?.getOrNull()

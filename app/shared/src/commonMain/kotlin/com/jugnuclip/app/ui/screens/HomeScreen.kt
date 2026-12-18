@@ -33,6 +33,9 @@ import kotlinx.coroutines.launch
 import com.jugnuclip.app.engine.AppProject
 import com.jugnuclip.app.engine.Engine
 import com.jugnuclip.app.engine.EngineException
+import com.jugnuclip.app.model.Reel
+import com.jugnuclip.app.timeline.toTimeline
+import com.jugnuclip.app.timeline.toReel
 import com.jugnuclip.app.i18n.LocalStrings
 import com.jugnuclip.app.ui.components.AppDialog
 import com.jugnuclip.app.ui.components.Brand
@@ -54,16 +57,44 @@ private val Palettes = listOf(
 private val Emojis = listOf("🎬", "✨", "🌄", "🎞️", "🔥", "🌟", "🎵", "🏛️")
 
 @Composable
-fun HomeScreen(engine: Engine, onSetup: () -> Unit, onOpenProject: (AppProject) -> Unit) {
+fun HomeScreen(engine: Engine, onSetup: () -> Unit, onQuickEdit: (String) -> Unit = {}, onTool: (Screen) -> Unit = {}, newRequest: Int = 0, onOpenProject: (AppProject) -> Unit) {
     val s = LocalStrings.current
     val scope = rememberCoroutineScope()
     var projects by remember { mutableStateOf<List<AppProject>?>(null) }
     var asking by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<AppProject?>(null) }
+    var quickBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(newRequest) { if (newRequest > 0) asking = true }   // nav ke "+" popup se "Text to Reel"
     fun reload() { scope.launch { projects = runCatching { engine.myProjects() }.getOrDefault(emptyList()) } }
     var toolsMissing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { reload(); toolsMissing = runCatching { engine.setupStatus().let { !it.ready && !it.ownTools } }.getOrDefault(false) }
 
+    val phone = com.jugnuclip.app.ui.components.isPhone
+    if (phone) FancyBackground {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("${s.homeHello} 👋", style = TextStyle(brush = Brand.Main, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold))
+            if (toolsMissing) Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFFFF4DB), border = androidx.compose.foundation.BorderStroke(1.5.dp, Brand.Amber)) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("⚠️ " + s.homeSetupWarn, Modifier.weight(1f, fill = false), color = Brand.Ink, style = MaterialTheme.typography.bodyMedium)
+                    com.jugnuclip.app.ui.components.Btn3D(s.homeSetupBtn, onSetup, tone = com.jugnuclip.app.ui.components.BtnTone.Accent, small = true)
+                }
+            }
+            HeroCard(s.homeNew, s.homePunches[launchPick % s.homePunches.size]) { asking = true }
+            Text(s.homeYour, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Brand.Ink)
+            if (projects?.isEmpty() == true) Text(s.homeEmpty, color = Brand.Muted, style = MaterialTheme.typography.bodyMedium)
+            else Slider3D(projects, onNew = null, onQuick = null, onOpen = onOpenProject, onDelete = { deleting = it })
+            Text(s.tl.homeCreateWith, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Brand.Ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ToolTile("✍️", s.navText2Reel, listOf(Brand.Violet, Brand.Magenta), Modifier.weight(1f)) { asking = true }
+                ToolTile("🎞", s.tl.homeQuick, listOf(Brand.Cyan, Brand.Violet), Modifier.weight(1f)) { if (!quickBusy) { quickBusy = true; scope.launch { quickEdit(engine, onQuickEdit); quickBusy = false; reload() } } }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ToolTile("⭐", s.navBestClips, listOf(Brand.Orange, Brand.Magenta), Modifier.weight(1f)) { onTool(Screen.BestClips) }
+                ToolTile("✂️", s.navAutocut, listOf(Brand.Amber, Brand.Orange), Modifier.weight(1f)) { onTool(Screen.Autocut) }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    } else
     FancyBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = if (com.jugnuclip.app.ui.components.isPhone) 16.dp else 28.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -82,7 +113,7 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onOpenProject: (AppProject) 
             }
             Spacer(Modifier.height(18.dp))
             Text(s.homeYour, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Brand.Ink)
-            Slider3D(projects, onNew = { asking = true }, onOpen = onOpenProject, onDelete = { deleting = it })
+            Slider3D(projects, onNew = { asking = true }, onQuick = null, onOpen = onOpenProject, onDelete = { deleting = it })
             if (projects?.isEmpty() == true) Text(s.homeEmpty, color = Brand.Muted, style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -114,13 +145,13 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onOpenProject: (AppProject) 
 
 /** "Naya project" 3D card sabse pehle, phir purane projects; sab ek side-slide (aage/peeche tir ya mouse wheel/ungli se). */
 @Composable
-private fun Slider3D(projects: List<AppProject>?, onNew: () -> Unit, onOpen: (AppProject) -> Unit, onDelete: (AppProject) -> Unit) {
+private fun Slider3D(projects: List<AppProject>?, onNew: (() -> Unit)?, onQuick: (() -> Unit)?, onOpen: (AppProject) -> Unit, onDelete: (AppProject) -> Unit) {
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val list = projects.orEmpty()
     Box(Modifier.fillMaxWidth().height((CARD_H + 40).dp)) {
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(22.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 20.dp), modifier = Modifier.fillMaxSize()) {
-            item(key = "new") { NewCard(onNew) }
+            if (onNew != null) item(key = "new") { NewCard(onNew) }
             itemsIndexed(list, key = { _, p -> p.id }) { i, p -> ProjectCard(p, i, onOpen = { onOpen(p) }, onDelete = { onDelete(p) }) }
         }
         if (list.size >= 2) {
@@ -145,6 +176,50 @@ private fun tiltedCard(tilt: Float, src: MutableInteractionSource): Modifier {
     val lift by animateFloatAsState(if (pressed) 0f else if (hovered) -10f else 0f, spring(0.7f, Spring.StiffnessMedium), label = "lift")
     val sc by animateFloatAsState(if (pressed) 0.97f else 1f, spring(0.6f, Spring.StiffnessMedium), label = "sc")
     return Modifier.graphicsLayer { rotationY = ry; rotationX = if (hovered) 0f else 4f; translationY = lift; scaleX = sc; scaleY = sc; cameraDistance = 16f * density }
+}
+
+/** Text-to-Reel ke bina: video chuno, project apne aap bane, seedha editor. Kuchh na chuna to project hata do. */
+internal suspend fun quickEdit(engine: Engine, open: (String) -> Unit) {
+    var project: AppProject? = null
+    for (n in 1..99) {
+        val r = runCatching { engine.createProject("Video $n", "Video $n") }
+        if (r.isSuccess) { project = r.getOrNull(); break }
+        if ((r.exceptionOrNull() as? EngineException)?.code != "nameTaken") return
+    }
+    val p = project ?: return
+    val chosen = runCatching { com.jugnuclip.app.timeline.MultiPick.handler?.invoke(com.jugnuclip.app.timeline.mediaFolder(p.path), false) }.getOrNull().orEmpty()
+    if (chosen.isEmpty()) { runCatching { engine.deleteProject(p.id, false) }; return }
+    val reel = Reel().toTimeline().copy(clips = com.jugnuclip.app.timeline.importClips(engine, chosen)).toReel()
+    engine.writeText("${p.path}/reel.json", reel.toJson())
+    open(p.path)
+}
+
+/** Phone Home ka bada upari card: naya project (text se reel). */
+@Composable
+private fun HeroCard(title: String, hint: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
+    Box(Modifier.fillMaxWidth().height(170.dp).shadow(14.dp, shape, ambientColor = Brand.Magenta, spotColor = Brand.Violet).clip3(shape)
+        .background(Brush.linearGradient(listOf(Brand.Violet, Brand.Magenta, Brand.Orange))).clickable(onClick = onClick)) {
+        Cardgloss(Brand.Cyan)
+        Text("🎬", Modifier.align(Alignment.TopEnd).padding(18.dp), fontSize = 54.sp)
+        Column(Modifier.align(Alignment.BottomStart).padding(20.dp).fillMaxWidth(0.72f)) {
+            Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text(hint, color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+        }
+        Box(Modifier.align(Alignment.BottomEnd).padding(18.dp).size(52.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+            Text("→", fontSize = 26.sp, fontWeight = FontWeight.Black, color = Brand.Violet)
+        }
+    }
+}
+
+@Composable
+private fun ToolTile(icon: String, label: String, colors: List<Color>, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(modifier.height(76.dp).shadow(6.dp, shape).clip3(shape).background(Brush.linearGradient(colors)).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(icon, fontSize = 26.sp)
+        Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2)
+    }
 }
 
 @Composable

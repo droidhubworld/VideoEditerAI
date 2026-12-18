@@ -34,7 +34,7 @@ data class SpecPicture(val image: String, val start: Double, val duration: Doubl
 
 data class ReelSpec(val format: String, val raw: String, val music: String?, val scenes: List<SpecScene>, val overlays: List<SpecPicture> = emptyList(),
     val captions: List<Caption> = emptyList(), val captionStyle: String = "",
-    val voices: List<Voice> = emptyList()) {
+    val voices: List<Voice> = emptyList(), val canvas: String = "", val export: org.droidhubworld.timeline.model.ExportSettings = org.droidhubworld.timeline.model.ExportSettings()) {
     val width: Int get() = if (format == "16:9") 1920 else 1080
     val height: Int get() = if (format == "16:9") 1080 else 1920
 
@@ -72,9 +72,9 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
             return ReelSpec(o.str("format") ?: "9:16", o.str("raw").orEmpty(), o.str("music")?.takeIf { it.isNotBlank() }, scenes, overlays,
                 (o["captions"] as? JsonObject)?.get("lines")?.jsonArray.orEmpty().map { it.jsonObject }.map { Caption(it.num("start") ?: 0.0, it.num("end") ?: 0.0, it.str("text").orEmpty()) },
                 (o["captions"] as? JsonObject)?.str("style").orEmpty(),
-                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0, fadeIn = it.num("fadeIn") ?: 0.0, fadeOut = it.num("fadeOut") ?: 0.0) } +
+                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.filter { it["mute"]?.jsonPrimitive?.booleanOrNull != true }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0, fadeIn = it.num("fadeIn") ?: 0.0, fadeOut = it.num("fadeOut") ?: 0.0) } +
                     // video overlay ki apni aawaz bhi voiceover ki tarah milti hai
-                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed, fadeIn = it.fadeIn, fadeOut = it.fadeOut, curve = it.curve) })
+                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed, fadeIn = it.fadeIn, fadeOut = it.fadeOut, curve = it.curve) }, canvas = o.str("canvas").orEmpty(), export = org.droidhubworld.timeline.model.ExportSettings.parse(o.str("export").orEmpty()))
         }
     }
 }

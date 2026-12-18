@@ -47,6 +47,7 @@ class JobHost(private val scope: CoroutineScope, private val registry: ToolRegis
     fun start(script: String, args: List<String>, workBase: ((String) -> File)? = null): JobInfo {
         val id = "job-${System.currentTimeMillis()}-${++seq}"
         val info = JobInfo(id, script, "running", null)
+        com.jugnuclip.app.usage.UsageTelemetry.recordJob(script)
         store.dispatch(JobIntent.Started(info))
         running[id] = scope.launch {
             var exit = 1; var status = "failed"; var thrown: Throwable? = null

@@ -1,11 +1,16 @@
 package org.droidhubworld.timeline.ui
 
+import androidx.compose.ui.graphics.RenderEffect
+import org.droidhubworld.timeline.preview.fxEffect
 import org.droidhubworld.timeline.model.Cutout
+import org.droidhubworld.timeline.model.ExportSettings
 import org.droidhubworld.timeline.preview.keyedCopy
 import org.droidhubworld.timeline.preview.keyEffect
 import org.droidhubworld.timeline.model.ChromaKey
 import org.droidhubworld.timeline.model.Filters
 import org.droidhubworld.timeline.preview.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.key
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.host.*
 import androidx.compose.foundation.Image
@@ -17,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Path
@@ -73,11 +79,32 @@ fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: 
     // ruke hue clip ke bilkul shuru par pichhla frame na chhaye
     val changing = local < length && (playing || local > 0.001)
     val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
+    // Export ka chuna hua aspect ratio: poora frame usi ke andar bina khinche (kaali patti) dikhta hai
+    val setting = remember(timeline.export) { ExportSettings.parse(timeline.export) }
+    val outer = setting.ratio.takeIf { it.isNotEmpty() }?.split(':')?.let { it[0].toFloat() / it[1].toFloat() } ?: ratio
+    // Canvas: clip jahan poori screen na bhare wahan peechhe rang ya usi clip ka dhundhla
+    val back = CanvasBack.parse(timeline.canvas)
+    val backFrame = rememberFrame(host, sc?.takeIf { back?.blur != null }?.let { host.resolve(timeline, it.source) }, sc?.let { TimelineModel.sourceTime(it, 0.0) } ?: 0.0)
     Box(modifier, contentAlignment = Alignment.Center) {
-        BoxWithConstraints(Modifier.aspectRatio(ratio).clipToBounds().background(Color.Black), contentAlignment = Alignment.Center) {
+      Box(Modifier.aspectRatio(outer).background(Color.Black), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.aspectRatio(ratio).clipToBounds().background(back?.color?.let { Color(0xFF000000 or it.drop(1).toLong(16)) } ?: Color.Black), contentAlignment = Alignment.Center) {
+            back?.image?.let { name -> rememberPicture(host, host.resolve(timeline, name))?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+            if (back?.blur != null) {
+                // peechhe wahi clip dhundhla: video ho to chalta hua (native player), warna ek frame
+                val path = sc?.let { host.resolve(timeline, it.source) }
+                val aspect = backFrame?.let { it.width.toFloat() / it.height }
+                if (hasNativePlayer && path != null && aspect != null && sc.source.substringAfterLast('.').lowercase() !in PHOTO_TYPES) {
+                    // aspect ke hisaab se bharkar kaato (cover)
+                    val window = if (aspect > ratio) CropRect(w = (ratio / aspect).toDouble(), x = (1 - ratio / aspect) / 2.0) else CropRect(h = (aspect / ratio).toDouble(), y = (1 - aspect / ratio) / 2.0)
+                    key(path) {
+                        OverlayVideo(path, TimelineModel.sourceTime(sc, local), playing, sc.speed, 0.0, window, .85f, null, Modifier.fillMaxSize(), blur = back.amount * 30f * LocalDensity.current.density)
+                    }
+                } else backFrame?.let { Image(it, null, Modifier.fillMaxSize().blur((back.amount * 30f).dp), contentScale = ContentScale.Crop, alpha = .85f) }
+            }
             // ruke hue clip ke bilkul shuru par harkat na lagayein (warna parda khali dikhe)
             Framed(sc, sc?.let { Keys.pose(it.animIn, it.animOut, it.keys, local, it.duration, moving = playing || local > 0.001) } ?: AnimPose(), shape,
-                sc?.let { Effects.camera(it.motion, local / it.duration, local, punch = playing) } ?: Triple(1.0, .5, .5)) {
+                sc?.let { Effects.camera(it.motion, local / it.duration, local, punch = playing) } ?: Triple(1.0, .5, .5),
+                Effects.kind(sc?.motion.orEmpty()).takeIf { it > 0 }?.let { kind -> val tick = (local * 15).toInt() / 15f; { w: Float, h: Float -> fxEffect(kind, tick, w, h) } }) {
             if (hasNativePlayer) NativePlayer(playClips, timeline.music.takeIf { !muted }, time, playing, onTime, onEnd, Modifier.fillMaxSize(), sc?.let { Effects.color(Filters.look(it), it.motion, local) },
                 if (muted) emptyList() else timeline.voices.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }, sc?.let { ChromaKey.parse(it.chroma) }, matte)
             if (!native) frame?.let { keyedImage(it, sc?.chroma) }?.let { image -> matte?.let { m -> remember(image, m) { cutImage(image, m) } } ?: image }?.let { Image(it, null, Modifier.fillMaxSize().keyed(sc?.chroma), contentScale = ContentScale.Crop, colorFilter = sc?.let { colorOf(Effects.color(Filters.look(it), it.motion, local)) }) } ?: Text("🎬", fontSize = 34.sp)
@@ -95,12 +122,17 @@ fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: 
             OverlayLayer(host, timeline, time, if (playing) -1 else selectedOverlay, onPickOverlay, onChangeOverlay, Modifier.fillMaxSize(), playing)
             if (timeline.captionStyle.isNotEmpty()) Captions.style(timeline.captionStyle).let { CaptionLayer(Captions.frame(timeline.captions, it, time), it, Modifier.fillMaxSize()) }
         }
+        // free plan: export me kone par jaisa nishan aayega, preview me bhi
+        if (setting.watermark) BoxWithConstraints(Modifier.fillMaxSize()) {
+            Text("JugnuClip", Modifier.align(Alignment.BottomEnd).padding(maxWidth * .02f), color = Color.White.copy(alpha = .8f), fontSize = (maxWidth.value * .045f * .75f).sp, fontWeight = FontWeight.Bold)
+        }
+      }
     }
 }
 
 /** Clip ka ghumav, crop aur opacity. 90/270 par andar ka khana ulta (chaudai↔unchai) taki ghumne ke baad frame bhara rahe. */
 @Composable
-private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = null, camera: Triple<Double, Double, Double> = Triple(1.0, .5, .5), content: @Composable BoxScope.() -> Unit) {
+private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = null, camera: Triple<Double, Double, Double> = Triple(1.0, .5, .5), fx: ((Float, Float) -> RenderEffect?)? = null, content: @Composable BoxScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         val turn = clip?.rotate ?: 0
         // ghumane par apne aap bada nahi karte: tasveer 0° wale naap me ghumti hai, khali jagah kaali
@@ -111,7 +143,7 @@ private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = nul
         fun v(id: String) = (clip?.adjust?.get(id) ?: 0.0).toFloat()
         val detail = remember(v("highlights"), v("shadows"), v("sharpen")) { detailEffect(v("highlights"), v("shadows"), v("sharpen")) }
         Box(Modifier.fillMaxSize().graphicsLayer {
-            renderEffect = detail
+            renderEffect = fx?.invoke(size.width, size.height) ?: detail   // pixel effect chuna ho to wahi (detail uske saath nahi)
             val (cz, cx, cy) = camera   // Effects ki harkat (export jaisi)
             scaleX = zoom * pose.scale * cz.toFloat(); scaleY = zoom * pose.scale * cz.toFloat()
             translationX = (0.5f - (clip?.panX ?: 0.5).toFloat()) * spareX.dp.toPx() + pose.dx * size.width + (0.5 - cx).toFloat() * (cz - 1).toFloat() * size.width
@@ -148,10 +180,10 @@ private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = nul
 internal fun Modifier.oldFrame(pose: TransitionPose) = graphicsLayer {
     alpha = pose.alpha; translationX = pose.shiftX * size.width; translationY = pose.shiftY * size.height; scaleX = pose.scale; scaleY = pose.scale
 }.drawWithContent {
-    val xy = Transitions.region(pose, size.width, size.height)
-    if (xy == null) drawContent() else {
+    val polygons = Transitions.regions(pose, size.width, size.height)
+    if (polygons == null) drawContent() else {
         val path = Path().apply {
-            moveTo(xy[0], xy[1]); for (i in 2 until xy.size step 2) lineTo(xy[i], xy[i + 1]); close()
+            polygons.forEach { xy -> moveTo(xy[0], xy[1]); for (i in 2 until xy.size step 2) lineTo(xy[i], xy[i + 1]); close() }
         }
         clipPath(path) { this@drawWithContent.drawContent() }
     }
@@ -167,3 +199,5 @@ private fun Modifier.keyed(chroma: String?): Modifier {
 @Composable
 private fun keyedImage(image: ImageBitmap, chroma: String?): ImageBitmap =
     remember(image, chroma) { chroma?.let(ChromaKey::parse)?.let { keyedCopy(image, it) } ?: image }
+
+private val PHOTO_TYPES = setOf("jpg", "jpeg", "png", "webp", "bmp", "heic", "heif", "gif")

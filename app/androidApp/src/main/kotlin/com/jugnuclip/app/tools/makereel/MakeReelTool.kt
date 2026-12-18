@@ -66,7 +66,9 @@ class MakeReelTool(
                 ?: null.also { ctx.emit(EngineEvent.Log(tr("⚠️ Overlay picture not found: ${File(o.image).name}", "⚠️ overlay तस्वीर नहीं मिली: ${File(o.image).name}", "⚠️ overlay picture नहीं मिली: ${File(o.image).name}"))) }
         }
         val voices = spec.voices.mapNotNull { v -> resolve(v.source, spec.raw, proj)?.takeIf(::hasAudio)?.let { v.copy(source = it.path) } }
-        renderer.render(spec.copy(overlays = pictures, voices = voices), clips, music, final) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) }
+        // Background ki apni tasveer: poora path (na mile to kaala)
+        val canvas = if (spec.canvas.startsWith("img:")) resolve(spec.canvas.drop(4), spec.raw, proj)?.let { "img:" + it.path } ?: "" else spec.canvas
+        renderer.render(spec.copy(overlays = pictures, voices = voices, canvas = canvas), clips, music, final) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) }
         if (!final.isFile || final.length() == 0L) { ctx.emit(EngineEvent.Error(tr("The video was not created.", "वीडियो नहीं बनी।", "वीडियो बनी नहीं।"))); return 1 }
 
         ctx.emit(EngineEvent.Step(3, 3, tr("Saving to gallery", "गैलरी में रख रहा हूँ", "gallery में save कर रहा हूँ")))

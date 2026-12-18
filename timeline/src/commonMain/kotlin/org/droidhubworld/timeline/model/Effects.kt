@@ -8,12 +8,22 @@ import kotlin.math.sin
  */
 object Effects {
     val MOTION = listOf("in", "out", "left", "right", "up", "down", "shake")
-    val COLOR = listOf("night", "xray", "vivid", "teal", "nostalgia", "infrared", "flash")
+    private val COLOR_BASE = listOf("night", "xray", "vivid", "teal", "nostalgia", "infrared", "flash")
+    /** Rang wale jo SOON ki soochi me apni purani jagah par hain (naam kram nahi badalta). */
+    val EXTRA_COLOR = listOf("leak", "flare", "oldfilm")
+    val COLOR = COLOR_BASE + EXTRA_COLOR
     /** Grid me dikhte hain, abhi bane nahi. */
     val SOON = listOf("blur", "aura", "edgeblur", "fisheye", "glass", "prism", "mirror", "ghost", "leak", "flare", "oldfilm", "filmcut",
         "torn", "crumpled", "tiles", "magnify", "spin", "stretch", "thermal", "retrotv", "vhs", "glasses3d")
     /** Grid ka kram; `EditorLabels.effectNames` isi kram me. */
-    val IDS = listOf("none") + MOTION + COLOR + SOON
+    val IDS = listOf("none") + MOTION + COLOR_BASE + SOON
+    /** Pixel wale (shader): kram wahi jo `FxShader` ke `uKind` 1..19 ka. */
+    val SPATIAL = listOf("blur", "aura", "edgeblur", "fisheye", "glass", "prism", "mirror", "ghost", "filmcut", "torn", "crumpled", "tiles", "magnify",
+        "spin", "stretch", "thermal", "retrotv", "vhs", "glasses3d")
+    /** Ab bhi nahi bane. */
+    val PENDING = SOON - EXTRA_COLOR.toSet() - SPATIAL.toSet()
+    /** Shader ka number (1..19); 0 = pixel effect nahi. */
+    fun kind(id: String) = SPATIAL.indexOf(id) + 1
 
     fun shake(seconds: Double) = Pair(.5 + .4 * sin(seconds * 37), .5 + .4 * sin(seconds * 29 + 1))
 
@@ -28,7 +38,7 @@ object Effects {
             "up" -> Triple(1.14 + jolt, .5, 1 - p)
             "down" -> Triple(1.14 + jolt, .5, p)
             "shake" -> shake(seconds).let { Triple(1.12 + jolt, it.first, it.second) }
-            "none", in COLOR -> Triple(1.0, .5, .5)
+            "none", in COLOR, in SPATIAL -> Triple(1.0, .5, .5)
             else -> Triple(1.1, .5, .5)
         }
     }
@@ -41,6 +51,9 @@ object Effects {
         "teal" -> floatArrayOf(1.2f, 0f, -.1f, 0f, 1.02f, 0f, -.1f, .1f, 1f, -.03f, 0f, .06f)
         "nostalgia" -> floatArrayOf(.70f, .38f, .09f, .17f, .84f, .08f, .14f, .27f, .56f, .04f, .02f, 0f)
         "infrared" -> floatArrayOf(0f, 1.3f, 0f, 1f, 0f, 0f, 0f, .2f, .8f, 0f, 0f, 0f)
+        "leak" -> floatArrayOf(1.05f, .05f, 0f, 0f, 1f, 0f, 0f, 0f, .9f, .10f, .03f, 0f)
+        "flare" -> floatArrayOf(1.1f, .05f, .05f, .05f, 1.08f, .05f, .05f, .05f, 1f, .08f, .07f, .04f)
+        "oldfilm" -> floatArrayOf(.45f, .45f, .1f, .3f, .5f, .1f, .25f, .35f, .1f, .06f, .04f, .02f)
         else -> null
     }
 

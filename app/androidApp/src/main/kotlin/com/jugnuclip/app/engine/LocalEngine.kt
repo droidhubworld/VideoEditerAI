@@ -41,6 +41,13 @@ class LocalEngine(
     init { runCatching { ProjectScope.pruneStaleInputs(paths) } }
     private val cloud get() = CloudApi(cloudUrl)
 
+    /** Phone ka H.264 encoder jitna bada video bana sake (chhoti taraf): 1080 ya 2160; 8K phone par nahi. */
+    override fun maxExportHeight(): Int = runCatching {
+        val caps = android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos
+            .filter { it.isEncoder && "video/avc" in it.supportedTypes }.mapNotNull { it.getCapabilitiesForType("video/avc").videoCapabilities }
+        if (caps.any { it.isSizeSupported(2160, 3840) || it.isSizeSupported(3840, 2160) }) 2160 else 1080
+    }.getOrDefault(1080)
+
     private fun facts(): DeviceFacts {
         val mi = ActivityManager.MemoryInfo().also { (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }
         val free = runCatching { StatFs(paths.home.path).availableBytes }.getOrDefault(0L)
@@ -137,6 +144,15 @@ class LocalEngine(
         paths.safe(path)?.let { com.jugnuclip.app.tools.autocut.AndroidAudioEnergy.durationSeconds(it) }?.takeIf { it > 0 }
     }
 
+    override suspend fun gifToVideo(dest: String, path: String): String? {
+        val source = paths.safe(path) ?: return null
+        val folder = paths.safe(dest) ?: return null
+        val ffmpeg = java.io.File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.canExecute() } ?: return null
+        val out = java.io.File(folder, "${source.nameWithoutExtension}_gif.mp4")
+        if (out.isFile && out.length() > 0 && out.lastModified() >= source.lastModified()) return out.path
+        return out.path.takeIf { GifConverter.run(ffmpeg, source, out, java.io.File(context.cacheDir, "gif")) }
+    }
+
     override suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? {
         val source = paths.safe(path) ?: return null
         val folder = paths.safe(dest) ?: return null
@@ -173,6 +189,7 @@ class LocalEngine(
     }
 
     // ---- setup / settings ----
+    override suspend fun clipReady(): Boolean = withContext(Dispatchers.IO) { com.jugnuclip.app.tools.clip.ClipModels.isReady(paths, cloudUrl) }
     override suspend fun setupStatus(): SetupStatus = withContext(Dispatchers.IO) {
          SetupStatus(scripts = true, ready = modelsReady(), version = "android-0", cloudConfigured = cloudUrl.isNotBlank(), shareKeywords = settings.shareKeywords, ownTools = false)
     }
@@ -201,7 +218,7 @@ class LocalEngine(
         items.map { Notice(it.first, it.second, it.third) }
     }
 
-    // ---- keywords (abhi sirf local suchi; cloud se sync agle step me) ----
+    // ---- keywords: apne rules local; latest base list cloud se (usage/KeywordSync) ----
     private val kwFile = JsonFile(File(paths.config, "keywords.json"))
     override suspend fun keywords(): List<KeywordRule> = withContext(Dispatchers.IO) {
         kwFile.read()["rules"]?.let { r -> (r as JsonArray).map { e ->
@@ -211,10 +228,21 @@ class LocalEngine(
         } }.orEmpty()
     }
     override suspend fun addKeyword(rule: KeywordRule): Boolean = withContext(Dispatchers.IO) {
-        val all = keywords() + rule; saveKeywords(all); false
+        val all = keywords() + rule; saveKeywords(all)
+        // sirf jab user ne ijazat di ho aur login ho: rule cloud ko sujhao
+        val key = settings.apiKey
+        settings.shareKeywords == true && key.isNotEmpty() && cloudUrl.isNotBlank() && cloud.suggest(key, buildJsonObject {
+            put("installId", settings.installId)
+            put("rule", buildJsonObject {
+                put("words", JsonArray(rule.words.map { JsonPrimitive(it) })); put("bg", rule.bg); put("speed", rule.speed); put("motion", rule.motion); put("en", rule.en)
+            })
+        }) == 201
     }
     override suspend fun removeKeyword(index: Int) = withContext(Dispatchers.IO) { saveKeywords(keywords().filterIndexed { i, _ -> i != index }) }
-    override suspend fun syncKeywords(): Boolean = false
+    override suspend fun syncKeywords(): Boolean = withContext(Dispatchers.IO) {
+        val key = settings.apiKey.ifEmpty { throw IllegalStateException(tr("Sign in first", "पहले login करो", "पहले login करो")) }
+        com.jugnuclip.app.usage.BackgroundSync.sync(com.jugnuclip.app.usage.KeywordSync(paths.config), key, cloudUrl)
+    }
 
     private fun saveKeywords(l: List<KeywordRule>) = kwFile.write(buildJsonObject {
         put("rules", JsonArray(l.map { r -> buildJsonObject {

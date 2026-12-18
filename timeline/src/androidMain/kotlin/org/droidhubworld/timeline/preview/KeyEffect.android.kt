@@ -16,6 +16,7 @@ internal actual fun keyEffect(key: ChromaKey): RenderEffect? {
     shader.setFloatUniform("key", key.r, key.g, key.b)
     shader.setFloatUniform("sim", key.similarity); shader.setFloatUniform("blend", key.blend)
     shader.setFloatUniform("neutral", if (key.neutral) 1f else 0f)
+    key.spill.let { shader.setFloatUniform("spill", it[0], it[1], it[2]) }
     return android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
 }
 

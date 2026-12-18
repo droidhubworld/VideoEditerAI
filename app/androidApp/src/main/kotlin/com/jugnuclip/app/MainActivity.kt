@@ -37,20 +37,30 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         NotifierHost.init(this)
+        // editor: notification patti chhupao (kinare se swipe par thodi der dikhe)
+        com.jugnuclip.app.ui.components.SystemBars.hideStatus = { hide ->
+            val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (hide) c.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars()) else c.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        }
         if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         // Android par koi server nahi: ऐप ke andar ka engine, cloud ka pata build se (local.properties)
         val paths = AppPaths(filesDir)
         val whisper = WhisperModels.small(AppConfig.cloudUrl)
         val key = SettingsStore(paths)
         com.jugnuclip.app.logging.CrashReporter.install(applicationContext, key, AppConfig.cloudUrl)
+        com.jugnuclip.app.cutout.Ffmpeg.file = java.io.File(applicationInfo.nativeLibraryDir, "libffmpeg.so")
+        val keywordSync = com.jugnuclip.app.usage.KeywordSync(paths.config)
+        com.jugnuclip.app.usage.BackgroundSync.start(key, keywordSync, AppConfig.cloudUrl)
         val registry = ToolRegistry(mapOf(
             "autocut" to AutocutTool(paths, AndroidAudioEnergy(), AndroidAudioEnergy::durationSeconds, Media3Cutter(applicationContext),
                 AndroidWhisperTranscriber(paths, whisper), exporter = { f -> com.jugnuclip.app.storage.GalleryExporter.save(applicationContext, f) != null }),
             "text2reel" to com.jugnuclip.app.tools.text2reel.Text2ReelTool(paths,
-                baseKeywords = { assets.open("bg_keywords.json").bufferedReader(Charsets.UTF_8).use { it.readText() } },
+                baseKeywords = { keywordSync.read { assets.open("bg_keywords.json").bufferedReader(Charsets.UTF_8).use { it.readText() } } },
                 userKeywords = { com.jugnuclip.app.tools.text2reel.UserKeywords.read(paths) },
                 durationOf = AndroidAudioEnergy::durationSeconds,
-                analyse = com.jugnuclip.app.tools.bestclips.VideoAnalyser()::analyse),
+                analyse = com.jugnuclip.app.tools.bestclips.VideoAnalyser()::analyse,
+                clip = com.jugnuclip.app.tools.clip.ClipMatcher(paths, AppConfig.cloudUrl)),
             "bestclips" to com.jugnuclip.app.tools.bestclips.BestClipsTool(paths, com.jugnuclip.app.tools.bestclips.VideoAnalyser()::analyse,
                 com.jugnuclip.app.tools.bestclips.Media3ClipMedia(applicationContext),
                 exporter = { f -> com.jugnuclip.app.storage.GalleryExporter.save(applicationContext, f) != null }),

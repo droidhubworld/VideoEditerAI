@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import org.droidhubworld.timeline.model.Voice
 import android.graphics.Matrix
+import android.view.View
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.SystemClock
@@ -40,6 +41,9 @@ private const val SETTLE = 1.0   // cut ke itne second baad tak player ka bataya
  * Ek hi ExoPlayer: saari video clips uski playlist me (katne ke liye clipping), isliye agli clip pehle se buffer hoti hai.
  * Music alag halka `MediaPlayer` (sirf aawaz). Photo wali jagah par player ruka rehta hai aur ghadi samay badhati hai.
  */
+/** view.setTag ki kunji (resource-jaisi sankhya chahiye). */
+private const val R_FIT = 0x7f0b0f17
+
 @Composable
 actual fun NativePlayer(
     clips: List<PlayClip>, music: String?, time: Double, playing: Boolean,
@@ -272,12 +276,17 @@ actual fun NativePlayer(
                     m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
             }
         }) }
-        view.post {
-            if (a <= 0f || view.width == 0 || view.height == 0) return@post
-            // dabbe ko bharo, anupaat na bigde (beech se kaato)
-            val box = view.width.toFloat() / view.height
-            view.setTransform(Matrix().apply { setScale(maxOf(1f, a / box), maxOf(1f, box / a), view.width / 2f, view.height / 2f) })
+        // dabbe ko bharo, anupaat na bigde (beech se kaato); dabba badle (jaise aspect ratio) to dobara
+        val fit = { _: Unit ->
+            if (a > 0f && view.width > 0 && view.height > 0) {
+                val box = view.width.toFloat() / view.height
+                view.setTransform(Matrix().apply { setScale(maxOf(1f, a / box), maxOf(1f, box / a), view.width / 2f, view.height / 2f) })
+            }
         }
+        (view.getTag(R_FIT) as? View.OnLayoutChangeListener)?.let(view::removeOnLayoutChangeListener)
+        val again = View.OnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) fit(Unit) }
+        view.setTag(R_FIT, again); view.addOnLayoutChangeListener(again)
+        view.post { fit(Unit) }
     })
     }
 }

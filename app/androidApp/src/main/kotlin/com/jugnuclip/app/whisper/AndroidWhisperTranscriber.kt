@@ -14,7 +14,7 @@ import java.io.File
 class AndroidWhisperTranscriber(private val paths: AppPaths, private val spec: ModelSpec) : Transcriber {
     override suspend fun transcribe(src: File, outDir: File, lang: String, ctx: ToolContext): List<Cue>? {
         if (!WhisperModels.isReady(paths, spec)) {
-            ctx.emit(EngineEvent.Log(tr("The Whisper model is not downloaded yet, so only silences will be cut (download the model in Setup to remove um / repeats).", "Whisper मॉडल अभी डाउनलोड नहीं हुआ, इसलिए सिर्फ़ चुप्पी कटेगी (um / दोहराव के लिए Setup में मॉडल उतारो)।", "Whisper model अभी download नहीं हुआ, इसलिए सिर्फ़ चुप्पी कटेगी (um / repeat हटाने के लिए Setup में model download करो)।")))
+            ctx.emit(EngineEvent.Log(tr("The voice tools are not downloaded yet, so only silences will be cut (download them in Setup to remove um / repeats).", "आवाज़ वाले औज़ार अभी डाउनलोड नहीं हुए, इसलिए सिर्फ़ चुप्पी कटेगी (um / दोहराव के लिए Setup में उतारो)।", "voice tools अभी download नहीं हुए, इसलिए सिर्फ़ चुप्पी कटेगी (um / repeat हटाने के लिए Setup में download करो)।")))
             return null
         }
         val tj = File(outDir, "${src.nameWithoutExtension}.$lang.transcript.json")
@@ -27,7 +27,7 @@ class AndroidWhisperTranscriber(private val paths: AppPaths, private val spec: M
 
         val threads = WhisperEngine.threads()
         val cues = WhisperEngine(WhisperModels.file(paths, spec).path).use { w ->
-            w.transcribe(samples, lang, threads) { p -> ctx.emit(EngineEvent.Progress("Whisper", p.coerceIn(0, 100), 100, "", 0)) }
+            w.transcribe(samples, lang, threads) { p -> ctx.emit(EngineEvent.Progress(tr("Understanding speech", "आवाज़ समझ रहा हूँ", "आवाज़ समझ रहा हूँ"), p.coerceIn(0, 100), 100, "", 0)) }
         }
         if (cues.isNotEmpty()) Transcript.write(tj, cues)
         return cues

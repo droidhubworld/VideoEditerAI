@@ -20,9 +20,9 @@ class CaptionsTool(private val paths: AppPaths, private val spec: ModelSpec) : A
         val translate = "--translate" in args
         // (--part shuru lambai file): sirf timeline wale tukde, ek saath jodkar ek hi baar sunte hain
         val parts = args.indices.filter { args[it] == "--part" && it + 3 < args.size }.map { Triple(args[it + 1].toDouble(), args[it + 2].toDouble(), args[it + 3]) }
-        if (!WhisperModels.isReady(paths, spec)) return fail(ctx, tr("Download the Whisper model in Setup first.", "पहले Setup में Whisper मॉडल डाउनलोड करें।", "पहले Setup में Whisper model download करो।"))
+        if (!WhisperModels.isReady(paths, spec)) return fail(ctx, tr("Download the voice tools in Setup first.", "पहले Setup में आवाज़ वाले औज़ार डाउनलोड करें।", "पहले Setup में voice tools download करो।"))
         out.mkdirs()
-        ctx.emit(EngineEvent.Progress("Whisper", 0, 100, "", 0))
+        ctx.emit(EngineEvent.Progress(tr("Understanding speech", "आवाज़ समझ रहा हूँ", "आवाज़ समझ रहा हूँ"), 0, 100, "", 0))
         fun samples(sec: Double) = (sec * 16000).toInt().coerceAtLeast(0)
         val gap = samples(Captions.GAP)
         val joined = FloatArray(parts.sumOf { samples(it.second) + gap })
@@ -39,7 +39,7 @@ class CaptionsTool(private val paths: AppPaths, private val spec: ModelSpec) : A
             at += samples(length) + gap
         }
         val cues = WhisperEngine(WhisperModels.file(paths, spec).path).use { whisper ->
-            whisper.transcribe(joined, lang, WhisperEngine.threads(), translate) { p -> ctx.emit(EngineEvent.Progress("Whisper", p.coerceIn(0, 100), 100, "", 0)) }
+            whisper.transcribe(joined, lang, WhisperEngine.threads(), translate) { p -> ctx.emit(EngineEvent.Progress(tr("Understanding speech", "आवाज़ समझ रहा हूँ", "आवाज़ समझ रहा हूँ"), p.coerceIn(0, 100), 100, "", 0)) }
         }
         Transcript.write(File(out, "c0.json"), cues)
         return 0

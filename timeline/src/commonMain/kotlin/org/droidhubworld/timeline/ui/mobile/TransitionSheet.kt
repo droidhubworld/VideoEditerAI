@@ -1,5 +1,11 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -41,8 +47,7 @@ internal fun TransitionSheet(
         if (first) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { Text(s.firstClipNote, color = Mo.Dim, fontSize = 13.sp) }
         else LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            itemsIndexed(Transitions.IDS) { i, id -> TransitionTile(id, s.transitionNames.getOrElse(i) { id }, clip.transition == id) { onPick(id) } }
-            itemsIndexed(PLANNED) { i, name -> PlannedTile(i, name, onSoon) }
+            itemsIndexed(Transitions.IDS, key = { _, id -> id }, contentType = { _, _ -> "tile" }) { i, id -> TransitionTile(id, s.transitionNames.getOrElse(i) { id }, clip.transition == id) { onPick(id) } }
         }
         if (!first && clip.transition.isNotEmpty()) {
             Text("${clip.transitionSeconds} s", Modifier.fillMaxWidth().padding(top = 4.dp), color = Mo.Text, fontSize = 14.sp, textAlign = TextAlign.Center)
@@ -63,27 +68,6 @@ internal fun TransitionSheet(
     }
 }
 
-/** Abhi nahi bane (claude_work.md me bhi yahi soochi); naam effect ke apne hain, isliye anuvaad nahi. */
-private val PLANNED = listOf(
-    "Wipe down", "Wipe right", "Wipe corner 2", "Wipe radial 2", "Rubber wipe", "Eraser", "Venetian",
-    "Slide right", "Slide down", "Slide fade", "Slide fade R", "Slide fade L", "Sliding", "Smooth",
-    "Whip pan up", "Whip pan", "Whip pan left", "Tunnel zoom", "Snap cut", "Dynamic", "Dynamic 2", "Camera", "Camera 2", "After image",
-    "Split vertical", "Split panel", "Grid", "Diamond", "Double", "Hip shapes", "Collage", "Cinematic", "Tear", "Cel flame",
-    "Light burst", "Film burn", "Exposure", "Exposure 2", "Exposure 3", "Ambient", "Crossfade", "Crossfade 2",
-    "TV glitch", "TV glitch 2", "Pixels", "Pixel sorter", "Pixel sorter 2", "OS 95",
-)
-
-/** Dhundhla dabba: dabane par "jald aayega". */
-@Composable
-private fun PlannedTile(index: Int, label: String, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick).alpha(0.45f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        val colors = listOf(Color(0xFFFBE25A), Color(0xFFF59A4A), Color(0xFFF08C9A), Color(0xFF4A7BF7), Color(0xFF55C7A5))
-        val turned = List(3) { colors[(index + it * 2) % colors.size] }
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(turned)))
-        Text(label, color = Mo.Dim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 private val Incoming = Brush.linearGradient(listOf(Color(0xFF55C7A5), Color(0xFF4A7BF7), Color(0xFFB9C8F5)))
 private val Outgoing = Brush.linearGradient(listOf(Color(0xFFFBE25A), Color(0xFFF59A4A), Color(0xFFF08C9A)))
 
@@ -100,12 +84,37 @@ private fun TransitionTile(id: String, label: String, on: Boolean, onClick: () -
                 drawLine(Mo.Text, Offset(size.width * .22f, size.height * .22f), Offset(size.width * .78f, size.height * .78f), w)
             } else {
                 // circle shuru me chhota, zoom ubharne se pehle: har ek ka pehchanne layak pal
-                val pose = Transitions.pose(id, when (id) { "fade", "fadewhite" -> .3f; "zoom" -> .25f; "slide", "slideup" -> .4f; "radial" -> .35f; else -> .5f })
-                Box(Modifier.fillMaxSize().background(Incoming))
-                Box(Modifier.fillMaxSize().oldFrame(pose).background(Outgoing))
-                if (pose.cover > 0f) Box(Modifier.fillMaxSize().background((if (pose.white) Color.White else Color.Black).copy(alpha = pose.cover)))
+                val pose = Transitions.pose(id, when (id) { "fade", "fadewhite" -> .3f; "zoom" -> .25f; "slide", "slideup", "snapcut" -> .4f; "radial" -> .35f; else -> .5f })
+                Box(Modifier.fillMaxSize().tileImage(id, pose))
             }
         }
         Text(label, color = if (on) Mo.Text else Mo.Dim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** Har tile ek baar ek chhoti tasveer me banti hai aur scroll me bas wahi tasveer chipkai jati hai (sau-sau tukdon ka path har frame nahi kata jata). */
+private val tileImages = HashMap<String, androidx.compose.ui.graphics.ImageBitmap>()
+
+private fun Modifier.tileImage(id: String, pose: TransitionPose) = drawWithCache {
+    val w = size.width.toInt().coerceAtLeast(1); val h = size.height.toInt().coerceAtLeast(1)
+    val image = tileImages.getOrPut("$id@$w") {
+        val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat())) {
+            drawRect(Incoming)
+            val polygons = Transitions.regions(pose, size.width, size.height)
+            val path = polygons?.let {
+                androidx.compose.ui.graphics.Path().apply { it.forEach { xy -> moveTo(xy[0], xy[1]); for (k in 2 until xy.size step 2) lineTo(xy[k], xy[k + 1]); close() } }
+            }
+            val draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+                withTransform({
+                    translate(pose.shiftX * size.width, pose.shiftY * size.height)
+                    scale(pose.scale, pose.scale, Offset(size.width / 2, size.height / 2))
+                }) { drawRect(Outgoing, alpha = pose.alpha) }
+            }
+            if (path == null) draw() else clipPath(path) { draw() }
+            if (pose.cover > 0f) drawRect((if (pose.white) Color.White else Color.Black).copy(alpha = pose.cover))
+        }
+        bmp
+    }
+    onDrawBehind { drawImage(image) }
 }

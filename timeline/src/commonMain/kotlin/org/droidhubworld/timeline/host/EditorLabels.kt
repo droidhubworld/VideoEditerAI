@@ -92,7 +92,8 @@ class EditorLabels(
     val captionsFailed: String = "Captions could not be made",
     val rearrangeHint: String = "Press and hold a clip, then drag it",
     /** `Transitions.IDS` ke kram me. */
-    val transitionNames: List<String> = listOf("None", "Dissolve", "Fade black", "Fade white", "Wipe up", "Wipe left", "Wipe corner", "Wipe circle", "Wipe radial", "Slide left", "Slide up", "Zoom"),
+    val transitionNames: List<String> = listOf("None", "Dissolve", "Fade black", "Fade white", "Wipe up", "Wipe left", "Wipe corner", "Wipe circle", "Wipe radial", "Slide left", "Slide up", "Zoom",
+        "Wipe down", "Wipe right", "Slide right", "Slide down", "Wipe diamond", "Wipe corner TR", "Wipe corner BL", "Wipe corner BR", "Wipe radial 2", "Rubber wipe", "Eraser", "Venetian", "Slide fade", "Slide fade R", "Slide fade L", "Sliding", "Smooth", "Whip pan up", "Whip pan", "Whip pan left", "Tunnel zoom", "Snap cut", "Dynamic", "Dynamic 2", "Camera", "Camera 2", "After image", "Split vertical", "Split panel", "Grid", "Double", "Hip shapes", "Collage", "Cinematic", "Tear", "Cel flame", "Light burst", "Film burn", "Exposure", "Exposure 2", "Exposure 3", "Ambient", "Crossfade", "Crossfade 2", "TV glitch", "TV glitch 2", "Pixels", "Pixel sorter", "Pixel sorter 2", "OS 95"),
     val firstClipNote: String = "The first clip has no transition.",
     val filterLabel: String = "Filters",
     /** `Filters.IDS` ke kram me. */
@@ -135,6 +136,11 @@ class EditorLabels(
     val keyCurves: String = "Keyframe Curves",
     val keyHelp: String = "Choose how the change moves from this keyframe to the next",
     val keySelect: String = "Select a clip or picture under the playhead first",
+    val unmute: String = "Unmute",
+    val exportLabels: String = "Select Export Settings|Resolution|Frame rate|Bitrate (Mbps)|Aspect Ratio|Video Format|Remove watermark|Export Video|Estimated file size|None|Recommend|May be slow on this phone|Not supported on this phone",
+    val chromaLabels: String = "Sensitivity,Remove Background Reflection,Edge Blur,Edge Thickness,Adjust the slider to your desired effect",
+    val canvasNames: String = "None,Blur",
+    val canvasHint: String = "Shows behind a clip that does not fill the screen. Applies to the whole project.",
     val video: String = "Video",
     val noMusic: String = "No music",
     val chooseFile: String = "Choose file",

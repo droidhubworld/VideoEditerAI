@@ -22,10 +22,13 @@ object Stickers {
 
     val all: List<Sticker> = listOf(
         "subscribe" to "subscribe button", "like" to "like thumb", "share" to "share arrow", "bell" to "bell notification", "sparkles" to "sparkle star shine",
+        "fire" to "fire hot flame", "star_big" to "star gold rating", "arrow" to "arrow right pointer", "crown" to "crown king queen gold", "heartbeat" to "heart love beat",
     ).map { Sticker(it.first, StickerKind.STICKER, it.second) } + listOf(
         "namaste" to "namaste hello sunrise", "wow" to "wow amazing", "thanks" to "thank you heart", "confetti" to "congrats celebration party", "morning" to "good morning sun",
+        "diwali" to "diwali festival diya lights", "clap" to "clap applause well done", "newyear" to "happy new year celebration", "loading" to "loading wait spinner", "rain" to "rain cloud monsoon weather", "birthday" to "birthday cake happy",
     ).map { Sticker(it.first, StickerKind.GIF, it.second) } + listOf(
         "smile" to "smile happy", "laugh" to "laugh cry joy lol", "love" to "love heart eyes", "cool" to "cool sunglasses", "cry" to "cry sad",
+        "party" to "party celebrate hat", "angry" to "angry mad", "sleep" to "sleep tired zzz", "think" to "think hmm doubt", "surprised" to "surprised shock omg",
     ).map { Sticker(it.first, StickerKind.EMOJI, it.second) }
 
     fun isSticker(source: String) = source.startsWith(PREFIX)

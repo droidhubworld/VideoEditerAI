@@ -25,8 +25,8 @@ object DeviceDoctor {
                 tr("Free at least 3 GB of space on the phone.", "फ़ोन में कम से कम 3 GB जगह खाली करो।", "phone में कम से कम 3 GB space खाली करो।"), "zaroori"),
             CheckResult("Phone", "64-bit processor", arm64, f.abis.firstOrNull() ?: "?",
                 tr("This app only runs on 64-bit (arm64) phones.", "यह ऐप सिर्फ़ 64-bit (arm64) फ़ोन पर चलता है।", "यह app सिर्फ़ 64-bit (arm64) phone पर चलता है।"), "zaroori"),
-            CheckResult("Models", "Whisper + CLIP models", modelsReady, if (modelsReady) "ready" else tr("not downloaded yet", "अभी डाउनलोड नहीं हुए", "अभी download नहीं हुए"),
-                tr("Download the models in Setup.", "Setup में मॉडल डाउनलोड करो।", "Setup में models download करो।"), "optional"),
+            CheckResult("Models", "Voice and smart-match tools", modelsReady, if (modelsReady) "ready" else tr("not downloaded yet", "अभी डाउनलोड नहीं हुए", "अभी download नहीं हुए"),
+                tr("Download the tools in Setup.", "Setup में औज़ार डाउनलोड करो।", "Setup में tools download करो।"), "optional"),
         )
     }
 }

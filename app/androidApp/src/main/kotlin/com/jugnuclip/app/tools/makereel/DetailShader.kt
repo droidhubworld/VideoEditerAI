@@ -84,7 +84,7 @@ internal class DetailEffect(private val highlights: Float, private val shadows: 
 private const val CHROMA = """
 precision mediump float;
 uniform sampler2D uTex;
-uniform vec3 uKey;
+uniform vec3 uKey, uSpill;
 uniform float uSim, uBlend, uNeutral;
 varying vec2 vUv;
 vec2 chroma(vec3 c) { return vec2(dot(c, vec3(-0.148, -0.289, 0.437)), dot(c, vec3(0.437, -0.367, -0.071))); }
@@ -93,7 +93,14 @@ void main() {
   float d;
   if (uNeutral > 0.5) { vec3 n = x - uKey; d = sqrt(dot(n, n) / 3.0); }
   else { vec2 n = chroma(x) - chroma(uKey); d = sqrt(dot(n, n) / 2.0); }
-  gl_FragColor = vec4(x * clamp((d - uSim) / uBlend, 0.0, 1.0), 1.0);
+  float a = clamp((d - uSim) / uBlend, 0.0, 1.0);
+  float spillAmount = uSpill.x + uSpill.y + uSpill.z;
+  if (spillAmount > 0.0) {
+    float dom = dot(x, uSpill) / spillAmount;
+    float oth = (x.x + x.y + x.z - dom) / 2.0;
+    x = clamp(x - uSpill * max(dom - oth, 0.0), 0.0, 1.0);
+  }
+  gl_FragColor = vec4(x * a, 1.0);
 }
 """
 
@@ -112,6 +119,7 @@ internal class ChromaEffect(private val key: ChromaKey) : GlEffect {
                 program.setFloatUniform("uSim", key.similarity)
                 program.setFloatUniform("uBlend", key.blend)
                 program.setFloatUniform("uNeutral", if (key.neutral) 1f else 0f)
+                program.setFloatsUniform("uSpill", key.spill)
                 program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -229,6 +237,92 @@ internal class MatteEffect(private val source: String, private val at: (Double) 
         override fun release() {
             super.release()
             runCatching { if (texture != 0) GlUtil.deleteTexture(texture); program.delete() }
+        }
+    }
+}
+
+private const val CANVAS = """
+precision mediump float;
+uniform sampler2D uTex;
+uniform sampler2D uBg;
+uniform vec3 uRow0, uRow1, uColor;
+uniform vec2 uCover, uBgCover;
+uniform float uBlur, uHasBg;
+varying vec2 vUv;
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  vec3 h = vec3(p, 1.0);
+  vec2 q = vec2(dot(uRow0, h), dot(uRow1, h));
+  if (abs(q.x) <= 1.0 && abs(q.y) <= 1.0) { gl_FragColor = vec4(texture2D(uTex, q * 0.5 + 0.5).rgb, 1.0); return; }
+  if (uHasBg > 0.5) { vec2 b = p * uBgCover * 0.5 + 0.5; gl_FragColor = vec4(texture2D(uBg, vec2(b.x, 1.0 - b.y)).rgb, 1.0); return; }
+  if (uBlur <= 0.0) { gl_FragColor = vec4(uColor, 1.0); return; }
+  vec2 c = p * uCover * 0.5 + 0.5;
+  vec3 s = vec3(0.0);
+  for (int i = 0; i < 12; i++) {
+    float a = float(i) * 0.5236;
+    vec2 d = vec2(cos(a), sin(a));
+    s += texture2D(uTex, clamp(c + d * uBlur, 0.0, 1.0)).rgb + texture2D(uTex, clamp(c + d * uBlur * 0.5, 0.0, 1.0)).rgb;
+  }
+  gl_FragColor = vec4(s / 24.0 * 0.9, 1.0);
+}
+"""
+
+/**
+ * Canvas: `frame` (Turned) clip ko frame me bithata hai; jahan clip nahi pahunchti wahan rang ya usi clip ka dhundhla.
+ * `Turned` ka matrix ulta karke har pixel ko tasveer me dhoondhte hain (ghumav / zoom / fit sab ek jaise).
+ */
+@OptIn(UnstableApi::class)
+internal class CanvasFrame(private val frame: Turned, private val back: org.droidhubworld.timeline.model.CanvasBack) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
+        private val program = GlProgram(VERTEX, CANVAS)
+        private var cover = floatArrayOf(1f, 1f)
+        private var bgCover = floatArrayOf(1f, 1f)
+        private var bgTexture = 0
+        private val bgSize = back.image?.let { f -> android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true; android.graphics.BitmapFactory.decodeFile(f, this) } }
+
+        override fun configure(inputWidth: Int, inputHeight: Int): Size {
+            val out = frame.configure(inputWidth, inputHeight)
+            if (bgSize != null && bgSize.outWidth > 0 && bgTexture == 0) {
+                // bahut badi tasveer ko chhota karke (memory)
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = maxOf(1, maxOf(bgSize.outWidth, bgSize.outHeight) / 2048) }
+                android.graphics.BitmapFactory.decodeFile(back.image, opts)?.let { bmp -> bgTexture = GlUtil.createTexture(bmp); bmp.recycle() }
+                val ia = bgSize.outWidth.toFloat() / bgSize.outHeight; val oa = out.width.toFloat() / out.height
+                bgCover = if (oa > ia) floatArrayOf(1f, ia / oa) else floatArrayOf(oa / ia, 1f)
+            }
+            val inAspect = inputWidth.toFloat() / inputHeight; val outAspect = out.width.toFloat() / out.height
+            cover = if (outAspect > inAspect) floatArrayOf(1f, inAspect / outAspect) else floatArrayOf(outAspect / inAspect, 1f)
+            return out
+        }
+
+        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            try {
+                val inverse = android.graphics.Matrix()
+                val m = frame.getMatrix(presentationTimeUs)
+                if (!m.invert(inverse)) inverse.reset()
+                val v = FloatArray(9).also { inverse.getValues(it) }
+                val rgb = back.color?.let { Integer.parseInt(it.drop(1), 16) } ?: 0
+                program.use()
+                program.setSamplerTexIdUniform("uTex", inputTexId, 0)
+                program.setFloatsUniform("uRow0", floatArrayOf(v[android.graphics.Matrix.MSCALE_X], v[android.graphics.Matrix.MSKEW_X], v[android.graphics.Matrix.MTRANS_X]))
+                program.setFloatsUniform("uRow1", floatArrayOf(v[android.graphics.Matrix.MSKEW_Y], v[android.graphics.Matrix.MSCALE_Y], v[android.graphics.Matrix.MTRANS_Y]))
+                program.setFloatsUniform("uColor", floatArrayOf((rgb shr 16 and 255) / 255f, (rgb shr 8 and 255) / 255f, (rgb and 255) / 255f))
+                program.setFloatsUniform("uCover", cover)
+                program.setFloatUniform("uBlur", back.amount * 0.06f)
+                program.setFloatUniform("uHasBg", if (bgTexture != 0) 1f else 0f)
+                program.setFloatsUniform("uBgCover", bgCover)
+                if (bgTexture != 0) program.setSamplerTexIdUniform("uBg", bgTexture, 1)
+                program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+                program.bindAttributesAndUniforms()
+                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+                GlUtil.checkGlError()
+            } catch (e: GlUtil.GlException) {
+                throw VideoFrameProcessingException(e, presentationTimeUs)
+            }
+        }
+
+        override fun release() {
+            super.release()
+            runCatching { program.delete() }
         }
     }
 }

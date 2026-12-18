@@ -29,7 +29,7 @@ private const val FRAGMENT = """
 #extension GL_OES_EGL_image_external : require
 precision mediump float;
 uniform samplerExternalOES uVideo;
-uniform vec3 uKey;
+uniform vec3 uKey, uSpill;
 uniform float uSim, uBlend, uNeutral, uHasMatte;
 uniform sampler2D uMatte;
 varying vec2 vUv;
@@ -41,6 +41,12 @@ void main() {
   if (uNeutral > 0.5) { vec3 n = x - uKey; d = sqrt(dot(n, n) / 3.0); }
   else { vec2 n = chroma(x) - chroma(uKey); d = sqrt(dot(n, n) / 2.0); }
   float a = clamp((d - uSim) / uBlend, 0.0, 1.0);
+  float spillAmount = uSpill.x + uSpill.y + uSpill.z;
+  if (spillAmount > 0.0) {
+    float dom = dot(x, uSpill) / spillAmount;
+    float oth = (x.x + x.y + x.z - dom) / 2.0;
+    x = clamp(x - uSpill * max(dom - oth, 0.0), 0.0, 1.0);
+  }
   if (uHasMatte > 0.5) a *= texture2D(uMatte, vec2(vPos.x, 1.0 - vPos.y)).a;
   gl_FragColor = vec4(x * a, a);
 }
@@ -166,6 +172,7 @@ internal class KeyTextureView(context: Context, private val onSurface: (Surface?
         GLES20.glUniform1f(at("uSim"), k?.similarity ?: -1f)
         GLES20.glUniform1f(at("uBlend"), k?.blend ?: 1f)
         GLES20.glUniform1f(at("uNeutral"), if (k?.neutral == true) 1f else 0f)
+        k?.spill.let { GLES20.glUniform3f(at("uSpill"), it?.get(0) ?: 0f, it?.get(1) ?: 0f, it?.get(2) ?: 0f) }
         val pos = GLES20.glGetAttribLocation(program, "aPos")
         GLES20.glEnableVertexAttribArray(pos)
         GLES20.glVertexAttribPointer(pos, 2, GLES20.GL_FLOAT, false, 0, quad)

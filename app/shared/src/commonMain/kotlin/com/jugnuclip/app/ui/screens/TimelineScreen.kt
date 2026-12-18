@@ -81,8 +81,14 @@ fun TimelineScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = nul
     fun export() { scope.launch { if (save()) { showProcess.value = true; runner.start("makereel", listOf(proj)) } } }
     val host = remember(engine, proj) { AppTimelineHost(engine, proj) }
 
+    // phone ka editor: notification patti chhupa kar poori screen (video banate waqt editor nahi dikhta, tab patti wapas)
+    val fullScreen = isPhone && history != null && !runner.running
+    DisposableEffect(fullScreen) {
+        if (fullScreen) SystemBars.hideStatus?.invoke(true)
+        onDispose { SystemBars.hideStatus?.invoke(false) }
+    }
     CompositionLocalProvider(LocalContentColor provides EditorText, LocalEditorLabels provides editorLabels(s), LocalAdSlot provides { AdSlot(AdSize.Medium) }) {
-    Column(Modifier.fillMaxSize().background(EditorBackground).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Column(Modifier.fillMaxSize().background(EditorBackground).windowInsetsPadding(if (fullScreen) WindowInsets.systemBars.union(WindowInsets.ime) else WindowInsets.safeDrawing)) {
         val canCreate = MultiPick.handler != null && !runner.running
         val newVideo: (() -> Unit)? = if (canCreate) ({ creating = true }) else null
         // phone par editor ki apni upari patti hai; header sirf jab abhi kuch khula nahi

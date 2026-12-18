@@ -93,7 +93,11 @@ object TimelineModel {
      */
     fun placeOverlay(r: Timeline, i: Int, o: Overlay, compact: Boolean = true): Timeline {
         if (i !in r.overlays.indices) return r
-        val next = o.copy(start = round1(o.start.coerceAtLeast(0.0)), duration = round1(o.duration.coerceAtLeast(MIN)),
+        // main track se aage nahi: lambai chhoti, ya (khiskaane par) shuru peeche
+        val total = r.totalSeconds
+        val begin = if (total > 0) o.start.coerceIn(0.0, maxOf(0.0, total - MIN)) else o.start.coerceAtLeast(0.0)
+        val length = if (total > 0) minOf(o.duration, maxOf(MIN, total - begin)) else o.duration
+        val next = o.copy(start = round1(begin), duration = round1(length.coerceAtLeast(MIN)),
             x = o.x.coerceIn(0.0, 1.0), y = o.y.coerceIn(0.0, 1.0), width = o.width.coerceIn(0.08, 2.0))
         val lanes = overlayLanes(r.overlays)
         val list = r.overlays.mapIndexed { k, it -> it.copy(lane = lanes[k]) }.toMutableList()

@@ -148,6 +148,7 @@ private fun Fade(name: String, seconds: Double, onSeconds: (Double) -> Unit) {
 
 @Composable
 internal fun SheetMark(cross: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    if (cross) RegisterDismiss(onClick)   // bahar dabane par yahi chalega
     Canvas(modifier.size(36.dp).clickable(interactionSource = null, indication = null, onClick = onClick).padding(10.dp)) {
         val w = size.width; val h = size.height; val line = 2.dp.toPx()
         if (cross) { drawLine(Color.White, Offset(0f, 0f), Offset(w, h), line); drawLine(Color.White, Offset(w, 0f), Offset(0f, h), line) }

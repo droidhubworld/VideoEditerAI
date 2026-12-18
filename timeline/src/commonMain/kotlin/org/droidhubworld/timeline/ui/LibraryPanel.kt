@@ -75,7 +75,7 @@ private fun ElementsTab(host: TimelineHost, timeline: Timeline, onChange: (Timel
     fun add(source: String) = onChange(TimelineModel.addOverlay(latest, source, 0.0))
     var stickers by remember { mutableStateOf(false) }
     if (stickers) Dialog(onDismissRequest = { stickers = false }) {
-        StickerSheet(host, { onChange(TimelineModel.addOverlay(latest, it.source, 0.0, it.kind.width)); stickers = false }, { stickers = false }, Modifier.width(360.dp).height(520.dp))
+        StickerSheet(host, { onChange(TimelineModel.addOverlay(latest, it.source, 0.0, it.kind.width)); stickers = false }, { stickers = false }, { stickers = false; scope.launch { val got = host.pickImages(latest); if (got == null) pick = true else got.firstOrNull()?.let(::add) } }, Modifier.width(360.dp).height(520.dp))
     }
     var captions by remember { mutableStateOf(false) }
     if (captions) Dialog(onDismissRequest = { captions = false }) {

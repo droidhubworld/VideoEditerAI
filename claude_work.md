@@ -106,8 +106,8 @@
   - [x] 5. Opacity (phone पर जाँच बाक़ी)
   - [x] 6. Extract audio (phone पर जाँच बाक़ी)
   - [x] 7. Audio cleanup (शोर हटाना) (app में जाँच बाक़ी)
-  - [ ] 8. Voice effects
-  - [ ] 9. Remove background (model चाहिए; download से पहले इजाज़त)
+  - [x] 8. Voice effects (phone पर जाँच बाक़ी)
+  - [x] 9. Remove background — Chroma key + Cut out (phone पर जाँच बाक़ी)
   - तस्वीर वाली clip का toolbar अलग: Split, Delete, Filters, Effects, Adjust, Opacity, Animation, Remove background | Crop, Replace, Duplicate (Overlay बनने पर उसका भी यही)
   - [x] 10. Animation (तस्वीर के आने/जाने की हरकत) (phone पर जाँच बाक़ी)
   - [x] 11. Crop (phone पर जाँच बाक़ी)
@@ -118,7 +118,7 @@
   - [x] 4. Voiceover (phone पर जाँच बाक़ी) (mic से record)
   - [x] 5. Adjust (brightness, contrast, saturation) (phone पर जाँच बाक़ी)
   - [x] 6. Opacity (phone पर जाँच बाक़ी)
-  - [ ] 7. Keyframe
+  - [x] 7. Keyframe + Mask (phone पर जाँच बाक़ी)
   - [ ] 8. ज़्यादा video effects (blur, glitch, 3D आदि; अभी Effects में सिर्फ़ zoom/pan)
 - [x] Phone editor: preview 60% / timeline वाला हिस्सा 40%; clip सिर्फ़ tap से चुनी जाती है (दोबारा tap या खाली जगह पर tap से हटती है)।
 - [ ] **Timeline चरण 4 (बना; editor में आपकी जाँच बाक़ी):** हर clip की speed 0.3–4x, आवाज़ 0–100%, 7 filters (गर्म, ठंडा, श्वेत-श्याम, सीपिया, चटक, उजला, गहरा)। filter की तालिका `timeline/.../model/Filters.kt` और `Tools/makereel.py` में एक जैसी रखनी है। reel.json में `volume`, `filter` (default हो तो नहीं लिखते)। desktop render जाँचा; फ़ोन का export और रंग का मिलान जाँचना बाक़ी। Tools cloud पर दोबारा publish करने होंगे।
@@ -165,8 +165,8 @@
 **Android**
 1. फ़ोन पर autocut की पूरी run की पुष्टि (speed, cuts, Gallery) और नए तीनों progress screens।
 2. CLIP (ONNX Runtime Mobile; सिर्फ़ **एक** CLIP मॉडल, मूल source से; download से पहले यूज़र की अनुमति)।
-3. Android से usage telemetry + keywords sync (crash रिपोर्ट जुड़ चुकी)।
-4. Whisper और तेज़ (fp16/dotprod); ज़रूरत हो तो छोटा model।
+3. ~~Android से usage telemetry + keywords sync~~ — बन गया (नीचे "Telemetry और keywords sync (Android)")।
+4. Whisper और तेज़ — dotprod/fp16 पहले हो चुके; अब fallback `best_of=1`। छोटा/fast model बाक़ी (download की अनुमति चाहिए)।
 5. असली विज्ञापन SDK — **पहले यूज़र की अनुमति**, फिर `AdSlot` के अंदर।
 6. खरीदे हुए plan का तरीका (cloud में plan बदलने का रास्ता अभी नहीं है)।
 7. Play release के लिए signing keystore; पुराने Android (API <29) के लिए Gallery export।
@@ -250,7 +250,7 @@
 
 ### 17 Dec 2026: फ़ोन पर जाँच पूरी, main menu
 - यूज़र ने फ़ोन पर जाँच लिया: voiceover (record, hold, teleprompter, Done), voiceover row (trim/split/export आवाज़), captions/overlay/sticker/transitions export, "Test Ad"। ऊपर के हिस्सों में लिखा "फ़ोन पर जाँच बाक़ी" इन चीज़ों के लिए अब पूरा माना जाए।
-- Phone का main menu (कोई clip/पट्टी न चुनी हो): Text, Sound, Overlay, Sticker, Captions, Voiceover | Canvas, Aspect ratio। Aspect ratio = पहले वाला format sheet; **Canvas (पीछे का background) अभी नहीं बना** ("जल्द आएगा")। Filters/Effects अब clip चुनने पर; media जोड़ना timeline के + से।
+- Phone का main menu (कोई clip/पट्टी न चुनी हो): Text, Sound, Overlay, Sticker, Captions, Voiceover | Canvas, Aspect ratio। Aspect ratio = पहले वाला format sheet; **Canvas (पीछे का background) अब बना है** (नीचे "Canvas background")। Filters/Effects अब clip चुनने पर; media जोड़ना timeline के + से।
 - अगला: clip tools — Replace, Rotate, Opacity, Crop; फिर Reverse, Extract audio, Animation, Adjust।
 
 ### 17 Dec 2026: clip tools — Replace, Rotate, Opacity, Crop (फ़ोन पर जाँच बाक़ी)
@@ -483,3 +483,182 @@ Video में scroll करके गिनी गई rows (5 column, "None" �
 **जाँच:** build + tests (`MotionMaskTest`), desktop export के frames (गोला/सितारा mask, खिसकना-बढ़ना-घूमना-धुंधलाना), screens की तस्वीरें।
 **बाक़ी / सीमा:** फ़ोन पर सब कुछ (preview, उँगली से खींचना, export); mask पर keyframe नहीं; sticker पर mask नहीं; घुमाई/crop की हुई clip पर mask की रेखा थोड़ी अलग जगह दिख सकती है; editor के ये button सिर्फ़ phone layout में। Cloud पर Tools दोबारा publish करने हैं।
 - Mask के cards अब 4 column की scroll वाली grid में (पहले एक पट्टी थी)। — 2026-12-18
+
+## Editor सुधार (फ़ोन की जाँच से) — 2026-12-18
+1. Main clip चुनते ही playhead उस clip के शुरू पर।
+2. Overlay की सबसे ऊपर की पंक्ति और समय वाले pill के बीच 14dp जगह (`TOP_GAP`); चुनी पंक्ति भी उतनी नीचे रुकती है।
+3. ◆ button: playhead keyframe पर हो तो icon "−" वाला (हटाने जैसा), रंग वही। Clip पर heere **सिर्फ़ चुनी clip/overlay पर**, 4dp आगे, और playhead जिस पर हो वह peela।
+4. Overlay main track के end से आगे नहीं: खिसकाने, किनारा खींचने और `placeOverlay` तीनों में सीमा।
+5. End पर trim के बाद lane कूदना: कारण पक्का नहीं मिला (नमूने में lane नहीं बदला); सीमा लगने से overlay के end से आगे जाने वाली स्थिति हट गई। फ़ोन पर दोबारा देखना बाक़ी।
+
+## Export error "Empty list doesn't contain element at index -1" — 2026-12-18
+- कारण: Customize का curve-रूप बदला ("c:1.0,3.0,0.4" → "c:जगह:speed,...") और पुराना रूप पढ़ा नहीं जाता था; speed की सूची खाली → export में `speeds[-1]`। (फ़ोन की project reel.json में scene 3 पर पुराना रूप मिला।)
+- ठीक: `SpeedCurve.parse` पुराना रूप भी पढ़ता है; export में `SpeedCurve.exists` से जाँच। टेस्ट `oldCustomCurveStillWorks`।
+- सीख: string का रूप बदलो तो पुराना रूप पढ़ना ज़रूर बनाए रखो।
+- Keyframe के heere 15dp; playhead उस पर हो तो 5% और बड़े (15.75dp) और peele।
+
+## Timeline zoom frame तक — 2026-12-18
+- Zoom अधिकतम 200 → 480 dp/second (1 frame ≈ 16dp); 120 से ऊपर ruler frame में: हर frame की छोटी रेखा, कुछ frames पर "18 f" (italic), पूरे second पर समय।
+- समय वाले pill में भी frame: "0:00 20 f / 1:09 07 f" (frame छोटे italic में)। 30 fps माना है।
+- सीमा: clip की लंबाई अब भी 0.1 s की इकाई में कटती/trim होती है; frame-सटीक trim बाक़ी। फ़ोन पर जाँच बाक़ी।
+- समय वाला pill छोटा (ऊँचाई घटी), bold; ruler के नीचे halki रेखा, pill और ruler उसके ऊपर ही। — 2026-12-18
+
+
+## Telemetry और keywords sync (Android), Whisper, CLIP — 2026-12-18
+- **Usage telemetry:** `usage/UsageTelemetry.kt` — सिर्फ़ ginti (`job:<script>`), platform, version, बेनाम install id; file/text/folder का नाम कभी नहीं (script का नाम `[a-z0-9_]{1,30}` न हो तो गिना ही नहीं जाता)। `JobHost.start` हर job गिनता है। Settings का `shareUsage` बंद हो तो कुछ नहीं जाता (गिनती भी रुकती है)। cloud `/v1/usage` पर 201 न मिले तो ginti लौट आती है।
+- **Keywords sync:** `usage/KeywordSync.kt` — cloud `/v1/keywords` (ETag; 304 = कुछ नहीं) → `config/bg_keywords.json`; Text to Reel पहले यही पढ़ता है, वरना ऐप के साथ आई asset। ग़लत file से पुरानी अच्छी file नहीं बिगड़ती। Settings का sync बटन भी यही चलाता है (login चाहिए)। **Android पर signature जाँच नहीं** (Ed25519 API 33 से पहले नहीं); release में https अनिवार्य और file सिर्फ़ शब्द-नियम हैं।
+- **Keyword सुझाव:** नया rule जोड़ने पर `shareKeywords == true` और login हो तो `/v1/keywords/suggest` को जाता है (desktop जैसा)।
+- `usage/BackgroundSync.kt`: login हो तो हर 10 मिनट usage, हर घंटे keywords (`MainActivity` में शुरू)।
+- Tests: `UsageSyncTest` (ginti/retry/बंद स्विच/ETag/ख़राब file) पास।
+- **Whisper:** `whisper_jni.c` में `greedy.best_of = 1` (fallback पर 5 decoder चलते थे)। फ़ोन पर नापा नहीं। Flash-attention CPU पर बंद रहता है (whisper.cpp ख़ुद), इसलिए बेकार। बाक़ी: छोटा model (tiny/base) विकल्प — नया download, अनुमति चाहिए।
+- **CLIP (फ़ोन) — अभी नहीं बना:** desktop का मॉडल `xlm-roberta-base-ViT-B-32` (1.4 GB, Mac पर `Tools/models/clip` में है, यानी नया download नहीं) को ONNX में बदलना है। Mac के venv में `onnx`/`onnxruntime` नहीं हैं → pip install की अनुमति चाहिए। फिर int8 quantize, cloud पर backup, Kotlin में XLM-R tokenizer + image preprocess + `ClipMatcher`। अनुमति मिलने तक रुका।
+
+## Cut out तेज़ (export 15 s पर ~7 मिनट से) — 2026-12-18
+- तीन बदलाव: (1) mask दर 15 → **8 प्रति second** (`Cutout.FPS`), (2) model input लंबी भुजा 512 → **384**, (3) frames अब **एक ffmpeg चलाकर** (`fps=8,scale`) temp PNG में, हर frame अलग `MediaMetadataRetriever` से नहीं (ffmpeg न चले तो पुराना तरीक़ा)।
+- Cache folder `.cutout` → **`.cutout8`** (पुराने 15 fps mask ग़लत index पर पढ़े जाते); Android और desktop `Tools/cutout.py` दोनों में बदला, पुराने mask दोबारा बनेंगे। Tools cloud पर दोबारा publish करना है (cutout.py बदली)।
+- असर फ़ोन पर नापा नहीं; किनारे थोड़े कम साफ़ और तेज़ हरकत पर हल्का झटका संभव। अगर बुरा लगे तो `SIDE` (CutoutMaker) और `FPS` (Cutout.kt + cutout.py) वापस बढ़ाओ।
+
+## ऐप में "model / Whisper / CLIP" शब्द हटाए — 2026-12-18
+- नियम: user को दिखने वाले text में ये शब्द नहीं (न हिंदी/English/Hinglish में)। इनकी जगह: "आवाज़ वाले औज़ार / voice tools", "स्मार्ट क्लिप-मिलान / smart clip matching", progress label "आवाज़ समझ रहा हूँ / Understanding speech"।
+- बदले: Setup की स्ट्रिंग्स (3 भाषाएँ), `ModelDownloadTool`, `AndroidWhisperTranscriber`, `CaptionsTool`, `WhisperEngine`, `DeviceDoctor` (नाम "Voice and smart-match tools"), cloud website का Auto-cut वाक्य; desktop `autocut.py`, `captions.py`, `cutout.py`, `setup_tools.py`, `doctor.py` के संदेश। **नया text लिखते समय यही नियम**। Tools cloud पर दोबारा publish करने हैं।
+- जो नहीं बदला (user को नहीं दिखता): कोड के नाम, फ़ाइल नाम (`ggml-…bin`, `modnet.onnx`), download के URL, THIRD_PARTY notices (लाइसेंस के लिए नाम चाहिए)।
+
+## आवाज़ की पंक्ति पर Mute — 2026-12-18 (फ़ोन पर जाँच बाक़ी)
+- `Voice.muted` (आख़िरी field); चुनी आवाज़-पट्टी के menu में **Mute / Unmute** (icon `Icon.Mute` = सिर्फ़ speaker पर ✕)। म्यूट पट्टी पर 🎙 की जगह mute का निशान और पट्टी का रंग हल्का।
+- म्यूट पट्टी preview में नहीं बजती (`PreviewPlayer`), export में भी नहीं (Media3 `ReelSpec`, desktop `makereel.py`), और volume वही रहता है (unmute पर लौट आता है)। reel.json में `"mute": true`।
+- Test: `mutedVoiceSurvivesRoundTrip`। सीमा: video overlay की अपनी आवाज़ का mute अलग (उसका Volume 0 करना है)।
+- Tools (makereel.py) cloud पर दोबारा publish करना है।
+
+## Canvas background — 2026-12-18 (फ़ोन पर जाँच बाक़ी)
+- **क्या:** clip जहाँ पूरी screen नहीं भरती (Crop का Original/Free, घुमाव, खिसकाव) वहाँ पीछे **रंग** (12 रंग) या **धुंधला** (3 स्तर, उसी clip का) दिखे; "None" = पुराना काला। पूरे project का एक; main menu → Canvas।
+- **मॉडल:** `Timeline.canvas` ("" / "#RRGGBB" / "blur:N"), `model/CanvasBack.kt`; reel.json में top-level `canvas` (ख़ाली हो तो key ही नहीं)। UI `ui/mobile/CanvasSheet.kt`; ✕ पर पुरानी हालत लौटती है।
+- **Preview:** `PreviewPane` — पीछे का रंग / `Modifier.blur` वाली उसी clip की तस्वीर (clip की शुरुआत वाला frame, चलते समय बदलता नहीं)। Android 12 से पहले blur की जगह बिना धुंधली तस्वीर दिख सकती है।
+- **Android export:** `CanvasFrame` (DetailShader.kt) — `Turned` (नया `fit` विकल्प) का matrix उलटकर हर pixel तय; बाहर के pixel पर रंग या उसी frame का ring-blur। सिर्फ़ तब लगता है जब Canvas चुना हो (वरना पुराना रास्ता, इसलिए पुराने export पर असर नहीं)। **फ़ोन पर चलाकर देखा नहीं।**
+- **Desktop export:** `makereel.py` `canvas_spec` — रंग: rotate/pad का रंग बदला; blur: split → boxblur पीछे + पारदर्शी किनारों वाली clip `overlay` (असली frames से जाँचा: काला / हरा / धुंधला तीनों ठीक)।
+- **सीमाएँ:** blur स्तर preview और Android/desktop में थोड़ा अलग दिखेगा (preview असली Gaussian, Android 24-tap ring, desktop boxblur); photo-background (तस्वीर) और overlay/transition पर Canvas बाक़ी; Tools (makereel.py) cloud पर दोबारा publish करना है।
+
+## Chroma Key का अलग parda (reference जैसा) — 2026-12-18 (फ़ोन पर जाँच बाक़ी)
+- **फ़्लो:** Remove background parde पर "Chroma key" दबाओ → अलग **Chroma Key** parda: ऊपर dropper (preview पर pin से रंग चुनो), 5 patti — **Intensity, Sensitivity, Remove Background Reflection, Edge Blur, Edge Thickness (−10..10)**। **✕** = बदलाव छोड़कर वापस Remove background popup; **✓** = लगाओ और बंद। (पहले की Intensity patti popup से हट गई, अब parda में है।)
+- **Encoding:** `ChromaKey(rgb, intensity, sensitivity=30, reflection=0, edgeBlur=0, thickness=0)`; "rrggbb:tezi" (पुरानी जैसी) या "rrggbb:tezi:sens:jhalak:naram:moota"। पुरानी files और 30/0/0/0 पर वही नतीजा (test)।
+- **मतलब:** Sensitivity + Edge Blur = कटे/बचे हिस्से के बीच का ढाल (`blend`), Edge Thickness = threshold खिसकाना (+ मोटा/कम कटे, − पतला), Reflection = despill (कुंजी-रंग के सबसे तेज़ channel को बाक़ी दो के औसत तक घटाना, matra से)।
+- **कहाँ लगा:** preview (AGSL/SkSL `KEY_SHADER`, Android native video GLSL `KeyTextureView`), Android export (`CHROMA` shader), तस्वीर की नक़ल (`ChromaKey.apply`), desktop `makereel.py` `chroma_filter` (ffmpeg `chromakey` + आंशिक `despill`; नमूना clip पर जाँचा)।
+- **सीमा:** Edge Blur **असली spatial blur नहीं** — रंग-दूरी के ढाल को चौड़ा करता है (हर platform पर एक जैसा रखने के लिए); desktop पर Reflection सिर्फ़ हरे/नीले कुंजी रंग पर; Tools (makereel.py) cloud पर दोबारा publish करना है।
+
+## Export Settings sheet (reference जैसी) — 2026-12-18 (फ़ोन पर जाँच बाक़ी)
+- **फ़्लो (फ़ोन editor):** ऊपर Export दबाओ → नीचे **Select Export Settings** sheet (`ExportSheet.kt`): Remove watermark toggle, Resolution (480P/720P/1080P, + 4K अगर फ़ोन का encoder सँभाले; 8K सिर्फ़ desktop host पर), Frame rate (24/25/30/50/60), Bitrate (1–100 Mbps, resolution के हिसाब से "Recommend": 2/5/8/35/100), Aspect Ratio (None/1:1/4:5/16:9/9:16/5:4), Video Format (H.265/H.264), "Export Video" बटन + अनुमानित file size। ✕ = बिना export बंद।
+- **सेव:** `Timeline.export` (आख़िरी field) = "1080:30:8:h264:9_16:1" (ratio में ":" की जगह "_"); खाली = default। reel.json में top-level `"export"` (खाली हो तो key नहीं)। `ExportSettings` model: `timeline/.../model/ExportSettings.kt`।
+- **फ़ोन की सीमा जाँच:** `TimelineHost.maxExportHeight()` → `Engine.maxExportHeight()`; Android `LocalEngine` H.264 encoder से पूछता है (4K सँभाले तो 2160, वरना 1080; 8K फ़ोन पर नहीं)। 4K चुनने पर "इस फ़ोन पर धीमा हो सकता है" चेतावनी।
+- **Android export (`ExportFinish.kt`, `exportComposition(settings)`):** bitrate + H.265/H.264 (`DefaultEncoderFactory`, fallback चालू), अंतिम `Presentation` से आकार/aspect (काली पट्टी, LAYOUT_SCALE_TO_FIT), `FrameDropEffect` (सिर्फ़ 30 से कम fps), कोने में "JugnuClip" watermark (`BitmapOverlay`)।
+- **Desktop `makereel.py`:** `export_settings/export_size/watermark_png`; अंतिम ffmpeg में scale+pad+fps+watermark (PNG, Pillow) और `-b:v`/libx265 (`hvc1`); **"export" key न हो तो पहले जैसा** (crf 18, H.264, कोई watermark नहीं) ताकि पुराने desktop projects न बदलें। नमूने पर जाँचा: 720p/24fps/H.265 ✓, 1:1 480p + watermark + काली पट्टी ✓।
+- **सीमाएँ:** (1) 4K/8K असली गुणवत्ता नहीं बढ़ाते — compose 1080-आधार पर होता है, अंत में बड़ा किया जाता है; (2) 50/60 fps स्रोत से ज़्यादा frame नहीं बनाते (30 से ऊपर बस नाम का); (3) Watermark toggle अभी बिना शर्त खुलता है — ads/premium की शर्त बाद में (rewarded ad API अभी app में नहीं); (4) Live Photo / GIF टैब नहीं; (5) Aspect ratio बदलने पर काली पट्टी (Canvas रंग/blur अभी इस अंतिम चरण पर नहीं); (6) desktop editor में अभी sheet नहीं (Export सीधे; सेटिंग reel.json के "export" से); (7) फ़ोन और tools cloud पर `makereel.py` दोबारा publish करना है।
+
+### Export sheet — सुधार (2026-12-18)
+- सेटिंग चुनते ही **तुरंत लगती है** (`Timeline.export` बदलता है, undo में नहीं); ✕ से बंद करने पर भी बनी रहती है। "Export Video" सीधे export शुरू करता है।
+- **Preview का aspect ratio** अब इसी sheet से: बाहरी frame = चुना ratio, अंदर पूरा timeline frame बिना खिंचे (काली पट्टी) दिखता है। watermark चालू हो तो preview में भी कोने में "JugnuClip"। 9:16 / 16:9 चुनने पर `Timeline.format` भी वही हो जाता है (पूरा timeline उसी रूप में); 1:1 / 4:5 / 5:4 में सिर्फ़ output फ़्रेम बदलता है, video खिंचता नहीं।
+- **3-dot menu** से Aspect ratio हटाया (और आवाज़ वाली पट्टी का ⋮ भी, जो सिर्फ़ यही खोलता था); नीचे toolbar के "Aspect ratio" बटन से अब यही export sheet खुलती है।
+- Ratio क्रम: None, 16:9, 9:16, 1:1, 4:5, 5:4; हर tile अपने ratio के आकार का, अंदर छोटा निशान।
+- Watermark: डिफ़ॉल्ट चालू (free plan); शर्त (ads/premium) बाद में।
+- **खिंचाव सुधार (Android preview):** ratio बदलने पर player का dabba बदलता था पर cover-fit transform पुराने नाप का रहता था → video खिंचता था। अब `NativePlayer.android.kt` में layout बदलते ही transform दोबारा लगता है (OnLayoutChangeListener)। फ़ोन पर जाँच बाक़ी।
+- **Bitrate अपने-आप:** Resolution या Frame rate बदलते ही bitrate "सुझाए" मान पर लौट आता है (खिंचकर बदला हो तब भी)। सुझाव: 480P→2, 720P→5, 1080P→8, 4K→35, 8K→100 Mbps; 50/60 fps पर ~1.5 गुना।
+
+## Timeline: track के बायें volume आइकन + keyframe बंद (2026-12-18, फ़ोन पर जाँच बाक़ी)
+- **Keyframe ◆ बटन** (ऊपर की patti) अब तब तक धुँधला/बंद जब तक कोई clip/overlay चुना न हो (`aim != null`)।
+- **Header patti का रंग playhead तक**: बायीं patti (grip/आँख) की चौड़ाई `width/2` (पहले `−HANDLE` का खाली अंतर था)।
+- **हर track के बायें mute/unmute (🔊/🔇):** (1) overlay lane — जिस पर आवाज़ वाला video overlay हो (उन सबका volume 0 ↔ 1); (2) आवाज़ (voiceover) की हर पंक्ति — `Voice.muted`; (3) मुख्य video पट्टी — सभी clips का volume 0 ↔ 1 (सिर्फ़ photos हों तो नहीं)।
+- **सीमा:** Music ("Add audio") पट्टी पर अभी mute नहीं (model में music volume/mute नहीं); unmute पर volume 1.0 पर लौटता है (पहले का अलग-अलग volume याद नहीं रहता)।
+- **Placeholder पट्टियाँ:** timeline की "Add audio" और "Add overlay" पट्टियों पर click हटाया — अब सिर्फ़ दिखावटी (placeholder)। जोड़ना नीचे के toolbar से।
+
+## Mute/Unmute सुधार + नई Animations / Transitions / Effects (2026-12-18, फ़ोन पर जाँच बाक़ी)
+- **Unmute अब पुराना volume लौटाता है:** `Clip.preMute` / `Overlay.preMute` (आख़िरी field; reel.json में scene/picture के `"preMute"`, extra से बाहर)। Track के बायें 🔊 से उस track की *सभी* clips एक साथ mute (volume 0, पुराना volume preMute में) / unmute (हर clip अपना पुराना volume)। Photos छोड़ी जाती हैं। Test: `preMuteVolumeSurvivesRoundTripOutsideExtra`।
+- **Animations पूरी:** In/Out 12 → 56 (44 नई), Combo 4 → 22 (18 नई); अब "Soon" tile नहीं। सब `ClipAnim.one/combo` के गणित में (preview + Android एक जैसा) और `makereel.py` `anim_parts/combo_parts` में वही सूत्र (छोटा scale ≥0.5 रखा, `ClipAnimPoseTest` बीच में जगह पर होना जाँचता है)। desktop पर 3 नमूने render हुए ✓।
+- **Transitions +8** (11 → 19): wipedown, wiperight, slideright, slidedown, diamond (heera), diagtr/diagbl/diagbr (तीन और कोनों से तिरछा)। preview + Android `Transitions.pose/region`; desktop xfade (`wipedown/wiperight/revealright/revealdown` + `custom` सूत्र); 3 भाषाओं में नाम; PLANNED से हटे। 9 transitions वाला नमूना desktop पर render ✓। **बाक़ी ~40 (नाम PLANNED में):** जिन्हें छोटा-बड़ा/धुँधला/बहु-हिस्सा चाहिए (Venetian, Grid, Whip pan, TV glitch, Pixel sorter...) — अलग shader काम।
+- **Effects +3** (10 → 13, रंग वाले): Light leak, Lens flare, Old film (सिर्फ़ रंग/सेपिया, grain/खरोंच नहीं) — `Effects.matrix` + `makereel.py EFFECT_COLOR`। **बाक़ी 19** (blur, aura, edge blur, fisheye, glass, prism, mirror, ghost, film cut, torn, crumpled, tiles, magnify, spin, stretch, thermal, retro TV, VHS, 3D glasses) — इनके लिए preview (AGSL/SkSL), Android GL और desktop ffmpeg तीनों में अलग shader चाहिए; अभी नहीं।
+- **Stickers / असली GIF / अपनी sticker file:** अभी नहीं बना (नई sticker कला script `scripts/make_stickers.py` से; GIF को import पर ffmpeg से video में बदलना होगा; तस्वीर वाली अपनी file overlay में पहले से चुन सकते हैं)।
+
+## Pixel Effects (shader) — 19 बाक़ी effects बने (2026-12-18, फ़ोन पर जाँच बाक़ी)
+- **अब 32 effects, कोई "Soon" नहीं:** Blur, Aura, Edge blur, Fisheye, Glass, Prism, Mirror, Ghost, Film cut, Torn, Crumpled, Tiles, Magnify, Spin, Stretch, Thermal, Retro TV, VHS, 3D glasses (`Effects.SPATIAL`, kind 1..19, `Effects.kind(id)`)।
+- **एक ही shader:** `timeline/.../preview/FxShader.kt` (`FX_CORE`, GLSL-जैसा; `fxSksl()` preview के लिए, `fxGlsl()` Android export के लिए)। (1) **Preview:** `fxEffect()` — Android 13+ (AGSL `RuntimeShader`) और desktop (Skia); पुराने Android / iOS / Web पर preview में नहीं दिखता (export में लगता है); effect चुना हो तो उसी clip पर Adjust के highlights/shadows/sharpen preview में नहीं लगते। Effects grid की हर tile पर उसी तस्वीर पर live effect। (2) **Android export:** `PixelEffect` (`FxExport.kt`, Media3 `GlEffect`), `Media3ReelRenderer` में detail के बाद। (3) **Desktop:** `makereel.py` `fx_filter()` — ffmpeg (`gblur`, `geq`, `rgbashift`, `lutrgb`, `tmix`, `drawgrid`...); नमूने पर 19 के 19 render हुए ✓।
+- **जाँचें:** `FxShaderTest` — SkSL हर kind के लिए compile होता है ✓ (GLSL फ़ोन पर चलाकर ही पक्का होगा — अभी तक न चलाया)।
+- **सीमाएँ / अंतर:** (a) desktop की नक़ल गणित में वही पर 100% पिक्सल-बराबर नहीं (Ghost = समय वाला echo, Retro TV में मोड़ नहीं, Film cut में सिर्फ़ पट्टियाँ + झिलमिल); (b) `geq` वाले (Fisheye, Glass, Spin, Stretch, Magnify, Torn, Crumpled, VHS) desktop export में धीमे; (c) Aura/Edge blur के लिए Android पर 12-नमूने का blur (महँगा, 4K पर धीमा); (d) overlay/sticker पर ये effects नहीं, सिर्फ़ मुख्य clips पर।
+
+## Background (पहले Canvas) — 2026-12-18, फ़ोन पर जाँच बाक़ी
+- मेन्यू/शीर्षक का नाम **Background** (हिंदी "बैकग्राउंड"); sheet reference जैसी: **Blur** पंक्ति (None, 10/30/50/70/100 %, हर tile पर धुंधली झलक) और **Color** पंक्ति (रंगीन चक्र = apni पसंद की रंग-पट्टी, फिर सफ़ेद→काले ग्रे और रंग)। रंग चुनो तो सिर्फ़ रंग (blur हटता है)। "Style" (अपनी तस्वीर) और eyedropper अभी नहीं।
+- `Timeline.canvas` = `"blur:P"` (P 1..100 %); पुराना `blur:1..3` अब भी पढ़ता है (20/40/70 %)। preview 0.3dp×%, Android export `uBlur = %×0.0006`, desktop `boxblur = %×0.32`।
+- **Preview में पीछे का blur अब चलता video:** `OverlayVideo(..., blur=)` (Android 12+ पर View का RenderEffect), फ़ोटो/पुराने Android/desktop पर एक frame। export पहले से चलता video देता था।
+
+## Popup animation + eyedropper (2026-12-18, फ़ोन पर जाँच बाक़ी)
+- **सारे नीचे वाले popup नीचे से smooth चढ़ते हैं और बंद होने पर नीचे उतरते हैं:** `PopupHost.kt` (AnimatedContent, हर sheet-branch का अपना id; tool-patti नहीं सरकती) — Adjust, Opacity, Speed, Volume, Animation, Effects, Export, Background, Mask आदि; बड़ा पर्दा (`MobilePanel`: Transition/Text/Sound/Filters) और Captions/Stickers sheet `AnimatedVisibility` से। panel खुलने पर timeline अब composed रहती है (scroll/state बचा रहता है)।
+- **Background में eyedropper:** रंग पंक्ति की पहली गोली; तस्वीर पर दबाकर वहीं का रंग। "Style" (अपनी तस्वीर background) अभी बाक़ी — export में दूसरी texture चाहिए।
+
+## Background: Style (अपनी तस्वीर) — 2026-12-18, फ़ोन पर जाँच बाक़ी
+- Background sheet में **Style** पंक्ति: गोली दबाकर तस्वीर चुनो (`host.pickImages`), चुनी हुई की झलक दिखती है; `Timeline.canvas = "img:<source>"` (`CanvasBack.image`)। रंग/blur चुनने पर तस्वीर हट जाती है (एक ही मान)।
+- preview: क्लिप के पीछे तस्वीर (cover); Android export: `CanvasFrame` में दूसरी texture (`uBg`, 2048px तक छोटी की हुई, `MakeReelTool` में नाम→पूरा path); desktop: `makereel.py` `movie=` filter से (नमूना ✓)।
+- अब तक की सीमा: तस्वीर सिर्फ़ वहीं दिखती है जहाँ क्लिप स्क्रीन नहीं भरती (rotate/pan/crop), blur जैसी ही।
+
+## Popup: गोल कोने, X, बाहर दबाकर बंद (2026-12-18, फ़ोन पर जाँच बाक़ी)
+- सब popup के ऊपर के दोनों कोने गोल (22dp): `PopupHost`, बड़ा पर्दा (`MobilePanel` overlay), Captions, Stickers।
+- **X:** `SheetCard` (Opacity, Effects, Adjust, Overlay, Voice effects) में X जुड़ा (= ✓ जैसा बंद; बदलाव लाइव लगते हैं)। बाक़ी में X/Cancel पहले से था (Background, Export, Speed, Volume, Mask, Key, Animation); Transition/Text/Sound/Filters का पर्दा, Captions, Stickers में Cancel बटन है, अलग X नहीं।
+- **बाहर दबाने पर बंद:** `PopupDismiss.kt` — हर popup अपना "बंद करो" `RegisterDismiss` से खुलने के क्रम में दर्ज करता है; बाहर (preview पर, या Captions/Stickers के ऊपर की पट्टी) दबाने से सबसे ऊपर वाला ही बंद, उसके नीचे वाला खुला रहता है (जैसे Chroma Key का पर्दा पहले, फिर Remove background)। जिन्हें preview चाहिए (Mask, Remove background/dropper) उनमें बाहर दबाना बंद (`BlockOutsideDismiss`)।
+- सीमा: popup खुले हों तो preview पर दबाना/खींचना बंद रहता है (दबाने से popup बंद होगा)।
+
+## Background: रंग player पर चुनना (2026-12-18, फ़ोन पर जाँच बाक़ी)
+- Eyedropper गोली दबाने पर player की जगह उसी पल का असली frame खुलता है (`PreviewDropper.kt`): एक ऊँगली से छुओ/खींचो → छल्ला उस जगह का रंग दिखाता है और वही Background का रंग बन जाता है; दो ऊँगली से pinch करके 8x तक बड़ा (और खिसका) कर सकते हो; ऊपर "Pinch to zoom video" पट्टी। गोली फिर दबाओ या sheet बंद करो तो बंद।
+- रंग frame से पढ़ा जाता है (rotate/zoom/crop लगी क्लिप में preview से थोड़ा अलग निकल सकता है)। पहले वाला sheet के अंदर का छोटा dropper हटा दिया।
+- (सुधार) Dropper का छल्ला अब ऊँगली की जगह नहीं कूदता: जहाँ है वहीं रहता है, ऊँगली खींचने पर वहीं से सरकता है; शुरू में बीच में। छल्ले की अंदर और बाहर दोनों तरफ़ सफ़ेद seema; बीच का बिंदु बड़ा, चुने रंग का, सफ़ेद seema वाला, और खींचते समय रंग के साथ बदलता है।
+- (सुधार) main menu का **Aspect ratio** अब सिर्फ़ ratio चुनने वाली छोटी sheet खोलता है (`ExportSheet(ratioOnly = true)`: शीर्षक "Aspect Ratio", Resolution/Frame rate/Bitrate/Format/Watermark/Export बटन नहीं)। पूरी Export Settings ऊपर के Export बटन से।
+- (सुधार) main menu / tool-patti को scroll करके कोई popup खोलो-बंद करो तो patti अब शुरू से नहीं, उसी जगह रहती है (`LocalToolbarScroll`, हर patti का अपना scroll `PopupHost` में)।
+- (सुधार) Background dropper से pinch-zoom और "Pinch to zoom video" पट्टी हटा दी; अब सिर्फ़ ऊँगली से छल्ला सरकता है।
+
+## CLIP फ़ैसले (2026-12-18)
+- **फ़ोन का CLIP: कई भाषाओं वाला** (वही `xlm-roberta-base-ViT-B-32`, int8 में ~400 MB अंदाज़न) — चुना गया। बनाना अभी रुका: ONNX बदलने के लिए pip से onnx/onnxscript/onnxruntime की अनुमति बाक़ी।
+- **Desktop CLIP fp16: लगा दिया** (`Tools/clipmatch.py`): GPU (Apple MPS / CUDA) पर `model.half()`, CPU पर fp32। असली मॉडल पर नमूना चला: हरा clip "green screen" से सही मिला, 12.3 s (मॉडल लोड समेत)। Tools cloud पर दोबारा publish करना है (clipmatch.py बदली)।
+
+## बाक़ी 42 transitions + 16 नए stickers + अपनी file/GIF (2026-12-18, फ़ोन पर जाँच बाक़ी)
+- **Transitions अब 62 (कोई "Soon" नहीं):** नए 42 — Wipe radial 2, Rubber wipe, Eraser, Venetian, Slide fade (3), Sliding, Smooth, Whip pan (3), Tunnel zoom, Snap cut, Dynamic (2), Camera (2), After image, Split vertical, Split panel, Grid, Double, Hip shapes, Collage, Cinematic, Tear, Cel flame, Light burst, Film burn, Exposure (3), Ambient, Crossfade (2), TV glitch (2), Pixels, Pixel sorter (2), OS 95। नाम सब भाषाओं में वही अंग्रेज़ी।
+- **नई तकनीक:** `Transitions.regions()` — कई टुकड़ों वाले mask (blinds, grid, pixels, bands) ; preview (`oldFrame`) और Android export (`Media3ReelRenderer`) दोनों कई टुकड़े काटते हैं। बिना mask वाले (slide fade, whip pan, camera, exposure, crossfade…) सिर्फ़ खिसकाव/ज़ूम/धुंधलापन/सफ़ेद चमक। hash (`hash()` = `abs(fmod(sin(a)*43758.5453,1))`) Kotlin और ffmpeg दोनों में एक जैसा।
+- **Desktop (`makereel.py` XFADE):** mask वाले सब अपने सूत्र से (34 नमूने चले ✓ और झलक देखी); बिना mask वाले सबसे पास के xfade से (जैसे whip pan = slide, camera = slide, dynamic = squeeze) — इसलिए desktop पर ये app के preview से थोड़े अलग दिखेंगे। Tools cloud पर दोबारा publish (makereel.py, stickers बदले)।
+- **Tests:** `TransitionsTest` — 62 अनोखे id, हर एक शुरू में पूरा पुराना frame, अंत में ग़ायब।
+- **Stickers 31 (पहले 15):** हर श्रेणी में 5 और — Stickers: fire, star, arrow, crown, heartbeat; GIFs: diwali, clap, newyear, loading, rain, birthday; Emoji: party, angry, sleep, think, surprised (`scripts/make_stickers.py`, हमारी अपनी art)।
+- **अपनी file:** Sticker sheet में पहली गोली "+": gallery से photo / video / **GIF** चुनो → overlay बनता है (desktop पर photo)।
+- **GIF import (फ़ोन):** चुना GIF `GifConverter` से mp4 बनकर chalta overlay बनता है (frames Android `Movie` से PNG, फिर ffmpeg `h264_mediacodec`; 10 s / 15 fps / 480 px तक; पारदर्शी हिस्सा काला)। bundled ffmpeg में GIF decoder नहीं है इसलिए यह रास्ता। Desktop पर GIF अभी तस्वीर की तरह।
+- अब भी बाक़ी: पूरा emoji set, GIF की पारदर्शिता, desktop पर GIF→video।
+- (सुधार) Transitions sheet का scroll: tile के कटे हिस्से (pixels/grid में सैकड़ों टुकड़े) अब हर बार नहीं बनते, एक बार बनकर याद रहते हैं; grid items को key/contentType दिया। फ़ोन पर जाँच बाक़ी।
+- (सुधार 2) Transition tiles अब हर एक एक बार छोटी तस्वीर (bitmap) में बनकर cache होती है; scroll में सिर्फ़ तस्वीर चिपकती है (पहले हर tile पर gradient+clipPath+layers थे)। ध्यान: debug APK release से धीमा होता है।
+- (सुधार 3) Panel (Transitions/Filters/Text/Sound) का scroll बीच में रुकता था: MobileEditor में panel का Box हर touch (drag समेत) consume कर देता था। अब सिर्फ़ पीछे touch जाने से रोकता है, drag consume नहीं करता। फ़ोन पर उँगली से जाँच बाक़ी।
+
+## फ़ोन के लिए CLIP model तैयार (2026-12-18) — Kotlin हिस्सा बाक़ी
+- user ने pip (onnx, onnxscript, onnxruntime, ml_dtypes, onnx_ir, protobuf — ~130 MB) की इजाज़त दी; पैकेज **scratch folder** में (`--target`), Tools/venv में कुछ नहीं जुड़ा।
+- desktop वाला वही model (`xlm-roberta-base-ViT-B-32`, laion5b) दो ONNX में बाँटा: image (ViT, input 1×3×224×224, mean/std CLIP की, output 512 normalized) और text (XLM-R, input_ids int64 [n,77], output 512 normalized)। int8 dynamic quantization:
+  - `cloud-data/models/android/clip-image.onnx` 96 MB (सिर्फ़ MatMul quant, per-channel — Conv quant करने पर सटीकता 0.94 थी, अब 0.97–0.999)
+  - `clip-text.onnx` 279 MB (असली से cosine 0.998)
+  - `clip-tokenizer.model` (XLM-R SentencePiece, ~5 MB)
+  - कुल ≈ 380 MB। sha256: image `de2e42a2…`, text `13f1eb1b…`।
+- जाँच: असली torch बनाम int8 के similarity में क्रम वही; Hindi/English दोनों टेक्स्ट।
+- **बाक़ी (Android):** XLM-R SentencePiece (unigram) tokenizer Kotlin में, image preprocess (bicubic resize 224 + center crop + normalize), `ClipMatcher` (onnxruntime-android पहले से है), model download की इजाज़त वाली स्क्रीन, फिर clip-match tool को desktop `clipmatch.py` जैसा जोड़ना। cloud पर `/v1/tools/models/android/` से ये फ़ाइलें देनी हैं।
+
+### फ़ोन पर smart clip-matching (Kotlin हिस्सा बना, फ़ोन पर चलाकर जाँचना बाक़ी)
+- `app/androidApp/.../tools/clip/`: `ClipTokenizer` (XLM-R SentencePiece unigram, `clip-tokenizer.model` सीधे पढ़ता है; python के open_clip के ids से 8 वाक्यों पर बिल्कुल मेल — `ClipMatchTest`), `ClipMatcher` (onnxruntime-android: पहले text model, फिर बंद करके image model — कम RAM वाले फ़ोन के लिए; हर पल की बीच की frame → 224 px preprocess), `ClipAssign` (clipmatch.py का चुनाव जैसा का तैसा: sim + 0.03×quality, लालची, एक पल दो बार नहीं, हर video कम से कम एक बार), `ClipModels` (3 फ़ाइलें, पक्के sha256; tokenizer का असली source HuggingFace, बाक़ी हमारा server `/v1/tools/models/android/`)।
+- `Text2ReelTool(clip = ClipMatcher)`: model उतरा हो तो हर card के `search` text (+ topic 30%) से video में दिखती चीज़ देखकर clip चुनता है; वरना/गड़बड़ी पर पहले जैसा (best clips / baari-baari)।
+- Setup स्क्रीन (फ़ोन, सब तैयार होने पर) में वैकल्पिक "स्मार्ट क्लिप-मिलान उतारो (~380 MB)"; `@download --clip-only` तीनों फ़ाइलें एक progress में उतारता है, रुककर आगे से चल सकता है। UI में "model / CLIP / ONNX" शब्द नहीं।
+- ध्यान: `Strings` की constructor 255 parameter की सीमा पर है — नई स्ट्रिंग सिर्फ़ `TimelineStrings` (`s.tl`) में जोड़ें (पहले `Strings` में जोड़ने पर `ClassFormatError` आया)।
+- बाक़ी: cloud को `cloud-data/models/android/clip-*.onnx` और `clip-tokenizer.model` परोसना (फ़ाइलें वहीं रखी हैं), फ़ोन पर 380 MB उतारकर असली text→reel से जाँच।
+
+### फ़ोन पर smart clip-matching की जाँच (2026-12-18, OPPO CPH2467) ✓
+- Cloud (`http://192.168.1.12:8090`, बिना key के 401 = ठीक) से Setup स्क्रीन के बटन द्वारा तीनों फ़ाइलें ~30 सेकंड में उतरीं (sha256 जाँच पास, `.ok` निशान बने)।
+- Text to Reel: 3 असली raw videos (पीली शर्ट, हरा स्वेटर, पर्दे के पास नाचता बच्चा) + 3 English cards → तीनों card को सही video/पल मिला (frames निकालकर आँख से जाँचा); log: "Matched the cards … (smart clip matching)"।
+- समय: पूरा काम ~1:45 मिनट (ज़्यादातर 3 बड़े videos का विश्लेषण; CLIP की 9 frames बहुत छोटा हिस्सा); RAM ~570 MB PSS।
+- ध्यान: फ़ोन की जगह 98% भरी (~2.7 GB खाली); System check "कम से कम 3 GB" माँगता है।
+- adb `input text` इस फ़ोन के keyboard पर अक्षर गिरा देता है — परीक्षण में key events से टाइप किया।
+- हिंदी cards से अलग परीक्षण बाक़ी (model बहुभाषी है, tokenizer हिंदी पर python से मिला)।
+- **हिंदी जाँच ✓ (फ़ोन):** cards जान-बूझकर उल्टे क्रम में (पर्दे → पीली शर्ट → हरा स्वेटर), सब देवनागरी हिंदी में; हर card को सही video मिला (1000150139 / 1000148975 / 1000149775)। क्रम उल्टा होने से साफ़ है कि यह file-क्रम का संयोग नहीं, सच में तस्वीर-text मिलान है (पहली English जाँच में card और video का क्रम एक जैसा था, इसलिए वह अकेली पक्की नहीं थी)।
+
+### Editor की ऊपरी patti हटी, पूरी screen (2026-12-18)
+- अलग top bar और **Home बटन हटाए** (वापसी सिस्टम Back से)। Export और ⋮ मेन्यू preview के ऊपर दाएँ कोने में तैरते गोल बटन (हल्की काली काँच-सी पृष्ठभूमि); Save (अगर बाक़ी) उनके साथ। वही शर्तें: पैनल/full-screen में छिपे।
+- फ़ोन पर editor खुलते ही **notification (status) bar छिपती है** (`SystemBars.hideStatus` हुक, `MainActivity` में; किनारे से swipe पर थोड़ी देर दिखती है); video बनते समय/editor बंद होने पर वापस। Editor के insets में सिर्फ़ नीचे की navigation bar और keyboard, नॉच नहीं — preview सबसे ऊपर तक।
+- **Titles (Text) पैनल अब Sticker जैसी बड़ी sheet (92% ऊँचाई, नीचे से चढ़ती, ऊपर गोल कोने, बाहर दबाने पर बंद)।** इसमें seek patti/play नहीं (preview ढका रहता है)। `MobileEditor` में `panelBody` निकाला गया; बाक़ी पैनल (Filters, Sound, Transition) पहले जैसे नीचे के हिस्से में।
+
+### फ़ोन का Home नया डिज़ाइन (2026-12-18)
+- Reference (YouTube Create जैसा ढाँचा, अपनी कला/रंग): ऊपर बड़ा **hero कार्ड** (New project), **Your projects** की पंक्ति, **Create with** के 4 टाइल (Text to Reel, Video editor, Best Clips, Autocut), नीचे nav में **बीच का बड़ा "+"**।
+- **"+" दबाने पर popup:** "Text to Reel" (नाम वाला नया-project dialog) या "Video editor" (video चुनो → project अपने आप बने → सीधे editor; कुछ न चुनो तो वह खाली project हट जाता है)। `quickEdit()` HomeScreen.kt में; Home के Video editor टाइल में भी वही।
+- Desktop का Home पहले जैसा। नए शब्द `TimelineStrings` में (`homeQuick`, `homeQuickHint`, `homeCreateWith`), तीनों भाषाओं में।
+- "+" popup सुंदर किया: सादे dialog की जगह गोल सफ़ेद कार्ड, भीतर दो रंगीन चौड़े विकल्प (गोल सफ़ेद icon, नाम, एक पंक्ति, तीर) — Text to Reel (बैंगनी→गुलाबी) और Video editor (cyan→बैंगनी); नीचे Cancel। नया शब्द `homePlusText` तीनों भाषाओं में।

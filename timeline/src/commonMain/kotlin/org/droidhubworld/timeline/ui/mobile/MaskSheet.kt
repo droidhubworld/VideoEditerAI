@@ -43,6 +43,7 @@ private val GUIDE = Color(0xFF5FE0C0)
 /** Mask: aakar chuno; khiskana, naap aur ghumana video par ungli se (`MaskGuide`). */
 @Composable
 internal fun MaskSheet(mask: String, onMask: (String) -> Unit, onCancel: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+    BlockOutsideDismiss()   // mask preview par khinchte hain
     val s = LocalEditorLabels.current
     val now = Mask.parse(mask)
     val names = s.maskNames.split(',')

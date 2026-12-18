@@ -38,10 +38,15 @@ object SpeedCurve {
     private fun parse(curve: String): Part? {
         if (curve.isEmpty()) return null
         val name = curve.substringBefore('@')
-        val points = if (name.startsWith(OWN)) name.removePrefix(OWN).split(',').mapNotNull { item ->
-            val v = item.split(':').mapNotNull { it.toDoubleOrNull() }
-            if (v.size == 2) Point(v[0].coerceIn(0.0, 1.0), v[1].coerceIn(SLOWEST, FASTEST)) else null
-        }.sortedBy { it.u }.takeIf { it.size >= 2 }
+        val points = if (name.startsWith(OWN)) name.removePrefix(OWN).split(',').let { items ->
+            // purana roop "c:1.0,3.0,0.4" (sirf speed, barabar doori par) bhi chalta hai
+            val old = items.map { it.toDoubleOrNull() }
+            if (old.size >= 2 && old.none { it == null }) even(old.map { it!!.coerceIn(SLOWEST, FASTEST) })
+            else items.mapNotNull { item ->
+                val v = item.split(':').mapNotNull { it.toDoubleOrNull() }
+                if (v.size == 2) Point(v[0].coerceIn(0.0, 1.0), v[1].coerceIn(SLOWEST, FASTEST)) else null
+            }.sortedBy { it.u }.takeIf { it.size >= 2 }
+        }
         else PRESETS[name]?.let(::even)
         val range = curve.substringAfter('@', "").split('-').mapNotNull { it.toDoubleOrNull() }
         return Part(name, points ?: return null, range.getOrElse(0) { 0.0 }, range.getOrElse(1) { 1.0 })

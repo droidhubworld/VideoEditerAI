@@ -45,6 +45,7 @@ internal fun AnimationSheet(
     }
     Column(Modifier.fillMaxWidth().background(Color(0xFF14181A)).padding(horizontal = 12.dp)) {
         Box(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+            RegisterDismiss(onCancel)
             Mark(true, Modifier.align(Alignment.CenterStart), onCancel)
             Text(s.animation.replace('\n', ' '), Modifier.align(Alignment.Center), color = Color.White, fontSize = 15.sp)
             Mark(false, Modifier.align(Alignment.CenterEnd), onDone)

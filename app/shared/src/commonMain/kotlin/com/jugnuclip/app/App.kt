@@ -1,8 +1,12 @@
 package com.jugnuclip.app
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -120,6 +124,8 @@ private fun AppContent(engine: Engine, serverUrl: String) {
     val bottomScreens = listOf(Screen.Home)
     val moreScreens = standaloneScreens + navItems.map { it.first }.filter { it !in bottomScreens && it !in standaloneScreens }
     var more by remember { mutableStateOf(false) }
+    var plusAsk by remember { mutableStateOf(false) }
+    var newRequest by remember { mutableStateOf(0) }
     // System "Back": har screen ek kadam peeche (tool -> project -> home); home par pehli baar sandesh, 2 second me doosri baar ऐप band
     var exitHint by remember { mutableStateOf(false) }
     // Project me reel.json bani hai? (Text to Reel chalne ke baad hi Scene editor / Make Reel khulte hain)
@@ -129,6 +135,20 @@ private fun AppContent(engine: Engine, serverUrl: String) {
         val p = current?.path.orEmpty()
         reelReady = p.isNotBlank() && runCatching { engine.allowFolder(p); engine.listFiles(p).items.any { it.name == "reel.json" } }.getOrDefault(false)
         needClips = reelReady && runCatching { com.jugnuclip.app.model.Reel.parse(engine.readText("$p/reel.json")).scenes.all { sc -> sc.video.isBlank() } }.getOrDefault(false)
+    }
+    if (plusAsk) androidx.compose.ui.window.Dialog(onDismissRequest = { plusAsk = false }) {
+        val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+        Column(Modifier.fillMaxWidth().graphicsLayer { this.shape = shape; clip = true }.background(androidx.compose.ui.graphics.Color.White).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(s.homeNew, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = androidx.compose.ui.graphics.Color(0xFF241B4A))
+            PlusChoice("✍️", s.navText2Reel, s.tl.homePlusText, listOf(androidx.compose.ui.graphics.Color(0xFF7C3AED), androidx.compose.ui.graphics.Color(0xFFEC4899))) {
+                plusAsk = false; com.jugnuclip.app.ui.state.RunGuard.leave { more = false; screen = Screen.Home; newRequest++ }
+            }
+            if (com.jugnuclip.app.timeline.MultiPick.handler != null) PlusChoice("🎞", s.tl.homeQuick, s.tl.homeQuickHint, listOf(androidx.compose.ui.graphics.Color(0xFF22D3EE), androidx.compose.ui.graphics.Color(0xFF7C3AED))) {
+                plusAsk = false
+                com.jugnuclip.app.ui.state.RunGuard.leave { formScope.launch { com.jugnuclip.app.ui.screens.quickEdit(engine) { p -> current = null; project = p; timelineFromEditor = false; more = false; screen = Screen.Timeline } } }
+            }
+            Text(s.cancel, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).graphicsLayer { this.shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp); clip = true }.clickable { plusAsk = false }.padding(horizontal = 18.dp, vertical = 8.dp), color = androidx.compose.ui.graphics.Color(0xFF6B6490), fontSize = 15.sp)
+        }
     }
     LaunchedEffect(exitHint) { if (exitHint) { kotlinx.coroutines.delay(2000); exitHint = false } }
     val atRoot = !more && (screen == Screen.Home || locked)
@@ -147,7 +167,7 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                 Screen.Check -> CheckScreen(engine, autoContinue = firstCheck) { firstCheck = false; screen = Screen.Home }
                 Screen.Setup -> SetupScreen(engine) { screen = Screen.Check }
                 Screen.Keywords -> KeywordsScreen(engine)
-                Screen.Home -> HomeScreen(engine, onSetup = { screen = Screen.Setup }) { current = it; screen = Screen.Project }
+                Screen.Home -> HomeScreen(engine, onSetup = { screen = Screen.Setup }, onQuickEdit = { p -> current = null; project = p; timelineFromEditor = false; screen = Screen.Timeline }, onTool = { sc -> screen = sc }, newRequest = newRequest) { current = it; screen = Screen.Project }
                 Screen.Project -> current?.let { p -> ProjectScreen(p, reelReady, needClips, onBack = { screen = Screen.Home }, onOpen = { screen = it }) }
                 Screen.Text2Reel -> Text2ReelScreen(engine, current, onBack = current?.let { { com.jugnuclip.app.ui.state.RunGuard.leave { screen = Screen.Project } } }, onRawSaved = { r -> current = current?.copy(raw = r) })
                 Screen.BestClips -> BestClipsScreen(engine, null, onBack = null)   // project se alag: apna alag kaam
@@ -177,6 +197,9 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                         navItems.filter { it.first in bottomScreens }.forEach { (sc, icon, label) ->
                             NavigationBarItem(selected = !more && screen == sc, onClick = { if (!locked || sc == Screen.Setup) com.jugnuclip.app.ui.state.RunGuard.leave { screen = sc; more = false } }, enabled = !locked || sc == Screen.Setup, icon = { Text(icon) }, label = { Text(label, maxLines = 1) })
                         }
+                        // bichka bada "+": video chuno, seedha editor (Text to Reel ke bina)
+                        if (!locked) NavigationBarItem(selected = false, onClick = { plusAsk = true
+                        }, icon = { Box(Modifier.size(46.dp).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF7C3AED), androidx.compose.ui.graphics.Color(0xFFEC4899))), androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) { Text("+", color = androidx.compose.ui.graphics.Color.White, fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) } }, label = { Text(s.tl.homeQuick, maxLines = 1) })
                         NavigationBarItem(selected = more || screen in moreScreens, onClick = { com.jugnuclip.app.ui.state.RunGuard.leave { more = true } }, icon = { Text("⋯") }, label = { Text(s.navMore, maxLines = 1) })
                     }   // patti ne status bar ki jagah le li: neeche dobara nahi
                 }
@@ -192,6 +215,21 @@ private fun AppContent(engine: Engine, serverUrl: String) {
             }
         }
     }
+    }
+}
+
+/** "+" popup ka ek vikalp: rangeen kaard, gol safed icon, naam aur ek line. */
+@Composable
+private fun PlusChoice(icon: String, title: String, hint: String, colors: List<androidx.compose.ui.graphics.Color>, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    Row(Modifier.fillMaxWidth().graphicsLayer { this.shape = shape; clip = true }.background(androidx.compose.ui.graphics.Brush.linearGradient(colors)).clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.size(52.dp).background(androidx.compose.ui.graphics.Color.White, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) { Text(icon, fontSize = 26.sp) }
+        Column(Modifier.weight(1f)) {
+            Text(title, color = androidx.compose.ui.graphics.Color.White, fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+            Text(hint, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
+        }
+        Text("→", color = androidx.compose.ui.graphics.Color.White, fontSize = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
     }
 }
 

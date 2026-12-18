@@ -65,6 +65,9 @@ interface TimelineHost {
     /** Chhota sandesh (phone par toast). */
     fun message(text: String) {}
 
+    /** Is device ka sabse bada export (chhoti taraf ke pixel): phone 1080 / 2160, desktop 4320. */
+    fun maxExportHeight(): Int = 4320
+
     /** Cut out ke mask banao (`Cutout`). true = ban gaye, false = nakam, null = yahan pehle se nahi bante (export me bante hain). */
     suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
     /** Us pal ka mask (PNG); null = nahi hai. */

@@ -22,7 +22,7 @@ class DeviceDoctorTest {
     @Test fun twoGbPhoneFails() = assertEquals(listOf("RAM"), bad(f(ram = 2_000_000_000)))
     @Test fun lowStorageFails() = assertEquals(listOf("Storage"), bad(f(free = 1_000_000_000)))
     @Test fun only32BitFails() = assertEquals(listOf("64-bit processor"), bad(f(abis = listOf("armeabi-v7a"))))
-    @Test fun modelsMissingIsNotBlocking() = assertTrue(DeviceDoctor.checks(f(), false).first { it.name.startsWith("Whisper") }.required.not())
+    @Test fun modelsMissingIsNotBlocking() = assertTrue(DeviceDoctor.checks(f(), false).first { it.name.startsWith("Voice") }.required.not())
 }
 
 class MviStoreTest {

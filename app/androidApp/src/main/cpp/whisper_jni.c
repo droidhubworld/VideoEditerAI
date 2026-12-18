@@ -73,6 +73,7 @@ JNIEXPORT jint JNICALL FN(nativeRun)(JNIEnv *env, jobject thiz, jlong hp, jfloat
     p.translate = translate ? true : false; p.no_context = true; p.single_segment = false;
     p.print_progress = false; p.print_realtime = false; p.print_timestamps = false; p.print_special = false;
     p.suppress_nst = true;
+    p.greedy.best_of = 1;           // fallback ke waqt 5 decoder (default) 5 guna kaam karte the; ek hi
     p.temperature_inc = 0.4f;       // galat lage to dobara koshish, par kam baar (default 0.2 = 5 baar)
     p.progress_callback = progress_cb; p.progress_callback_user_data = h;
     p.abort_callback = abort_cb; p.abort_callback_user_data = h;

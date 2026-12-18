@@ -20,6 +20,7 @@ internal actual fun keyEffect(key: ChromaKey): RenderEffect? = runCatching {
     builder.uniform("key", key.r, key.g, key.b)
     builder.uniform("sim", key.similarity); builder.uniform("blend", key.blend)
     builder.uniform("neutral", if (key.neutral) 1f else 0f)
+    key.spill.let { builder.uniform("spill", it[0], it[1], it[2]) }
     ImageFilter.makeRuntimeShader(builder, "content", null).asComposeRenderEffect()
 }.getOrNull()
 

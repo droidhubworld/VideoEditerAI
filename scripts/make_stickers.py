@@ -192,7 +192,140 @@ def cry(d, p):
         circle(d, x, ty + r, r, fill=BLUE)
         d.polygon(pts([(x - r * .85, ty + r * .6), (x + r * .85, ty + r * .6), (x, ty - r)]), fill=BLUE)
 
-ALL = [subscribe, like, share, bell, sparkles, namaste, wow, thanks, confetti, morning, smile, laugh, love, cool, cry]
+# ---- aur stickers ----
+ORANGE, GOLD, SKY, GREEN = (255, 140, 30), (255, 196, 40), (110, 190, 255), (70, 190, 90)
+
+def fire(d, p):
+    k = 1 + .07 * wave(p)
+    for scale, col in ((1.0, (235, 60, 30)), (.72, ORANGE), (.42, YELLOW)):
+        r = 70 * scale * k
+        cx, cy = 128 + 5 * wave(p + scale) , 176
+        d.polygon(pts([(cx, cy - 150 * scale * k + 10 * wave(p * 2 + scale)), (cx + r * .9, cy - 40 * scale), (cx + r, cy + 10),
+                       (cx, cy + 40 * scale + 20), (cx - r, cy + 10), (cx - r * .9, cy - 40 * scale)]), fill=col)
+        circle(d, cx, cy - 4, r * .95, fill=col)
+    d.rounded_rectangle(box(88, 214, 168, 232), 8 * S, fill=DARK)
+
+def star_big(d, p):
+    turn = p * 2 * math.pi / 5
+    star(d, 128, 130, 112, (230, 160, 20), spikes=5, inner=.45, turn=turn)
+    star(d, 128, 130, 96, YELLOW, spikes=5, inner=.45, turn=turn)
+    for i, (x, y) in enumerate(((40, 44), (216, 52), (214, 208), (42, 206))):
+        star(d, x, y, 8 + 12 * max(0, wave(p + i / 4)), WHITE)
+
+def arrow(d, p):
+    x = 128 + 18 * wave(p)
+    d.polygon(pts([(x - 100, 106), (x + 20, 106), (x + 20, 62), (x + 104, 128), (x + 20, 194), (x + 20, 150), (x - 100, 150)]), fill=RED, outline=WHITE, width=6 * S)
+
+def crown(d, p):
+    d.polygon(pts([(40, 190), (30, 84), (84, 130), (128, 62), (172, 130), (226, 84), (216, 190)]), fill=GOLD, outline=(160, 110, 10), width=6 * S)
+    d.rectangle(box(40, 190, 216, 214), fill=(220, 150, 20))
+    for x, c in ((74, RED), (128, BLUE), (182, GREEN)): circle(d, x, 168, 12, fill=c)
+    for i, (x, y) in enumerate(((30, 70), (128, 46), (226, 70))):
+        star(d, x, y, 6 + 14 * max(0, wave(p + i / 3)), WHITE)
+
+def heartbeat(d, p):
+    k = 1 + .18 * max(0, wave(p, 2))
+    heart(d, 128, 120, 84 * k, (225, 30, 60))
+    heart(d, 128, 112, 54 * k, (255, 110, 130))
+
+def diwali(d, p):
+    for i in range(5):
+        x = 36 + i * 46
+        d.chord(box(x - 20, 176, x + 20, 214), 0, 180, fill=(190, 90, 30))
+        r = 11 + 4 * wave(p + i / 5)
+        d.polygon(pts([(x, 130 - r * 2.2), (x + r, 160), (x, 182), (x - r, 160)]), fill=YELLOW)
+        d.polygon(pts([(x, 146 - r), (x + r * .5, 164), (x, 178), (x - r * .5, 164)]), fill=ORANGE)
+    text(d, 128, 54, "HAPPY", 40, GOLD, 4)
+    text(d, 128, 100, "DIWALI", 44, ORANGE, 4, WHITE)
+
+def clap(d, p):
+    a = 14 * max(0, wave(p, 2))
+    for lean in (-1, 1):
+        d.rounded_rectangle(box(128 + lean * (36 - a) - 30, 92, 128 + lean * (36 - a) + 30, 182), 28 * S, fill=(255, 205, 150), outline=DARK, width=4 * S)
+    for i in range(4):
+        ang = i * math.pi / 3 - math.pi * .75
+        r1, r2 = 100, 100 + 22 * max(0, wave(p, 2))
+        d.line(pts([(128 + math.cos(ang) * r1, 130 + math.sin(ang) * r1), (128 + math.cos(ang) * r2, 130 + math.sin(ang) * r2)]), fill=YELLOW, width=8 * S)
+    text(d, 128, 222, "CLAP", 34, WHITE, 3)
+
+def newyear(d, p):
+    text(d, 128, 74, "HAPPY", 40, WHITE, 4, (30, 40, 110))
+    text(d, 128, 126, "NEW YEAR", 40, GOLD, 4, (30, 40, 110))
+    for i in range(6):
+        ang = i * math.pi / 3 + p * 2
+        star(d, 128 + math.cos(ang) * 96, 190 + math.sin(ang) * 44, 12 + 6 * wave(p + i / 6), (255, 220, 90))
+
+def loading(d, p):
+    for i in range(12):
+        a = (i / 12 - p) * 2 * math.pi
+        t = ((i / 12 - p) % 1)
+        circle(d, 128 + math.sin(a) * 78, 128 - math.cos(a) * 78, 8 + 10 * (1 - t), fill=(255, 255, 255, int(70 + 185 * (1 - t))))
+
+def rain(d, p):
+    for dx, r in ((-44, 30), (0, 44), (44, 30)): circle(d, 128 + dx, 80, r, fill=(200, 210, 225))
+    d.rectangle(box(52, 80, 204, 110), fill=(200, 210, 225))
+    for i in range(9):
+        t = (p * 2 + i * .37) % 1
+        x = 54 + i * 18
+        d.line(pts([(x, 130 + t * 110), (x - 5, 146 + t * 110)]), fill=SKY, width=5 * S)
+
+def birthday(d, p):
+    text(d, 128, 52, "HAPPY", 38, PINK, 4, WHITE)
+    text(d, 128, 98, "BIRTHDAY", 38, GOLD, 4, DARK)
+    d.rounded_rectangle(box(52, 160, 204, 224), 10 * S, fill=(150, 90, 50))
+    d.rounded_rectangle(box(52, 146, 204, 176), 10 * S, fill=WHITE)
+    for x in (92, 128, 164):
+        d.rectangle(box(x - 5, 118, x + 5, 148), fill=SKY)
+        r = 9 + 3 * wave(p + x / 100)
+        d.polygon(pts([(x, 94), (x + r, 112), (x, 122), (x - r, 112)]), fill=ORANGE)
+
+def party(d, p):
+    y = face(d, p)
+    d.polygon(pts([(128, y - 130), (80, y - 54), (176, y - 54)]), fill=PINK, outline=WHITE, width=4 * S)
+    circle(d, 128, y - 132, 11 + 3 * wave(p), fill=GOLD)
+    for x in (92, 164): d.ellipse(box(x - 10, y - 38, x + 10, y - 6), fill=DARK)
+    d.chord(box(80, y - 20, 176, y + 66), 0, 180, fill=DARK)
+    for i in range(5):
+        ang = i * 1.3 + p * 6
+        star(d, 128 + math.cos(ang) * 112, 128 + math.sin(ang) * 100, 7, (255, 255, 255), spikes=4)
+
+def angry(d, p):
+    y = face(d, p, 2)
+    d.chord(box(0, 0, 0, 0), 0, 1, fill=None) if False else None
+    circle(d, 126, y - 3, 103, fill=(235, 70, 50))
+    for x, lean in ((92, -1), (164, 1)):
+        d.line(pts([(x - 22 * lean, y - 54), (x + 20 * lean, y - 30)]), fill=DARK, width=10 * S)
+        d.ellipse(box(x - 9, y - 28, x + 9, y - 4), fill=DARK)
+    d.arc(box(88, y + 30, 168, y + 80), 205, 335, fill=DARK, width=9 * S)
+    for i in range(3):
+        d.line(pts([(196 + i * 8, 40 - 6 * wave(p, 2)), (212 + i * 8, 24 - 6 * wave(p, 2))]), fill=(255, 220, 90), width=6 * S)
+
+def sleep_(d, p):
+    y = face(d, p, 3)
+    for x in (92, 164): d.line(pts([(x - 16, y - 18), (x + 16, y - 18)]), fill=DARK, width=8 * S)
+    d.ellipse(box(112, y + 18, 144, y + 48), fill=DARK)
+    for i in range(3):
+        t = (p + i / 3) % 1
+        text(d, 190 + 20 * t, 70 - 70 * t, "Z", 22 + 20 * t, WHITE, 3, (60, 90, 200))
+
+def think(d, p):
+    y = face(d, p, 3)
+    for x in (92, 164): d.ellipse(box(x - 10, y - 38, x + 10, y - 8), fill=DARK)
+    d.line(pts([(92, y + 40), (160, y + 34)]), fill=DARK, width=8 * S)
+    d.line(pts([(70, y - 54), (112, y - 62)]), fill=DARK, width=7 * S)
+    for i, (x, y2, r) in enumerate(((200, 40, 7), (214, 24, 10), (230, 8, 13))):
+        circle(d, x - 14, y2 + 6 + 2 * wave(p + i / 3), r, fill=WHITE)
+
+def surprised(d, p):
+    y = face(d, p, 4)
+    for x in (92, 164):
+        circle(d, x, y - 24, 17, fill=WHITE, outline=DARK, width=4 * S)
+        circle(d, x, y - 24, 7 + 2 * wave(p, 2), fill=DARK)
+    d.ellipse(box(110, y + 20, 146, y + 70 + 6 * wave(p, 2)), fill=DARK)
+    for x in (70, 186): d.line(pts([(x - 14, y - 62), (x + 14, y - 66)]), fill=DARK, width=7 * S)
+
+ALL = [subscribe, like, share, bell, sparkles, namaste, wow, thanks, confetti, morning, smile, laugh, love, cool, cry,
+       fire, star_big, arrow, crown, heartbeat, diwali, clap, newyear, loading, rain, birthday, party, angry, sleep_, think, surprised]
 
 def sheet(draw):
     out = Image.new("RGBA", (CELL * 4, CELL * 4), (0, 0, 0, 0))
@@ -209,5 +342,5 @@ if __name__ == "__main__":
     for f in dirs: os.makedirs(f, exist_ok=True)
     for draw in ALL:
         im = sheet(draw)
-        for f in dirs: im.save(os.path.join(f, draw.__name__ + ".png"), optimize=True)
+        for f in dirs: im.save(os.path.join(f, draw.__name__.rstrip("_") + ".png"), optimize=True)
     print(len(ALL), "sheets ->", *dirs)

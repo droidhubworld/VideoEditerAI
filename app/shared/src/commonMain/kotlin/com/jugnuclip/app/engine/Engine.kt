@@ -33,6 +33,8 @@ data class AdConfig(val enabled: Boolean = true, val waitSec: Int = DEFAULT_WAIT
 }
 
 interface Engine {
+    /** Is device ka sabse bada export (chhoti taraf ke pixel). Phone par encoder se poochhkar chhota. */
+    fun maxExportHeight(): Int = 4320
     suspend fun doctor(): List<CheckResult>
     suspend fun startJob(script: String, args: List<String>): JobInfo
     /** Job ki saari events (purani bhi), job khatam hone par flow band. */
@@ -78,6 +80,9 @@ interface Engine {
     }
     /** Poori reel ki aawaz `from` second se (PCM s16le, stereo, 44100 Hz); null = is platform par nahi. */
     /** Clip ka ulta roop `dest` folder me; nayi file ka path. null = is platform par nahi / nahi bana. */
+    /** GIF ko mp4 video banao (overlay ki tarah chalane ke liye); nayi file ka path, na bane to null. */
+    suspend fun gifToVideo(dest: String, path: String): String? = null
+
     suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = null
 
     suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? = null
@@ -89,6 +94,8 @@ interface Engine {
     suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList()): ByteArray? = null
 
     // --- setup, settings, keywords ---
+    /** Phone: smart clip-matching ke file utre hue hain? (desktop par nahi poochha jata) */
+    suspend fun clipReady(): Boolean = false
     suspend fun setupStatus(): SetupStatus
     suspend fun settings(): CloudSettings
     /** Sirf diye hue fields badalte hain. `shareKeywords`: true/false = faisla; clearShare = dobara "poocha nahi" par le jao. */

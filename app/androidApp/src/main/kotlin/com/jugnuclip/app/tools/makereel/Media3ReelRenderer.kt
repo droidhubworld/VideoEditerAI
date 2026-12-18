@@ -86,7 +86,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
                 .apply { if (v.start > 0.01) addGap((v.start * 1_000_000).toLong()) }.addItem(said).build()
         }
-        exportComposition(context, Composition.Builder(sequences).build(), out, progress)
+        exportComposition(context, Composition.Builder(sequences).setEffects(ExportFinish.effects(spec.export, spec.format, spec.width, spec.height)).build(), out, progress, spec.export)
     }
 
     private fun item(spec: ReelSpec, s: SpecScene, c: SceneClip, quiet: Boolean, before: Pair<SpecScene, SceneClip>?, from: Double, sheets: Map<String, Bitmap>): EditedMediaItem {
@@ -124,7 +124,11 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         // ghumav ya khiskav ho to poori tasveer par ek hi baar (pehle bharkar kaatne se kinare kho jate)
         val placed = s.crop == null && (s.rotate != 0 || s.panX != 0.5 || s.panY != 0.5)
         // Crop screen ka dabba: pehle kato, ghumao, phir poora frame me bithao (kinare kaale)
-        val framed: List<Effect> = s.crop?.let { c ->
+        val back = org.droidhubworld.timeline.model.CanvasBack.parse(spec.canvas)   // Canvas: kinaron par rang / dhundhla (None = purana kaala)
+        val framed: List<Effect> = if (back != null && (s.crop != null || placed)) listOf(CanvasFrame(
+            if (s.crop != null) Turned(s.rotate, w, h, 1f, 0.5f, 0.5f, fit = true) else Turned(s.rotate, w, h, s.zoom.toFloat(), s.panX.toFloat(), s.panY.toFloat()), back)).let { canvas ->
+            s.crop?.let { c -> listOf(Crop((2 * c.x - 1).toFloat(), (2 * (c.x + c.w) - 1).toFloat().coerceAtMost(1f), (1 - 2 * (c.y + c.h)).toFloat().coerceAtLeast(-1f), (1 - 2 * c.y).toFloat())) + canvas } ?: canvas
+        } else s.crop?.let { c ->
             listOfNotNull(
                 Crop((2 * c.x - 1).toFloat(), (2 * (c.x + c.w) - 1).toFloat().coerceAtMost(1f), (1 - 2 * (c.y + c.h)).toFloat().coerceAtLeast(-1f), (1 - 2 * c.y).toFloat()),
                 if (s.rotate != 0) ScaleAndRotateTransformation.Builder().setRotationDegrees(-s.rotate.toFloat()).build() else null,
@@ -166,6 +170,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             // harkat rang ke baad (khali jagah kaali rahe), text se pehle
             *(if (moving) arrayOf(slide, fade) else emptyArray()),
             *listOfNotNull(detail(s.adjust)).toTypedArray(),
+            *listOfNotNull(PixelEffect.of(s.motion)).toTypedArray(),   // pixel effect (blur, fisheye, VHS...)
             OverlayEffect(ImmutableList.of<TextureOverlay>(text)),
             // overlay tasveer video ke rang-sudhaar aur text ke baad: sabse upar
             *listOfNotNull(pictureOverlay(spec, from, s.duration, sheets)?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) }).toTypedArray(),
@@ -175,7 +180,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         val audio = if (gain != 1.0 || s.fadeIn > 0 || s.fadeOut > 0) listOf<AudioProcessor>(GainProcessor(gain, s.fadeIn, s.fadeOut, s.duration)) else emptyList()
         val b = EditedMediaItem.Builder(media.build()).setEffects(Effects(audio, video))
         if (c.isImage) b.setFrameRate(30).setDurationUs(durUs.toLong())
-        else if (c.curve.isNotEmpty()) b.setSpeed(curveSpeed(c.curve, s.duration * c.speed))
+        else if (SpeedCurve.exists(c.curve)) b.setSpeed(curveSpeed(c.curve, s.duration * c.speed))
         else if (c.speed != 1.0) b.setSpeed(object : SpeedProvider {
             override fun getSpeed(timeUs: Long) = c.speed.toFloat()
             override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
@@ -318,10 +323,10 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                 if (p < 1f) {
                     val pose = Transitions.pose(s.transition, p)
                     canvas.save()
-                    Transitions.region(pose, w.toFloat(), h.toFloat())?.let { xy ->
+                    Transitions.regions(pose, w.toFloat(), h.toFloat())?.let { polygons ->
                         // region purane frame ke apne naap me hai, isliye khiskav / zoom ke baad kaatna
                         canvas.translate(w * pose.shiftX, h * pose.shiftY)
-                        canvas.clipPath(Path().apply { moveTo(xy[0], xy[1]); for (i in 2 until xy.size step 2) lineTo(xy[i], xy[i + 1]); close() })
+                        canvas.clipPath(Path().apply { polygons.forEach { xy -> moveTo(xy[0], xy[1]); for (i in 2 until xy.size step 2) lineTo(xy[i], xy[i + 1]); close() } })
                         canvas.translate(-w * pose.shiftX, -h * pose.shiftY)
                     }
                     canvas.translate(w * pose.shiftX, h * pose.shiftY)
@@ -407,12 +412,13 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
 }
 
 /** Composition ko mp4 me likho (main thread par), progress ke saath; cancel par adhoori file hatti hai. */
-internal suspend fun exportComposition(context: Context, composition: Composition, out: File, progress: (Float) -> Unit) = withContext(Dispatchers.Main) {
+internal suspend fun exportComposition(context: Context, composition: Composition, out: File, progress: (Float) -> Unit, settings: org.droidhubworld.timeline.model.ExportSettings? = null) = withContext(Dispatchers.Main) {
     var transformer: Transformer? = null
     try {
         suspendCancellableCoroutine<Unit> { cont ->
-            // H.264: HEVC se kam bhaari, aur har phone / app par chalta hai
-            val t = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264).addListener(object : Transformer.Listener {
+            // chuni settings: format + bitrate (na mile to H.264, jo har phone par chalta hai)
+            val t = Transformer.Builder(context).setVideoMimeType(if (settings?.codec == "h265") MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
+                .apply { if (settings != null) setEncoderFactory(ExportFinish.encoders(context, settings)) }.addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) { if (cont.isActive) cont.resume(Unit) }
                 override fun onError(composition: Composition, exportResult: ExportResult, e: ExportException) { if (cont.isActive) cont.resumeWithException(e) }
             }).build()

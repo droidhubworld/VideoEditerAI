@@ -52,6 +52,7 @@ private val LANGUAGES = listOf(
  */
 @Composable
 internal fun CaptionsSheet(host: TimelineHost, timeline: Timeline, onChange: (Timeline) -> Unit, onClose: () -> Unit, modifier: Modifier) {
+    org.droidhubworld.timeline.ui.mobile.RegisterDismiss(onClose)
     val s = LocalEditorLabels.current
     val scope = rememberCoroutineScope()
     var language by remember { mutableStateOf(0) }   // 0 = auto, warna LANGUAGES[i-1]

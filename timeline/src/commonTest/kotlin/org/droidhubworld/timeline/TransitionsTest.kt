@@ -13,13 +13,28 @@ class TransitionsTest {
     @Test fun endsWithTheOldFrameGone() {
         Transitions.IDS.drop(1).forEach { id ->
             val pose = Transitions.pose(id, 1f)
-            val region = Transitions.region(pose, 90f, 160f)
-            val inFrame = region != null && when (pose.mask) {
-                TransitionMask.CIRCLE -> false   // ghera frame se bada ho chuka
-                else -> area(region) > 1f
+            val regions = Transitions.regions(pose, 90f, 160f)
+            val inFrame = regions != null && when (pose.mask) {
+                TransitionMask.CIRCLE, TransitionMask.DIAMOND -> false   // ghera frame se bada ho chuka
+                else -> regions.sumOf { area(it).toDouble() } > 1.0
             }
-            assertTrue(pose.alpha == 0f || pose.shiftX == -1f || pose.shiftY == -1f || (pose.mask != TransitionMask.NONE && !inFrame), id)
+            assertTrue(pose.alpha == 0f || kotlin.math.abs(pose.shiftX) == 1f || kotlin.math.abs(pose.shiftY) == 1f || (pose.mask != TransitionMask.NONE && !inFrame), id)
             assertEquals(0f, pose.cover, id)
+        }
+    }
+
+    @Test fun everyNewTransitionHasAName() {
+        assertEquals(62, Transitions.IDS.size)
+        assertEquals(Transitions.IDS.size, Transitions.IDS.toSet().size)
+    }
+
+    @Test fun startsWithTheWholeOldFrame() {
+        Transitions.IDS.drop(1).forEach { id ->
+            val pose = Transitions.pose(id, 0f)
+            val whole = (Transitions.regions(pose, 90f, 160f)?.sumOf { area(it).toDouble() } ?: 14400.0)
+            assertTrue(pose.alpha == 1f && pose.cover == 0f && pose.shiftX == 0f && pose.shiftY == 0f || id == "zoom", id)
+            // mask: shuru me poora frame (ya usse bada ghera) dikhe
+            assertTrue(whole >= 14000.0 || pose.mask == TransitionMask.CIRCLE || pose.mask == TransitionMask.DIAMOND, "$id $whole")
         }
     }
 

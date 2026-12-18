@@ -40,7 +40,8 @@ internal fun StickerImage(sheet: ImageBitmap, frame: Int, modifier: Modifier) {
 
 /** Sticker / GIF / Emoji chunne ki sheet: khoj, teen tab, chalte hue dabbe. */
 @Composable
-internal fun StickerSheet(host: TimelineHost, onPick: (Sticker) -> Unit, onClose: () -> Unit, modifier: Modifier) {
+internal fun StickerSheet(host: TimelineHost, onPick: (Sticker) -> Unit, onClose: () -> Unit, onFile: () -> Unit, modifier: Modifier) {
+    org.droidhubworld.timeline.ui.mobile.RegisterDismiss(onClose)
     val s = LocalEditorLabels.current
     var tab by remember { mutableStateOf(StickerKind.STICKER) }
     var query by remember { mutableStateOf("") }
@@ -71,6 +72,16 @@ internal fun StickerSheet(host: TimelineHost, onPick: (Sticker) -> Unit, onClose
         }
         LazyVerticalGrid(GridCells.Fixed(if (tab == StickerKind.GIF) 2 else 4), Modifier.fillMaxSize().padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // apni file (photo / GIF / video) gallery se
+            item(key = "gallery") {
+                Box(Modifier.fillMaxWidth().aspectRatio(if (tab == StickerKind.GIF) 1f else 1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF383838)).clickable(onClick = onFile), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(28.dp)) {
+                        val line = 3.dp.toPx()
+                        drawLine(Color.White, androidx.compose.ui.geometry.Offset(size.width / 2, 0f), androidx.compose.ui.geometry.Offset(size.width / 2, size.height), line)
+                        drawLine(Color.White, androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2), line)
+                    }
+                }
+            }
             items(shown, key = { it.id }) { sticker ->
                 val sheet = rememberPicture(host, sticker.source)
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).clickable { onPick(sticker) }) {

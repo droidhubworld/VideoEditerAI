@@ -50,6 +50,8 @@ internal fun SheetCard(title: String, all: Boolean, onAll: ((Boolean) -> Unit)?,
     val s = LocalEditorLabels.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(Mo.Surface).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            SheetMark(true, Modifier, onDone)
+            Spacer(Modifier.width(6.dp))
             Text(title, Modifier.weight(1f), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             if (onAll != null) Row(Modifier.clip(RoundedCornerShape(20.dp)).clickable(interactionSource = null, indication = null) { onAll(!all) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(22.dp)) {

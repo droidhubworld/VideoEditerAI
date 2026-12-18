@@ -33,7 +33,7 @@ internal object Ed {
 
 internal enum class Icon { Folder, Music, Titles, Transition, Effects, Elements, Split, Undo, Redo, Trash, Cut, Crop, Speed, Color, Screen, Sliders,
     Prev, Next, Play, Pause, Stop, Camera, Volume, Full, Monitor, Render, Marker, Mic, Mixer, Fit, Minus, Plus, Lock, Eye, AddTrack, Link, NewFolder, Search, Back, Copy, Save, Home, Upload, More, Down, Filters, Bowtie, Sticker, Captions, Opacity, Keyframe,
-    Scissors, Sparkle, Tune, NoBackground, Join, Speaker, Cleanup, VoiceFx, Extract, Gauge, Reverse, Rotate, Replace, Rearrange, Motion, EyeOff, Grip, Letter, Note, Pip, Backdrop, Mask, Curve }
+    Scissors, Sparkle, Tune, NoBackground, Join, Speaker, Mute, Cleanup, VoiceFx, Extract, Gauge, Reverse, Rotate, Replace, Rearrange, Motion, EyeOff, Grip, Letter, Note, Pip, Backdrop, Mask, Curve, KeyframeOff }
 
 /** Apne line-icons (Canvas); koi icon library nahi. 24x24 ke khaane me bane hain. */
 @Composable
@@ -106,6 +106,7 @@ private fun DrawScope.glyph(i: Icon, c: Color) {
         Icon.Tune -> { l(3f, 8f, 8f, 8f); dot(11f, 8f, 2.6f); l(14f, 8f, 21f, 8f); l(3f, 16f, 11f, 16f); dot(14f, 16f, 2.6f); l(17f, 16f, 21f, 16f) }
         Icon.NoBackground -> { path(3f, 8f, 3f, 3f, 8f, 3f); path(16f, 3f, 21f, 3f, 21f, 8f); path(21f, 16f, 21f, 21f, 16f, 21f); path(8f, 21f, 3f, 21f, 3f, 16f); dot(12f, 9f, 3f); drawArc(c, 180f, 180f, false, p(6.5f, 14f), Size(11f * u, 8f * u), style = w) }
         Icon.Join -> { path(3f, 6f, 12f, 12f, 3f, 18f, close = true); path(21f, 6f, 12f, 12f, 21f, 18f, close = true) }
+        Icon.Mute -> { path(3f, 9f, 7f, 9f, 12f, 4f, 12f, 20f, 7f, 15f, 3f, 15f, close = true); l(15f, 9f, 21f, 15f); l(21f, 9f, 15f, 15f) }
         Icon.Speaker -> { path(3f, 9f, 7f, 9f, 12f, 4f, 12f, 20f, 7f, 15f, 3f, 15f, close = true); drawArc(c, -50f, 100f, false, p(10f, 8f), Size(7f * u, 8f * u), style = w); drawArc(c, -55f, 110f, false, p(9f, 4f), Size(12f * u, 16f * u), style = w) }
         Icon.Cleanup -> { path(12f, 3f, 4f, 3f, 4f, 17f, 8f, 17f, 11f, 21f, 14f, 17f, 20f, 17f, 20f, 11f); path(17f, 1.5f, 18.3f, 5.2f, 22f, 6.5f, 18.3f, 7.8f, 17f, 11.5f, 15.7f, 7.8f, 12f, 6.5f, 15.7f, 5.2f, close = true); l(8f, 9f, 8f, 12f); l(11f, 8f, 11f, 13f) }
         Icon.VoiceFx -> { dot(9f, 8f, 3.5f); drawArc(c, 180f, 180f, false, p(3f, 15f), Size(12f * u, 11f * u), style = w); l(16f, 7f, 16f, 11f); l(19f, 4f, 19f, 14f); l(22f, 7f, 22f, 11f) }
@@ -122,6 +123,7 @@ private fun DrawScope.glyph(i: Icon, c: Color) {
         }
         Icon.Grip -> { l(5f, 9f, 19f, 9f); l(5f, 15f, 19f, 15f) }
         Icon.Motion -> { dot(15.5f, 12f, 6f); l(2f, 8f, 7f, 8f); l(2f, 12f, 6f, 12f); l(2f, 16f, 7f, 16f) }
+        Icon.KeyframeOff -> { path(12f, 2f, 21f, 12f, 12f, 22f, 3f, 12f, close = true); l(8.5f, 12f, 15.5f, 12f) }
         Icon.Keyframe -> { path(12f, 2f, 21f, 12f, 12f, 22f, 3f, 12f, close = true); l(8.5f, 12f, 15.5f, 12f); l(12f, 8.5f, 12f, 15.5f) }
         Icon.Mask -> { path(3f, 3f, 21f, 3f, 21f, 21f, 3f, 21f, close = true); dot(12f, 12f, 5f) }
         Icon.Curve -> { l(4f, 4f, 4f, 20f); l(4f, 20f, 20f, 20f); path(7f, 17f, 12f, 16f, 16f, 12f, 19f, 5f) }

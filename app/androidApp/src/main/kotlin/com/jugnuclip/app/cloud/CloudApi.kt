@@ -64,4 +64,26 @@ class CloudApi(base: String) {
 
     /** HTTP status (201 = le li); net na mile to 0. */
     fun postCrash(key: String, body: JsonObject): Int = runCatching { call("POST", "/v1/crash", key, body.toString()).status }.getOrDefault(0)
+
+    /** Upyog ki ginti (sirf ginti, koi naam nahi). HTTP status; net na mile to 0. */
+    fun postUsage(key: String, body: JsonObject): Int = runCatching { call("POST", "/v1/usage", key, body.toString()).status }.getOrDefault(0)
+
+    /** User ka naya keyword rule (sirf jab usne ijazat di ho). 201 = le liya. */
+    fun suggest(key: String, body: JsonObject): Int = runCatching { call("POST", "/v1/keywords/suggest", key, body.toString()).status }.getOrDefault(0)
+
+    class Keywords(val status: Int, val body: String?, val etag: String?)
+
+    /** Latest bg_keywords.json. 304 = jo paas hai wahi latest. */
+    fun keywords(key: String, etag: String?): Keywords {
+        val c = URL("$base/v1/keywords").openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 15_000; c.readTimeout = 30_000
+            c.setRequestProperty("X-Api-Key", key)
+            if (etag != null) c.setRequestProperty("If-None-Match", etag)
+            val code = c.responseCode
+            if (code == 304) return Keywords(304, null, etag)
+            if (code != 200) throw CloudException("keywords: $code")
+            return Keywords(code, c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }, c.getHeaderField("ETag"))
+        } finally { c.disconnect() }
+    }
 }

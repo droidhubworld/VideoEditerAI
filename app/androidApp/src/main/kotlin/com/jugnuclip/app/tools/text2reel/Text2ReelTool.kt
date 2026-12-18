@@ -25,6 +25,8 @@ class Text2ReelTool(
     private val durationOf: (File) -> Double = { 0.0 },
     /** Video ko dekhkar ank (Best Clips wala). null = nahi ho sakta: tab videos bas baari-baari se baante jaate hain. */
     private val analyse: suspend (File) -> VideoStats? = { null },
+    /** Smart clip-matching (model utra ho to): card ke text se milta pal. null / taiyar nahi = pehle jaisa tarika. */
+    private val clip: com.jugnuclip.app.tools.clip.ClipSearch? = null,
 ) : AndroidTool {
     private val VIDEOS = setOf("mp4", "mov", "m4v", "mkv", "webm", "3gp", "ts")
     private fun opt(args: List<String>, name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
@@ -44,7 +46,7 @@ class Text2ReelTool(
         val plan = ReelPlanner.plan(text, kw, fmt)
         if (plan.scenes.isEmpty()) { ctx.emit(EngineEvent.Error(tr("No cards could be made from the text.", "टेक्स्ट से कोई कार्ड नहीं बना।", "text से कोई card नहीं बना।"))); return 2 }
 
-        ctx.emit(EngineEvent.Step(2, 2, tr("Writing reel.json + plan.txt", "reel.json और plan.txt लिख रहा हूँ", "reel.json + plan.txt लिख रहा हूँ")))
+        ctx.emit(EngineEvent.Step(2, 2, tr("Putting the reel together", "reel जोड़ी जा रही है", "reel जोड़ी जा रही है")))
         val rawDir = raw?.let { paths.safe(it) }?.takeIf { it.isDirectory }
         val videos = rawDir?.walkTopDown()?.filter { it.isFile && it.extension.lowercase() in VIDEOS }?.sortedBy { it.name }?.toList().orEmpty()
         // Har video ko dekho, achhe pal chuno (text2reel.py jaisa: 3s ke, har video se pehle ek); bache cards baari-baari se
@@ -54,9 +56,17 @@ class Text2ReelTool(
             ctx.emit(EngineEvent.Progress("videos", i + 1, videos.size, v.name, 0))
             v.path to st
         }
+        // Model taiyar ho to har card ke text se milta pal (tasveer dekhkar); warna achhe pal (best)
+        val clipChoices = if (clip != null && clip.ready() && videos.isNotEmpty() && stats.any { it.second != null }) {
+            ctx.emit(EngineEvent.Log(tr("Matching each card to what the videos show…", "हर कार्ड को वीडियो में दिखती चीज़ से मिला रहा हूँ…", "हर card को video में दिखती चीज़ से मिला रहा हूँ…")))
+            try {
+                clip.match(plan.scenes.map { it.search }, plan.topic, ClipScorer.best(stats, 3.0, plan.scenes.size * 3).first, 3.0) { d, t -> ctx.emit(EngineEvent.Progress("frames", d, t, "", 0)) }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Throwable) { null }
+        } else null
         val best = if (stats.any { it.second != null }) ClipScorer.forCards(ClipScorer.best(stats, 3.0, plan.scenes.size).first) else emptyList()
         val spread = ClipSpreader.spread(plan.scenes.map { it.duration * it.speed }, videos.map { it.path to durationOf(it) })
-        val picks = plan.scenes.indices.map { i -> best.getOrNull(i)?.let { it.video to it.start } ?: spread[i] }
+        val picks = plan.scenes.indices.map { i -> clipChoices?.getOrNull(i)?.let { it.video to Math.round(it.start * 100) / 100.0 } ?: best.getOrNull(i)?.let { it.video to it.start } ?: spread[i] }
         File(outDir, "reel.json").writeText(ReelWriter.reelJson(plan, fmt, rawDir?.path.orEmpty(), picks))
         File(outDir, "plan.txt").writeText(ReelWriter.planText(src.nameWithoutExtension, plan, fmt, raw != null))
 
@@ -68,6 +78,7 @@ class Text2ReelTool(
             else -> tr("❌ ${total.toInt()}s is too long: split into ${-(-total.toInt() / 55)} Reels", "❌ ${total.toInt()}s बहुत लंबा: ${-(-total.toInt() / 55)} रीलों में तोड़ो", "❌ ${total.toInt()}s बहुत लंबा: ${-(-total.toInt() / 55)} Reels में तोड़ो")
         }))
         ctx.emit(EngineEvent.Log(when {
+            clipChoices != null -> tr("ℹ️ Matched the cards to what is shown in ${videos.size} videos (smart clip matching); change them in the Scene editor.", "ℹ️ कार्डों को ${videos.size} वीडियो में दिखती चीज़ों से मिलाया (स्मार्ट क्लिप-मिलान); सीन एडिटर में बदल सकते हैं।", "ℹ️ cards को ${videos.size} videos में दिखती चीज़ों से match किया (smart clip-matching); Scene editor में बदल सकते हैं।")
             best.isNotEmpty() -> tr("ℹ️ Picked clear, good moments from ${videos.size} videos (it does not yet know what is in them); change them in the Scene editor.", "ℹ️ ${videos.size} वीडियो देखकर साफ़ और अच्छे पल चुने (वीडियो में क्या है, यह अभी नहीं पहचानता); दृश्य संपादक में बदल सकते हो।", "ℹ️ ${videos.size} video देखकर clear और अच्छे पल select किए (video में क्या है, यह अभी नहीं पहचानता); Scene editor में change कर सकते हो।")
             picks.any { it != null } -> tr("ℹ️ Shared ${videos.size} videos across the cards in order; change them in the Scene editor.", "ℹ️ ${videos.size} वीडियो कार्डों में क्रम से बाँटे; दृश्य संपादक में बदल सकते हो।", "ℹ️ ${videos.size} video cards में order से बाँटे; Scene editor में change कर सकते हो।")
             raw != null -> tr("⚠️ No video found in the chosen folder; every card's video is empty.", "⚠️ चुने फ़ोल्डर में कोई वीडियो नहीं मिला; हर कार्ड का वीडियो खाली है।", "⚠️ selected folder में कोई video नहीं मिला; हर card का video खाली है।")

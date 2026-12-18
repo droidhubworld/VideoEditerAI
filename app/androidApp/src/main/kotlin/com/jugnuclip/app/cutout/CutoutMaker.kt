@@ -25,9 +25,12 @@ fun cutoutModel(cloudUrl: String) = ModelSpec(
     listOf("https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx") +
         if (cloudUrl.isNotBlank()) listOf("${cloudUrl.trimEnd('/')}/v1/tools/models/android/modnet.onnx") else emptyList())
 
-private const val SIDE = 512   // lambi bhuja
+private const val SIDE = 384   // lambi bhuja (512 se ~1.8 guna tez; kinare thode kam saaf)
 
 /** Cut out ke mask banata hai (`Cutout` wali jagah par). Jo mask pehle se hain unhe chhod deta hai. */
+/** Bundled ffmpeg (native lib folder se); `MainActivity` set karta hai. */
+object Ffmpeg { @Volatile var file: File? = null }
+
 class CutoutMaker(private val paths: AppPaths, private val cloudUrl: String) {
     private val downloader = ModelDownloader()
 
@@ -46,14 +49,17 @@ class CutoutMaker(private val paths: AppPaths, private val cloudUrl: String) {
             base = 30
         }
         val env = OrtEnvironment.getEnvironment()
-        val frames = if (photo) null else MediaMetadataRetriever().apply { setDataSource(source.path) }
+        // video: sab frame ek hi ffmpeg se (har frame alag nikalna dheema tha); na chale to purana tarika
+        val temp = File(folder, ".frames")
+        val ready = !photo && extract(source, need.first(), need.last(), temp, isStopped)
+        val frames = if (photo || ready) null else MediaMetadataRetriever().apply { setDataSource(source.path) }
         try {
             OrtSession.SessionOptions().use { options ->
                 options.setIntraOpNumThreads(4)
                 env.createSession(model.path, options).use { session ->
                     need.forEachIndexed { n, index ->
                         if (isStopped()) throw CancellationException()
-                        val frame = if (frames == null) picture(source) else frame(frames, index * 1_000_000L / Cutout.FPS)
+                        val frame = if (photo) picture(source) else if (ready) BitmapFactory.decodeFile(File(temp, "${index - need.first() + 1}.png").path) else frame(frames!!, index * 1_000_000L / Cutout.FPS)
                         if (frame != null) save(mask(env, session, frame), File(folder, Cutout.name(index)))
                         else if (photo) error("tasveer padhi nahi gayi")
                         onProgress(base + (n + 1) * (100 - base) / need.size)
@@ -62,7 +68,25 @@ class CutoutMaker(private val paths: AppPaths, private val cloudUrl: String) {
             }
         } finally {
             frames?.release()
+            temp.deleteRecursively()
         }
+    }
+
+    /** `first..last` mask-ginti ke frame `temp/1.png, 2.png ...` me (SIDE par chhote kiye hue). true = sab ban gaye. */
+    private fun extract(source: File, first: Int, last: Int, temp: File, isStopped: () -> Boolean): Boolean {
+        val ffmpeg = Ffmpeg.file?.takeIf { it.canExecute() } ?: return false
+        temp.deleteRecursively(); temp.mkdirs()
+        val count = last - first + 1
+        val scale = "scale='if(gt(iw,ih),$SIDE,-2)':'if(gt(iw,ih),-2,$SIDE)'"
+        val process = ProcessBuilder(ffmpeg.path, "-y", "-nostdin", "-v", "error", "-ss", "%.4f".format(first.toDouble() / Cutout.FPS), "-i", source.path,
+            "-an", "-vf", "fps=${Cutout.FPS},$scale", "-frames:v", "$count", "-start_number", "1", File(temp, "%d.png").path)
+            .redirectErrorStream(true).start()
+        return try {
+            val drain = Thread { runCatching { process.inputStream.readBytes() } }.apply { start() }
+            while (!process.waitFor(100, java.util.concurrent.TimeUnit.MILLISECONDS)) if (isStopped()) throw CancellationException()
+            drain.join(500)
+            process.exitValue() == 0 && File(temp, "1.png").isFile
+        } finally { if (process.isAlive) process.destroyForcibly() }
     }
 
     private fun picture(file: File): Bitmap? {

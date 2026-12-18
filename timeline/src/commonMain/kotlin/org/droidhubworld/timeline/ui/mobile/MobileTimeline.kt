@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.BoxScope
@@ -73,6 +74,10 @@ private const val HANDLE = 18f
 private const val PITCH = 64f
 private const val RULER = 26f    // samay ki patti; iske neeche se scroll wala hissa
 private const val ROW = 40f      // overlay patti
+private const val MAX_ZOOM = 480f   // dp / second: ek frame ~16dp
+private const val FRAME_ZOOM = 120f // isse zyada zoom par ruler frame me
+private const val FPS = 30
+private const val TOP_GAP = 14f  // sabse upar ki patti aur samay ke pill ke beech
 private const val HEAD = 52f     // aankh / khinchne ke nishan, har ek ki chaudai
 
 private data class VoiceEdge(val index: Int, val left: Boolean, val px: Float)
@@ -94,10 +99,17 @@ private fun clock(t: Double) = "${t.toInt() / 60}:${(t.toInt() % 60).toString().
 
 /** Apne hi dayre me: samay badalne par sirf yahi dobara banta hai. */
 @Composable
-private fun TimeLabel(time: () -> Double, total: Double, modifier: Modifier) {
+private fun TimeLabel(time: () -> Double, total: Double, frames: Boolean, modifier: Modifier) {
     val now by rememberUpdatedState(time)
-    val shown by remember { derivedStateOf { clock(now()) } }
-    Text("$shown / ${clock(total)}", modifier.padding(top = 2.dp).clip(RoundedCornerShape(14.dp)).background(Mo.Surface).padding(horizontal = 12.dp, vertical = 4.dp), color = Mo.Text, fontSize = 12.sp)
+    val shown by remember { derivedStateOf { if (frames) (now() * FPS + 1e-6).toLong() else (now()).toLong() } }
+    fun part(t: Double) = androidx.compose.ui.text.buildAnnotatedString {
+        append(clock(t))
+        if (frames) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 10.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = Mo.Dim)) { append(" ${((t * FPS + 1e-6).toLong() % FPS)} f") }
+    }
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        append(part(shown.toDouble().let { if (frames) it / FPS else it })); append(" / "); append(part(total))
+    }
+    Text(text, modifier.padding(top = 2.dp).clip(RoundedCornerShape(12.dp)).background(Mo.Surface).padding(horizontal = 12.dp, vertical = 1.dp), color = Mo.Text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
 }
 
 /**
@@ -171,7 +183,7 @@ internal fun MobileTimeline(
                     if (event.changes.any { it.isConsumed }) break
                     if (event.changes.none { it.pressed }) { released = true; break }
                     val z = event.calculateZoom()
-                    if (z != 1f) scale((zoom * z).coerceIn(20f, 200f))
+                    if (z != 1f) scale((zoom * z).coerceIn(20f, MAX_ZOOM))
                     var pan = event.calculatePan()
                     if (axis == 0) {
                         far += pan
@@ -233,7 +245,23 @@ internal fun MobileTimeline(
         // samay ki patti
         val step = if (dpPerSec >= 70) 1 else if (dpPerSec >= 35) 2 else 5
         Box(shift.fillMaxSize()) {
-            for (t in 0..shown.totalSeconds.toInt() step step) {
+            if (dpPerSec >= FRAME_ZOOM) {
+                // frame tak: har frame ki chhoti rekha, kuch frames par "N f", poore second par samay
+                val every = listOf(1, 2, 3, 6, 10, 15, 30).first { it * dpPerSec / FPS >= 46f }
+                val last = (shown.totalSeconds * FPS).toInt()
+                val from = maxOf(0, ((anchor - width / 2 / dpPerSec - 1) * FPS).toInt())
+                val to = minOf(last, ((anchor + (width + LEAP) / dpPerSec) * FPS).toInt() + 2)
+                for (f in from..to) {
+                    val at = x(f.toDouble() / FPS)
+                    val label = f % every == 0
+                    if (dpPerSec / FPS >= 7f || label) Box(Modifier.offset(at.dp, (if (label) 18f else 22f).dp).width(1.dp).height((if (label) 6f else 3f).dp).background(Mo.Dim))
+                    if (label) {
+                        val inFrame = f % FPS
+                        if (inFrame == 0) Text(clock((f / FPS).toDouble()), Modifier.offset(x = at.dp + 3.dp, y = 7.dp), color = Mo.Dim, fontSize = 11.sp)
+                        else Text("$inFrame f", Modifier.offset(x = at.dp + 3.dp, y = 7.dp), color = Mo.Dim, fontSize = 10.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                    }
+                }
+            } else for (t in 0..shown.totalSeconds.toInt() step step) {
                 val at = x(t.toDouble())
                 if (at in -40f..width + LEAP) Text(clock(t.toDouble()), Modifier.offset(x = at.dp, y = 7.dp), color = Mo.Dim, fontSize = 11.sp)
             }
@@ -271,7 +299,7 @@ internal fun MobileTimeline(
         var vedge by remember { mutableStateOf<VoiceEdge?>(null) }   // voiceover ka khinchta kinara
         val lanes = TimelineModel.overlayLanes(timeline.overlays)
         val count = (lanes.maxOrNull() ?: -1) + 1
-        val content = base + ROW * (maxOf(1, count) + if (bar != null) 1 else 0)
+        val content = base + ROW * (maxOf(1, count) + if (bar != null) 1 else 0) + TOP_GAP
         vmax = maxOf(0f, content - region)
         val scrolled = vscroll.coerceIn(0f, vmax)
         fun yOf(fromBottom: Float) = region - fromBottom + scrolled   // neeche se duri -> hisse ke andar y
@@ -292,7 +320,7 @@ internal fun MobileTimeline(
                     val free = o.start + sec
                     val head = near(free)
                     val tail = if (head == null) near(free + o.duration) else null
-                    val start = (head ?: tail?.let { it - o.duration } ?: free).coerceIn(0.0, maxOf(0.0, r.totalSeconds - TimelineModel.MIN))
+                    val start = (head ?: tail?.let { it - o.duration } ?: free).coerceIn(0.0, maxOf(0.0, r.totalSeconds - o.duration))
                     edge = if (tail != null || head == null && d.px > 0) start + o.duration else start
                     val up = ((d.py / density - (scrolled - d.scroll)) / ROW).roundToInt()
                     o.copy(start = start, lane = (own[d.index] - up).coerceIn(0, (own.maxOrNull() ?: 0) + 1))
@@ -302,7 +330,7 @@ internal fun MobileTimeline(
                     val start = (near(o.start + sec) ?: (o.start + sec)).coerceIn(first, maxOf(first, end - TimelineModel.MIN)); edge = start
                     o.copy(start = start, duration = end - start, lane = own[d.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from, keys = Keys.shift(o.keys, start - o.start))
                 }
-                else -> { val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE; val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, near(end + sec) ?: (end + sec))); edge = stop; o.copy(duration = stop - o.start, lane = own[d.index]) }
+                else -> { val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE; val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, r.totalSeconds, near(end + sec) ?: (end + sec))); edge = stop; o.copy(duration = stop - o.start, lane = own[d.index]) }
             }
             return TimelineModel.placeOverlay(r, d.index, next, compact) to edge
         }
@@ -344,7 +372,7 @@ internal fun MobileTimeline(
         LaunchedEffect(overlay, timeline.overlays.size) {
             val lane = lanes.getOrNull(overlay) ?: return@LaunchedEffect
             val top = base + ROW * (lane + 1)
-            if (top - vscroll > region) vscroll = top - region else if (top - ROW < vscroll) vscroll = maxOf(0f, top - ROW)
+            if (top - vscroll > region - TOP_GAP) vscroll = top - region + TOP_GAP else if (top - ROW < vscroll) vscroll = maxOf(0f, top - ROW)
         }
         // khinchte waqt upar / neeche kinare ke paas pahuncho to khud scroll ho
         val dragging by rememberUpdatedState(bar)
@@ -374,7 +402,7 @@ internal fun MobileTimeline(
         Box(Modifier.offset(y = RULER.dp).fillMaxWidth().height(region.dp).clipToBounds()) { Box(shift.fillMaxSize()) {
             // aawaz (sabse neeche), uske upar text
             Box(Modifier.offset(x(0.0).dp, yOf(31f).dp).wide(maxOf(150f, (shown.totalSeconds * dpPerSec).toFloat()).dp).height(30.dp).clip(RoundedCornerShape(5.dp))
-                .background(Mo.Audio).clickable(onClick = onSound).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
+                .background(Mo.Audio).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
                 Text("♪ " + (music?.substringAfterLast('/') ?: s.addAudio), color = Mo.AudioText, fontSize = 12.sp, maxLines = 1)
             }
             shown.clips.forEachIndexed { i, c ->
@@ -395,6 +423,18 @@ internal fun MobileTimeline(
                     Text(c.text, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
+            // har voiceover patti ke baayen mute / unmute (usi patti ki saari awaazein)
+            run {
+                val headX = x(0.0) - width / 2
+                for (row in 0 until voiceRows) {
+                    val ids = shown.voices.indices.filter { voiceRow[it] == row }
+                    if (ids.isEmpty() || headX + width / 2 <= 0f) continue
+                    val quiet = ids.all { shown.voices[it].muted }
+                    Row(Modifier.offset(headX.dp, yOf(61f + 30f * row).dp).wide((width / 2).dp).height(26.dp).background(Mo.Surface).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TrackSound(quiet) { commit(current.copy(voices = current.voices.mapIndexed { k, v -> if (k in ids) v.copy(muted = !quiet) else v })) }
+                    }
+                }
+            }
             // voiceover: dabao = chuno (neeche menu), der tak dabakar khiskao, chuni patti ke peele kinare khinch kar chhota-bada
             shown.voices.forEachIndexed { i, saved ->
                 val pull = vedge?.takeIf { it.index == i }
@@ -406,7 +446,7 @@ internal fun MobileTimeline(
                 val picked = i == voicePick
                 val rowY = 61f + 30f * voiceRow[i]
                 key(i) {
-                    Box(Modifier.offset(left.dp, yOf(rowY).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF8DB33A))
+                    Box(Modifier.offset(left.dp, yOf(rowY).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(6.dp)).background(if (v.muted) Color(0xFF55633A) else Color(0xFF8DB33A))
                         .border(if (picked) 2.dp else 0.dp, if (picked) Mo.Pick else Color.Transparent, RoundedCornerShape(6.dp))
                         .pointerInput(i, saved, dpPerSec) {
                             detectDragGesturesAfterLongPress(
@@ -427,7 +467,7 @@ internal fun MobileTimeline(
                             }
                         }
                         Row(Modifier.padding(start = if (picked) 16.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            EdIcon(Icon.Mic, 13.dp, Color.White)
+                            EdIcon(if (v.muted) Icon.Mute else Icon.Mic, 13.dp, Color.White)
                             Text(if (v.source.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) "♪ ${s.extractedAudio}" else s.voiceover, color = Color.White, fontSize = 11.sp, maxLines = 1)
                         }
                     }
@@ -446,13 +486,13 @@ internal fun MobileTimeline(
                 }
             }
             if (shown.overlays.isEmpty()) Box(Modifier.offset(x(0.0).dp, yOf(base + 30f).dp).wide(maxOf(150f, (shown.totalSeconds * dpPerSec).toFloat()).dp).height(26.dp)
-                .clip(RoundedCornerShape(5.dp)).background(Mo.Surface).clickable(onClick = onOverlay).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
+                .clip(RoundedCornerShape(5.dp)).background(Mo.Surface).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
                 Text("▣ " + s.addOverlay, color = Mo.Dim, fontSize = 12.sp, maxLines = 1)
             }
 
             // har patti ki peeth aur (shuru me) aankh + khinchne wala nishan
             val head = x(0.0) - width / 2   // shuru me screen ke bilkul baayen; timeline ke saath sarakta hai
-            val panel = width / 2 - HANDLE
+            val panel = width / 2   // playhead tak, beech me khali patti nahi
             // key patti ki pehli tasveer se: kram badalne par bhi animation usi patti ke saath rahe
             for (lane in 0 until count) key("lane" + lanes.indexOf(lane)) {
                 val held = moving == lane
@@ -474,6 +514,12 @@ internal fun MobileTimeline(
                     }, contentAlignment = Alignment.Center) { EdIcon(Icon.Grip, 20.dp, Mo.Dim) }
                     Box(Modifier.width(HEAD.dp).fillMaxHeight().clickable { commit(TimelineModel.setLaneHidden(current, lane, !off)) }, contentAlignment = Alignment.Center) {
                         EdIcon(if (off) Icon.EyeOff else Icon.Eye, 20.dp, if (off) Mo.Dim else Mo.Text)
+                    }
+                    // is patti par awaaz wala video ho to mute / unmute
+                    val sounded = current.overlays.indices.filter { lanes.getOrNull(it) == lane && current.overlays[it].isVideo }
+                    if (sounded.isNotEmpty()) {
+                        val quiet = sounded.all { current.overlays[it].volume <= 0.0 }
+                        TrackSound(quiet) { commit(current.copy(overlays = current.overlays.mapIndexed { k, o -> if (k !in sounded) o else if (quiet) o.copy(volume = o.preMute.takeIf { it > 0.0 } ?: 1.0, preMute = 0.0) else o.copy(volume = 0.0, preMute = o.volume) })) }
                     }
                 }
             }
@@ -516,7 +562,7 @@ internal fun MobileTimeline(
                         Modifier.align(Alignment.CenterStart).padding(start = 5.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xCC000000)).padding(horizontal = 4.dp),
                         color = Color.White, fontSize = 10.sp, maxLines = 1)
                     if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
-                    KeyMarks(o.keys, dpPerSec)
+                    if (on) KeyMarks(o.keys, dpPerSec, o.start, time)
                 }
                 // video clip jaise hi kinare
                 if (on) listOf(LEFT to left - HANDLE, RIGHT to left + w).forEach { (mode, at) ->
@@ -534,6 +580,14 @@ internal fun MobileTimeline(
 
         // video
         Box(shift.fillMaxSize()) {
+        // mukhya video patti ke baayen mute / unmute (photo hi photo ho to nahi)
+        if (shown.clips.any { it.source.substringAfterLast('.').lowercase() !in setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "gif") }) {
+            val headX = x(0.0) - width / 2
+            val quiet = shown.clips.filter { it.source.substringAfterLast('.').lowercase() !in PHOTO_EXT }.all { it.volume <= 0.0 }
+            if (headX + width / 2 > 0f) Row(Modifier.offset(headX.dp, videoY.dp).wide((width / 2).dp).height(58.dp).background(Mo.Surface).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                TrackSound(quiet) { commit(current.copy(clips = current.clips.map { c -> if (c.source.substringAfterLast('.').lowercase() in PHOTO_EXT) c else if (quiet) c.copy(volume = c.preMute.takeIf { it > 0.0 } ?: 1.0, preMute = 0.0) else c.copy(volume = 0.0, preMute = c.volume) })) }
+            }
+        }
         shown.clips.forEachIndexed { i, c -> key(i) {
             val left = x(starts[i])
             val w = (c.duration * dpPerSec).toFloat()
@@ -554,7 +608,7 @@ internal fun MobileTimeline(
                     }
                 }
                 if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
-                KeyMarks(c.keys, dpPerSec)
+                if (on) KeyMarks(c.keys, dpPerSec, starts[i], time)
                 if (on) Text("${TimelineModel.round1(c.duration)}s" + if (c.curve.isNotEmpty()) " · ∿ ${TimelineModel.round1(c.speed)}x" else if (c.speed != 1.0) " · ${c.speed}x" else "",
                     Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000)).padding(horizontal = 8.dp, vertical = 2.dp), color = Color.White, fontSize = 11.sp)
             }
@@ -599,8 +653,10 @@ internal fun MobileTimeline(
         }
         }
 
+        // samay ki patti ke neeche halki rekha; pill aur ruler iske upar hi rahte hain
+        Box(Modifier.offset(y = (RULER - 1f).dp).fillMaxWidth().height(1.dp).background(Mo.Dim.copy(alpha = .35f)))
         if (drag == null) Box(Modifier.offset((width / 2 - 1).dp, 24.dp).width(2.dp).fillMaxHeight().background(Color.White))
-        TimeLabel(time, shown.totalSeconds, Modifier.align(Alignment.TopCenter))
+        TimeLabel(time, shown.totalSeconds, dpPerSec >= FRAME_ZOOM, Modifier.align(Alignment.TopCenter))
         Box(Modifier.align(Alignment.TopStart).padding(2.dp)) { IconBtn(Icon.Prev, { onSeek(0.0) }, size = 14.dp, tint = Mo.Text) }
         Box(Modifier.align(Alignment.TopEnd).padding(2.dp)) { IconBtn(Icon.Next, { onSeek(shown.totalSeconds) }, size = 14.dp, tint = Mo.Text) }
     }
@@ -608,9 +664,21 @@ internal fun MobileTimeline(
 
 /** Keyframe ke heere (patti ke andar). */
 @Composable
-internal fun BoxScope.KeyMarks(keys: String, dpPerSec: Float) {
+internal fun BoxScope.KeyMarks(keys: String, dpPerSec: Float, origin: Double, time: () -> Double) {
     if (keys.isEmpty()) return
     remember(keys) { Keys.parse(keys) }.forEach { key ->
-        if (key.t >= -0.01) Box(Modifier.align(Alignment.CenterStart).offset((key.t * dpPerSec).toFloat().dp - 5.dp).size(10.dp).rotate(45f).background(Color.White).border(1.dp, Color.Black))
+        // playhead isi keyframe par ho to peela
+        val here by remember { derivedStateOf { kotlin.math.abs(time() - (origin + key.t)) <= Keys.NEAR } }
+        if (key.t >= -0.01) Box(Modifier.align(Alignment.BottomStart).offset((key.t * dpPerSec).toFloat().dp - (if (here) 7.9f else 7.5f).dp, (-3).dp).size((if (here) 15.75f else 15f).dp).rotate(45f).background(if (here) Mo.Pick else Color.White).border(1.dp, Color.Black))
     }
 }
+
+/** Patti ke baayen awaaz ka nishan: dabane par us patti ki awaaz band / chalu. */
+@Composable
+private fun TrackSound(muted: Boolean, onClick: () -> Unit) {
+    Box(Modifier.width(HEAD.dp).fillMaxHeight().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        EdIcon(if (muted) Icon.Mute else Icon.Speaker, 20.dp, if (muted) Mo.Dim else Mo.Text)
+    }
+}
+
+private val PHOTO_EXT = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "gif")

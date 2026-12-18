@@ -43,6 +43,8 @@ data class Clip(
     val curve: String = "",
     val mask: String = "",   // `Mask`
     val keys: String = "",   // `Keys` (keyframe)
+    /** Mute karne se pehle ki awaaz (unmute par wahi lautti hai); 0 = koi nahi. */
+    val preMute: Double = 0.0,
 )
 
 /**
@@ -74,6 +76,7 @@ data class Overlay(
     val curve: String = "",   // `SpeedCurve` (Voice me sirf export: video overlay ki aawaz)
     val mask: String = "",   // `Mask`
     val keys: String = "",   // `Keys` (keyframe)
+    val preMute: Double = 0.0,   // `Clip.preMute` jaisa
 ) {
     fun shows(t: Double) = t >= start - 1e-6 && t < start + duration - 1e-6
 }
@@ -89,6 +92,7 @@ data class Voice(
     val lane: Int = 0,           // voiceover ki patti (0 = video ke sabse paas)
     val fadeIn: Double = 0.0, val fadeOut: Double = 0.0,
     val curve: String = "",   // `SpeedCurve` (Voice me sirf export: video overlay ki aawaz)
+    val muted: Boolean = false,   // patti band: na preview me, na export me (volume jaisa ka taisa)
 ) {
     val length get() = maxOf(total, from + duration)
 }
@@ -100,6 +104,8 @@ data class Timeline(
     val captions: List<Caption> = emptyList(),
     val captionStyle: String = "",
     val voices: List<Voice> = emptyList(),
+    val canvas: String = "",   // `CanvasBack`: "" kaala, "#RRGGBB", "blur:N"
+    val export: String = "",   // `ExportSettings.encode()`; khali = default
 ) {
     val totalSeconds get() = clips.sumOf { it.duration }
 }

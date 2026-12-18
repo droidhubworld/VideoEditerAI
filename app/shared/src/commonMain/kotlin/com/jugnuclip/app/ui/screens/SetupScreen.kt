@@ -99,6 +99,13 @@ fun SetupScreen(engine: Engine, onDone: () -> Unit) {
         RunPanel(runner, onOpenFolder = null, compact = phone)
         // Intezaar ke samay badi vigyapan ki jagah (phone): download ke dauran user yahin dekhta hai
         if (phone) AdSlot(AdSize.Medium)
+        if (phone && phase == 3) {
+            var clipReady by remember { mutableStateOf(true) }
+            LaunchedEffect(runner.running) { if (!runner.running) clipReady = runCatching { engine.clipReady() }.getOrDefault(true) }
+            Text(s.tl.setupClipPhone, style = MaterialTheme.typography.bodyMedium)
+            if (clipReady) Text("✅ ${s.tl.setupClipDone}", style = MaterialTheme.typography.titleSmall)
+            else PillButton(s.tl.setupClipGet, { scope.launch { runner.start("@download", listOf("--clip-only"))?.join() } }, enabled = !runner.running)
+        }
         if (phase == 3) {
             Text("✅ ${s.setupDone}", style = MaterialTheme.typography.titleMedium)
             Button(onClick = onDone) { Text(s.setupContinue) }

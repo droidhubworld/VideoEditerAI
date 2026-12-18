@@ -48,6 +48,8 @@ internal fun KeyScreen(
     host: TimelineHost, path: String?, video: Boolean, from: Double, length: Double, speed: Double, initial: String,
     onCancel: () -> Unit, onDone: (String) -> Unit,
 ) {
+    BlockOutsideDismiss()   // dropper preview par
+    RegisterDismiss(onCancel)
     val s = LocalEditorLabels.current
     val start = remember { ChromaKey.parse(initial) }
     var chroma by remember { mutableStateOf(start != null) }
@@ -58,6 +60,12 @@ internal fun KeyScreen(
     val scope = rememberCoroutineScope()
     var rgb by remember { mutableStateOf(start?.rgb) }
     var intensity by remember { mutableStateOf(start?.intensity ?: 50) }
+    var sensitivity by remember { mutableStateOf(start?.sensitivity ?: 30) }
+    var reflection by remember { mutableStateOf(start?.reflection ?: 0) }
+    var edgeBlur by remember { mutableStateOf(start?.edgeBlur ?: 0) }
+    var thickness by remember { mutableStateOf(start?.thickness ?: 0) }
+    var panel by remember { mutableStateOf(false) }   // alag Chroma Key parda
+    var before by remember { mutableStateOf<List<Any?>>(emptyList()) }   // X par lautne ke liye
     var pin by remember { mutableStateOf(Offset(.2f, .18f)) }
     var pos by remember { mutableStateOf(0.0) }   // file ke andar, `from` se
     var playing by remember { mutableStateOf(false) }
@@ -78,7 +86,7 @@ internal fun KeyScreen(
         rgb = buffer[0] and 0xffffff
     }
     LaunchedEffect(chroma, frame != null) { if (chroma && rgb == null) pick() }
-    val key = rgb?.takeIf { chroma }?.let { ChromaKey(it, intensity) }
+    val key = rgb?.takeIf { chroma }?.let { ChromaKey(it, intensity, sensitivity, reflection, edgeBlur, thickness) }
     val effect = remember(key) { key?.let(::keyEffect) }
     val matte = rememberMatte(host, path, from + pos, cut, made)
     fun cutOut() {
@@ -125,30 +133,80 @@ internal fun KeyScreen(
                 else drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, size.height / 2); lineTo(0f, size.height); close() }, Color.White)
             }
         }
+        if (panel) ChromaPanel(
+            intensity, sensitivity, reflection, edgeBlur, thickness, rgb,
+            { intensity = it }, { sensitivity = it }, { reflection = it }, { edgeBlur = it }, { thickness = it }, { pick() },
+            onCancel = {   // X: Remove background wale parde par wapas, jo badla tha wo laut jaye
+                @Suppress("UNCHECKED_CAST") val b = before
+                chroma = b[0] as Boolean; rgb = b[1] as Int?; intensity = b[2] as Int; sensitivity = b[3] as Int; reflection = b[4] as Int; edgeBlur = b[5] as Int; thickness = b[6] as Int
+                panel = false
+            },
+            onDone = { onDone(key?.encode() ?: "") },
+        ) else {
         Text(s.removeBackground.replace('\n', ' '), Modifier.padding(vertical = 10.dp), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Choice(s.cutOut, cut, onClick = { cutOut() }) { cutIcon() }
-            Choice(s.chromaKey, chroma, onClick = { chroma = true; cut = false }) { dropperIcon() }
+            Choice(s.chromaKey, chroma, onClick = {
+                before = listOf(chroma, rgb, intensity, sensitivity, reflection, edgeBlur, thickness)
+                chroma = true; cut = false; panel = true
+                if (rgb == null) pick()
+            }) { dropperIcon() }
             Choice(s.keyNone, !chroma && !cut, onClick = { chroma = false; cut = false }) { noneIcon() }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(64.dp), verticalArrangement = Arrangement.Center) {
-            if (chroma) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(s.intensity, color = Color.White, fontSize = 13.sp); Text("$intensity", color = Color.White, fontSize = 13.sp)
-                }
-                Bar(intensity / 100f) { intensity = (it * 100).roundToInt() }
-            }
-        }
+        Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Pill(s.cancel, false, onCancel)
             Pill(s.keyDone, true) { onDone(if (cut) Cutout.MODE else key?.encode() ?: "") }
         }
+        }
+    }
+}
+
+/** Chroma Key ka alag parda: dropper + 5 patti; X = Remove background par wapas, ✓ = lagao. */
+@Composable
+private fun ChromaPanel(
+    intensity: Int, sensitivity: Int, reflection: Int, edgeBlur: Int, thickness: Int, rgb: Int?,
+    onIntensity: (Int) -> Unit, onSensitivity: (Int) -> Unit, onReflection: (Int) -> Unit, onEdgeBlur: (Int) -> Unit, onThickness: (Int) -> Unit,
+    onPick: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
+) {
+    val s = LocalEditorLabels.current
+    val names = s.chromaLabels.split(',')
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SheetMark(true, Modifier, onCancel)
+            Text(s.chromaKey, Modifier.weight(1f), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            SheetMark(false, Modifier, onDone)
+        }
+        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            val shape = RoundedCornerShape(14.dp)
+            Box(Modifier.size(56.dp).clip(shape).background(Color(0xFF2B2E31)).border(2.dp, Color(0xFF5FE0C0), shape)
+                .clickable(interactionSource = null, indication = null, onClick = onPick), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(26.dp)) { dropperIcon() }
+                if (rgb != null) Box(Modifier.align(Alignment.BottomEnd).padding(5.dp).size(10.dp).clip(RoundedCornerShape(50)).background(Color(0xFF000000 or rgb.toLong())).border(1.dp, Color.White, RoundedCornerShape(50)))
+            }
+        }
+        Row2(s.intensity, "$intensity", intensity / 100f) { onIntensity((it * 100).roundToInt()) }
+        Row2(names.getOrElse(0) { "Sensitivity" }, "$sensitivity", sensitivity / 100f) { onSensitivity((it * 100).roundToInt()) }
+        Row2(names.getOrElse(1) { "Reflection" }, "$reflection", reflection / 100f) { onReflection((it * 100).roundToInt()) }
+        Row2(names.getOrElse(2) { "Edge Blur" }, "$edgeBlur", edgeBlur / 100f) { onEdgeBlur((it * 100).roundToInt()) }
+        Row2(names.getOrElse(3) { "Edge Thickness" }, "$thickness", (thickness + 10) / 20f) { onThickness((it * 20).roundToInt() - 10) }
+        Text(names.getOrElse(4) { "" }, Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), color = Color(0xFF6B7075), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+private fun Row2(label: String, shown: String, value: Float, onChange: (Float) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = Color(0xFFB5BABE), fontSize = 13.sp); Text(shown, color = Color(0xFFB5BABE), fontSize = 13.sp)
+        }
+        Bar(value, onChange)
     }
 }
 
 /** Patli patti, gol button (0..1). */
 @Composable
-private fun Bar(value: Float, onChange: (Float) -> Unit) {
+internal fun Bar(value: Float, onChange: (Float) -> Unit) {
     val change by rememberUpdatedState(onChange)
     Canvas(Modifier.fillMaxWidth().height(32.dp).pointerInput(Unit) {
         awaitEachGesture {
@@ -214,7 +272,7 @@ private fun DrawScope.cutIcon() {
     drawArc(Color.White, 180f, 180f, false, Offset(size.width * .24f, size.height * .58f), androidx.compose.ui.geometry.Size(size.width * .52f, size.height * .4f), style = Stroke(2.dp.toPx()))
 }
 
-private fun DrawScope.dropperIcon() {
+internal fun DrawScope.dropperIcon() {
     line(.12f, .88f, .2f, .68f); line(.2f, .68f, .56f, .32f); line(.32f, .8f, .68f, .44f); line(.12f, .88f, .32f, .8f)
     line(.48f, .24f, .76f, .52f)
     drawCircle(Color.White, size.width * .16f, Offset(size.width * .76f, size.height * .24f))

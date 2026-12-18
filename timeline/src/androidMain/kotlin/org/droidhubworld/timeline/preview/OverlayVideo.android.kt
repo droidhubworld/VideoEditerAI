@@ -23,7 +23,7 @@ import kotlin.math.abs
 @Composable
 actual fun OverlayVideo(
     path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
-    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?,) {
+    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float,) {
     val context = LocalContext.current
     val player = remember(path) {
         ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))); prepare() }
@@ -45,6 +45,8 @@ actual fun OverlayVideo(
     key(keyable) {
     AndroidView(factory = { videoView(it, player, keyable) }, modifier = modifier.clipToBounds(), update = { view ->
         view.alpha = alpha
+        // peechhe ka dhundhla video (Canvas / Background): View par hi blur, taaki video chalta rahe
+        if (android.os.Build.VERSION.SDK_INT >= 31) view.setRenderEffect(if (blur > 0f) android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP) else null)
         (view as? KeyTextureView)?.let { it.key = chroma; it.matte = matte?.asAndroidBitmap() }
         view.setLayerPaint(look?.let { m ->
             Paint().apply {

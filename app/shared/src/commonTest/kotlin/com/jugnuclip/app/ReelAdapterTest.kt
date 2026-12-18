@@ -19,6 +19,22 @@ class ReelAdapterTest {
         assertEquals(reel, reel.toTimeline().toReel())
     }
 
+    @Test fun mutedVoiceSurvivesRoundTrip() {
+        val t = Reel.parse(json).toTimeline().let { it.copy(voices = listOf(org.droidhubworld.timeline.model.Voice("/v/a.m4a", 0.0, 2.0, 0.8, muted = true), org.droidhubworld.timeline.model.Voice("/v/b.m4a", 2.0, 1.0))) }
+        val back = Reel.parse(t.toReel().toJson()).toTimeline()
+        assertEquals(listOf(true, false), back.voices.map { it.muted })
+        assertEquals(0.8, back.voices[0].volume)   // band karne se volume nahi gaya
+    }
+
+    @Test fun canvasRoundTripsAndStaysOutOfExtra() {
+        val t = Reel.parse(json).toTimeline().copy(canvas = "blur:3")
+        val reel = t.toReel()
+        assertEquals("blur:3", Reel.parse(reel.toJson()).toTimeline().canvas)
+        assertEquals("", Reel.parse(json).toTimeline().canvas)
+        assertFalse("canvas" in Reel.parse(t.copy(canvas = "").toReel().toJson()).extra)   // khali = kaala: key hi nahi
+        assertEquals(org.droidhubworld.timeline.model.CanvasBack.parse("#2e7d32")?.color, "#2E7D32")
+    }
+
     @Test fun importedClipsBecomeScenes() {
         val clips = listOf(clipFor("/a/x.mp4", 12.34), clipFor("/a/p.JPG", null), clipFor("/a/long.mov", 300.0), clipFor("/a/unknown.mp4", null))
         val reel = TimelineModel.append(Reel().toTimeline(), clips).toReel()
@@ -40,5 +56,21 @@ class ReelAdapterTest {
         val set = Reel(scenes = listOf(Scene("a.mp4", volume = 0.5, filter = "bw", transition = "wipe")))
         val back = Reel.parse(set.toTimeline().toReel().toJson()).scenes[0]
         assertEquals(0.5, back.volume); assertEquals("bw", back.filter); assertEquals("wipe", back.transition)
+    }
+
+    @Test fun exportSettingsRoundTripAndStayOutOfExtra() {
+        val t = Reel.parse(json).toTimeline().copy(export = "720:30:5:h264:1_1:1")
+        val back = Reel.parse(t.toReel().toJson()).toTimeline()
+        assertEquals("720:30:5:h264:1_1:1", back.export)
+        assertEquals(1, Regex("\"export\"").findAll(t.toReel().toJson()).count())   // extra me dohra nahi
+        assertEquals(false, Reel.parse(Reel.parse(json).toTimeline().toReel().toJson()).toTimeline().toReel().toJson().contains("\"export\""))
+    }
+
+    @Test fun preMuteVolumeSurvivesRoundTripOutsideExtra() {
+        val t = Reel.parse(json).toTimeline()
+        val muted = t.copy(clips = t.clips.map { it.copy(volume = 0.0, preMute = 0.6) })
+        val text = muted.toReel().toJson()
+        assertEquals(listOf(0.6), Reel.parse(text).toTimeline().clips.map { it.preMute }.distinct())
+        assertEquals(1, Regex("\"preMute\"").findAll(text).count() / muted.clips.size.coerceAtLeast(1))   // har clip par ek hi baar
     }
 }

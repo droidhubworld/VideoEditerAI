@@ -10,7 +10,9 @@ import org.droidhubworld.timeline.model.Framing
 /** Tasveer ko 0° wale (frame bharne wale) naap par rakhkar [degrees] (ghadi ki disha) ghumana; khali jagah kaali (preview jaisa). */
 @OptIn(UnstableApi::class)
 internal class Turned(private val degrees: Int, private val width: Int, private val height: Int,
-                      private val zoom: Float, private val panX: Float, private val panY: Float) : MatrixTransformation {
+                      private val zoom: Float, private val panX: Float, private val panY: Float,
+                      /** true = poori tasveer frame me baithe (kinare khali), false = frame bhare */
+                      private val fit: Boolean = false) : MatrixTransformation {
     private var sourceWidth = 1
     private var sourceHeight = 1
 
@@ -21,7 +23,9 @@ internal class Turned(private val degrees: Int, private val width: Int, private 
 
     // NDC me y upar hai, isliye ghumav ka nishan ulta
     override fun getMatrix(presentationTimeUs: Long) = Matrix().apply {
-        val s = scale(sourceWidth, sourceHeight, width, height)
+        val s = if (!fit) scale(sourceWidth, sourceHeight, width, height)
+            else if (degrees % 180 != 0) minOf(width.toFloat() / sourceHeight, height.toFloat() / sourceWidth)   // ghumne ke baad ka naap
+            else minOf(width.toFloat() / sourceWidth, height.toFloat() / sourceHeight)
         postScale(sourceWidth / 2f * s, sourceHeight / 2f * s)
         postRotate(-degrees.toFloat())
         postScale(zoom, zoom)

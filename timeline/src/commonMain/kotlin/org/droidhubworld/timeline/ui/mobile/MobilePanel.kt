@@ -27,6 +27,7 @@ internal fun MobilePanel(
     onSeek: (Double) -> Unit, onPlay: () -> Unit, onChange: (Timeline) -> Unit, onTransition: (String) -> Unit, onSeconds: (Double) -> Unit, onReset: () -> Unit, onSoon: () -> Unit,
     onCancel: () -> Unit, onDone: () -> Unit, modifier: Modifier,
 ) {
+    RegisterDismiss(onCancel)
     val s = LocalEditorLabels.current
     val clip = timeline.clips.getOrNull(selected)
     val start = TimelineModel.starts(timeline).getOrElse(selected) { 0.0 }
@@ -49,11 +50,11 @@ internal fun MobilePanel(
         val part = clip?.takeIf { panel == Panel.TRANSITION }?.let { c -> Transitions.seconds(c).takeIf { it > 0 } ?: minOf(c.transitionSeconds, c.duration / 2) }
         val from = if (part != null) start else 0.0
         val length = (part ?: timeline.totalSeconds).toFloat()
-        ThinSlider((time - from).toFloat().coerceIn(0f, maxOf(0.1f, length)),
+        if (panel != Panel.TEXT) ThinSlider((time - from).toFloat().coerceIn(0f, maxOf(0.1f, length)),
             // bilkul shuru par ruka preview nayi clip dikhata hai, isliye zara aage
             { onSeek(from + if (part != null) maxOf(0.002, it.toDouble()) else it.toDouble()) },
             0f..maxOf(0.1f, length), Modifier.fillMaxWidth().padding(horizontal = 20.dp), color = Mo.Text)
-        Box(Modifier.align(Alignment.CenterHorizontally)) { IconBtn(if (playing) Icon.Pause else Icon.Play, onPlay, size = 24.dp, tint = Mo.Text) }
+        if (panel != Panel.TEXT) Box(Modifier.align(Alignment.CenterHorizontally)) { IconBtn(if (playing) Icon.Pause else Icon.Play, onPlay, size = 24.dp, tint = Mo.Text) }
         if (panel == Panel.TRANSITION && clip != null) {
             TransitionSheet(clip, selected == 0, onTransition, onSeconds, { applyAll?.invoke() }, onSoon, onCancel, onReset, onDone, Modifier.fillMaxWidth().weight(1f))
             return@Column

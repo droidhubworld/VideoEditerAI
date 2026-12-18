@@ -27,6 +27,7 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
     override fun resolve(timeline: Timeline, source: String) = clipPath(timeline.toReel(), Scene(video = source))
     override suspend fun frame(path: String, seconds: Double) = engine.thumbnail(path, seconds)
     override fun message(text: String) = com.jugnuclip.app.showToast(text)
+    override fun maxExportHeight() = engine.maxExportHeight()
 
     override suspend fun exactFrame(path: String, seconds: Double) = engine.frameAt(path, seconds)
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) =
@@ -38,7 +39,12 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
         return engine.listFiles(raw).items.filter { it.kind == "video" }.map { it.name }
     }
 
-    override suspend fun pickClips(timeline: Timeline) = MultiPick.handler?.let { importClips(engine, it(mediaFolder(folder), false)) }
+    override suspend fun pickClips(timeline: Timeline) = MultiPick.handler?.let { handler ->
+        // GIF ko video banakar (phone par) taaki chalta hua overlay bane; na bane to tasveer hi rehti hai
+        importClips(engine, handler(mediaFolder(folder), false).map { p ->
+            if (p.lowercase().endsWith(".gif")) mediaFolder(folder)?.let { d -> runCatching { engine.gifToVideo(d, p) }.getOrNull() } ?: p else p
+        })
+    }
 
     override suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? {
         val dest = mediaFolder(folder) ?: return null
