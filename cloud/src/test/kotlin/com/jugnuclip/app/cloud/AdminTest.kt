@@ -136,6 +136,36 @@ class AdminTest {
         assertEquals(HttpStatusCode.NotFound, c.get("/api/admin/crashes/$id") { header(HttpHeaders.Cookie, ck) }.status)
     }
 
+    @Test fun editorLogsUploadedAndShownToAdminOnly() = testApplication {
+        application { cloudModule(data(), null, admin = admin) }
+        val c = createClient { followRedirects = false }
+        c.json(HttpMethod.Post, "/api/auth/signup", """{"email":"dev@example.com","password":"correct-horse"}""")
+        val key = Regex("vm_[A-Za-z0-9_-]+").find(c.json(HttpMethod.Post, "/api/app/key", """{"email":"dev@example.com","password":"correct-horse"}""").bodyAsText())!!.value
+        val log = "JugnuClip editor log\nDevice: OnePlus CPH2467, Android 15\n=== 3. WHAT HAPPENED ===\n+0.005s   REC   recording started\n+9.5s   REC   recording stopped\n=== 5. SUMMARY ===\nedits: 2, undo: 0\nProblems found automatically (x): 1\n"
+        val audio = java.util.Base64.getEncoder().encodeToString(ByteArray(2000) { it.toByte() })
+        suspend fun send(body: String, k: String? = key) = c.post("/v1/editor-log") { if (k != null) header("X-Api-Key", k); header(HttpHeaders.ContentType, "application/json"); setBody(body) }
+        assertEquals(HttpStatusCode.Unauthorized, send("{}", null).status)
+        assertEquals(HttpStatusCode.BadRequest, send("""{"text":"koi aur text"}""").status)          // log jaisa nahi
+        val ok = send("""{"installId":"install-0001","appVersion":"1.0","text":"${log.replace("\n", "\\n")}","audio":"$audio"}""")
+        assertEquals(HttpStatusCode.Created, ok.status)
+        val id = Regex("\"id\":\"([a-z0-9]+)\"").find(ok.bodyAsText())!!.groupValues[1]
+
+        assertEquals(HttpStatusCode.Unauthorized, c.get("/api/admin/editor-logs").status)           // admin ke bina nahi
+        val ck = cookie(c.json(HttpMethod.Post, "/api/admin/login", """{"email":"owner@example.com","password":"owner-pass-12345"}"""), "vm_admin")
+        val csrf = Regex("\"csrf\":\"([^\"]+)\"").find(c.get("/api/admin/me") { header(HttpHeaders.Cookie, ck) }.bodyAsText())!!.groupValues[1]
+        val list = c.get("/api/admin/editor-logs") { header(HttpHeaders.Cookie, ck) }.bodyAsText()
+        assertTrue(list.contains(id) && list.contains("dev@example.com") && list.contains("\"edits\":2") && list.contains("\"problems\":1") && list.contains("\"seconds\":9") && list.contains("\"hasAudio\":true") && list.contains("\"status\":\"open\""), list)
+        assertTrue(c.get("/api/admin/editor-logs/$id") { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("OnePlus"))
+        assertEquals(2000, c.get("/api/admin/editor-logs/$id/audio") { header(HttpHeaders.Cookie, ck) }.readRawBytes().size)
+        assertEquals(HttpStatusCode.NotFound, c.get("/api/admin/editor-logs/..%2F..%2Fkeys") { header(HttpHeaders.Cookie, ck) }.status)   // path ghusna nahi
+        assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Put, "/api/admin/editor-logs/$id", """{"status":"fixed","note":"x"}""", cookie = ck).status)
+        assertEquals(HttpStatusCode.BadRequest, c.json(HttpMethod.Put, "/api/admin/editor-logs/$id", """{"status":"weird","note":"x"}""", cookie = ck, csrf = csrf).status)
+        assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, "/api/admin/editor-logs/$id", """{"status":"fixed","note":"trim ki ginti theek ki"}""", cookie = ck, csrf = csrf).status)
+        assertTrue(c.get("/api/admin/editor-logs") { header(HttpHeaders.Cookie, ck) }.bodyAsText().let { it.contains("\"status\":\"fixed\"") && it.contains("trim ki ginti") })
+        assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Delete, "/api/admin/editor-logs/$id", cookie = ck, csrf = csrf).status)
+        assertEquals(HttpStatusCode.NotFound, c.get("/api/admin/editor-logs/$id") { header(HttpHeaders.Cookie, ck) }.status)
+    }
+
     @Test fun dailyDownloadLimitAndSecurityHeaders() = testApplication {
         application { cloudModule(data(), "adm", dailyLimit = 20, admin = admin) }
         val c = createClient { followRedirects = false }

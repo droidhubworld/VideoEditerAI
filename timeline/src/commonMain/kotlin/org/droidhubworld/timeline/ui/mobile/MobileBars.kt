@@ -24,11 +24,23 @@ import org.droidhubworld.timeline.ui.*
 internal fun MobileTopBar(
     onSave: (() -> Unit)?, dirty: Boolean, canExport: Boolean, onExport: () -> Unit,
     onNew: (() -> Unit)?, autoSave: Boolean = false, onAutoSave: ((Boolean) -> Unit)? = null,
+    onRec: (() -> Unit)? = null,
 ) {
     val s = LocalEditorLabels.current
     var menu by remember { mutableStateOf(false) }
     val glass = Color.Black.copy(alpha = 0.42f)   // video ke upar bhi saaf dikhe
     Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // sirf debug build: editor-log ka REC (dobara dabane par file ban jaati hai)
+        if (onRec != null && org.droidhubworld.timeline.debug.EditorLog.available) {
+            val rec = org.droidhubworld.timeline.debug.EditorLog.recording
+            var secs by remember { mutableStateOf(0) }
+            androidx.compose.runtime.LaunchedEffect(rec) { secs = 0; while (rec) { kotlinx.coroutines.delay(1000); secs++ } }
+            Row(Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(if (rec) Color(0xFFD32F2F) else glass).clickable(onClick = onRec).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(12.dp).clip(CircleShape).background(if (rec) Color.White else Color(0xFFFF5252)))
+                Text(if (rec) "REC ${secs / 60}:${(secs % 60).toString().padStart(2, '0')} ■" else "REC", color = Color.White, fontSize = 13.sp)
+            }
+        }
         if (onSave != null && dirty) Text(s.save, Modifier.clip(RoundedCornerShape(16.dp)).background(glass).clickable(onClick = onSave).padding(horizontal = 14.dp, vertical = 8.dp), color = Color.White, fontSize = 13.sp)
         Box(Modifier.size(40.dp).clip(CircleShape).background(glass), contentAlignment = Alignment.Center) { IconBtn(Icon.Upload, onExport, canExport, size = 24.dp, tint = Color.White) }
         Box {
@@ -44,6 +56,9 @@ internal fun MobileTopBar(
 
 /** Neeche ke tools; chuni clip ho to baayen "chhodo" wala gol button. */
 /** Tool-patti ka scroll, popup khulne-band hone par bhi wahin rahe (PopupHost har patti ke liye alag deta hai). */
+/** Debug-log ke liye: abhi ki timeline (tool tap ke samay). */
+internal val LocalLogTimeline = androidx.compose.runtime.compositionLocalOf<org.droidhubworld.timeline.model.Timeline?> { null }
+
 internal val LocalToolbarScroll = androidx.compose.runtime.compositionLocalOf<androidx.compose.foundation.ScrollState?> { null }
 
 @Composable
@@ -58,8 +73,14 @@ internal fun MobileToolbar(onCollapse: (() -> Unit)?, tools: @Composable RowScop
 
 @Composable
 internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val labels = LocalEditorLabels.current
+    val timelineNow = LocalLogTimeline.current
+    val tapped = {
+        org.droidhubworld.timeline.debug.EditorLog.tap(label, when (label) { labels.split -> "split"; labels.delete -> "delete"; labels.duplicate -> "duplicate"; else -> null }, timelineNow)
+        onClick()
+    }
     val color = if (enabled) Mo.Text else Mo.Dim.copy(alpha = 0.45f)
-    Column(Modifier.widthIn(min = 70.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
+    Column(Modifier.widthIn(min = 70.dp).clickable(enabled = enabled, onClick = tapped).padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         EdIcon(icon, 22.dp, color)
         Text(label, color = color, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)

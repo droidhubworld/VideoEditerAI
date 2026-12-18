@@ -27,3 +27,4 @@ cloud-data/
 !.env.example
 !**/.env.example
 !**/.env.*.example
+debug-logs/

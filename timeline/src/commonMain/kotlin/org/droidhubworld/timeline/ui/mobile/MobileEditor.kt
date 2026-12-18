@@ -478,10 +478,12 @@ internal fun MobileEditor(
             val start = TimelineModel.starts(timeline)[clip]
             if (time < start || time >= start + timeline.clips[clip].duration) onSeek(start)
         }
+        org.droidhubworld.timeline.debug.EditorLog.event("PANEL", "open $p on clip #$clip")
         before = current; panel = p
     }
-    fun cancel() { before?.let(onHistory); panel = null }
+    fun cancel() { org.droidhubworld.timeline.debug.EditorLog.event("PANEL", "cancel ${panel}"); before?.let(onHistory); panel = null }
     fun done() {
+        org.droidhubworld.timeline.debug.EditorLog.event("PANEL", "done $panel")
         before?.let { b -> onHistory(if (current.present == b.present) b else b.push(current.present)) }
         panel = null
     }
@@ -587,7 +589,7 @@ internal fun MobileEditor(
             onCancel = ::cancel, onDone = ::done, modifier = Modifier.fillMaxSize())
     }
     val dismiss = remember { DismissStack() }
-    CompositionLocalProvider(LocalDismiss provides dismiss) {
+    CompositionLocalProvider(LocalDismiss provides dismiss, LocalLogTimeline provides timeline) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Mo.Bg)) {
         val height = maxHeight
         Column(Modifier.fillMaxSize()) {
@@ -597,7 +599,8 @@ internal fun MobileEditor(
                 preview(Modifier.fillMaxSize())
                 // export aur ⋮ preview ke upar daayen (alag patti nahi)
                 if (!voice && panel == null && !full) Box(Modifier.align(Alignment.TopEnd)) {
-                    MobileTopBar(onSave, current.dirty, canExport, { if (playing) onPlay(); ratioOnly = false; exportOpen = true }, onNew, autoSave, onAutoSave)
+                    MobileTopBar(onSave, current.dirty, canExport, { if (playing) onPlay(); ratioOnly = false; exportOpen = true }, onNew, autoSave, onAutoSave,
+                        onRec = { if (org.droidhubworld.timeline.debug.EditorLog.recording) org.droidhubworld.timeline.debug.EditorLog.stop(timeline) else org.droidhubworld.timeline.debug.EditorLog.start(timeline) })
                 }
                 // popup ke bahar (preview par) dabane se sabse upar wala popup band
                 if (dismiss.outsideCloses) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { dismiss.dismissTop() } })

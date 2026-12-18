@@ -72,6 +72,7 @@ fun Application.cloudModule(
         if (Env.get("CLOUD_ADMIN_EMAIL").isNullOrBlank() && Env.get("CLOUD_ADMIN_PASSWORD").isNullOrBlank()) "admin login band: CLOUD_ADMIN_EMAIL aur CLOUD_ADMIN_PASSWORD set nahi hain"
         else "admin login BAND hai: CLOUD_ADMIN_PASSWORD kam se kam 12 akshar ka hona chahiye (aur CLOUD_ADMIN_EMAIL bhi bhara ho)")
     val mirror = Mirror(dataDir)
+    val editorLogs = com.jugnuclip.app.cloud.platform.EditorLogStore(File(dataDir, "editor-logs"))
     val catalog = Catalog(dataDir, mirror.items().associate { it.path to it.url })
     // Server chalte hi models ki backup copy dekh lo (peeche, server rukta nahi). CLOUD_MIRROR=false se band.
     if (Env.get("CLOUD_MIRROR") != "false" && mirror.items().isNotEmpty())
@@ -127,8 +128,8 @@ fun Application.cloudModule(
 
     routing {
         cloudRoutes(catalog, suggestions, adminToken, signer, platform, dailyLimit)
-        clientRoutes(platform, hub) { id -> id?.let { users.get(it)?.plan } ?: "free" }
-        adminRoutes(admin, users, keys, platform, hub, secureCookie, trustProxy, mailer, publicUrl)
+        clientRoutes(platform, hub, editorLogs) { id -> id?.let { users.get(it)?.plan } ?: "free" }
+        adminRoutes(admin, users, keys, platform, hub, secureCookie, trustProxy, mailer, publicUrl, editorLogs)
         keyRoutes(keys, adminToken)
         accountRoutes(users, sessions, keys, resets, mailer, publicUrl, secureCookie, trustProxy, maxDevices, onDelete = platform::deleteOwner)
         // React web app (npm run build -> src/main/resources/web). /, /login, /signup, /account sab index.html se.

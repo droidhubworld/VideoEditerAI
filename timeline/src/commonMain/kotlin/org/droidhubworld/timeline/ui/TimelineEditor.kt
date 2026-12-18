@@ -49,7 +49,7 @@ val EditorText get() = Ed.Text
  */
 @Composable
 fun TimelineEditor(
-    history: History, onHistory: (History) -> Unit, host: TimelineHost,
+    history: History, onHistoryRaw: (History) -> Unit, host: TimelineHost,
     onExport: () -> Unit, exportEnabled: Boolean = true, modifier: Modifier = Modifier,
     /** Phone layout ki upari patti ke liye (host apna `TimelineHeader` tab na dikhaye). */
     onBack: (() -> Unit)? = null, onSave: (() -> Unit)? = null, onNew: (() -> Unit)? = null,
@@ -57,6 +57,9 @@ fun TimelineEditor(
 ) {
     var time by remember { mutableStateOf(0.0) }
     var selected by remember { mutableStateOf(0) }
+    // debug build: har badlav ka log (release me `EditorLog.available` false: kuchh nahi hota)
+    val latestHistory by androidx.compose.runtime.rememberUpdatedState(history)   // gesture purana closure pakde to bhi "pehle" ka sahi haal
+    val onHistory: (History) -> Unit = { n -> org.droidhubworld.timeline.debug.EditorLog.change(latestHistory, n, time, selected); onHistoryRaw(n) }
     var picked by remember { mutableStateOf(-1) }   // phone: sirf tap se chuni clip (-1 = koi nahi)
     var zoom by remember { mutableStateOf(70f) }
     fun edit(r: Timeline) = onHistory(history.push(r))
@@ -84,15 +87,16 @@ fun TimelineEditor(
         val at = time.coerceIn(0.0, total)
         val sel = selected.coerceIn(0, maxOf(0, timeline.clips.lastIndex))
         val canExport = exportEnabled && timeline.clips.isNotEmpty()
-        fun seek(t: Double) { playing = false; live = null; time = t.coerceIn(0.0, total); selected = TimelineModel.sceneAt(timeline, time) }
+        fun seek(t: Double) { org.droidhubworld.timeline.debug.EditorLog.seek(t.coerceIn(0.0, total)); playing = false; live = null; time = t.coerceIn(0.0, total); selected = TimelineModel.sceneAt(timeline, time) }
         fun select(i: Int) {
+            org.droidhubworld.timeline.debug.EditorLog.event("SELECT", "clip #$i")
             playing = false; live = null
             selected = i
             val start = TimelineModel.starts(timeline).getOrNull(i) ?: return
             if (at < start || at >= start + timeline.clips[i].duration) time = start
         }
 
-        fun togglePlay() { if (!playing && at >= total) time = 0.0; playing = !playing }
+        fun togglePlay() { org.droidhubworld.timeline.debug.EditorLog.event(if (playing) "PAUSE" else "PLAY", "at ${(kotlin.math.round(at * 1000) / 1000.0)}s"); if (!playing && at >= total) time = 0.0; playing = !playing }
         val preview: @Composable (Modifier) -> Unit = { m ->
             PreviewPane(host, timeline, at, m, live, playing, muted = recording,
                 onTime = { t -> time = t; selected = TimelineModel.sceneAt(timeline, t) }, onEnd = { playing = false },

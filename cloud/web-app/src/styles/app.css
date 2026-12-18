@@ -251,3 +251,16 @@ input:focus-visible, .btn:focus-visible, a:focus-visible { outline: 3px solid #c
 .legal h2 { font-size: 20px; margin-top: 28px; }
 .legal li { margin: 6px 0; }
 .agree { display: block; margin-top: 12px; }
+
+/* Admin: editor logs */
+.elog-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); background: #fff; }
+.elog-status.open { background: #fff1f0; border-color: #f4b4ae; } .elog-status.fixing { background: #fff8e1; border-color: #f1d98a; }
+.elog-status.fixed { background: #ecfdf3; border-color: #a6e3bf; } .elog-status.wontfix { background: #f1f1f5; }
+.elog-detail { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 10px 0; display: grid; gap: 12px; }
+.elog-events { list-style: none; padding: 0; margin: 0; font-size: 13px; display: grid; gap: 3px; }
+.elog-events li { display: grid; grid-template-columns: 70px 62px 1fr; gap: 8px; }
+.elog-events .k-EDIT, .elog-events .k-UNDO, .elog-events .k-REDO { font-weight: 700; color: #5b21b6; } .elog-events .k-WARN { font-weight: 700; color: #c62828; }
+.elog-events .sub { grid-column: 3; color: #4b4668; }
+.elog-prob { border-left: 4px solid #c62828; background: #fff1f0; padding: 6px 10px; border-radius: 6px; margin: 4px 0; }
+.elog-note { width: 100%; min-height: 70px; }
+.elog-row.sel { background: #f3efff; } .elog-row td { cursor: pointer; }

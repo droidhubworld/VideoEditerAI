@@ -3,6 +3,7 @@ package com.jugnuclip.app.cloud.routes
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
+import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 import com.jugnuclip.app.cloud.accounts.RateLimiter
@@ -20,6 +21,7 @@ private const val ADMIN_COOKIE = "vm_admin"
 fun Route.adminRoutes(
     admin: AdminAuth, users: UserStore, keys: KeyStore, platform: PlatformStore, hub: NoticeHub,
     secureCookie: Boolean, trustProxy: Boolean = false, mailer: com.jugnuclip.app.cloud.mail.Mailer? = null, publicUrl: String? = null,
+    editorLogs: EditorLogStore? = null,
 ) {
     val loginLimit = RateLimiter(5, 10 * 60_000L)
     val mailLimit = RateLimiter(10, 10 * 60_000L)
@@ -209,6 +211,39 @@ fun Route.adminRoutes(
         if (!call.requireAdmin()) return@get
         val c = call.parameters["id"]?.toLongOrNull()?.let(platform::crash) ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
         call.json(buildJsonObject { put("id", c.id); put("title", c.title); put("body", c.body); put("createdAt", c.createdAt); put("kind", c.kind) })
+    }
+
+    // ---- Developer ke debug build ki editor REC-log (+ aawaz): dekhna, sthiti (open / fixing / fixed / wontfix) aur tippani likhna
+    fun metaJson(m: EditorLogStore.Meta, user: String) = buildJsonObject {
+        put("id", m.id); put("createdAt", m.createdAt); put("user", user); put("device", m.device); put("appVersion", m.appVersion)
+        put("hasAudio", m.hasAudio); put("status", m.status); put("note", m.note); put("edits", m.edits); put("problems", m.problems); put("seconds", m.seconds)
+    }
+    get("/api/admin/editor-logs") {
+        if (!call.requireAdmin()) return@get
+        val byId = users.list().associateBy { it.id }
+        call.json(JsonArray((editorLogs?.list() ?: emptyList()).map { m -> metaJson(m, byId[m.owner]?.email ?: if (m.owner.startsWith("key:")) "key" else m.owner.take(12)) }))
+    }
+    get("/api/admin/editor-logs/{id}") {
+        if (!call.requireAdmin()) return@get
+        val id = call.parameters["id"].orEmpty()
+        val m = editorLogs?.meta(id) ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        val byId = users.list().associateBy { it.id }
+        call.json(buildJsonObject { put("meta", metaJson(m, byId[m.owner]?.email ?: m.owner.take(12))); put("text", editorLogs.text(id).orEmpty()) })
+    }
+    get("/api/admin/editor-logs/{id}/audio") {
+        if (!call.requireAdmin()) return@get
+        val f = editorLogs?.audio(call.parameters["id"].orEmpty()) ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        call.respondBytes(f.readBytes(), ContentType("audio", "mp4"))
+    }
+    put("/api/admin/editor-logs/{id}") {
+        if (!call.requireAdmin(mutating = true)) return@put
+        val b = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull() ?: return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        val ok = editorLogs?.update(call.parameters["id"].orEmpty(), b["status"]?.jsonPrimitive?.contentOrNull.orEmpty(), b["note"]?.jsonPrimitive?.contentOrNull.orEmpty()) == true
+        if (ok) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.BadRequest, "badRequest")
+    }
+    delete("/api/admin/editor-logs/{id}") {
+        if (!call.requireAdmin(mutating = true)) return@delete
+        if (editorLogs?.delete(call.parameters["id"].orEmpty()) == true) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.NotFound, "notFound")
     }
 
     delete("/api/admin/crashes/{id}") {

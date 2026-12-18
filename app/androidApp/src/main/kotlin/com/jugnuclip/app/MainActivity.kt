@@ -18,6 +18,7 @@ import com.jugnuclip.app.jobs.ToolRegistry
 import com.jugnuclip.app.tools.autocut.*
 import com.jugnuclip.app.storage.ImportFile
 import androidx.activity.enableEdgeToEdge
+import kotlinx.serialization.json.put
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.jugnuclip.app.engine.LocalEngine
@@ -37,6 +38,44 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         NotifierHost.init(this)
+        // DEBUG build: editor ka REC-log (upar ka REC button). Release me band.
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            val log = org.droidhubworld.timeline.debug.EditorLog
+            log.available = true
+            log.deviceInfo = "Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE}, app ${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()}"
+            var recorder: android.media.MediaRecorder? = null
+            var stamp = ""
+            var audioFile: java.io.File? = null
+            val dir = { java.io.File(getExternalFilesDir(null), "editor-logs").apply { mkdirs() } }
+            // REC ke saath mic ki aawaz (kuchh bolo to wo bhi sunai de / script likh sake). Mic ki ijazat na ho to maange; is baar bina aawaz.
+            log.audioStart = {
+                stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+                audioFile = null
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 2)
+                    showToast("Allow the microphone to record your voice with the log", true)
+                } else runCatching {
+                    val f = java.io.File(dir(), "editor-log-$stamp.m4a")
+                    @Suppress("DEPRECATION") val r = if (android.os.Build.VERSION.SDK_INT >= 31) android.media.MediaRecorder(this) else android.media.MediaRecorder()
+                    r.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+                    r.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+                    r.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+                    r.setAudioSamplingRate(16000); r.setAudioEncodingBitRate(48000); r.setAudioChannels(1)
+                    r.setOutputFile(f.absolutePath); r.prepare(); r.start()
+                    recorder = r; audioFile = f
+                }
+            }
+            log.audioStop = {
+                runCatching { recorder?.stop() }; runCatching { recorder?.release() }; recorder = null
+                audioFile?.takeIf { it.length() > 1000 }?.name
+            }
+            log.writer = { text, audio ->
+                runCatching {
+                    if (stamp.isEmpty()) stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+                    java.io.File(dir(), "editor-log-$stamp.txt").also { it.writeText("Saved: $stamp\nAudio: ${audio ?: "none"}\n" + text) }.absolutePath
+                }.getOrNull().also { stamp = "" }
+            }
+        }
         // editor: notification patti chhupao (kinare se swipe par thodi der dikhe)
         com.jugnuclip.app.ui.components.SystemBars.hideStatus = { hide ->
             val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
@@ -48,6 +87,25 @@ class MainActivity : ComponentActivity() {
         val paths = AppPaths(filesDir)
         val whisper = WhisperModels.small(AppConfig.cloudUrl)
         val key = SettingsStore(paths)
+        // debug: REC rokte hi log (+ aawaz) cloud par bhi bhejo, taaki admin web-app par dikhe
+        org.droidhubworld.timeline.debug.EditorLog.let { log ->
+            if (log.available) log.onSaved = { path ->
+                showToast("Editor log saved:\n$path", true)
+                val k = key.apiKey
+                if (k.isNotEmpty() && AppConfig.cloudUrl.isNotBlank()) Thread {
+                    val code = runCatching {
+                        val txt = java.io.File(path)
+                        val m4a = java.io.File(path.removeSuffix(".txt") + ".m4a")
+                        val body = kotlinx.serialization.json.buildJsonObject {
+                            put("installId", key.installId); put("appVersion", BuildConfig.VERSION_NAME); put("text", txt.readText())
+                            if (m4a.length() in 1..8_000_000) put("audio", android.util.Base64.encodeToString(m4a.readBytes(), android.util.Base64.NO_WRAP))
+                        }
+                        com.jugnuclip.app.cloud.CloudApi(AppConfig.cloudUrl).postEditorLog(k, body)
+                    }.getOrDefault(0)
+                    runOnUiThread { showToast(if (code == 201) "Editor log sent to the cloud (admin web-app)" else "Could not send the log to the cloud ($code)", true) }
+                }.start()
+            }
+        }
         com.jugnuclip.app.logging.CrashReporter.install(applicationContext, key, AppConfig.cloudUrl)
         com.jugnuclip.app.cutout.Ffmpeg.file = java.io.File(applicationInfo.nativeLibraryDir, "libffmpeg.so")
         val keywordSync = com.jugnuclip.app.usage.KeywordSync(paths.config)

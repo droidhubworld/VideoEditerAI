@@ -9,7 +9,8 @@ import kotlinx.serialization.json.*
 import com.jugnuclip.app.cloud.platform.*
 
 /** ऐप ke liye: /v1/usage (sirf ginti) aur /v1/notifications (poll). Dono me X-Api-Key chahiye (interceptor dekhta hai). */
-fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), planOf: (String?) -> String = { "free" }) {
+fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), editorLogs: EditorLogStore? = null, planOf: (String?) -> String = { "free" }) {
+    val logLimit = com.jugnuclip.app.cloud.accounts.RateLimiter(30, 3_600_000L)
     val crashLimit = com.jugnuclip.app.cloud.accounts.RateLimiter(20, 3_600_000L) // ek maalik ke ghante me 20 report
     /** Seedha jud kar sandesh pao. X-Api-Key wahi interceptor jaanchta hai jo baaki /v1/ ko. Ek kunji ke 5 se zyada connection nahi. */
     webSocket("/v1/notifications/ws") {
@@ -43,6 +44,21 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), pl
         platform.purgeCrashes()
         val id = platform.addCrash(owner, rec)
         call.json(buildJsonObject { put("id", id) }, HttpStatusCode.Created)
+    }
+
+    // Developer ke debug build ka editor REC-log (+ aawaz, base64). Admin web-app par dikhta hai. Body 12 MB tak.
+    post("/v1/editor-log") {
+        val store = editorLogs ?: return@post call.error(HttpStatusCode.NotFound, "notFound")
+        if ((call.request.contentLength() ?: 0L) > 12_000_000L) return@post call.error(HttpStatusCode.PayloadTooLarge, "bahut bada")
+        val owner = call.attributes.getOrNull(OwnerKey)?.id ?: "anon"
+        if (!logLimit.allow(owner)) return@post call.error(HttpStatusCode.TooManyRequests, "bahut report")
+        val b = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull() ?: return@post call.error(HttpStatusCode.BadRequest, "JSON chahiye")
+        val text = b["text"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        if (text.isBlank() || text.length > EditorLogStore.MAX_TEXT || !text.contains("JugnuClip editor log")) return@post call.error(HttpStatusCode.BadRequest, "log galat")
+        val audio = store.decodeAudio(b["audio"]?.jsonPrimitive?.contentOrNull)
+        if (audio != null && audio.size > EditorLogStore.MAX_AUDIO) return@post call.error(HttpStatusCode.PayloadTooLarge, "aawaz bahut badi")
+        val m = store.add(owner, b["installId"]?.jsonPrimitive?.contentOrNull.orEmpty(), b["appVersion"]?.jsonPrimitive?.contentOrNull.orEmpty(), text, audio)
+        call.json(buildJsonObject { put("id", m.id) }, HttpStatusCode.Created)
     }
 
     /** App ko bataye: is khate ka plan. "free" ho tabhi app me vigyapan; koi bhi kharida hua plan = vigyapan nahi. */
