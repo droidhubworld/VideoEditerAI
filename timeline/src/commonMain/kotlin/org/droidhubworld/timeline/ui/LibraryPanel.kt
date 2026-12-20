@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.ui.window.Dialog
 import org.droidhubworld.timeline.model.Filters
 import org.droidhubworld.timeline.model.Transitions
@@ -159,12 +160,48 @@ private fun MediaTab(host: TimelineHost, timeline: Timeline, selected: Int, onCh
 }
 
 @Composable
-internal fun AudioTab(host: TimelineHost, timeline: Timeline, onChange: (Timeline) -> Unit) {
+internal fun AudioTab(host: TimelineHost, timeline: Timeline, onChange: (Timeline) -> Unit, time: Double = 0.0, picked: Int = -1, onRemoved: () -> Unit = {}) {
     val s = LocalEditorLabels.current
     var pick by remember { mutableStateOf(false) }
-    if (pick) host.Picker(MediaKind.MUSIC, timeline, { onChange(timeline.copy(music = it)); pick = false }, { pick = false })
+    val scope = rememberCoroutineScope()
+    // har nayi aawaz playhead par, khali patti me (pehle wali ke upar nahi chadhti: jagah na ho to nayi patti); kai aawazen / kai pattiyan
+    if (pick) host.Picker(MediaKind.MUSIC, timeline, { path ->
+        pick = false
+        scope.launch {
+            val length = host.audioLength(path) ?: 0.0
+            val total = timeline.totalSeconds
+            val start = time.coerceIn(0.0, maxOf(0.0, total - Voices.SHORTEST))
+            val room = total - start
+            val duration = if (length > Voices.SHORTEST) minOf(length, room) else room
+            // purani ek lambi music ho to use bhi ek aam patti bana do (taaki wo bhi chhoti-badi / kati ja sake)
+            var base = timeline
+            timeline.music?.takeIf { it.isNotBlank() }?.let { m ->
+                val len = host.audioLength(m) ?: 0.0
+                val d = if (len > Voices.SHORTEST) minOf(len, total) else total
+                base = Voices.add(base.copy(music = null), Voice(m, 0.0, d, total = if (len > 0) len else 0.0))
+            }
+            if (duration >= Voices.SHORTEST) onChange(Voices.add(base, Voice(path, start, duration, total = if (length > 0) length else 0.0)))
+            else if (base !== timeline) onChange(base)
+        }
+    }, { pick = false })
     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("🎵 " + (timeline.music?.substringAfterLast('/') ?: s.noMusic), color = Ed.Text, fontSize = 14.sp)
+        // timeline par lagi har aawaz; chuni hui upar aur ghere me
+        if (timeline.music != null || timeline.voices.isEmpty()) Text("🎵 " + (timeline.music?.substringAfterLast('/') ?: s.noMusic), color = Ed.Text, fontSize = 14.sp)
+        if (timeline.voices.isNotEmpty()) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            timeline.voices.indices.sortedBy { if (it == picked) 0 else 1 }.forEach { i ->
+                val v = timeline.voices[i]
+                val shape = RoundedCornerShape(8.dp)
+                Row(Modifier.fillMaxWidth().background(Ed.Deep, shape).border(if (i == picked) 2.dp else 0.dp, if (i == picked) Ed.Accent else Ed.Deep, shape)
+                    .padding(start = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val name = v.source.substringAfterLast('/')
+                    val title = if (name.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) s.extractedAudio
+                        else if (name.startsWith("voice-")) s.voiceover else name.substringBeforeLast('.').replace(Regex("^\\d{13}-"), "")
+                    Text("♪ $title", Modifier.weight(1f), color = Ed.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${TimelineModel.round1(v.start)}s → ${TimelineModel.round1(v.start + v.duration)}s", color = Ed.Text, fontSize = 11.sp)
+                    IconBtn(Icon.Trash, { onChange(Voices.delete(timeline, i)); onRemoved() })
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             DarkButton(s.chooseFile, { pick = true })
             if (timeline.music != null) DarkButton(s.remove, { onChange(timeline.copy(music = null)) })

@@ -62,6 +62,15 @@ interface TimelineHost {
      */
     suspend fun transcribe(parts: List<SpeechPart>, language: String, translate: Boolean, onProgress: (Int) -> Unit): List<List<Caption>>? = null
 
+    /** Aawaz ki file kitne second ki hai (null = pata nahi). */
+    suspend fun audioLength(path: String): Double? = null
+
+    /** Ek halka vibration (beat / guide par pahunchne ka ishara). */
+    fun buzz() {}
+
+    /** Gaane ke beat, file ke second me; khali = is platform par nahi. */
+    suspend fun beats(path: String): List<Double> = emptyList()
+
     /** Chhota sandesh (phone par toast). */
     fun message(text: String) {}
 

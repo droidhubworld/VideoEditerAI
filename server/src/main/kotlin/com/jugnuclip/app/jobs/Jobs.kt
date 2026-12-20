@@ -188,7 +188,7 @@ object Jobs {
     }
 
     /** Tools/env.sh jaisa PATH, taaki ffmpeg, node, Whisper mil jayein. */
-    private fun applyToolsEnv(env: MutableMap<String, String>) {
+    internal fun applyToolsEnv(env: MutableMap<String, String>) {
         val t = Config.tools.path
         env["PATH"] = listOf("$t/node/bin", "$t/bin", "$t/venv/bin", env["PATH"] ?: "/usr/bin:/bin").joinToString(":")
         env["XDG_CACHE_HOME"] = "$t/cache"

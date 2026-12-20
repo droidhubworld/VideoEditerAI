@@ -33,7 +33,7 @@ internal object Ed {
 
 internal enum class Icon { Folder, Music, Titles, Transition, Effects, Elements, Split, Undo, Redo, Trash, Cut, Crop, Speed, Color, Screen, Sliders,
     Prev, Next, Play, Pause, Stop, Camera, Volume, Full, Monitor, Render, Marker, Mic, Mixer, Fit, Minus, Plus, Lock, Eye, AddTrack, Link, NewFolder, Search, Back, Copy, Save, Home, Upload, More, Down, Filters, Bowtie, Sticker, Captions, Opacity, Keyframe,
-    Scissors, Sparkle, Tune, NoBackground, Join, Speaker, Mute, Cleanup, VoiceFx, Extract, Gauge, Reverse, Rotate, Replace, Rearrange, Motion, EyeOff, Grip, Letter, Note, Pip, Backdrop, Mask, Curve, KeyframeOff }
+    Scissors, Sparkle, Tune, NoBackground, Join, Speaker, Mute, Cleanup, VoiceFx, Extract, Gauge, Reverse, Rotate, Replace, Rearrange, Motion, EyeOff, Grip, Letter, Note, Pip, Backdrop, Mask, Curve, KeyframeOff, Chained }
 
 /** Apne line-icons (Canvas); koi icon library nahi. 24x24 ke khaane me bane hain. */
 @Composable
@@ -92,6 +92,7 @@ private fun DrawScope.glyph(i: Icon, c: Color) {
         Icon.Eye -> { path(2f, 12f, 7f, 7f, 12f, 6f, 17f, 7f, 22f, 12f, 17f, 17f, 12f, 18f, 7f, 17f, close = true); dot(12f, 12f, 3f) }
         Icon.AddTrack -> { box(3f, 7f, 14f, 13f); path(7f, 7f, 7f, 4f, 21f, 4f, 21f, 16f, 17f, 16f); l(7f, 13.5f, 13f, 13.5f); l(10f, 10.5f, 10f, 16.5f) }
         Icon.Link -> { path(9f, 7f, 6f, 8f, 4f, 12f, 6f, 16f, 10f, 16f); path(15f, 7f, 18f, 8f, 20f, 12f, 18f, 16f, 14f, 16f); l(4f, 4f, 20f, 20f) }
+        Icon.Chained -> { path(9f, 7f, 6f, 8f, 4f, 12f, 6f, 16f, 10f, 16f); path(15f, 7f, 18f, 8f, 20f, 12f, 18f, 16f, 14f, 16f); l(9f, 12f, 15f, 12f) }
         Icon.Search -> { dot(10f, 10f, 6f); l(15f, 15f, 20f, 20f) }
         Icon.Back -> path(15f, 5f, 8f, 12f, 15f, 19f)
         Icon.Home -> { path(3f, 11f, 12f, 3.5f, 21f, 11f); path(5.5f, 9.5f, 5.5f, 20f, 18.5f, 20f, 18.5f, 9.5f); path(10f, 20f, 10f, 14f, 14f, 14f, 14f, 20f) }

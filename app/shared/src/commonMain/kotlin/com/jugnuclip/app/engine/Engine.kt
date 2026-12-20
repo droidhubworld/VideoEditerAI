@@ -32,6 +32,9 @@ data class AdConfig(val enabled: Boolean = true, val waitSec: Int = DEFAULT_WAIT
     companion object { const val DEFAULT_WAIT = 5 }
 }
 
+/** `temp` = asthayi files; `unused` = app ki banayi files jinhe koi project istemal nahi karta. */
+data class StorageUse(val temp: Long, val unused: Long)
+
 interface Engine {
     /** Is device ka sabse bada export (chhoti taraf ke pixel). Phone par encoder se poochhkar chhota. */
     fun maxExportHeight(): Int = 4320
@@ -87,9 +90,20 @@ interface Engine {
 
     suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? = null
 
+    /** Ek halka vibration; sirf phone par. */
+    fun buzz() {}
+
+    /** Gaane ke beat (second me); khali = is platform par nahi. */
+    suspend fun beats(path: String): List<Double> = emptyList()
+
     suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
 
     suspend fun matte(path: String, seconds: Double): ByteArray? = null
+
+    /** Jagah jo saaf ho sakti hai; null = is platform par nahi. */
+    suspend fun storageUse(): StorageUse? = null
+    /** Saaf karo; khali hue bytes, ya null agar koi kaam chal raha hai. */
+    suspend fun cleanStorage(): Long? = null
 
     suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList()): ByteArray? = null
 

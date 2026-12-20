@@ -29,6 +29,9 @@ object EditorLog {
     var writer: ((text: String, audio: String?) -> String?)? = null
     /** Host: mic se aawaz record shuru / band (band karne par file ka naam; na bani to null). */
     var audioStart: (() -> Unit)? = null
+    /** Device ki memory ek line me (RAM, heap, storage); REC shuru aur band par likhi jaati hai. */
+    var memInfo: (() -> String)? = null
+    private var memAtStart = ""
     var audioStop: (() -> String?)? = null
     /** Host: file ban jaane par (jaise Toast). */
     var onSaved: ((String) -> Unit)? = null
@@ -56,6 +59,14 @@ object EditorLog {
         flushScrub()
         flushExpect(now())
         add(kind, text)
+    }
+
+    /** Preview me clip badli (chalte ya ruke hue): us clip par jo bhi laga hai (effect, animation, filter...) uska byora. */
+    fun clipShown(i: Int, c: Clip, time: Double, playing: Boolean) {
+        if (!available) return
+        val plain = mapOf("speed" to 1.0, "volume" to 1.0, "opacity" to 1.0, "zoom" to 1.0, "panX" to 0.5, "panY" to 0.5, "rotate" to 0, "fadeIn" to 0.0, "fadeOut" to 0.0)
+        val on = cf(c).filter { (k, v) -> k != "source" && k != "start" && show(v) !in setOf("''", "[]", "{}", "none") && plain[k] != v }
+        event("clip", "clip[$i] ${show(c.source)} shown at ${fmt(time)}s (${if (playing) "playing" else "paused"}): " + fields(on))
     }
 
     /** Neeche ke tool par tap. `key` = split / delete / duplicate ho to uska asar jaancha jaata hai. */
@@ -108,6 +119,7 @@ object EditorLog {
     fun start(timeline: Timeline) {
         if (!available || recording) return
         flushScrub()
+        memAtStart = runCatching { memInfo?.invoke() }.getOrNull().orEmpty()
         audioStart?.invoke()   // aawaz pehle shuru: log ka "0s" aawaz ke 0s se milta rahe
         startedAt = now(); session.clear(); lastSeek = -10.0
         startSnapshot = describe(timeline).joinToString("\n")
@@ -139,6 +151,8 @@ object EditorLog {
         return buildString {
             appendLine("JugnuClip editor log")
             if (deviceInfo.isNotBlank()) appendLine(deviceInfo)
+            if (memAtStart.isNotBlank()) appendLine("Memory at REC start: $memAtStart")
+            runCatching { memInfo?.invoke() }.getOrNull()?.takeIf { it.isNotBlank() }?.let { appendLine("Memory at REC stop: $it") }
             appendLine("Times: seconds relative to the moment REC was pressed (negative = before).")
             appendLine()
             appendLine("=== 1. BEFORE REC (last ${before.size} events) ===")

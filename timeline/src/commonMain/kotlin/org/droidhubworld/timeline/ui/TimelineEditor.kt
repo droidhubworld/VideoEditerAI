@@ -129,7 +129,7 @@ fun TimelineEditor(
                         ToolAction(Icon.Plus, true) { edit(timeline.copy(clips = timeline.clips + Clip())); selected = timeline.clips.size; time = total },
                         ToolAction(Icon.Crop), ToolAction(Icon.Speed), ToolAction(Icon.Color), ToolAction(Icon.Screen), ToolAction(Icon.Sliders),
                     ),
-                    render = ToolAction(Icon.Render, canExport) { onExport() },
+                    render = ToolAction(Icon.Render, canExport) { org.droidhubworld.timeline.debug.EditorLog.event("EXPORT", "tapped, settings=${timeline.export}, ${timeline.clips.size} clip(s), ${timeline.overlays.size} overlay(s)"); onExport() },
                     onFit = { if (total > 0) zoom = ((view.value - 40f) / total.toFloat()).coerceIn(20f, 200f) },
                     zoom = zoom, onZoom = { zoom = it },
                 )

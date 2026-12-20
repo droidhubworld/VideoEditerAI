@@ -2,6 +2,7 @@ package com.jugnuclip.app.engine
 
 import org.droidhubworld.timeline.model.Voice
 import org.droidhubworld.timeline.host.PreviewClip
+import io.ktor.client.plugins.timeout
 import io.ktor.utils.io.readAvailable
 import io.ktor.client.*
 import io.ktor.client.call.body
@@ -164,6 +165,20 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
                 split.feed(chunk, n).forEach { onFrame(it) }
             }
         }
+    }
+
+    override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? {
+        val body = buildJsonObject { put("path", path); put("from", from); put("seconds", seconds) }
+        val r = client.post("$base/cutout") {
+            auth(); contentType(ContentType.Application.Json); setBody(body.toString())
+            timeout { requestTimeoutMillis = 1_800_000; socketTimeoutMillis = 1_800_000 }
+        }
+        return r.status.isSuccess()
+    }
+
+    override suspend fun matte(path: String, seconds: Double): ByteArray? {
+        val r = client.get("$base/file") { auth(); parameter("path", org.droidhubworld.timeline.model.Cutout.file(path, seconds)) }
+        return if (r.status.isSuccess()) r.body() else null
     }
 
     override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>): ByteArray {

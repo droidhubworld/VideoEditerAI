@@ -2,28 +2,64 @@ package com.jugnuclip.app.tools.makereel
 
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.os.Build
+import android.util.Log
 import java.io.File
 
-/** Video overlay ke frame, export ke waqt ek-ek karke. Pichhla frame yaad rahta hai (usi pal dobara na nikle). */
-internal class VideoFrames private constructor(private val source: MediaMetadataRetriever, private val side: Int) {
+/**
+ * Video overlay ke frame, export ke waqt ek-ek karke. Pehle `SequentialDecoder` (ek hi decoder);
+ * wo na khule ya beech me fail ho (10 bit, anjaan codec) to `MediaMetadataRetriever` (dheema, par chalta hai).
+ */
+internal class VideoFrames private constructor(private val file: File, private val side: Int, private val wide: Int) {
+    private var decoder: SequentialDecoder? = null
+    private var slow: MediaMetadataRetriever? = null
+    private var gaveUp = false
     private var last: Bitmap? = null
     private var at = -1L
+    private var count = 0
+    private var spentMs = 0L
 
     fun at(seconds: Double): Bitmap? {
         val us = (seconds * 30).toLong() * 1_000_000 / 30
         if (us == at) return last
         at = us
-        val got = runCatching {
-            if (android.os.Build.VERSION.SDK_INT >= 27) source.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, side, side)
-            else source.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST)
-        }.getOrNull()
+        val began = System.nanoTime()
+        val got = fast(us) ?: retrieve(us)
         if (got != null) last = got
+        count++; spentMs += (System.nanoTime() - began) / 1_000_000
         return last
     }
 
-    fun close() { runCatching { source.release() } }
+    private fun fast(us: Long): Bitmap? {
+        if (gaveUp) return null
+        return try {
+            // pehli zaroorat par hi khulta hai (jitne overlay abhi dikh rahe, utne hi decoder)
+            val d = decoder ?: SequentialDecoder.open(file, side, wide)?.also { decoder = it }
+            if (d == null) { gaveUp = true; null } else d.at(us)
+        } catch (e: Exception) {
+            Log.w(TAG, "decoder fail, retriever par", e)
+            gaveUp = true; decoder?.close(); decoder = null
+            null
+        }
+    }
+
+    private fun retrieve(us: Long): Bitmap? = runCatching {
+        val r = slow ?: MediaMetadataRetriever().apply { setDataSource(file.path) }.also { slow = it }
+        if (Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, side, side)
+        else r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST)
+    }.getOrNull()
+
+    fun close() {
+        if (count > 0) "overlay frames=$count avg=${spentMs / count} ms ${if (gaveUp) "retriever" else "sequential"} ${last?.width}x${last?.height} ${file.name}".let {
+            Log.i(TAG, it); com.jugnuclip.app.jobs.JobLog.sink(it)
+        }
+        decoder?.close(); decoder = null
+        runCatching { slow?.release() }; slow = null
+    }
 
     companion object {
-        fun open(file: File, side: Int): VideoFrames? = runCatching { VideoFrames(MediaMetadataRetriever().apply { setDataSource(file.path) }, side) }.getOrNull()
+        private const val TAG = "VideoFrames"
+        /** `side` = lambi bhuja ki seema; `wide` = dikhne wale (ghumaye hue) frame ki zaroori chaudai. */
+        fun open(file: File, side: Int, wide: Int): VideoFrames? = if (file.isFile) VideoFrames(file, side, wide) else null
     }
 }

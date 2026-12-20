@@ -1,5 +1,10 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.ui.BeatCache
+import org.droidhubworld.timeline.model.Beats
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -250,6 +255,8 @@ internal fun MobileEditor(
         if (onOverlayPick) { onHistory(base.push(t.copy(overlays = t.overlays.mapIndexed { i, o -> if (all || i == overlay) o.copy(adjust = map) else o }))); return }
         onHistory(base.push(t.copy(clips = t.clips.mapIndexed { i, c -> if (all || i == selected) c.copy(adjust = map) else c })))
     }
+    // playhead kisi beat ke bahut paas ho to cut theek beat par
+    fun cutAt(can: (Double) -> Boolean) = Beats.snap(time, BeatCache.all(host, timeline)).takeIf(can) ?: time
     fun openAdjust() {
         val span = timeline.overlays.getOrNull(overlay)?.let { it.start to it.duration }
             ?: timeline.clips.getOrNull(selected)?.let { TimelineModel.starts(timeline)[selected] to it.duration } ?: return
@@ -586,7 +593,7 @@ internal fun MobileEditor(
             onTransition = { id -> setTransition { it.copy(transition = id) } }, onSoon = ::soon,
             onSeconds = { v -> if (timeline.clips.getOrNull(selected)?.transitionSeconds != v) setTransition { it.copy(transitionSeconds = v) } },
             onReset = { setTransition { it.copy(transition = "", transitionSeconds = Transitions.SECONDS) } },
-            onCancel = ::cancel, onDone = ::done, modifier = Modifier.fillMaxSize())
+            onCancel = ::cancel, onDone = ::done, modifier = Modifier.fillMaxSize(), voice = voicePick, onVoiceRemoved = { voicePick = -1 })
     }
     val dismiss = remember { DismissStack() }
     CompositionLocalProvider(LocalDismiss provides dismiss, LocalLogTimeline provides timeline) {
@@ -649,6 +656,55 @@ internal fun MobileEditor(
                             onHistory(base.push(next))
                         }
                     }, modifier = Modifier.matchParentSize())
+                // chuni main clip: preview par seedha pinch (zoom in / out) aur khinch (khiskav); beech par chipakta hai, rekhayen dikhti hain
+                else if (aim != null && aim.first == 0 && !playing && !voice && panel == null && curving == null && masking == null) {
+                    val stage = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
+                    var snap by remember { mutableStateOf(0) }   // 1 = beech khada, 2 = beech aada, 4 = zoom 1x
+                    var felt by remember { mutableStateOf(-1) }   // pichhle pal ke flags (-1 = gesture abhi shuru)
+                    KeyDrag(timeline.format,
+                        onStart = { dragBase = current; dragged = current.present; felt = -1 },
+                        onDrag = { dx, dy, pinch, _ ->
+                            val base = dragBase; val t = dragged
+                            val c = t?.clips?.getOrNull(aim.second)
+                            if (base != null && t != null && c != null) {
+                                var z = (c.zoom * pinch).coerceIn(0.3, 4.0)
+                                var flags = 0
+                                if (z in 0.96..1.04) { z = 1.0; flags = flags or 4 }
+                                val mw = shot?.let { it.width.toFloat() / it.height } ?: stage
+                                val rot = c.rotate
+                                val (bw, bh) = Framing.media(stage, 1f, if (c.panX != 0.5 || c.panY != 0.5 || rot != 0) mw else stage)
+                                val (spareX, spareY) = Framing.spare(stage, 1f, bw, bh, rot, z.toFloat())
+                                fun moved(at: Double, by: Float, spare: Float, bit: Int): Double {
+                                    if (spare < 0.001f) return 0.5
+                                    val v = (at - by / spare).coerceIn(0.0, 1.0)
+                                    return if (kotlin.math.abs(v - 0.5) < 0.02) { flags = flags or bit; 0.5 } else v
+                                }
+                                val px = moved(c.panX, dx * stage, spareX, 1)
+                                val py = moved(c.panY, dy, spareY, 2)
+                                snap = flags
+                                // naya guide mila, ya zoom frame ke andar / bahar gaya: halka vibration
+                                if (felt >= 0 && (flags and felt.inv() != 0 || (c.zoom - 1) * (z - 1) < 0)) host.buzz()
+                                felt = flags
+                                val next = TimelineModel.update(t, aim.second, c.copy(zoom = z, panX = px, panY = py))
+                                dragged = next
+                                onHistory(base.push(next))
+                            }
+                        }, modifier = Modifier.matchParentSize(), onEnd = { snap = 0 })
+                    // cyan chaukhata + kinaron par beech ke nishaan (jaise editor apps me); chipakne par poori rekha
+                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.aspectRatio(stage).drawBehind {
+                            val cyan = Color(0xFF7FDBFF)
+                            drawRect(cyan.copy(alpha = 0.55f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+                            val tick = 10.dp.toPx(); val cx = size.width / 2; val cy = size.height / 2
+                            val lit = if (snap and 1 != 0) 1f else 0.55f
+                            val litY = if (snap and 2 != 0) 1f else 0.55f
+                            drawLine(cyan.copy(alpha = lit), Offset(cx, 0f), Offset(cx, if (snap and 1 != 0) size.height else tick), 1.5f)
+                            drawLine(cyan.copy(alpha = lit), Offset(cx, size.height), Offset(cx, size.height - tick), 1.5f)
+                            drawLine(cyan.copy(alpha = litY), Offset(0f, cy), Offset(if (snap and 2 != 0) size.width else tick, cy), 1.5f)
+                            drawLine(cyan.copy(alpha = litY), Offset(size.width, cy), Offset(size.width - tick, cy), 1.5f)
+                        })
+                    }
+                }
                 if (voice) TeleprompterCard(prompter, recording)
                 if (!voice) Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) { IconBtn(Icon.Full, { full = !full }, size = 22.dp, tint = Mo.Text) }
             }
@@ -667,8 +723,10 @@ internal fun MobileEditor(
                 Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     IconBtn(if (playing) Icon.Pause else Icon.Play, onPlay, timeline.clips.isNotEmpty(), size = 26.dp, tint = Mo.Text)
-                    IconBtn(Icon.Cut, { edit(TimelineModel.split(timeline, time)) }, TimelineModel.canSplit(timeline, time), size = 24.dp, tint = Mo.Text)
+                    IconBtn(Icon.Cut, { edit(TimelineModel.split(timeline, cutAt { TimelineModel.canSplit(timeline, it) })) }, TimelineModel.canSplit(timeline, time), size = 24.dp, tint = Mo.Text)
                     if (!voice) IconBtn(if (inside && Keys.at(aimKeys, local) >= 0) Icon.KeyframeOff else Icon.Keyframe, ::toggleKey, aim != null, size = 24.dp, tint = Mo.Text)   // clip chune bina band
+                    // text / sticker / awaaz main track ke saath chalen ya nahi; koi clip / overlay chuna ho tabhi dikhta hai
+                    if (!voice && aim != null) IconBtn(if (timeline.linked) Icon.Chained else Icon.Link, { edit(timeline.copy(linked = !timeline.linked)); host.message(if (timeline.linked) s.unlinkedHint else s.linkedHint) }, size = 24.dp, tint = if (timeline.linked) Mo.Pick else Mo.Dim)
                     if (!voice && inside && Keys.between(aimKeys, local) >= 0) IconBtn(Icon.Curve, {
                         if (playing) onPlay()
                         aim?.let { curving = Triple(it, Keys.between(aimKeys, local), current) }
@@ -696,7 +754,7 @@ internal fun MobileEditor(
                 else if (dim != null && adjusting && (picture != null || selected in timeline.clips.indices)) 1 to { val values = picture?.adjust ?: timeline.clips[selected].adjust
                     AdjustSheet(values, dimAll, { id, v -> setAdjust(if (v == 0.0) values - id else values + (id to v), dimAll) },
                         { dimAll = it; setAdjust(values, it) }, { dim = null }, if (picture != null) Adjust.IDS - Adjust.DETAIL else Adjust.IDS) }
-                else if (loud != null) 2 to { val (kind, i, _) = loud!!
+                else if (loud != null) 2 to loudSheet@{ val (kind, i, _) = loud ?: return@loudSheet   // ✓ se loud null ho jaye to popup bachi recomposition me na girey
                     val now = when (kind) {
                         0 -> timeline.clips.getOrNull(i)?.let { Triple(it.volume, it.fadeIn, it.fadeOut) }
                         1 -> timeline.overlays.getOrNull(i)?.let { Triple(it.volume, it.fadeIn, it.fadeOut) }
@@ -705,14 +763,14 @@ internal fun MobileEditor(
                     if (now != null) VolumeSheet(now.first, now.second, now.third, loudAll,
                         { loudAll = it; if (it) setLoud(now.first, now.second, now.third, true) else setLoud(now.first, now.second, now.third, false) },
                         { v, up, down -> setLoud(v, up, down, loudAll) }, ::cancelLoud, { loud = null }) }
-                else if (pace?.first == 1 && pace!!.second in timeline.overlays.indices) 3 to { val (_, i, base) = pace!!
+                else if (pace?.first == 1 && pace!!.second in timeline.overlays.indices) 3 to paceOver@{ val (_, i, base) = pace ?: return@paceOver
                     val over = timeline.overlays[i]
                     val same = { o: Overlay -> if (over.curve.isEmpty()) TimelineModel.withSpeed(o, over.speed) else TimelineModel.withCurve(o, over.curve) }
                     SpeedSheet(over.speed, over.curve, base.present.overlays[i].duration, over.duration, paceAll,
                         { paceAll = it; setOverlayPace(it, same) },
                         { v -> setOverlayPace(paceAll) { TimelineModel.withSpeed(it, v) } }, { v -> setOverlayPace(paceAll) { TimelineModel.withCurve(it, v) } },
                         ::cancelPace, { pace = null }) }
-                else if (pace?.first == 0 && pace!!.second in timeline.clips.indices) 4 to { val (_, i, base) = pace!!
+                else if (pace?.first == 0 && pace!!.second in timeline.clips.indices) 4 to paceClip@{ val (_, i, base) = pace ?: return@paceClip
                     val clip = timeline.clips[i]
                     SpeedSheet(clip.speed, clip.curve, base.present.clips[i].duration, clip.duration, paceAll,
                         // sab par: is clip ki speed / curve baaki sab par
@@ -729,7 +787,7 @@ internal fun MobileEditor(
                         { effectsAll = it; setEffect(clip.motion, it) }, { setEffect(it, effectsAll) }, { host.message(s.comingSoon) }, { effects = null }) }
                 else if (effects?.first == 2 && picture != null) 8 to { EffectsSheet(rememberOverlayPicture(host, timeline, picture.source), picture.motion, effectsAll,
                     { effectsAll = it; setEffect(picture.motion.ifEmpty { "none" }, it) }, { setEffect(it, effectsAll) }, { host.message(s.comingSoon) }, { effects = null }) }
-                else if (sheet != null && picture != null) 9 to { OverlaySheet(sheet!!.first, picture, rememberOverlayPicture(host, timeline, picture.source), sheetAll,
+                else if (sheet != null && picture != null) 9 to overlaySheet@{ val shown = sheet ?: return@overlaySheet; OverlaySheet(shown.first, picture, rememberOverlayPicture(host, timeline, picture.source), sheetAll,
                     { sheetAll = it; setOverlay(picture, it) }, { setOverlay(it, sheetAll) },
                     { sheet = null }) }
                 else if (dim != null && !adjusting && (picture != null || selected in timeline.clips.indices)) 10 to { val value = (picture?.opacity ?: timeline.clips[selected].opacity) * Keys.value(Keys.parse(aimKeys), local).alpha
@@ -745,23 +803,26 @@ internal fun MobileEditor(
                         val code = chosen.encode()
                         val format = if (chosen.ratio == "9:16" || chosen.ratio == "16:9") chosen.ratio else timeline.format
                         if (timeline.export != code || timeline.format != format) onHistory(current.copy(present = timeline.copy(export = code, format = format)))
-                    }, { exportOpen = false }, { exportOpen = false; onExport() }, Modifier.fillMaxSize(), ratioOnly) }
+                    }, { exportOpen = false }, { exportOpen = false
+                        org.droidhubworld.timeline.debug.EditorLog.event("EXPORT", "tapped, settings=${timeline.export}, ${timeline.clips.size} clip(s), ${timeline.overlays.size} overlay(s)")
+                        onExport() }, Modifier.fillMaxSize(), ratioOnly) }
                 else if (canvasOpen != null) 15 to { CanvasSheet(timeline.canvas, rememberFrame(host, timeline.clips.firstOrNull()?.let { host.resolve(timeline, it.source) }, timeline.clips.firstOrNull()?.start ?: 0.0),
                     canvasDrop, { if (playing) onPlay(); canvasDrop = !canvasDrop },
                     { scope.launch { host.pickImages(timeline)?.firstOrNull()?.let { edit(timeline.copy(canvas = CanvasBack.image(it))) } ?: host.message(s.canvasNames.split(',').getOrElse(3) { "Style" }) } },
                     CanvasBack.parse(timeline.canvas)?.image?.let { rememberPicture(host, host.resolve(timeline, it)) }, { edit(timeline.copy(canvas = it)) }, { canvasOpen?.let(onHistory); canvasOpen = null }, { canvasOpen = null }, Modifier.fillMaxSize()) }
                 else if (masking != null && aim != null) 16 to { MaskSheet(aimMask, ::setMask, { masking?.second?.let(onHistory); masking = null }, { masking = null }, Modifier.fillMaxSize()) }
-                else if (curving != null) 17 to { curving!!.let { (at, index, base) ->
+                else if (curving != null) 17 to { curving?.let { (at, index, base) ->
                     val keys = if (at.first == 1) timeline.overlays.getOrNull(at.second)?.keys else timeline.clips.getOrNull(at.second)?.keys
                     KeyCurveSheet(Keys.parse(keys.orEmpty()).getOrNull(index)?.ease.orEmpty(),
                         { ease -> onHistory(base.push(withKeys(base.present, at) { Keys.ease(it, index, ease) })) },
                         { host.message(s.keyHelp) }, { onHistory(base); curving = null }, { curving = null }, Modifier.fillMaxSize())
                 } }
                 else if (voicePick in timeline.voices.indices) 18 to { MobileToolbar({ voicePick = -1 }) {
-                    MobileTool(Icon.Scissors, s.split, Voices.canSplit(timeline, voicePick, time)) { edit(Voices.split(timeline, voicePick, time)) }
+                    MobileTool(Icon.Note, s.soundTool) { open(Panel.SOUND) }
+                    MobileTool(Icon.Scissors, s.split, Voices.canSplit(timeline, voicePick, time)) { edit(Voices.split(timeline, voicePick, cutAt { Voices.canSplit(timeline, voicePick, it) })) }
                     MobileTool(Icon.Trash, s.delete) { edit(Voices.delete(timeline, voicePick)); voicePick = -1 }
                     MobileTool(Icon.Speaker, s.volumeLabel) { openLoud(2, voicePick) }
-                    MobileTool(if (timeline.voices[voicePick].muted) Icon.Speaker else Icon.Mute, if (timeline.voices[voicePick].muted) s.unmute else s.mute) { edit(timeline.copy(voices = timeline.voices.mapIndexed { k, v -> if (k == voicePick) v.copy(muted = !v.muted) else v })) }
+                    MobileTool(if (timeline.voices.getOrNull(voicePick)?.muted == true) Icon.Speaker else Icon.Mute, if (timeline.voices.getOrNull(voicePick)?.muted == true) s.unmute else s.mute) { edit(timeline.copy(voices = timeline.voices.mapIndexed { k, v -> if (k == voicePick) v.copy(muted = !v.muted) else v })) }
                     MobileTool(Icon.Motion, s.fade) { openLoud(2, voicePick) }
                     MobileTool(Icon.Cleanup, s.audioCleanup) { cleanUp(1) }
                     MobileTool(Icon.VoiceFx, s.voiceEffects) { fxSheet = 2 }
@@ -773,7 +834,7 @@ internal fun MobileEditor(
                 } }
                 else if (picture != null) 19 to { MobileToolbar({ onOverlay(-1) }) {
                     // aawaz / raftaar wale tools sirf video overlay par; tasveer par batate hain
-                    MobileTool(Icon.Scissors, s.split, TimelineModel.canSplitOverlay(timeline, overlay, time)) { edit(TimelineModel.splitOverlay(timeline, overlay, time)) }
+                    MobileTool(Icon.Scissors, s.split, TimelineModel.canSplitOverlay(timeline, overlay, time)) { edit(TimelineModel.splitOverlay(timeline, overlay, cutAt { TimelineModel.canSplitOverlay(timeline, overlay, it) })) }
                     MobileTool(Icon.Trash, s.delete) { edit(TimelineModel.deleteOverlay(timeline, overlay)); onOverlay(-1) }
                     MobileTool(Icon.Filters, s.filterLabel) { openSheet(OverlayTool.FILTERS) }
                     MobileTool(Icon.Sparkle, s.effects) { openEffects(2) }
@@ -809,7 +870,7 @@ internal fun MobileEditor(
                 } }
                 else if (timeline.clips.getOrNull(selected)?.source?.substringAfterLast('.')?.lowercase() in PHOTOS) 21 to { MobileToolbar({ onPicked(-1) }) {
                     // tasveer wali clip ke apne tools
-                    MobileTool(Icon.Scissors, s.split, TimelineModel.canSplit(timeline, time)) { edit(TimelineModel.split(timeline, time)) }
+                    MobileTool(Icon.Scissors, s.split, TimelineModel.canSplit(timeline, time)) { edit(TimelineModel.split(timeline, cutAt { TimelineModel.canSplit(timeline, it) })) }
                     MobileTool(Icon.Trash, s.delete, timeline.clips.size > 1) { edit(TimelineModel.delete(timeline, selected)); onPicked(-1) }
                     MobileTool(Icon.Filters, s.filterLabel) { open(Panel.FILTERS) }
                     MobileTool(Icon.Sparkle, s.effects) { openEffects(1) }
@@ -826,7 +887,7 @@ internal fun MobileEditor(
                 } }
                 else 22 to { MobileToolbar({ onPicked(-1) }) {
                     // jo abhi bane nahi wo "jald aayega" batate hain (soochi claude_work.md me)
-                    MobileTool(Icon.Scissors, s.split, TimelineModel.canSplit(timeline, time)) { edit(TimelineModel.split(timeline, time)) }
+                    MobileTool(Icon.Scissors, s.split, TimelineModel.canSplit(timeline, time)) { edit(TimelineModel.split(timeline, cutAt { TimelineModel.canSplit(timeline, it) })) }
                     MobileTool(Icon.Trash, s.delete, timeline.clips.size > 1) { edit(TimelineModel.delete(timeline, selected)); onPicked(-1) }
                     MobileTool(Icon.Filters, s.filterLabel) { open(Panel.FILTERS) }
                     MobileTool(Icon.Sparkle, s.effects) { openEffects(1) }

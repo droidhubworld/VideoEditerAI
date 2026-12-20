@@ -74,6 +74,8 @@ private const val HANDLE = 18f
 private const val PITCH = 64f
 private const val RULER = 26f    // samay ki patti; iske neeche se scroll wala hissa
 private const val ROW = 40f      // overlay patti
+private const val AUDIO = 36f        // aawaz ki patti ki oonchai
+private const val AUDIO_STEP = 40f   // ek patti se doosri tak
 private const val MAX_ZOOM = 480f   // dp / second: ek frame ~16dp
 private const val FRAME_ZOOM = 120f // isse zyada zoom par ruler frame me
 private const val FPS = 30
@@ -144,9 +146,13 @@ internal fun MobileTimeline(
     val pickOverlay by rememberUpdatedState(onPickOverlay)
     var held by remember { mutableStateOf<Held?>(null) }
     var trim by remember { mutableStateOf<Pair<Boolean, Float>?>(null) }   // (baayan kinara?, px)
+    // trim ka kinara beat dot ke paas ho to wahin tikta hai (aur phone hilta hai)
+    fun beatNear(at: Double) = BeatCache.all(host, timeline).minByOrNull { kotlin.math.abs(it - at) }?.takeIf { kotlin.math.abs(it - at) * zoom <= 8 }
     fun trimmed(r: Timeline, i: Int, t: Pair<Boolean, Float>): Timeline {
-        val sec = (t.second / density / zoom).toDouble()
+        var sec = (t.second / density / zoom).toDouble()
         val c = r.clips.getOrNull(i) ?: return r
+        val end = TimelineModel.starts(r)[i] + c.duration   // baayan kinara khincho to bhi yahi seema khisakti hai
+        beatNear(if (t.first) end - sec else end + sec)?.let { sec = if (t.first) end - it else it - end }
         return if (t.first) TimelineModel.trimStart(r, i, sec) else TimelineModel.setDuration(r, i, c.duration + sec)
     }
     val shown = trim?.let { trimmed(timeline, selected, it) } ?: timeline
@@ -294,7 +300,11 @@ internal fun MobileTimeline(
         val said = shown.captionStyle.isNotEmpty() && shown.captions.isNotEmpty()
         val voiceRow = Voices.rows(shown.voices)
         val voiceRows = (voiceRow.maxOrNull() ?: -1) + 1
-        val base = 33f + (if (words) 30f else 0f) + (if (said) 30f else 0f) + 30f * voiceRows
+        // "Add audio" wali jagah sirf tab jab koi aawaz na ho (ya purani ek music ho); uske upar aawaz, phir text
+        val addRow = music != null || shown.voices.isEmpty()
+        val below = (if (addRow) AUDIO_STEP else 0f) + AUDIO_STEP * voiceRows
+        val base = below - 1f + (if (words) 30f else 0f) + (if (said) 30f else 0f)
+        fun voiceTop(row: Int) = (if (addRow) AUDIO_STEP else 0f) + AUDIO + 1f + AUDIO_STEP * row
         var held by remember { mutableStateOf<Pair<Int, Float>?>(null) }   // khisakti voiceover: (kaun, kitne px)   // overlay pattiyon ke neeche kitni jagah
         var vedge by remember { mutableStateOf<VoiceEdge?>(null) }   // voiceover ka khinchta kinara
         val lanes = TimelineModel.overlayLanes(timeline.overlays)
@@ -327,10 +337,10 @@ internal fun MobileTimeline(
                 }
                 LEFT -> {
                     val first = if (o.isVideo) maxOf(0.0, o.start - o.from / o.speed) else 0.0   // file ke shuru se pehle nahi
-                    val start = (near(o.start + sec) ?: (o.start + sec)).coerceIn(first, maxOf(first, end - TimelineModel.MIN)); edge = start
+                    val start = (beatNear(o.start + sec) ?: near(o.start + sec) ?: (o.start + sec)).coerceIn(first, maxOf(first, end - TimelineModel.MIN)); edge = start
                     o.copy(start = start, duration = end - start, lane = own[d.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from, keys = Keys.shift(o.keys, start - o.start))
                 }
-                else -> { val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE; val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, r.totalSeconds, near(end + sec) ?: (end + sec))); edge = stop; o.copy(duration = stop - o.start, lane = own[d.index]) }
+                else -> { val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE; val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, r.totalSeconds, beatNear(end + sec) ?: near(end + sec) ?: (end + sec))); edge = stop; o.copy(duration = stop - o.start, lane = own[d.index]) }
             }
             return TimelineModel.placeOverlay(r, d.index, next, compact) to edge
         }
@@ -357,6 +367,19 @@ internal fun MobileTimeline(
             ) { change, dx -> change.consume(); bar = bar?.let { it.copy(px = it.px + dx) } }
         }
         val (live, edge) = dragged(shown, false)
+        fun voiceTrim(i: Int, left: Boolean, px: Float): Voice? {
+            var by = px / density / dpPerSec.toDouble()
+            val v = shown.voices.getOrNull(i) ?: return null
+            val at = (if (left) v.start else v.start + v.duration) + by
+            beatNear(at)?.let { by += it - at }
+            return if (left) Voices.trimStart(shown, i, by) else Voices.trimEnd(shown, i, by)
+        }
+        // khinchta kinara abhi kis beat par hai (naya beat = ek halka vibration)
+        val pulled = vedge?.let { e -> voiceTrim(e.index, e.left, e.px)?.let { if (e.left) it.start else it.start + it.duration } }
+            ?: trim?.let { starts.getOrNull(selected)?.plus(shown.clips.getOrNull(selected)?.duration ?: 0.0) }
+            ?: edge.takeIf { bar != null && bar?.mode != MOVE }
+        val onBeat = pulled?.let { at -> beatNear(at)?.takeIf { kotlin.math.abs(it - at) < 0.06 } }
+        LaunchedEffect(onBeat) { if (onBeat != null) host.buzz() }
         val liveLanes = TimelineModel.overlayLanes(live.overlays)
         // patti khinchte waqt (aage wale nishan se) sab apni nayi jagah par sarakte hain
         val row = rowDrag
@@ -401,7 +424,7 @@ internal fun MobileTimeline(
 
         Box(Modifier.offset(y = RULER.dp).fillMaxWidth().height(region.dp).clipToBounds()) { Box(shift.fillMaxSize()) {
             // aawaz (sabse neeche), uske upar text
-            Box(Modifier.offset(x(0.0).dp, yOf(31f).dp).wide(maxOf(150f, (shown.totalSeconds * dpPerSec).toFloat()).dp).height(30.dp).clip(RoundedCornerShape(5.dp))
+            if (addRow) Box(Modifier.offset(x(0.0).dp, yOf(AUDIO + 1f).dp).wide(maxOf(150f, (shown.totalSeconds * dpPerSec).toFloat()).dp).height(AUDIO.dp).clip(RoundedCornerShape(5.dp))
                 .background(Mo.Audio).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
                 Text("♪ " + (music?.substringAfterLast('/') ?: s.addAudio), color = Mo.AudioText, fontSize = 12.sp, maxLines = 1)
             }
@@ -409,7 +432,7 @@ internal fun MobileTimeline(
                 val left = x(starts[i])
                 val w = (c.duration * dpPerSec).toFloat()
                 if (left > width + LEAP || left + w < 0 || c.texts.isEmpty()) return@forEachIndexed
-                Box(Modifier.offset(left.dp, yOf(61f + 30f * voiceRows).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Mo.Words)
+                Box(Modifier.offset(left.dp, yOf(below + 27f).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Mo.Words)
                     .clickable { onText(i) }.padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
                     Text(c.texts.joinToString(" · ") { it.text }, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -430,7 +453,7 @@ internal fun MobileTimeline(
                     val ids = shown.voices.indices.filter { voiceRow[it] == row }
                     if (ids.isEmpty() || headX + width / 2 <= 0f) continue
                     val quiet = ids.all { shown.voices[it].muted }
-                    Row(Modifier.offset(headX.dp, yOf(61f + 30f * row).dp).wide((width / 2).dp).height(26.dp).background(Mo.Surface).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.offset(headX.dp, yOf(voiceTop(row)).dp).wide((width / 2).dp).height(AUDIO.dp).background(Mo.Surface).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         TrackSound(quiet) { commit(current.copy(voices = current.voices.mapIndexed { k, v -> if (k in ids) v.copy(muted = !quiet) else v })) }
                     }
                 }
@@ -438,15 +461,17 @@ internal fun MobileTimeline(
             // voiceover: dabao = chuno (neeche menu), der tak dabakar khiskao, chuni patti ke peele kinare khinch kar chhota-bada
             shown.voices.forEachIndexed { i, saved ->
                 val pull = vedge?.takeIf { it.index == i }
-                val v = pull?.let { if (it.left) Voices.trimStart(shown, i, it.px / density / dpPerSec.toDouble()) else Voices.trimEnd(shown, i, it.px / density / dpPerSec.toDouble()) } ?: saved
+                val v = pull?.let { voiceTrim(i, it.left, it.px) } ?: saved
                 val moved = held?.takeIf { it.first == i }?.second ?: 0f
                 val left = x(v.start) + moved / density
                 val w = (v.duration * dpPerSec).toFloat()
                 if (pull == null && moved == 0f && (left > width + LEAP || left + w < 0)) return@forEachIndexed
                 val picked = i == voicePick
-                val rowY = 61f + 30f * voiceRow[i]
+                val rowY = voiceTop(voiceRow[i])
                 key(i) {
-                    Box(Modifier.offset(left.dp, yOf(rowY).dp).wide(w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(6.dp)).background(if (v.muted) Color(0xFF55633A) else Color(0xFF8DB33A))
+                    val song = BeatCache.path(host, timeline, saved.source)
+                    LaunchedEffect(song) { if (song != null) BeatCache.load(host, song) }
+                    Box(Modifier.offset(left.dp, yOf(rowY).dp).wide(w.dp).height(AUDIO.dp).padding(end = 1.dp).clip(RoundedCornerShape(6.dp)).background(if (v.muted) Color(0xFF55633A) else Color(0xFF8DB33A))
                         .border(if (picked) 2.dp else 0.dp, if (picked) Mo.Pick else Color.Transparent, RoundedCornerShape(6.dp))
                         .pointerInput(i, saved, dpPerSec) {
                             detectDragGesturesAfterLongPress(
@@ -465,23 +490,26 @@ internal fun MobileTimeline(
                                 drawLine(Color(0x804A6318), Offset(at, size.height), Offset(at, size.height - tall), 1.dp.toPx())
                                 at += 3.dp.toPx(); k++
                             }
+                            // beat ke nishan: yahin cut karein
+                            for (b in BeatCache.of(song)) if (b >= v.from && b <= v.from + v.duration)
+                                drawCircle(Mo.Pick, 2.5.dp.toPx(), Offset(((b - v.from) * dpPerSec).toFloat().dp.toPx(), 5.dp.toPx()))
                         }
                         Row(Modifier.padding(start = if (picked) 16.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            EdIcon(if (v.muted) Icon.Mute else Icon.Mic, 13.dp, Color.White)
-                            Text(if (v.source.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) "♪ ${s.extractedAudio}" else s.voiceover, color = Color.White, fontSize = 11.sp, maxLines = 1)
+                            EdIcon(if (v.muted) Icon.Mute else if (v.source.substringAfterLast('/').startsWith("voice-")) Icon.Mic else Icon.Note, 13.dp, Color.White)
+                            Text(v.source.substringAfterLast('/').let { name -> if (name.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) "♪ ${s.extractedAudio}" else if (name.startsWith("voice-")) s.voiceover else name.substringBeforeLast('.').replace(Regex("^\\d{13}-"), "") }, color = Color.White, fontSize = 11.sp, maxLines = 1)
                         }
                     }
-                    if (picked) for (onLeft in listOf(true, false)) Box(Modifier.offset((if (onLeft) left - 4f else left + w - 12f).dp, yOf(rowY).dp).width(16.dp).height(26.dp)
+                    if (picked) for (onLeft in listOf(true, false)) Box(Modifier.offset((if (onLeft) left - 4f else left + w - 12f).dp, yOf(rowY).dp).width(16.dp).height(AUDIO.dp)
                         .pointerInput(i, saved, dpPerSec, onLeft) {
                             detectHorizontalDragGestures(
                                 onDragStart = { vedge = VoiceEdge(i, onLeft, 0f) }, onDragCancel = { vedge = null },
                                 onDragEnd = {
-                                    val by = (vedge?.px ?: 0f) / density / dpPerSec.toDouble(); vedge = null
-                                    (if (onLeft) Voices.trimStart(shown, i, by) else Voices.trimEnd(shown, i, by))?.let { onTrimVoice(i, it) }
+                                    val px = vedge?.px ?: 0f; vedge = null
+                                    voiceTrim(i, onLeft, px)?.let { onTrimVoice(i, it) }
                                 },
                             ) { change, dx -> change.consume(); vedge = vedge?.let { it.copy(px = it.px + dx) } }
                         }, contentAlignment = if (onLeft) Alignment.CenterEnd else Alignment.CenterStart) {
-                        Box(Modifier.width(10.dp).height(26.dp).clip(RoundedCornerShape(4.dp)).background(Mo.Pick), contentAlignment = Alignment.Center) { Box(Modifier.width(2.dp).height(12.dp).background(Color(0xFF5A4300))) }
+                        Box(Modifier.width(10.dp).height(AUDIO.dp).clip(RoundedCornerShape(4.dp)).background(Mo.Pick), contentAlignment = Alignment.Center) { Box(Modifier.width(2.dp).height(16.dp).background(Color(0xFF5A4300))) }
                     }
                 }
             }
@@ -631,13 +659,17 @@ internal fun MobileTimeline(
                     Box(Modifier.offset(at.dp, videoY.dp).width(HANDLE.dp).height(58.dp).clip(round).background(Mo.Pick)
                         .pointerInput(selected) {
                             detectHorizontalDragGestures(
+                                // drag ke beech playhead nahi hilta (timeline khisakne se handle ungli ke neeche se hat jata tha); drag khatam hone par hi
                                 onDragStart = { trim = isLeft to 0f },
                                 onDragEnd = {
                                     trim?.let { t ->
                                         val result = trimmed(current, selected, t)
                                         commit(result)
-                                        // left trim ke baad bhi nazara wahi rahe
-                                        if (t.first) seek(clockOf() - ((current.clips.getOrNull(selected)?.duration ?: 0.0) - (result.clips.getOrNull(selected)?.duration ?: 0.0)))
+                                        // chhantne ke baad playhead usi kinare par (nayi clip ka shuru / ant)
+                                        result.clips.getOrNull(selected)?.let { c ->
+                                            val st = TimelineModel.starts(result)[selected]
+                                            seek(if (t.first) st else (st + c.duration - 0.01).coerceAtLeast(st))
+                                        }
                                     }
                                     trim = null
                                 },

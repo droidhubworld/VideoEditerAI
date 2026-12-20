@@ -57,6 +57,14 @@ class LocalEngine(
     private val whisperSpec = com.jugnuclip.app.whisper.WhisperModels.small(cloudUrl)
     private fun modelsReady() = com.jugnuclip.app.whisper.WhisperModels.isReady(paths, whisperSpec)   // CLIP baad me
 
+    private val cleaner get() = com.jugnuclip.app.storage.StorageCleaner(paths.home, context.cacheDir)
+
+    override suspend fun storageUse() = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        cleaner.let { c -> com.jugnuclip.app.engine.StorageUse(c.temp().sumOf { it.length() }, c.unused().sumOf { it.length() }) }
+    }
+
+    override suspend fun cleanStorage(): Long? = if (jobs.busy) null else kotlinx.coroutines.withContext(Dispatchers.IO) { cleaner.clean() }
+
     // ---- jobs ----
     override suspend fun doctor(): List<CheckResult> = DeviceDoctor.checks(facts(), modelsReady())
     /** Kaam kisi project ka ho to uski inputs aur temp us project ke folder me; kisi aur project ko nahi chhuta. */
@@ -142,6 +150,24 @@ class LocalEngine(
     override fun fileUrl(path: String): String = "file://$path"
     override suspend fun mediaDuration(path: String): Double? = withContext(Dispatchers.IO) {
         paths.safe(path)?.let { com.jugnuclip.app.tools.autocut.AndroidAudioEnergy.durationSeconds(it) }?.takeIf { it > 0 }
+    }
+
+    // seedha motor: phone ki "touch vibration" setting band ho tab bhi mehsoos ho
+    @Suppress("DEPRECATION")
+    override fun buzz() {
+        val motor = context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator ?: return
+        val use = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).build()
+        if (android.os.Build.VERSION.SDK_INT >= 26) motor.vibrate(android.os.VibrationEffect.createOneShot(20, android.os.VibrationEffect.DEFAULT_AMPLITUDE), use)
+        else motor.vibrate(20, use)
+    }
+
+    override suspend fun beats(path: String): List<Double> = withContext(Dispatchers.Default) {
+        val file = paths.safe(path) ?: return@withContext emptyList()
+        var meter: org.droidhubworld.timeline.model.Beats.Meter? = null
+        com.jugnuclip.app.tools.autocut.AudioDecoder.decode(file) { mono, n, rate ->
+            (meter ?: org.droidhubworld.timeline.model.Beats.Meter(rate).also { meter = it }).feed(mono, n)
+        }
+        meter?.let { org.droidhubworld.timeline.model.Beats.find(it.levels) }.orEmpty()
     }
 
     override suspend fun gifToVideo(dest: String, path: String): String? {

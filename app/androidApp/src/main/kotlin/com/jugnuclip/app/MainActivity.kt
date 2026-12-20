@@ -43,6 +43,13 @@ class MainActivity : ComponentActivity() {
             val log = org.droidhubworld.timeline.debug.EditorLog
             log.available = true
             log.deviceInfo = "Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE}, app ${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()}"
+            log.memInfo = {
+                val mi = android.app.ActivityManager.MemoryInfo()
+                getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mi)
+                val rt = Runtime.getRuntime(); val mb = { b: Long -> "${b / 1048576} MB" }
+                val st = android.os.StatFs(filesDir.path)
+                "RAM free ${mb(mi.availMem)} of ${mb(mi.totalMem)}${if (mi.lowMemory) " (LOW MEMORY)" else ""}, app heap ${mb(rt.totalMemory() - rt.freeMemory())} of ${mb(rt.maxMemory())}, native ${mb(android.os.Debug.getNativeHeapAllocatedSize())}, storage free ${mb(st.availableBytes)} of ${mb(st.totalBytes)}"
+            }
             var recorder: android.media.MediaRecorder? = null
             var stamp = ""
             var audioFile: java.io.File? = null
@@ -102,10 +109,23 @@ class MainActivity : ComponentActivity() {
                         }
                         com.jugnuclip.app.cloud.CloudApi(AppConfig.cloudUrl).postEditorLog(k, body)
                     }.getOrDefault(0)
-                    runOnUiThread { showToast(if (code == 201) "Editor log sent to the cloud (admin web-app)" else "Could not send the log to the cloud ($code)", true) }
+                    if (code == 201) runCatching {   // cloud par pahunch gayi: phone se log + aawaz hata do
+                        java.io.File(path).delete(); java.io.File(path.removeSuffix(".txt") + ".m4a").delete()
+                    }
+                    runOnUiThread { showToast(if (code == 201) "Editor log sent to the cloud and removed from this phone" else "Could not send the log to the cloud ($code)", true) }
                 }.start()
             }
         }
+        // debug: export aadi ki ghatnayen bhi REC log me (EditorLog sirf main thread par)
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        com.jugnuclip.app.jobs.JobLog.sink = { text -> main.post {
+            org.droidhubworld.timeline.debug.EditorLog.let { log ->
+                if (log.available) log.event("JOB", text + (log.memInfo?.let { m -> "  [" + runCatching(m).getOrDefault("") + "]" }.orEmpty()))
+            }
+        } }
+        // Android 9 aur neeche: Gallery me video likhne ki ijazat
+        if (android.os.Build.VERSION.SDK_INT < 29 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), 3)
         com.jugnuclip.app.logging.CrashReporter.install(applicationContext, key, AppConfig.cloudUrl)
         com.jugnuclip.app.cutout.Ffmpeg.file = java.io.File(applicationInfo.nativeLibraryDir, "libffmpeg.so")
         val keywordSync = com.jugnuclip.app.usage.KeywordSync(paths.config)
@@ -177,6 +197,7 @@ class MainActivity : ComponentActivity() {
             ImportLoader.run { withContext(Dispatchers.IO) { copied = ImportFile.copyFiles(applicationContext, uris, dir, paths) }; copied.size }
             copied
         }
+        com.jugnuclip.app.share.AppShare.host = com.jugnuclip.app.share.AndroidShareHost(applicationContext, paths)
         ads = com.jugnuclip.app.ads.AdMobAds(this).also { com.jugnuclip.app.ui.components.Ads.provider = it }
         setContent {
             App(engine = engine)

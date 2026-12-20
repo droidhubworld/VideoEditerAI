@@ -58,15 +58,37 @@ object TimelineModel {
     /** Daayan kinara: lambai badlo. */
     fun setDuration(r: Timeline, i: Int, d: Double): Timeline {
         val s = r.clips.getOrNull(i) ?: return r
-        return update(r, i, s.copy(duration = round1(d.coerceIn(MIN, MAX))))
+        return follow(r, update(r, i, s.copy(duration = round1(d.coerceIn(MIN, MAX)))), r.clips.indices.toList())
+    }
+
+    /**
+     * `linked` ho to main track badalne par overlay / awaaz saath chalti hain: jis clip ke upar shuru hui thi, usi ke saath khiskti hain
+     * (`map[purani clip]` = uska naya index, null = hata di gayi => us par shuru hui cheezen bhi hat jati hain).
+     * `cut` = (clip, seconds): us clip ka shuruaati hissa kata, to uske andar wali cheezen utna aage aati hain.
+     */
+    fun follow(before: Timeline, after: Timeline, map: List<Int?>, cut: Pair<Int, Double>? = null): Timeline {
+        if (!before.linked || before.clips.isEmpty()) return after
+        val old = starts(before); val new = starts(after)
+        fun at(t: Double) = old.indexOfLast { it <= t + 1e-6 }.coerceAtLeast(0)
+        fun moved(t: Double): Double? {
+            val k = at(t)
+            val to = map.getOrNull(k) ?: return null
+            var local = t - old[k]
+            if (cut != null && cut.first == k) local = maxOf(0.0, local - cut.second)
+            return round1(new.getOrElse(to) { new.lastOrNull() ?: 0.0 } + local)
+        }
+        return after.copy(
+            overlays = after.overlays.mapNotNull { o -> moved(o.start)?.let { o.copy(start = it) } },
+            voices = after.voices.mapNotNull { v -> moved(v.start)?.let { v.copy(start = it) } },
+        )
     }
 
     /** Baayan kinara: `delta` second (timeline par) aage = video der se shuru, scene utna chhota. Video ke 0 se peeche nahi. */
     fun trimStart(r: Timeline, i: Int, delta: Double): Timeline {
         val s = r.clips.getOrNull(i) ?: return r
         val d = delta.coerceIn(maxOf(-s.start / s.speed, s.duration - MAX), s.duration - MIN)
-        return update(r, i, s.copy(start = round1(maxOf(0.0, s.start + d * s.speed)), duration = round1(s.duration - d),
-            keys = Keys.shift(s.keys, d)))
+        return follow(r, update(r, i, s.copy(start = round1(maxOf(0.0, s.start + d * s.speed)), duration = round1(s.duration - d),
+            keys = Keys.shift(s.keys, d))), r.clips.indices.toList(), cut = i to maxOf(0.0, d))
     }
 
     // ---- overlay ----
@@ -180,7 +202,8 @@ object TimelineModel {
 
     fun move(r: Timeline, from: Int, to: Int): Timeline {
         if (from !in r.clips.indices || to !in r.clips.indices || from == to) return r
-        return r.copy(clips = r.clips.toMutableList().also { it.add(to, it.removeAt(from)) })
+        val order = r.clips.indices.toMutableList().also { it.add(to, it.removeAt(from)) }   // naye kram me purana index
+        return follow(r, r.copy(clips = order.map { r.clips[it] }), r.clips.indices.map { order.indexOf(it) })
     }
 
     /** Clip ko `shift` second khiskaya: uska naya beech jahan pade, wahi uski nayi jagah. */
@@ -223,11 +246,12 @@ object TimelineModel {
     /** Aakhir me nayi clips. */
     fun append(r: Timeline, added: List<Clip>) = if (added.isEmpty()) r else r.copy(clips = r.clips + added)
 
-    fun delete(r: Timeline, i: Int) = if (i !in r.clips.indices) r else r.copy(clips = r.clips.filterIndexed { k, _ -> k != i })
+    fun delete(r: Timeline, i: Int) = if (i !in r.clips.indices) r
+        else follow(r, r.copy(clips = r.clips.filterIndexed { k, _ -> k != i }), r.clips.indices.map { if (it == i) null else if (it > i) it - 1 else it })
 
     fun duplicate(r: Timeline, i: Int): Timeline {
         val s = r.clips.getOrNull(i) ?: return r
-        return r.copy(clips = r.clips.toMutableList().also { it.add(i + 1, s) })
+        return follow(r, r.copy(clips = r.clips.toMutableList().also { it.add(i + 1, s) }), r.clips.indices.map { if (it > i) it + 1 else it })
     }
 }
 

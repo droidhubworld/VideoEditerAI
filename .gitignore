@@ -28,3 +28,6 @@ cloud-data/
 !**/.env.example
 !**/.env.*.example
 debug-logs/
+keystore.properties
+*.jks
+*.keystore

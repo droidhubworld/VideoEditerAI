@@ -106,6 +106,8 @@ data class Timeline(
     val voices: List<Voice> = emptyList(),
     val canvas: String = "",   // `CanvasBack`: "" kaala, "#RRGGBB", "blur:N"
     val export: String = "",   // `ExportSettings.encode()`; khali = default
+    /** true = text / sticker / awaaz main track ke saath khiskte aur hatte hain; false = apni jagah rehte hain. */
+    val linked: Boolean = true,
 ) {
     val totalSeconds get() = clips.sumOf { it.duration }
 }

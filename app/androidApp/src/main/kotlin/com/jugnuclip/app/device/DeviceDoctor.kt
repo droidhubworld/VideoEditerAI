@@ -12,7 +12,9 @@ data class DeviceFacts(val totalRamBytes: Long, val freeStorageBytes: Long, val 
  */
 object DeviceDoctor {
     const val MIN_RAM_BYTES = 3_400_000_000L
-    const val MIN_FREE_BYTES = 3_000_000_000L        // modelon + kaam ke liye
+    const val RELEASE_MIN_FREE_BYTES = 3_000_000_000L        // modelon + kaam ke liye
+    /** Debug build me sirf 300 MB: jaanch ke phone par editor khulta rahe. Release me hamesha 3 GB. */
+    val MIN_FREE_BYTES: Long get() = if (com.jugnuclip.app.BuildConfig.DEBUG) 300_000_000L else RELEASE_MIN_FREE_BYTES
     private const val GB = 1_000_000_000.0
 
     fun checks(f: DeviceFacts, modelsReady: Boolean): List<CheckResult> {

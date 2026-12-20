@@ -207,7 +207,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         val w = spec.width; val h = spec.height
         val here = spec.overlays.filter { it.start < from + duration && it.start + it.duration > from }
             .mapNotNull { o ->
-                if (Overlay(o.image).isVideo) VideoFrames.open(File(o.image), maxOf(w, h))?.let { Picked(o, null, it) }
+                if (Overlay(o.image).isVideo) VideoFrames.open(File(o.image), maxOf(w, h), widest(o, w))?.let { Picked(o, null, it) }
                 else (sheets[o.image] ?: loadPicture(File(o.image)))?.let { still -> Picked(o, ChromaKey.parse(o.chroma)?.let { keyed(still, it) } ?: if (o.chroma == Cutout.MODE) cut(still, o.image, 0.0) else still, null) }
             }
         if (here.isEmpty()) return null
@@ -282,6 +282,19 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         Canvas(out).drawBitmap(mask, null, Rect(0, 0, out.width, out.height), Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
         mask.recycle()
         return out
+    }
+
+    /**
+     * Video overlay ka poora frame zyada se zyada kitne pixel chauda chahiye (animation / keyframe / crop / zoom me
+     * sabse bade pal par). Isse bada frame padhna sirf samay kharab karta hai.
+     */
+    private fun widest(o: SpecPicture, w: Int): Int {
+        val look = Overlay(o.image, o.start, o.duration, zoom = o.zoom, panX = o.panX, panY = o.panY, motion = o.motion, crop = o.crop)
+        return (0..(o.duration * 30).toInt()).maxOf { k ->
+            val t = o.start + k / 30.0
+            val scale = Keys.pose(o.animIn, o.animOut, o.keys, k / 30.0, o.duration).scale
+            kotlin.math.ceil(o.width * w * scale / look.window(t).w).toInt()
+        }.coerceAtLeast(2)
     }
 
     /** Video overlay: samay `t` par file ka kaun sa second. */

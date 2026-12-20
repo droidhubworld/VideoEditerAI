@@ -63,6 +63,8 @@ fun SettingsScreen(engine: Engine, serverUrl: String) {
             }) { Text(s.save) }
             if (saved && !com.jugnuclip.app.ui.components.isPhone) Text("✓ ${s.saved}", style = MaterialTheme.typography.labelMedium)   // phone par Toast
         }
+        StorageSection(engine)
         LegalLinks(url)
+        LicensesLink()
     }
 }

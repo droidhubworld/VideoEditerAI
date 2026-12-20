@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.launch
 import com.jugnuclip.app.engine.Engine
 import com.jugnuclip.app.i18n.LocalStrings
+import com.jugnuclip.app.i18n.tr
 import com.jugnuclip.app.model.Line
 import com.jugnuclip.app.model.Reel
 import com.jugnuclip.app.model.Scene
@@ -87,6 +88,14 @@ fun SceneEditorScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = 
             Btn3D(s.load, ::load, enabled = proj.isNotBlank())
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
+        // project ka data aane tak (khali screen ki jagah) chakra
+        if (reel == null && error == null && !project.isNullOrBlank()) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator()
+                Text(tr("Loading…", "लोड हो रहा है…", "Load ho raha hai…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
 
         val r = reel ?: return@ScreenScaffold
         // Isi reel.json ki timeline (bina save ke badlav pehle save)

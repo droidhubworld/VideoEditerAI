@@ -25,7 +25,7 @@ internal enum class Panel { FILTERS, TRANSITION, TEXT, SOUND, CANVAS }
 internal fun MobilePanel(
     panel: Panel, host: TimelineHost, timeline: Timeline, selected: Int, time: Double, playing: Boolean,
     onSeek: (Double) -> Unit, onPlay: () -> Unit, onChange: (Timeline) -> Unit, onTransition: (String) -> Unit, onSeconds: (Double) -> Unit, onReset: () -> Unit, onSoon: () -> Unit,
-    onCancel: () -> Unit, onDone: () -> Unit, modifier: Modifier,
+    onCancel: () -> Unit, onDone: () -> Unit, modifier: Modifier, voice: Int = -1, onVoiceRemoved: () -> Unit = {},
 ) {
     RegisterDismiss(onCancel)
     val s = LocalEditorLabels.current
@@ -71,7 +71,7 @@ internal fun MobilePanel(
                 Panel.TRANSITION -> Unit   // apni alag sheet (upar)
                 // crop: bada karo, phir chuno kaunsa hissa dikhe
                 Panel.TEXT -> TitlesTab(timeline, selected, onChange)
-                Panel.SOUND -> AudioTab(host, timeline, onChange)
+                Panel.SOUND -> AudioTab(host, timeline, onChange, time, voice, onVoiceRemoved)
                 Panel.CANVAS -> Tiles { listOf("9:16", "16:9").forEach { f -> Tile(f, timeline.format == f, icon = Icon.Crop) { onChange(timeline.copy(format = f)) } } }
             }
         }

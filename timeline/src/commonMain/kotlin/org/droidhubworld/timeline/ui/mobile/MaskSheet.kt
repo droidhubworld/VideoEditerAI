@@ -152,7 +152,8 @@ private fun handleAt(m: Mask, rect: Rect): Offset {
 
 /** Keyframe wali tasveer ko preview par khinchne / chutki se badalne ke liye (badlav isi pal ke keyframe me). */
 @Composable
-internal fun KeyDrag(format: String, onStart: () -> Unit, onDrag: (dx: Float, dy: Float, zoom: Float, turn: Float) -> Unit, modifier: Modifier = Modifier) {
+internal fun KeyDrag(format: String, onStart: () -> Unit, onDrag: (dx: Float, dy: Float, zoom: Float, turn: Float) -> Unit, modifier: Modifier = Modifier, onEnd: () -> Unit = {}) {
+    val end by rememberUpdatedState(onEnd)
     val start by rememberUpdatedState(onStart)
     val move by rememberUpdatedState(onDrag)
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -171,6 +172,7 @@ internal fun KeyDrag(format: String, onStart: () -> Unit, onDrag: (dx: Float, dy
                     move(pan.x / size.width, pan.y / size.height, zoom, turn)
                     event.changes.forEach { it.consume() }
                 }
+                end()
             }
         })
     }

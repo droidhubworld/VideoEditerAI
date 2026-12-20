@@ -33,6 +33,11 @@ fun reduceJobs(s: JobsState, i: JobIntent): JobsState = when (i) {
 private fun JobsState.update(id: String, f: (JobModel) -> JobModel) =
     jobs[id]?.let { copy(jobs = jobs + (id to f(it))) } ?: this
 
+/** Kaam (export aadi) ki ghatnayen; debug build me host inhe editor ke REC log me likhta hai. */
+object JobLog {
+    @Volatile var sink: (String) -> Unit = {}
+}
+
 /** Jobs chalata hai (ek ke baad ek) aur unka state MVI store me rakhta hai; UI `events()` se purani + nayi events dekhta hai. */
 class JobHost(private val scope: CoroutineScope, private val registry: ToolRegistry, private val workRoot: File,
               /** Asli nakami (exit 1 ya exception; 2 = user ki galti, roka hua nahi): script, exit, error sandesh, exception. */
@@ -49,12 +54,18 @@ class JobHost(private val scope: CoroutineScope, private val registry: ToolRegis
         val info = JobInfo(id, script, "running", null)
         com.jugnuclip.app.usage.UsageTelemetry.recordJob(script)
         store.dispatch(JobIntent.Started(info))
+        val began = System.currentTimeMillis()
+        JobLog.sink("$script started ($id)")
         running[id] = scope.launch {
             var exit = 1; var status = "failed"; var thrown: Throwable? = null
             try {
                 one.withLock {
                     val dir = (workBase?.invoke(id) ?: File(workRoot, id)).apply { mkdirs() }
-                    exit = registry.find(script).run(args, ToolContext(dir, { store.dispatch(JobIntent.Emitted(id, it)) }, { stopFlags[id] == true }))
+                    exit = registry.find(script).run(args, ToolContext(dir, {
+                        if (it is EngineEvent.Step) JobLog.sink("$script step ${it.step}/${it.of}: ${it.text}")
+                        if (it is EngineEvent.Error) JobLog.sink("$script error: ${it.text}")
+                        store.dispatch(JobIntent.Emitted(id, it))
+                    }, { stopFlags[id] == true }))
                     status = if (stopFlags[id] == true) "stopped" else if (exit == 0) "done" else "failed"
                 }
             } catch (e: CancellationException) {
@@ -67,11 +78,15 @@ class JobHost(private val scope: CoroutineScope, private val registry: ToolRegis
                 if (status == "failed" && (exit == 1 || thrown != null)) runCatching {
                     onFailure(script, exit, store.state.value.jobs[id]?.events.orEmpty().filterIsInstance<EngineEvent.Error>().map { it.text }, thrown)
                 }
+                JobLog.sink("$script $status (exit $exit) after ${(System.currentTimeMillis() - began) / 1000}s" +
+                    thrown?.let { " — ${it.javaClass.simpleName}: ${it.message}" }.orEmpty())
                 store.dispatch(JobIntent.Finished(id, exit, status)); running.remove(id); stopFlags.remove(id)
             }
         }
         return info
     }
+
+    val busy get() = running.isNotEmpty()
 
     fun stop(id: String) { stopFlags[id] = true; running[id]?.cancel() }
 

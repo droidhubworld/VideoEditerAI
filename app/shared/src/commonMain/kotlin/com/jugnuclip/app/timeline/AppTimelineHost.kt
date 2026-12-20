@@ -26,6 +26,9 @@ import com.jugnuclip.app.ui.screens.clipPath
 class AppTimelineHost(private val engine: Engine, private val folder: String) : TimelineHost {
     override fun resolve(timeline: Timeline, source: String) = clipPath(timeline.toReel(), Scene(video = source))
     override suspend fun frame(path: String, seconds: Double) = engine.thumbnail(path, seconds)
+    override suspend fun audioLength(path: String) = runCatching { engine.mediaDuration(path) }.getOrNull()
+    override suspend fun beats(path: String) = runCatching { engine.beats(path) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; emptyList() }
+    override fun buzz() = engine.buzz()
     override fun message(text: String) = com.jugnuclip.app.showToast(text)
     override fun maxExportHeight() = engine.maxExportHeight()
 

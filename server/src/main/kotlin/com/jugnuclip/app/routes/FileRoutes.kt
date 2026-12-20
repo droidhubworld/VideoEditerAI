@@ -210,6 +210,29 @@ fun Route.fileRoutes() {
     }
 
     // Preview / download (Range support ke saath)
+    // Cut out ke mask (desktop preview): Tools/cutout.py wala hi, jo export bhi istemal karta hai
+    post("/cutout") {
+        val o = call.bodyObject()
+        val f = safe(o?.get("path")?.jsonPrimitive?.contentOrNull)?.takeIf { it.isFile }
+            ?: return@post call.error(HttpStatusCode.NotFound, outsideMsg())
+        if (!File(Config.tools, "cutout.py").isFile) return@post call.error(HttpStatusCode.NotFound, "cutout.py nahi mili (Setup se Tools utaro)")
+        val from = (o?.get("from")?.jsonPrimitive?.doubleOrNull ?: 0.0).coerceAtLeast(0.0)
+        val seconds = (o?.get("seconds")?.jsonPrimitive?.doubleOrNull ?: 0.0).coerceIn(0.0, 600.0)
+        val code = "import sys; sys.path.insert(0, sys.argv[1]); import cutout; cutout.make(sys.argv[2], float(sys.argv[3]), float(sys.argv[4]))"
+        val pb = ProcessBuilder(Config.pythonCmd(), "-c", code, Config.tools.path, f.path, from.toString(), seconds.toString())
+            .directory(Config.tools).redirectErrorStream(true)
+        Jobs.applyToolsEnv(pb.environment())
+        val (exit, tail) = withContext(Dispatchers.IO) {
+            val proc = pb.start()
+            try {
+                val lines = proc.inputStream.bufferedReader().readLines()
+                proc.waitFor() to lines.takeLast(3).joinToString(" ")
+            } finally { proc.destroy() }
+        }
+        if (exit != 0) return@post call.error(HttpStatusCode.InternalServerError, tail)
+        call.json(JsonObject(emptyMap()))
+    }
+
     get("/file") {
         val f = safe(call.request.queryParameters["path"])
         if (f == null) return@get call.error(HttpStatusCode.NotFound, outsideMsg())

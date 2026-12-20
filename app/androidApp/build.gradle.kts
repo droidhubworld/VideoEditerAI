@@ -62,6 +62,15 @@ android {
         // Whisper (native) sirf 64-bit ARM par: 4 GB+ wale sab phone yahi hain
         ndk { abiFilters += "arm64-v8a" }
     }
+    // Release ki chaabi git me nahi: project ke root me `keystore.properties` (storeFile, storePassword, keyAlias, keyPassword)
+    val keystore = rootProject.file("keystore.properties")
+    if (keystore.isFile) signingConfigs.create("release") {
+        val p = Properties().apply { keystore.inputStream().use { load(it) } }
+        storeFile = rootProject.file(p.getProperty("storeFile"))
+        storePassword = p.getProperty("storePassword")
+        keyAlias = p.getProperty("keyAlias")
+        keyPassword = p.getProperty("keyPassword")
+    }
     ndkVersion = "29.0.14206865"          // jo SDK me laga hai (nahi to Gradle dusra download karne lagta hai)
     externalNativeBuild {
         cmake {
@@ -85,6 +94,7 @@ android {
             buildConfigField("String", "AD_MEDIUM", "\"ca-app-pub-3940256099942544/6300978111\"")
         }
         release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             buildConfigField("String", "CLOUD_URL", "\"$releaseCloudUrl\"")
             manifestPlaceholders["admobAppId"] = "ca-app-pub-6961806150629393~9079607494"
             buildConfigField("String", "AD_BANNER", "\"ca-app-pub-6961806150629393/1723861652\"")

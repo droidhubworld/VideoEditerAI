@@ -41,6 +41,16 @@ export default function AdminEditorLogs() {
   async function save() {
     try { await adminApi.updateEditorLog(openId, status, note, csrf); setSaved(true); await load(); } catch (e) { fail(e); }
   }
+  async function quick(id, st, e) {
+    e.stopPropagation();
+    const m = items.find((x) => x.id === id);
+    try { await adminApi.updateEditorLog(id, st, m?.note || "", csrf); if (openId === id) setStatus(st); await load(); } catch (er) { fail(er); }
+  }
+  async function removeId(id, e) {
+    e?.stopPropagation();
+    if (!(await confirm({ title: L.deleteTitle, message: L.deleteConfirm, confirmText: L.delete, tone: "danger", icon: "🗑" }))) return;
+    try { await adminApi.deleteEditorLog(id, csrf); if (openId === id) { setOpenId(null); setDetail(null); } await load(); } catch (er) { fail(er); }
+  }
   async function remove() {
     if (!(await confirm({ title: L.deleteTitle, message: L.deleteConfirm, confirmText: L.delete, tone: "danger", icon: "🗑" }))) return;
     try { await adminApi.deleteEditorLog(openId, csrf); setOpenId(null); setDetail(null); await load(); } catch (e) { fail(e); }
@@ -84,11 +94,16 @@ export default function AdminEditorLogs() {
           </select>
         </div>
         <div className="table-wrap"><table>
-          <thead><tr><th>{L.colWhen}</th><th>{L.colUser}</th><th>{L.colLen}</th><th>{L.colEdits}</th><th>{L.colProblems}</th><th>{L.colAudio}</th><th>{L.colStatus}</th></tr></thead>
+          <thead><tr><th>{L.colWhen}</th><th>{L.colUser}</th><th>{L.colLen}</th><th>{L.colEdits}</th><th>{L.colProblems}</th><th>{L.colAudio}</th><th>{L.colStatus}</th><th>{L.colAction}</th></tr></thead>
           <tbody>{shown.map((m) => (
             <tr key={m.id} className={`elog-row ${openId === m.id ? "sel" : ""}`} onClick={() => openLog(m.id)}>
               <td>{when(m.createdAt)}</td><td>{m.user}<div className="muted">{m.device} · {m.appVersion}</div></td><td>{mmss(m.seconds)}</td><td>{m.edits}</td>
               <td>{m.problems > 0 ? <strong style={{ color: "#c62828" }}>{m.problems}</strong> : 0}</td><td>{m.hasAudio ? "🎙" : "—"}</td><td><Badge s={m.status} /></td>
+              <td style={{ whiteSpace: "nowrap" }}>
+                {m.status !== "fixing" && m.status !== "fixed" && <button className="btn btn-ghost" onClick={(e) => quick(m.id, "open", e)} disabled={m.status === "open"}>{L.needFix}</button>}{" "}
+                {m.status !== "wontfix" && <button className="btn btn-ghost" onClick={(e) => quick(m.id, "wontfix", e)}>{L.noFix}</button>}{" "}
+                <button className="btn btn-ghost" onClick={(e) => removeId(m.id, e)}>🗑 {L.delete}</button>
+              </td>
             </tr>
           ))}</tbody>
         </table></div>

@@ -58,6 +58,21 @@ private fun posed(o: Overlay, picture: ImageBitmap, frame: Size, time: Double): 
     return Triple(Rect(left, top, left + w, top + h), o.opacity.toFloat() * pose.alpha, pose.turn)
 }
 
+/** Kaun se guide lage hain: beech (1, 2), poori chaudai (4), kinara frame se bahar (8, 16, 32, 64). */
+private fun guides(o: Overlay, box: Rect?, frame: Size): Int {
+    var on = 0
+    if (o.x == 0.5) on = on or 1
+    if (o.y == 0.5) on = on or 2
+    if (o.width == 1.0) on = on or 4
+    if (box != null) {
+        if (box.left < -0.5f) on = on or 8
+        if (box.right > frame.width + 0.5f) on = on or 16
+        if (box.top < -0.5f) on = on or 32
+        if (box.bottom > frame.height + 0.5f) on = on or 64
+    }
+    return on
+}
+
 /**
  * Is pal ki overlay tasveerein. Dabao = chuno; chuni tasveer ko ungli se khiskao, do ungli se chhota-bada karo.
  * `onChange` null = sirf dikhana.
@@ -119,18 +134,30 @@ internal fun OverlayLayer(
             var travelled = 0f
             var overlay = latest.firstOrNull { it.first == chosen }?.second
             var moved = false
+            var raw = overlay   // ungli ka asli hisaab; `overlay` = guide par tika hua
+            val picture = latest.firstOrNull { it.first == chosen }?.third
+            fun flags(o: Overlay) = guides(o, picture?.let { place(o, it, frame) }, frame)
+            var felt = overlay?.let(::flags) ?: 0
             while (true) {
                 val event = awaitPointerEvent()
                 if (event.changes.none { it.pressed }) break
                 val pan = event.calculatePan()
                 val zoom = event.calculateZoom()
                 travelled += pan.getDistance()
-                val o = overlay
+                val o = raw
                 if (o != null && (moved || travelled > viewConfiguration.touchSlop || zoom != 1f)) {
                     moved = true
-                    overlay = o.copy(x = (o.x + pan.x / frame.width).coerceIn(0.0, 1.0), y = (o.y + pan.y / frame.height).coerceIn(0.0, 1.0),
+                    val next = o.copy(x = (o.x + pan.x / frame.width).coerceIn(0.0, 1.0), y = (o.y + pan.y / frame.height).coerceIn(0.0, 1.0),
                         width = (o.width * zoom).coerceIn(0.08, 2.0))
-                    moving = overlay
+                    raw = next
+                    val held = next.copy(x = if (kotlin.math.abs(next.x - 0.5) < 0.015) 0.5 else next.x, y = if (kotlin.math.abs(next.y - 0.5) < 0.015) 0.5 else next.y,
+                        width = if (next.width in 0.97..1.03) 1.0 else next.width)
+                    overlay = held
+                    moving = held
+                    // beech / poori chaudai par tika, ya kinara preview se bahar gaya: halka vibration
+                    val on = flags(held)
+                    if (on and felt.inv() != 0) host.buzz()
+                    felt = on
                     event.changes.forEach { it.consume() }
                 }
             }

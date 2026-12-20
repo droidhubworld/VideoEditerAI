@@ -136,6 +136,8 @@ class EditorLabels(
     val keyCurves: String = "Keyframe Curves",
     val keyHelp: String = "Choose how the change moves from this keyframe to the next",
     val keySelect: String = "Select a clip or picture under the playhead first",
+    val linkedHint: String = "Linked. Text, stickers, and other elements will move or be deleted with the main track.",
+    val unlinkedHint: String = "Unlinked. Text, stickers, and other elements won't move or be deleted with the main track.",
     val unmute: String = "Unmute",
     val exportLabels: String = "Select Export Settings|Resolution|Frame rate|Bitrate (Mbps)|Aspect Ratio|Video Format|Remove watermark|Export Video|Estimated file size|None|Recommend|May be slow on this phone|Not supported on this phone",
     val chromaLabels: String = "Sensitivity,Remove Background Reflection,Edge Blur,Edge Thickness,Adjust the slider to your desired effect",

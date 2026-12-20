@@ -236,6 +236,10 @@ private fun PlusChoice(icon: String, title: String, hint: String, colors: List<a
 /** Phone ki "Aur" screen: neeche ki patti me na aane wali screens ki badi list. */
 @Composable
 private fun MoreScreen(items: List<Triple<Screen, String, String>>, standalone: List<Screen>, standaloneTitle: String, othersTitle: String, title: String, logoutLabel: String, onLogout: () -> Unit, onPick: (Screen) -> Unit) {
+    var sendAsk by remember { mutableStateOf(false) }
+    var receiveAsk by remember { mutableStateOf(false) }
+    if (sendAsk) com.jugnuclip.app.ui.screens.SendModelsDialog { sendAsk = false }
+    if (receiveAsk) com.jugnuclip.app.ui.screens.ReceiveModelsDialog { receiveAsk = false }
     FancyBackground {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.statusBars).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
@@ -244,6 +248,18 @@ private fun MoreScreen(items: List<Triple<Screen, String, String>>, standalone: 
             if (i == standalone.size) Text(othersTitle, style = MaterialTheme.typography.labelLarge, color = androidx.compose.ui.graphics.Color(0xFF6B6490), modifier = Modifier.padding(top = 6.dp))
                 Surface(onClick = { onPick(sc) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp), color = androidx.compose.ui.graphics.Color.White, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
                     Text("$icon  $label", Modifier.padding(18.dp), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            com.jugnuclip.app.share.AppShare.host?.let { h ->
+                Text(com.jugnuclip.app.i18n.tr("Share", "साझा करो", "Share"), style = MaterialTheme.typography.labelLarge, color = androidx.compose.ui.graphics.Color(0xFF6B6490), modifier = Modifier.padding(top = 6.dp))
+                listOf(
+                    "📲  " + com.jugnuclip.app.i18n.tr("Share app", "ऐप साझा करो", "App share करो") to { h.shareApp() },
+                    "📤  " + com.jugnuclip.app.i18n.tr("Send tools to another phone", "दूसरे फ़ोन को औज़ार भेजो", "दूसरे phone को tools भेजो") to { sendAsk = true },
+                    "📥  " + com.jugnuclip.app.i18n.tr("Receive tools from another phone", "दूसरे फ़ोन से औज़ार लो", "दूसरे phone से tools लो") to { receiveAsk = true },
+                ).forEach { (label, act) ->
+                    Surface(onClick = act, shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp), color = androidx.compose.ui.graphics.Color.White, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+                        Text(label, Modifier.padding(18.dp), style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
             OutlinedButton(onClick = onLogout, Modifier.fillMaxWidth()) { Text("🚪  $logoutLabel") }

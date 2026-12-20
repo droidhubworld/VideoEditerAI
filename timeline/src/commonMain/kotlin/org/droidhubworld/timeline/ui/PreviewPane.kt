@@ -55,10 +55,13 @@ fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: 
     val i = TimelineModel.sceneAt(timeline, time)
     val sc = timeline.clips.getOrNull(i)
     val local = if (sc == null) 0.0 else (time - TimelineModel.starts(timeline)[i]).coerceIn(0.0, sc.duration)
+    LaunchedEffect(i, playing, sc) { if (sc != null) org.droidhubworld.timeline.debug.EditorLog.clipShown(i, sc, time, playing) }
+    // Tasveer wali clip: har pal wahi tasveer. Samay badalne se har 0.1s par dobara decode hota tha (bada PNG) aur chalte waqt kabhi dikhta hi nahi tha.
+    val photo = sc?.source?.substringAfterLast('.')?.lowercase() in PHOTO_TYPES
     val playClips = if (hasNativePlayer) timeline.clips.map { PlayClip(host.resolve(timeline, it.source), it.start, it.speed, it.duration, if (muted) 0.0 else it.volume, it.fadeIn, it.fadeOut, it.curve) } else emptyList()
     val native = playClips.getOrNull(i)?.isVideo() == true
     // chalte waqt (`live`) har pal ka thumbnail na mangao: scene ki shuruaat wala kaafi hai
-    val still = rememberFrame(host, sc?.takeIf { !native }?.let { host.resolve(timeline, it.source) }, sc?.let { TimelineModel.sourceTime(it, if (live != null) 0.0 else local) } ?: 0.0, full = true)
+    val still = rememberFrame(host, sc?.takeIf { !native }?.let { host.resolve(timeline, it.source) }, sc?.let { TimelineModel.sourceTime(it, if (live != null || photo) 0.0 else local) } ?: 0.0, full = true)
     val frame = live ?: still
     val cut = sc?.chroma == Cutout.MODE
     val clipPath = sc?.takeIf { cut }?.let { host.resolve(timeline, it.source) }
@@ -93,7 +96,8 @@ fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: 
                 // peechhe wahi clip dhundhla: video ho to chalta hua (native player), warna ek frame
                 val path = sc?.let { host.resolve(timeline, it.source) }
                 val aspect = backFrame?.let { it.width.toFloat() / it.height }
-                if (hasNativePlayer && path != null && aspect != null && sc.source.substringAfterLast('.').lowercase() !in PHOTO_TYPES) {
+                // chalte waqt doosra video decoder nahi (har clip badalne par naya player banne se preview atakta tha): sirf dhundhla frame
+                if (hasNativePlayer && !playing && path != null && aspect != null && sc.source.substringAfterLast('.').lowercase() !in PHOTO_TYPES) {
                     // aspect ke hisaab se bharkar kaato (cover)
                     val window = if (aspect > ratio) CropRect(w = (ratio / aspect).toDouble(), x = (1 - ratio / aspect) / 2.0) else CropRect(h = (aspect / ratio).toDouble(), y = (1 - aspect / ratio) / 2.0)
                     key(path) {
@@ -106,7 +110,7 @@ fun PreviewPane(host: TimelineHost, timeline: Timeline, time: Double, modifier: 
                 sc?.let { Effects.camera(it.motion, local / it.duration, local, punch = playing) } ?: Triple(1.0, .5, .5),
                 Effects.kind(sc?.motion.orEmpty()).takeIf { it > 0 }?.let { kind -> val tick = (local * 15).toInt() / 15f; { w: Float, h: Float -> fxEffect(kind, tick, w, h) } }) {
             if (hasNativePlayer) NativePlayer(playClips, timeline.music.takeIf { !muted }, time, playing, onTime, onEnd, Modifier.fillMaxSize(), sc?.let { Effects.color(Filters.look(it), it.motion, local) },
-                if (muted) emptyList() else timeline.voices.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }, sc?.let { ChromaKey.parse(it.chroma) }, matte)
+                if (muted) emptyList() else timeline.voices.filter { !it.muted }.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }, sc?.let { ChromaKey.parse(it.chroma) }, matte)
             if (!native) frame?.let { keyedImage(it, sc?.chroma) }?.let { image -> matte?.let { m -> remember(image, m) { cutImage(image, m) } } ?: image }?.let { Image(it, null, Modifier.fillMaxSize().keyed(sc?.chroma), contentScale = ContentScale.Crop, colorFilter = sc?.let { colorOf(Effects.color(Filters.look(it), it.motion, local)) }) } ?: Text("🎬", fontSize = 34.sp)
             }
             if (changing) {

@@ -115,14 +115,15 @@ actual fun NativePlayer(
     DisposableEffect(spoken) { onDispose { spokenLoud.forEach { it.release() }; spoken.forEach { it.second.release() } } }
     val clock by rememberUpdatedState(time)
     LaunchedEffect(spoken, playing) {
-        if (!playing) { spoken.forEach { if (it.second.isPlaying) it.second.pause() }; return@LaunchedEffect }
+        // list badalne (mute / trim) par purane player release ho jate hain: unhe chhuna crash na kare
+        if (!playing) { spoken.forEach { runCatching { if (it.second.isPlaying) it.second.pause() } }; return@LaunchedEffect }
         while (spoken.isNotEmpty()) {
-            spoken.forEachIndexed { n, (v, p) ->
+            spoken.forEachIndexed { n, (v, p) -> runCatching {
                 val at = clock - v.start
                 spokenLoud[n].set(Loudness.gain(v.volume, v.fadeIn, v.fadeOut, at, v.duration).toFloat())
                 val on = at >= 0 && at < v.duration && (v.from + at) * 1000 < p.duration - 100
                 if (on && !p.isPlaying) { p.seekTo(((v.from + at) * 1000).toInt()); p.start() } else if (!on && p.isPlaying) p.pause()
-            }
+            } }
             withFrameNanos { }
         }
     }
@@ -207,6 +208,9 @@ actual fun NativePlayer(
                     player.play()
                     val cutAt = SystemClock.elapsedRealtime()
                     var waited = false
+                    // play dabate hi: player `isPlaying` bolta hai par uski jagah thodi der tak wahin rahti hai
+                    var moving = !first
+                    val startMs = positionMs(i, t)
                     var last = 0L
                     var since = 0.0   // is clip me kitna chal chuke (ghadi ke hisaab se)
                     while (player.playerError == null) {
@@ -221,12 +225,15 @@ actual fun NativePlayer(
                             player.pauseAtEndOfMediaItems = videos.getOrNull(item + 1) != i + 1
                         }
                         if (player.playbackState == Player.STATE_ENDED || !player.playWhenReady) break
+                        // agli clip video nahi (photo) ya ant: ghadi poori hote hi nikalo, player ke ruknay ka intezaar nahi
+                        if (t >= end - 0.001 && videos.getOrNull(item + 1) != i + 1) break
                         if (!waited && player.isPlaying) { waited = true; Log.d(TAG, "clip $i chalu hone me ${SystemClock.elapsedRealtime() - cutAt} ms") }
                         if (last == 0L) last = frame
                         val step = (frame - last) / 1e9
                         if (step < 0.03) continue   // ~30 baar/second kaafi hai
                         last = frame
-                        if (player.isPlaying) {
+                        if (!moving) moving = player.currentPosition > startMs + 20 || SystemClock.elapsedRealtime() - cutAt > 1000
+                        if (player.isPlaying && moving) {
                             // Timeline apni ghadi se barabar chaal chalti hai. Cut ke turant baad player apni jagah
                             // aadha second tak aage batata hai (phone par naapa gaya), isliye tab use mat suno;
                             // baad me bhi farq sirf 10% chaal se mitao, taaki kabhi tez bhaagta na dikhe.
@@ -247,6 +254,8 @@ actual fun NativePlayer(
                 // photo, ya video na chal paye: ghadi se aage badho
                 if (item < 0 || player.playerError != null) {
                     player.pause()
+                    // photo ke dauran agli video clip ka frame pehle se tayyar (cut par atkav na ho)
+                    videos.firstOrNull { it > i }?.let { nv -> videos.indexOf(nv).let { n -> if (n >= 0 && n < sources.size) player.seekTo(n, positionMs(nv, starts[nv])) } }
                     val from = t
                     val mark = SystemClock.elapsedRealtime()
                     while (t < end) { delay(33); t = minOf(end, from + (SystemClock.elapsedRealtime() - mark) / 1000.0); onTime(t) }

@@ -689,3 +689,82 @@ Video में scroll करके गिनी गई rows (5 column, "None" �
 - **Web-app:** `/admin/editor-logs` (`pages/AdminEditorLogs.jsx`, `lib/editorLog.js` = script के checks का JS रूप): ठीक करने की सूची, सारणी, आवाज़ player, अपने-आप मिली गड़बड़ियाँ, timeline पहले/बाद, क्रम से क्या हुआ (scrub एक पंक्ति में), स्थिति + टिप्पणी, पूरी log, हटाना। Dashboard पर "Editor logs" बटन।
 - **लागू करने के लिए:** cloud (8090) restart करना होगा। Whisper से आवाज़ का text cloud पर नहीं; आवाज़ वहीं सुनो, text के लिए local script।
 - **जाँचा:** `:cloud:test` हरा, Android build हरा, web build हरा; अलग test cloud (पोर्ट 8099) पर असली log + आवाज़ अपलोड करके admin पेज देखा।
+- **(बाद में)** log में अब `Memory at REC start/stop:` पंक्तियाँ (RAM free/total, LOW MEMORY, app heap, native, storage)। cloud पर 201 मिलते ही फ़ोन से log + `.m4a` हट जाती हैं। Web-app की हर पंक्ति में "ठीक करना है / ठीक नहीं करना / 🗑 हटाओ" बटन; हटाने पर server से txt+m4a+json तीनों जाते हैं (`EditorLogStore.delete`, test में जाँचा)।
+
+## Share: ऐप और models (2026-12-18)
+- **More मेनू (phone)** में "Share" वर्ग: ऐप साझा करो (installed APK → system share menu, `FileProvider`), दूसरे फ़ोन को औज़ार भेजो, दूसरे फ़ोन से औज़ार लो।
+- **Models का transfer (सिर्फ़ हमारे ऐप ↔ हमारा ऐप):** भेजने वाला Wi-Fi पर छोटा server चलाता है और पता (IP:port) + 6 अंकों का कोड दिखाता है; लेने वाला वही भरता है। कोड के बिना/5 ग़लत कोड के बाद कुछ नहीं मिलता; सिर्फ़ manifest की फ़ाइलें (`.ok` निशान वाली, `.part` नहीं) जाती हैं; पाने वाला हर फ़ाइल का sha256 जाँचता है (हमारे जाने-पहचाने models का hash ऐप में पक्का), रास्ता `models/` से बाहर नहीं जा सकता, और `.ok` निशान ख़ुद लगाता है। आम/internet पर कुछ नहीं जाता।
+- **Code:** `app/shared/.../share/AppShare.kt` (interface), `ui/screens/ShareDialogs.kt`, `app/androidApp/.../share/{ModelShare,AndroidShareHost}.kt`, manifest provider + `res/xml/share_paths.xml`। Test: `ModelShareTest` (2, हरे)।
+- **सीमा:** Play Store के bundle वाले install से निकला base APK अकेला install नहीं हो सकता; सीधे APK वाले install पर ठीक। पाने वाले को "अज्ञात स्रोत से install" की अनुमति देनी पड़ेगी।
+- **Admin "Test docs" (web-app):** Dashboard पर "📋 Test docs" बटन → `/admin/test-docs` (कार्ड सूची) → कार्ड दबाने पर guide: "App share: user guide + test flow" (3 भाग: ऐप साझा, औज़ार भेजना/लेना, जो fail होना चाहिए), हर कदम पर "दिखना चाहिए", tick browser में याद रहते हैं। नई guide जोड़ना: `cloud/web-app/src/lib/testGuides.js`। Cloud restart ज़रूरी नहीं, सिर्फ़ web build (हो चुका); cloud के नए build में जाएगा।
+
+## Admin के notes वाली दो logs का विश्लेषण और सुधार (2026-12-18)
+- **log 1 (`mxt7vuvvvmi`, 37 s, कोई edit नहीं):** note — clip बदलते समय preview अटकता है, सिर्फ़ जब Background (blur) लगा हो; keyframe + background बंद करने पर नहीं। **वजह:** `PreviewPane` चलते समय पीछे के blur के लिए हर clip पर नया ExoPlayer (दूसरा video decoder) बनाता/छोड़ता था। **सुधार:** चलते समय blur वाला स्थिर frame; ठहरे हुए (paused) में पहले जैसा चलता हुआ blur। Export पर असर नहीं।
+- **log 2 (`mxt8wvlahz7`, 51 s):** note — main track में photo जोड़ने पर timeline चलती है पर preview में नहीं दिखता, clip बदलते समय रुकती है। **वजह:** photo का frame हर 0.1 s के नए समय-कुंजी पर दोबारा decode (बड़ा PNG) हो रहा था और हर बार रद्द होता था → चलते समय कभी दिखता नहीं, CPU भी भारी। **सुधार:** photo clip का frame एक ही बार (समय 0) लोड होता है।
+- Memory पंक्तियाँ ठीक आईं: RAM ~2.4 GB खाली, heap 30–60 MB → memory वजह नहीं थी।
+- **परखना बाक़ी:** फ़ोन पर दोनों केस (blur background के साथ clip बदलना; वीडियो के बाद photo)। लॉग बताता है कि पहले log में tap/edit कुछ नहीं था, इसलिए automatic जाँच कुछ नहीं पकड़ती; ऐसी performance दिक़्क़तों के लिए log का "frame drop" भी जोड़ना अच्छा रहेगा।
+
+## Trim में playhead + debug में जगह की शर्त (2026-12-18)
+- **Trim:** clip का बायाँ/दायाँ किनारा पकड़ते ही playhead उसी किनारे पर (बायाँ → clip का शुरू, दायाँ → clip का अंत), और छाँटने के बाद भी नए किनारे पर। पुराना "left trim के बाद नज़ारा वही रहे (playhead पीछे खिसकाना)" नियम हटाया (`MobileTimeline.kt`)। फ़ोन पर जाँचा: बायाँ handle खींचने पर playhead 0:00 (clip शुरू) पर गया; दायाँ handle खींचने पर playhead clip के नए अंत पर।
+- **Debug build:** `DeviceDoctor.MIN_FREE_BYTES` debug में 300 MB, release में 3 GB (फ़ोन में 1.6 GB बचे थे, ऐप System check पर अटका था)। `AndroidCoreTest.lowStorageFails` 100 MB पर।
+- **Play परीक्षण (नया APK, फ़ोन):** blur background वाला test project और 1:25 वाला Video 1: clip बदलते समय freeze सिर्फ़ 85–110 ms (पहले 1200 ms तक)। बाक़ी: play शुरू होने पर पहली clip में लगभग 0.8–1 s का स्थायी विलंब (हर project में) — अलग जाँच बाक़ी।
+- मेरे परीक्षण के trim Undo से वापस किए (Video 1 फिर 1:25)।
+- **सुधार (user की शिकायत: left handle बिगड़ गया):** drag _शुरू_ होते ही playhead हिलाने से timeline खिसकती थी और handle उँगली के नीचे से हट जाता था → अब playhead सिर्फ़ drag _ख़त्म_ होने पर किनारे पर जाता है (बायाँ → clip का शुरू, दायाँ → clip का अंत)। फ़ोन पर बायाँ handle जाँचा (3.6 s → 3.2 s, playhead clip के शुरू पर); जाँच के बाद Undo।
+- **Play-शुरू विलंब की जाँच:** `tick` लॉग से पता चला कि play दबने के बाद पहली clip ~0.9× गति (≈9–10% धीमी) से चलती है, अगली clip पर ट्रांज़िशन के बाद 1.0× पर। Prewarming बंद करके भी यही रहा (और cut पर freeze बढ़ा, इसलिए वापस चालू)। फ़ोन का ऑडियो आउटपुट इस समय `bt_a2dp` (Bluetooth) दिखा: संदेह वही; बिना Bluetooth दोबारा जाँच बाक़ी।
+- **Play-शुरू विलंब (Bluetooth बंद करके भी):** आउटपुट `speaker` था, फिर भी पहली clip ~6–12% धीमी (3.6 s की clip ≈ 4.05 s में, अगली clip ठीक 1.0×)। यानी Bluetooth वजह नहीं; Prewarming भी नहीं। `audio=true`, स्रोत 48 kHz, 30 fps, dropped=0। वजह अभी अज्ञात; अगला क़दम ExoPlayer के clock (audio sink) को अलग से माप कर देखना। प्रयोग वाले tick लॉग हटा दिए।
+- **Timeline zoom-out:** मोबाइल timeline की न्यूनतम zoom 20 → 2 dp/s (`MIN_ZOOM` in `MobileTimeline.kt`); दो उँगली pinch से अब 1:25 का project पूरा एक स्क्रीन में आ सकता है। (pinch adb से नहीं भेजा जा सकता, इसलिए सिर्फ़ build + install जाँचा; user फ़ोन पर आज़माएँ।)
+- **Photo के आसपास cut का अटकना:** (1) video clip का अंत अब timeline की घड़ी पूरी होते ही छूटता है, जब अगली clip video नहीं (photo/अंत) — पहले player के रुकने का इंतज़ार होता था (player ~10% धीमा) और playhead अटका रहता था। (2) photo के दौरान अगली video का frame पहले से तैयार (seek) ताकि photo→video cut पर decoder शुरू न करना पड़े (`NativePlayer.android.kt`)। फ़ोन पर photo वाला project नहीं बना सका: user जाँचे।
+- **Editor log में clip का ब्योरा:** `EditorLog.clipShown` — preview में clip बदलते ही (चलते/रुके) `clip[i] … shown at Xs (playing|paused): filter, transition, animIn/animOut, effects, motion, keys, crop, mask…` (सिर्फ़ जो डिफ़ॉल्ट से अलग है) लिखता है। `PreviewPane.kt` में `LaunchedEffect(i, playing, sc)`।
+- **Preview पर pinch/drag (चुनी main clip):** `MobileEditor.kt` में `KeyDrag` का दूसरा उपयोग (keyframe न हों तब): दो उँगली = zoom 0.3×–4× (1× पर चिपकता है), एक उँगली = खिसकाना (बीच पर चिपकता है); cyan चौखटा + किनारों पर बीच के निशान, चिपकने पर पूरी रेखा। Export (`Tools/makereel.py`) में zoom<1 अब `placed_fit` से (kali जगह)। Overlay पर pinch/drag पहले से `OverlayLayer` में है। **Tools cloud पर republish करना बाक़ी।**
+- **Link आइकन (CapCut जैसा):** `Timeline.linked` (डिफ़ॉल्ट true; reel.json में `unlinked`), आइकन तभी दिखता है जब कोई clip या overlay चुना हो (keyframe के बग़ल में), दबाने पर toast "Linked/Unlinked…" (3 भाषाएँ)। linked में delete/trim/move/duplicate पर overlay और आवाज़ उसी clip के साथ खिसकती हैं (clip हटे तो उसके ऊपर वाली भी हटती है) — `TimelineModel.follow`, `LinkedTrackTest`।
+- **दायाँ trim:** playhead clip के अंत से 0.05 की जगह 0.01 s पहले।
+- **कई audio track + एक track पर कई sound + trim:** Sound पैनल में "Choose file" अब नई आवाज़ को `Voice` बनाकर playhead पर जोड़ता है (`AudioTab` in `LibraryPanel.kt`; लंबाई `TimelineHost.audioLength` → `engine.mediaDuration`)। `Voices` की मौजूदा lane/trim/split/duplicate/move/mute सब चलते हैं: जगह खाली हो तो उसी पट्टी में, टकराए तो नई पट्टी; चुनने पर किनारे खींचकर trim। पुरानी अकेली `music` पहली बार नई आवाज़ जोड़ते ही आम पट्टी बन जाती है (उसकी दोहराने वाली लूप तब नहीं रहती)। पट्टी का नाम: `voice-…` = Voiceover, वीडियो = निकली आवाज़, बाक़ी = "♪ फ़ाइल का नाम"। "Add audio" खाली पट्टी पहले से दबने योग्य नहीं (जोड़ना Sound टूल से)। फ़ोन पर दो sound (दो पट्टी) जोड़कर दिखे; trim/एक पट्टी में कई आवाज़ें उसी पुराने voiceover कोड पर।
+- **Rotate पर Home पर चले जाना:** `MainActivity` में `android:configChanges` (orientation, screenSize, …) — अब फ़ोन घुमाने पर activity दोबारा नहीं बनती, editor/कोई भी screen वहीं रहती है। फ़ोन पर editor में landscape/portrait घुमाकर जाँचा: Home पर नहीं गया। (जाँच के बाद फ़ोन की auto-rotate सेटिंग पहले जैसी की।)
+- **क्रैश सुधार:** voice पट्टी चुनकर Delete दबाने पर `MobileEditor.kt` में `voices[-1]` से ऐप बंद हो जाता था → `getOrNull`।
+- **Scene editor loader:** project का data आने तक चक्र + "Loading…" (3 भाषाएँ) (`SceneEditor.kt`)।
+- **Mute न होना (track का mute आइकन):** Android पर `PreviewPane.kt` muted आवाज़ें भी player को दे रहा था (सिर्फ़ desktop में छनती थीं) → अब `filter { !it.muted }`; और mute/trim से बदली सूची में पुराने `MediaPlayer` को छूने पर क्रैश न हो, इसके लिए `NativePlayer.android.kt` में `runCatching`।
+- **Volume popup में ✓ दबाने पर क्रैश (NPE):** `MobileEditor.kt` का popup lambda `loud!!` पढ़ता था जबकि ✓ से `loud = null` हो चुका था → `?: return@…`; ऐसे ही `pace!!`, `sheet!!`, `curving!!` भी हटाए। फ़ोन पर वही क्रम (play, volume बदलना, Apply to all, ✓) दोहराया: क्रैश नहीं।
+
+## Export: video overlay के frame एक ही decoder से (2026-12-20)
+- **पहले:** `VideoFrames` हर frame पर `MediaMetadataRetriever.getFrameAtTime` (हर बार अंदर नया decoder: धीमा, `C2_NO_MEMORY` का ख़तरा)।
+- **अब:** `tools/makereel/SequentialDecoder.kt` — एक `MediaCodec`, क्रम से आगे; पीछे या 2 s से ज़्यादा आगे हो तभी seek; rotation ख़ुद; YUV→RGB `YuvPixels.kt` (JVM test `YuvPixelsTest`)। decoder न खुले / 10-bit / अटके तो पुराना retriever वाला रास्ता। ffmpeg वाला रास्ता नहीं लिया (हमारे build में JPEG encoder नहीं)।
+- Log: `adb logcat -s VideoFrames` → `overlay frames=N avg=X ms sequential|retriever`।
+- **बाक़ी:** build + unit tests हरे; **फ़ोन पर overlay export जाँचा नहीं** (फ़ोन जुड़ा नहीं था)। जाँचना: overlay का रंग, सीधा/उल्टा (portrait video), समय, और log की avg ms।
+
+## बिंदु 3–6 + export की REC log (2026-12-20)
+- **REC log:** अब `EXPORT tapped` (settings, clip/overlay गिनती) और हर job की `started / step / error / done (समय)` पंक्तियाँ, memory के साथ (`JobLog` → `EditorLog`, सिर्फ़ debug build)। REC दबाने से पहले की भी ring में रहती हैं; ऐप क्रैश होने पर memory वाली log चली जाती है।
+- **Export जाँच (CPH2467, 30 s + portrait video overlay, 1080p):** सफल, overlay सीधा और रंग ठीक। frame औसत 106 → 75–80 ms (YUV बदलाव सब core पर), कुल 89 → 68–74 s। **आगे:** decoder के frame को overlay के असली आकार तक ही छोटा करें (अभी 1920 तक)।
+- **Play की धीमी शुरुआत (वजह पक्की):** player की audio घड़ी पहले ~2 s लगभग 0.9× चलती है। प्रयोग में audio track बंद करते ही शुरू से 1.00× (एक माप)। code में सिर्फ़ यह जोड़ा कि player की जगह हिलने तक playhead न चले; **0.9× वाली शुरुआत अभी ठीक नहीं हुई**।
+- **Storage cleanup:** Settings → Storage (सिर्फ़ Android)। `storage/StorageCleaner.kt` + test: temp files, और ऐप की बनाई reverse / साफ़ audio / gif / mask फ़ाइलें जिनका नाम किसी json में नहीं। job चलते समय मना।
+- **Licenses:** Settings → Open source licenses। **बाक़ी:** LGPL / Apache का पूरा पाठ साथ में जोड़ना।
+- **पुराना Android (API 24–28):** Gallery export + `WRITE_EXTERNAL_STORAGE` (maxSdk 28)। ऐसे फ़ोन पर जाँचा नहीं।
+- **Signing:** root में `keystore.properties` (storeFile, storePassword, keyAlias, keyPassword) रखो तो release sign होगा; git से बाहर। keystore और 1024 px+ icon यूज़र देगा।
+- **Desktop preview:** Highlights/Shadows/Sharpen जुड़े; Cut out के लिए server `POST /cutout` (Tools/cutout.py)। चलाकर नहीं देखा; `Tools/venv` में `onnxruntime` नहीं है।
+- **(बाद का प्रयोग, 2026-12-20)** audio buffer छोटा (40–80 ms) करके देखा: शुरू के 1 s की चाल 0.9× ही रही (3-3 माप, `vxx`)। वजह Media3 `AudioTrackPositionTracker` की 10% smoothing है; ऐप से बदलने का सुरक्षित रास्ता नहीं मिला। कोई code नहीं जोड़ा; इसे खुला छोड़ा।
+- **Overlay frame छोटा पढ़ना (2026-12-20):** `Media3ReelRenderer.widest()` overlay की सबसे बड़ी दिखने वाली चौड़ाई निकालता है, `SequentialDecoder` उतना ही बड़ा frame बनाता है (ज़्यादा छोटा करते समय 4 नमूनों का औसत)। CPH2467 पर वही test: 75–80 → **41 ms/frame** (540×960)। Output का overlay सीधा और साफ़।
+
+## Timeline की audio पट्टी (2026-12-20)
+- "Add audio" placeholder अब तभी दिखता है जब कोई audio न हो (या पुरानी एक-music हो)।
+- Sound panel में अब timeline की सारी audio की सूची (नाम, समय, delete); चुनी हुई सबसे ऊपर, घेरे में। चुनी audio के toolbar में Sound बटन जोड़ा।
+- Audio पट्टी की ऊँचाई 26 → 36 dp। File के नाम के आगे वाला 13 अंकों का समय अब नहीं दिखता।
+- CPH2467 पर जाँचा: पट्टी, placeholder और चुनी audio वाला panel। Tests पास।
+
+## Audio पट्टी पर beat dots (2026-12-20)
+- `model/Beats.kt` (bass के अचानक उछाल), `ui/BeatCache.kt`; Android में `LocalEngine.beats()`। Voiceover (`voice-…`) पर dots नहीं।
+- Split: playhead किसी beat से 0.12 s के अंदर हो तो cut ठीक beat पर (audio, video, overlay)।
+- CPH2467 पर dots दिखे; `BeatsTest` (3) और बाकी tests पास। Phone पर beat-snap वाला cut हाथ से नहीं जाँचा।
+- Desktop पर अभी dots नहीं (`Engine.beats` खाली)।
+
+- Trim (audio, video, overlay) का handle beat dot के पास पहुँचे तो वहीं टिकता है और phone हल्का vibrate करता है (2026-12-20)। Tests पास; phone पर हाथ से जाँचना बाकी।
+
+- Preview में zoom / खिसकाते समय हल्का vibration (2026-12-20): main clip 1x या बीच की रेखा पर; overlay बीच / पूरी चौड़ाई पर टिके या किनारा frame से बाहर जाए। Tests पास; phone पर हाथ से जाँचना बाकी।
+
+## Vibration सीधा motor से (2026-12-20)
+- अब `TimelineHost.buzz()` → `LocalEngine.buzz()` (20 ms, `VIBRATE` permission, usage MEDIA), ताकि phone की touch-vibration setting बंद होने पर भी चले। पहले वाला `performHapticFeedback` हटा दिया।
+- CPH2467 पर audio trim खिसकाकर जाँचा: system log में app के vibrations दर्ज हुए (touch setting बंद रहते हुए)। Preview zoom वाला vibration हाथ से जाँचना बाकी।
+
+## REC log की जाँच का command
+```bash
+cd /Volumes/MyExternalDrive/projects/VideoMaker && python3 scripts/analyze_editor_log.py --pull
+```
+- बिना `--pull`: `debug-logs/` की सबसे नई log। विकल्प: `--note "क्या गड़बड़ हुई"`, `--no-audio`, `--lang hi|en|auto`। Report `<log>.report.md` में।
