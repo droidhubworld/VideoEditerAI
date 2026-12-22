@@ -27,11 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.droidhubworld.timeline.host.LocalEditorLabels
 import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.model.*
@@ -39,12 +35,6 @@ import org.droidhubworld.timeline.model.*
 private val BACK = Color(0xFF212121)
 private val CELL = Color(0xFF383838)
 private val DIM = Color(0xFFBBBBBB)
-
-/** (code, naam); "Hindi and English" bhi Whisper me "hi" hi hai (dono mile hue samajh leta hai). */
-private val LANGUAGES = listOf(
-    "zh" to "Chinese", "en" to "English", "fr" to "French", "de" to "German", "hi" to "Hindi", "hi" to "Hindi and English",
-    "id" to "Indonesian", "ko" to "Korean", "pt" to "Portuguese", "es" to "Spanish",
-)
 
 /**
  * Captions: aawaz ka source, boli ki bhasha, anuvaad, aur roop. "Generate" host se bol sunwata hai.
@@ -54,89 +44,39 @@ private val LANGUAGES = listOf(
 internal fun CaptionsSheet(host: TimelineHost, timeline: Timeline, onChange: (Timeline) -> Unit, onClose: () -> Unit, modifier: Modifier) {
     org.droidhubworld.timeline.ui.mobile.RegisterDismiss(onClose)
     val s = LocalEditorLabels.current
-    val scope = rememberCoroutineScope()
-    var language by remember { mutableStateOf(0) }   // 0 = auto, warna LANGUAGES[i-1]
+    val maker = rememberCaptionMaker(host)
+    var language by remember { mutableStateOf(0) }   // 0 = auto, warna CAPTION_LANGUAGES[i-1]
     var spoken by remember { mutableStateOf(false) }   // aawaz: voiceover (nahi to video)
     var english by remember { mutableStateOf(false) }   // anuvaad
     var style by remember { mutableStateOf(timeline.captionStyle.ifEmpty { Captions.styles.first().id }) }
     var none by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(0) }
     var chooser by remember { mutableStateOf<Int?>(null) }   // 0 source, 1 bhasha, 2 anuvaad
-    var progress by remember { mutableStateOf<Int?>(null) }
-    var expected by remember { mutableStateOf(60) }   // andaazan kitne second lagenge
-    var job by remember { mutableStateOf<Job?>(null) }
     var clock by remember { mutableStateOf(0.0) }
     val latest by rememberUpdatedState(timeline)
     // namune dheere badalte hain (har frame par nahi); sunte waqt bilkul band, taaki phone ka poora zor Whisper ko mile
-    LaunchedEffect(progress == null) {
-        while (progress == null) { delay(150); clock += 0.15 }
-    }
-    var seconds by remember { mutableStateOf(0) }
-    LaunchedEffect(progress != null) {
-        seconds = 0
-        while (progress != null) { delay(1000); seconds++ }
+    LaunchedEffect(maker.progress == null) {
+        while (maker.progress == null) { delay(150); clock += 0.15 }
     }
 
-    fun generate() {
-        val source = latest
-        val video = source.clips.indices.filter { source.clips[it].source.substringAfterLast('.').lowercase() !in PICTURES }
-        val voices = source.voices
-        // sirf wahi hissa sunna hai jo timeline par hai (poori video nahi)
-        val parts = if (spoken) voices.mapNotNull { v -> host.resolve(source, v.source)?.let { SpeechPart(it, v.from, v.duration) } }
-        else video.mapNotNull { i ->
-            val c = source.clips[i]
-            host.resolve(source, c.source)?.let { SpeechPart(it, c.start, c.duration * c.speed) }
-        }
-        if (parts.isEmpty() || parts.size != (if (spoken) voices.size else video.size)) { host.message(s.noSpeech); return }
-        // Whisper 30s ke hisse me chalta hai aur % sirf hissa poora hone par badhta hai; beech ka andaaza samay se
-        val windows = kotlin.math.ceil(parts.sumOf { it.length + Captions.GAP } / 30.0).toInt().coerceAtLeast(1)
-        expected = windows * (if (language == 0) 90 else 55)
-        job = scope.launch {
-            progress = 0
-            try {
-                val heard = host.transcribe(parts, if (language == 0) "auto" else LANGUAGES[language - 1].first, english) { progress = it }
-                if (heard == null) host.message(s.comingSoon)
-                else {
-                    val lines = if (spoken) Captions.fromVoices(voices, heard) else Captions.fromClips(latest, video.indices.associate { video[it] to heard[it] })
-                    if (lines.isEmpty()) host.message(s.noSpeech)
-                    else { onChange(latest.copy(captions = lines, captionStyle = style)); onClose() }
-                }
-            } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { host.message(s.captionsFailed + (e.message?.let { ": $it" } ?: "")) }
-            finally { progress = null }
-        }
-    }
+    fun generate() = maker.start({ latest }, language, spoken, english, style, s) { onChange(it); onClose() }
     fun apply() {   // bani hui captions par naya roop / hatao
         onChange(if (none) latest.copy(captions = emptyList(), captionStyle = "") else latest.copy(captionStyle = style))
         onClose()
     }
 
-    // sunte waqt sheet hat jati hai aur sirf chhota dialog rehta hai; band sirf "Cancel" se (galti se bahar chhune par nahi)
-    progress?.let { real ->
-        val done = maxOf(real, minOf(95, seconds * 100 / expected))
-        Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
-            Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(BACK).padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${s.listening} $done%", color = Color.White, fontSize = 17.sp)
-                // chhoti timeline par % der tak 0 rehta hai: beeta samay batata hai ki kaam chal raha hai
-                Text("${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}", Modifier.padding(top = 6.dp), color = DIM, fontSize = 14.sp)
-                Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(CELL)) {
-                    Box(Modifier.fillMaxWidth(done / 100f).fillMaxHeight().background(Color.White))
-                }
-                Round(s.cancel, false, Modifier.width(160.dp)) { job?.cancel(); progress = null }
-            }
-        }
-        return
-    }
+    // sunte waqt sheet hat jati hai aur sirf chhota dialog rehta hai
+    if (maker.progress != null) { CaptionProgress(maker); return }
 
     Box(modifier.clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(BACK).pointerInput(Unit) { detectTapGestures { } }) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            org.droidhubworld.timeline.ui.mobile.SoonRow(s.soonCaption.split(','))
             Box(Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onClose).padding(horizontal = 30.dp, vertical = 10.dp)) {
                 Box(Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF777777)))
             }
             Text(s.captions, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Pick(s.audioSource, if (spoken) s.voiceover else s.videoSource) { chooser = 0 }
-            Pick(s.spokenLanguage, if (language == 0) s.autoDetect else LANGUAGES[language - 1].second) { chooser = 1 }
+            Pick(s.spokenLanguage, if (language == 0) s.autoDetect else CAPTION_LANGUAGES[language - 1].second) { chooser = 1 }
             Pick(s.translationLanguage, if (english) "English" else s.noTranslation) { chooser = 2 }
             Text(s.presetStyles, Modifier.padding(vertical = 8.dp), color = Color.White, fontSize = 15.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -185,10 +125,10 @@ internal fun CaptionsSheet(host: TimelineHost, timeline: Timeline, onChange: (Ti
                     0 -> listOf(Triple(s.videoSource, !spoken, { spoken = false }),
                         Triple(s.voiceover, spoken, { if (latest.voices.isEmpty()) host.message(s.recordFirst) else spoken = true }))
                     1 -> listOf(Triple(s.autoDetect, language == 0, { language = 0 })) +
-                        LANGUAGES.mapIndexed { i, l -> Triple(l.second, language == i + 1, { language = i + 1 }) }
+                        CAPTION_LANGUAGES.mapIndexed { i, l -> Triple(l.second, language == i + 1, { language = i + 1 }) }
                     // Whisper anuvaad sirf English me karta hai; baaki baad me
                     else -> listOf(Triple(s.noTranslation, !english, { english = false }), Triple("English", english, { english = true })) +
-                        LANGUAGES.filter { it.first != "en" }.map { l -> Triple(l.second, false, { host.message(s.comingSoon) }) }
+                        CAPTION_LANGUAGES.filter { it.first != "en" }.map { l -> Triple(l.second, false, { host.message(s.comingSoon) }) }
                 }
                 LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                     items(options.filter { query.isBlank() || it.first.contains(query.trim(), ignoreCase = true) }) { (name, on, pick) ->
@@ -205,8 +145,6 @@ internal fun CaptionsSheet(host: TimelineHost, timeline: Timeline, onChange: (Ti
 
     }
 }
-
-private val PICTURES = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "gif")
 
 @Composable
 private fun Pick(name: String, value: String, onClick: () -> Unit) {

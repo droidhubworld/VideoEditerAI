@@ -38,6 +38,10 @@ data class StorageUse(val temp: Long, val unused: Long)
 interface Engine {
     /** Is device ka sabse bada export (chhoti taraf ke pixel). Phone par encoder se poochhkar chhota. */
     fun maxExportHeight(): Int = 4320
+    /** Reverse aur awaaz ke effect (nayi file) is engine me bane hain? */
+    val canMakeFiles: Boolean get() = false
+    /** Ulta video ban sakta hai? */
+    val canReverse: Boolean get() = canMakeFiles
     suspend fun doctor(): List<CheckResult>
     suspend fun startJob(script: String, args: List<String>): JobInfo
     /** Job ki saari events (purani bhi), job khatam hone par flow band. */
@@ -49,8 +53,12 @@ interface Engine {
     /** ऐप ke andar ek naam wala input/output folder (phone par bina project wale औज़ार ke liye). Desktop par null. `clear` = pehle khaali karo. */
     suspend fun inputFolder(name: String, clear: Boolean = false): String? = null
     suspend fun openFolder(path: String)
+    /** Finder / Explorer me file dikhao (desktop); false = file nahi mili. */
+    suspend fun revealFile(path: String): Boolean = false
     /** User ke chune folder ko ऐप ke padhne/likhne ki ijazat (workspace ke bahar ho to). */
     suspend fun allowFolder(path: String)
+    /** App ke apne sound effects (desktop server ke paas); khali = nahi. */
+    suspend fun sounds(): List<org.droidhubworld.timeline.host.LibrarySound> = emptyList()
     /** Form ki yaad (paste kiya text jaisi cheezein) ऐप band hone ke baad bhi: server ke private folder me. */
     suspend fun loadForms(): Map<String, String>
     suspend fun saveForms(values: Map<String, String>)
@@ -93,6 +101,9 @@ interface Engine {
     /** Ek halka vibration; sirf phone par. */
     fun buzz() {}
 
+    /** Aawaz ka tukda: mono, 8000 Hz, s16le; null = is platform par nahi. */
+    suspend fun pcm(path: String, from: Double, seconds: Double): ByteArray? = null
+
     /** Gaane ke beat (second me); khali = is platform par nahi. */
     suspend fun beats(path: String): List<Double> = emptyList()
 
@@ -105,7 +116,7 @@ interface Engine {
     /** Saaf karo; khali hue bytes, ya null agar koi kaam chal raha hai. */
     suspend fun cleanStorage(): Long? = null
 
-    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList()): ByteArray? = null
+    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList(), onSound: suspend (ByteArray) -> Unit) {}
 
     // --- setup, settings, keywords ---
     /** Phone: smart clip-matching ke file utre hue hain? (desktop par nahi poochha jata) */

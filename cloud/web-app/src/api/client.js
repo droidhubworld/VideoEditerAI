@@ -10,7 +10,15 @@ async function call(path, { method = "GET", body, csrf } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
   let data = null;
-  try { data = await res.json(); } catch { /* khali jawab */ }
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    try { data = await res.json(); } catch { /* khali jawab */ }
+  } else if (res.ok && contentType.includes("text/html")) {
+    const err = new Error("network");
+    err.code = "network";
+    err.status = 503;
+    throw err;
+  }
   if (!res.ok) {
     const err = new Error(data?.error || "badRequest");
     err.code = data?.error || "badRequest";

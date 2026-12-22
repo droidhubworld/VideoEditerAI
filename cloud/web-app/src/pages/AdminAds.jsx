@@ -27,7 +27,7 @@ export default function AdminAds() {
   return (
     <main className="admin container">
       <div className="admin-top">
-        <h1>📢 {a.adsTitle}</h1>
+        <h1>{a.adsTitle}</h1>
         <div className="admin-actions">
           <button className="btn btn-ghost" onClick={() => navigate("/admin")}>{a.bugsBack}</button>
         </div>
@@ -35,17 +35,18 @@ export default function AdminAds() {
       <p className="muted">{a.adsHint}</p>
       {error && <div className="alert" role="alert">{t.errors[error] || t.errors.badRequest}</div>}
       <form className="notice-form" onSubmit={save}>
-        <label>
-          <input type="checkbox" checked={enabled} onChange={(e) => { setEnabled(e.target.checked); setSaved(false); }} /> {a.adsEnabled}
+        <label className="check-row">
+          <input type="checkbox" checked={enabled} onChange={(e) => { setEnabled(e.target.checked); setSaved(false); }} />
+          <span>{a.adsEnabled}</span>
         </label>
         <label htmlFor="adw">{a.adsWait}</label>
         <input id="adw" type="number" min="0" max="30" required value={wait} onChange={(e) => { setWait(e.target.value); setSaved(false); }} />
-        <div className="admin-actions">
+        <div className="admin-actions" style={{ marginTop: 10 }}>
           {[0, 5].map((n) => (
-            <button type="button" key={n} className={Number(wait) === n ? "btn btn-primary" : "btn btn-ghost"} onClick={() => { setWait(n); setSaved(false); }}>{n}s</button>
+            <button type="button" key={n} className={Number(wait) === n ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm"} onClick={() => { setWait(n); setSaved(false); }}>{n}s</button>
           ))}
         </div>
-        <p className="muted">{a.adsWaitHint}</p>
+        <p className="field-hint">{a.adsWaitHint}</p>
         <button className="btn btn-primary" disabled={!csrf}>{a.keepSave}</button>
         {saved && <p className="ok">{a.keepSaved}</p>}
       </form>

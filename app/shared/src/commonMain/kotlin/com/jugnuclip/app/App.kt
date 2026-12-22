@@ -173,7 +173,12 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                 Screen.BestClips -> BestClipsScreen(engine, null, onBack = null)   // project se alag: apna alag kaam
                 Screen.Editor -> SceneEditorScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { com.jugnuclip.app.ui.state.RunGuard.leave { screen = Screen.Project } } }, onTimeline = { p -> project = p; timelineFromEditor = true; screen = Screen.Timeline })
                 Screen.Timeline -> TimelineScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project,
-                    onBack = { com.jugnuclip.app.ui.state.RunGuard.leave { screen = if (timelineFromEditor) Screen.Editor else if (current != null) Screen.Project else Screen.Home } })
+                    onBack = { com.jugnuclip.app.ui.state.RunGuard.leave { screen = if (timelineFromEditor) Screen.Editor else if (current != null) Screen.Project else Screen.Home } },
+                    onOpenProject = if (com.jugnuclip.app.ui.components.isPhone) null else ({ p -> com.jugnuclip.app.ui.state.RunGuard.leave { formScope.launch {
+                        val known = runCatching { engine.myProjects() }.getOrDefault(emptyList()).firstOrNull { it.path.trimEnd('/') == p.trimEnd('/') }
+                        current = known; project = p; timelineFromEditor = false; screen = Screen.Timeline
+                    } } }),
+                    onAutocut = { com.jugnuclip.app.ui.state.RunGuard.leave { screen = Screen.Autocut } }, onBestClips = { com.jugnuclip.app.ui.state.RunGuard.leave { screen = Screen.BestClips } })
                 Screen.MakeReel -> MakeReelScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { com.jugnuclip.app.ui.state.RunGuard.leave { screen = Screen.Project } } }) { project = it; screen = Screen.Editor }
                 Screen.Clips -> current?.let { p -> ClipsScreen(engine, p, onBack = { com.jugnuclip.app.ui.state.RunGuard.leave { screen = Screen.Project } }) { r -> current = current?.copy(raw = r); screen = Screen.Project } }
                 Screen.Autocut -> AutocutScreen(engine, null, onBack = null)   // project se alag: apna alag kaam

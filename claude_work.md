@@ -1,7 +1,9 @@
 # claude_work.md — VideoMaker का काम-रिकॉर्ड (Android + Desktop)
 
 यह फ़ाइल हमेशा अपडेट रखो। कभी भी इसे पढ़कर काम वहीं से आगे बढ़ाया जा सकता है।
-आख़िरी अपडेट: 2026-12-16. चलाने-बनाने के कमांड `docs/RUN.md` में हैं।
+आख़िरी अपडेट: 2026-12-22. चलाने-बनाने के कमांड `docs/RUN.md` में हैं।
+
+**Desktop UI पर काम करना है? पहले [docs/desktop-ui-guide.md](docs/desktop-ui-guide.md) पढ़ो** (क्या बना, क्या बाक़ी, image से मिलाने का तरीका, जाँच)।
 
 ---
 
@@ -15,6 +17,7 @@
 
 ## 2. बनाने और जाँचने का तरीका (ज़रूरी नियम)
 
+- **सबसे आसान:** `bash scripts/check.sh` अलग copy में सब बनाता और जाँचता है (app चलता हो तब भी सुरक्षित)। नीचे वाला लंबा command `:cloud:test` के लिए है।
 - **Desktop ऐप यूज़र खुद चलाता है।** मैं desktop ऐप launch नहीं करता। चलाने का कमांड:
   `cd /Volumes/MyExternalDrive/projects/VideoMaker && ./gradlew :app:desktopApp:run`
 - **यूज़र का ऐप चलते समय असली प्रोजेक्ट में rebuild मत करो** (NoClassDefFoundError आता है)। compile/test **scratch copy** में:
@@ -671,7 +674,7 @@ Video में scroll करके गिनी गई rows (5 column, "None" �
 ### Debug build: Editor REC-log (2026-12-18)
 - **सिर्फ़ debug build** (release में `EditorLog.available=false`, कुछ नहीं चलता)। editor में ऊपर दाएँ Export के बाईं ओर **REC बटन**। दबाओ → रिकॉर्डिंग शुरू (बटन लाल, "REC 0:12 ■"); दोबारा दबाओ → फ़ाइल बन जाती है और Toast में path।
 - फ़ाइल: `/sdcard/Android/data/com.jugnuclip.app/files/editor-logs/editor-log-<तारीख-समय>.txt` (`adb pull` से)। हिस्से: **1. REC से पहले** की आख़िरी ~400 घटनाएँ (हमेशा memory में रहती हैं, इसलिए "पहले क्या हुआ" भी मिलता है) · **2. REC दबाते समय की पूरी timeline** (हर clip/overlay/voice के हर field) · **3. क्या हुआ** (हर tap, play/pause, seek, clip चुनना, panel खुलना/बंद, हर बदलाव का `पुराना → नया` diff, undo/redo) · **4. रोकते समय की timeline** · **5. सार** (अपने-आप मिली गड़बड़ियाँ)।
-- **"क्या होना चाहिए था":** (क) नियम-जाँच: clip की लंबाई 0.5–60s, speed 0.3–4, volume/opacity 0–1, zoom ≥1, pan 0–1, transition पड़ोसी clip से लंबी न हो, overlay/voice वीडियो के अंत के बाद न जाए, आदि — हर बदलाव पर "**WARN should not happen**"; (ख) Split/Delete/Duplicate: "**EXPECTED after Split: एक टुकड़ा ज़्यादा, कुल लंबाई वही। ACTUAL: …**" और tap के बाद बदलाव ही न आए तो वह भी WARN।
+- **"क्या होना चाहिए था":** (क) नियम-जाँच: clip की लंबाई कम से कम 0.5s, speed 0.3–4, volume/opacity 0–1, zoom ≥1, pan 0–1, transition पड़ोसी clip से लंबी न हो, overlay/voice वीडियो के अंत के बाद न जाए, आदि — हर बदलाव पर "**WARN should not happen**"; (ख) Split/Delete/Duplicate: "**EXPECTED after Split: एक टुकड़ा ज़्यादा, कुल लंबाई वही। ACTUAL: …**" और tap के बाद बदलाव ही न आए तो वह भी WARN।
 - कोड: `timeline/.../debug/EditorLog.kt` (hooks: `TimelineEditor` का onHistory, `MobileTool` tap, `MobileTopBar` REC, `MobileEditor` panel; फ़ाइल लिखना `MainActivity`)। नया field जोड़ो तो `EditorLog` की `cf/of/vf/tf` सूची में भी जोड़ो। Test: `EditorLogTest` (2) पास।
 - **फ़ोन पर नहीं जाँचा:** फ़ोन जुड़ा नहीं मिला (adb में कोई device नहीं)। REC बटन की जगह/रूप और फ़ाइल का path फ़ोन पर देखना बाक़ी।
 - **फ़ोन पर जाँचा ✓ (OnePlus CPH2467):** REC बटन दिखा; REC से पहले का play/pause log में आया; REC में clip चुनना, play/pause, Split, Undo, Delete सब समय-सहित और `पुराना → नया` diff के साथ आए; रोकने पर Toast + फ़ाइल बनी। जाँच में मिली एक ग़लती ठीक: Undo के बाद नया बदलाव "REDO" लिखा जाता था — अब सिर्फ़ तब जब सच में redo हो। इस जाँच में कोई WARN नहीं आया (वह सही है: Split/Delete ठीक चले)।
@@ -768,3 +771,235 @@ Video में scroll करके गिनी गई rows (5 column, "None" �
 cd /Volumes/MyExternalDrive/projects/VideoMaker && python3 scripts/analyze_editor_log.py --pull
 ```
 - बिना `--pull`: `debug-logs/` की सबसे नई log। विकल्प: `--note "क्या गड़बड़ हुई"`, `--no-audio`, `--lang hi|en|auto`। Report `<log>.report.md` में।
+
+## Timeline पर चुनाव करने पर क्या होता है (mobile editor, 2026-12-21)
+Code: `MobileEditor.kt` (नीचे के menu), `MobileTimeline.kt` (पट्टियाँ, handle)। Menu बाएँ-दाएँ scroll होता है; चुनाव होने पर सबसे बाएँ ⌄ बटन चुनाव हटाता है। खाली जगह दबाने से भी चुनाव हटता है।
+
+### 1. कुछ भी चुना न हो — main menu
+Text · Sound · Overlay · Sticker · Captions · Voiceover | Canvas · Aspect ratio
+(video न हो तो Text, Overlay, Sticker, Captions, Voiceover धुंधले)
+
+### ऊपर की पंक्ति (हर हालत में)
+Play/Pause · ✂ Split (playhead पर main clip) · ◇ Keyframe (clip/overlay चुना हो तब चालू) · 🔗 Link (clip/overlay चुनने पर; पीला = text/sticker/audio main clip के साथ चलेंगे) · ⌒ Keyframe curve (दो keyframe के बीच) · Undo · Redo
+
+### 2. Main video clip
+**क्या होता है:** पीला घेरा, दोनों तरफ़ trim handle, बीच में समय (speed बदली हो तो वह भी), keyframe के निशान। दूसरी clip चुनने पर playhead उसकी शुरुआत पर जाता है। वही clip दोबारा दबाने पर चुनाव हटता है। Preview पर cyan चौखट: pinch = zoom, खींचना = खिसकाना (1x और बीच पर टिकता है, vibrate)।
+**Menu:** Split · Delete (कम से कम 2 clip हों) · Filters · Effects · Adjust · Opacity · Remove background · Transitions (पहली clip पर बंद) | Volume · Audio cleanup · Voice effects · Extract audio | Speed · Reverse · Rotate · Replace · Rearrange · Duplicate | Animation · Crop · Mask · Titles
+**दबाकर रखें:** clip को खींचकर क्रम बदलें।
+
+### 3. Main track की photo clip
+**Menu:** Split · Delete · Filters · Effects · Adjust · Opacity · Animation · Remove background | Crop · Mask · Rotate · Replace · Duplicate
+(आवाज़, speed, reverse नहीं। Transition दो clip के बीच के गोल बटन से।)
+
+### 4. Overlay (video / photo / sticker)
+**क्या होता है:** पट्टी पर handle, playhead उसकी शुरुआत पर, preview पर पीला घेरा। Preview में खींचें / pinch करें (बीच और पूरी चौड़ाई पर टिकता है)। Timeline पर खींचकर समय और पट्टी बदलें (बिना चुने हो तो पहले दबाकर रखें)।
+**Menu:** Split · Delete · Filters · Effects · Adjust · Opacity · Animation · Remove background · Mask | Volume · Audio cleanup · Voice effects · Extract audio | Speed · Reverse · Crop · Replace · Duplicate
+(Volume, cleanup, effects, extract, speed, reverse सिर्फ़ video overlay पर; photo पर संदेश आता है। Sticker पर Crop "coming soon"।)
+**पट्टी के बाएँ (शुरू में):** ≡ पूरी पट्टी ऊपर-नीचे · आँख = छिपाना · speaker = आवाज़ बंद
+
+### 5. Audio पट्टी (गाना / voiceover / निकाली हुई audio)
+**क्या होता है:** पीला घेरा और दोनों तरफ़ handle। दोबारा दबाने पर चुनाव हटता है। दबाकर रखें = खिसकाना। पीले dots = beat (voiceover पर नहीं); trim और Split beat के पास वहीं टिकते हैं (trim पर vibrate)।
+**Menu:** Sound · Split · Delete · Volume · Mute/Unmute · Fade · Audio cleanup · Voice effects | Duplicate
+**पट्टी के बाएँ:** speaker = उस पूरी पट्टी की आवाज़ बंद
+
+### 6. बाकी पट्टियाँ (चुनी नहीं जातीं, सीधे खुलती हैं)
+- **Text पट्टी:** Titles sheet
+- **Captions पट्टी:** उस line का editor
+- **दो clip के बीच गोल बटन:** Transition sheet
+- **＋ बटन:** नई clip जोड़ना
+
+## नए editor UI की योजना (22 दिसंबर 2026)
+- EduVersam के mobile/desktop design और app की तुलना, कमियाँ और phase: `docs/editor-ui-plan.md`
+- तय नियम (user): mobile और desktop में options एक जैसे; app में जो feature है पर design में नहीं, वह रहेगा, सिर्फ़ रूप बदलेगा।
+- अभी सिर्फ़ योजना है, code नहीं बदला।
+
+## नया editor UI — पहला हिस्सा (22 दिसंबर 2026)
+- **Menu** (File, Edit, View, Tools, Window, Help) Mac के अपने menu bar में (user का फ़ैसला): `host/NativeMenu.kt` पुल, `desktopApp/main.kt` में `MenuBar`।
+- **Desktop layout** (चौड़ाई ≥900dp, ऊँचाई ≥500dp): ऊपर "JugnuClip Pro" + Export, बायीं dock वाला library panel, बीच में preview, दायें Inspector, नीचे toolbar और पूरी चौड़ाई की timeline (फ़ोन वाली: overlay, voiceover, captions पंक्तियाँ)।
+- **एक ही code:** desktop और फ़ोन दोनों `MobileEditor` के वही tools और sheets लगाते हैं (`wide = true`); जगह `ui/desktop/DesktopFrame.kt` तय करता है। नया tool जोड़ने पर दोनों में आएगा।
+- **Coming soon:** design के जो option बने नहीं, वे धुँधले + "Soon"; नाम `EditorLabels` की `soon*` सूचियों में, अनुवाद `EditorStrings.kt` में। Sheets में `ui/mobile/SoonRow.kt`।
+- Desktop पर reverse, audio cleanup, voice effects अभी नहीं (`TimelineHost.canMakeFiles`), दबाने पर "Coming soon"। Beat dots भी नहीं।
+- फ़ोन: नए रंग (#0F0F12, #1C1C22, #FFD60A), "JugnuClip" और Export pill, ratio badge, खाली project का card।
+- 600–900dp (tablet) और कम ऊँचाई वाली screen पर पुराना layout ही है।
+- **अभी बाक़ी:** right-click menu, keyboard shortcuts, design वाले export/settings dialogs, inspector के tabs, V16 वाली sheet शैली, track headers।
+- जाँच: सारे tests पास; UI की तस्वीरें offscreen बनाकर देखीं (नक़ली host, बिना असली video)। असली फ़ोन और desktop app पर जाँच बाक़ी।
+
+## Desktop UI design जैसा + phone / desktop का code अलग (22 दिसंबर 2026)
+
+**अब code कहाँ है (`timeline/.../ui/`):**
+- `editor/EditorCore.kt` — सांझा दिमाग: चुनाव, sheets, काटना / हटाना / बदलना। दोनों यही इस्तेमाल करते हैं, इसलिए option एक से रहते हैं।
+- `mobile/` — phone का ढाँचा (`PhoneLayout.kt`), phone की timeline (`MobileTimeline.kt`), phone के tools और sheets।
+- `desktop/` — desktop का अपना UI: `DesktopEditor.kt` (menu, toolbar, Inspector), `DesktopFrame.kt` (header + panel), `DeskTimeline.kt` (अलग timeline), `DesktopBars.kt`, `DeskInspector.kt`।
+- Inspector के अंदर की tool-sheets (Filters, Adjust, Speed, Mask ...) अभी दोनों में सांझी हैं।
+
+**Desktop में नया:** design जैसा header और गोल panel; बाईं तरफ़ नाम वाली dock; preview के ऊपर ratio / आकार और नीचे चलाने की पट्टी; Inspector (बिना चुनाव: project विवरण और Canvas; चुनने पर Basic / Adjust / Speed / Mask)।
+**Desktop timeline:** बाईं तरफ़ track के नाम टिके रहते हैं; mouse से clip, overlay, आवाज़ खींचना और किनारे से छोटा करना; ruler खींचो = playhead; trackpad आड़ा scroll = आगे-पीछे; Cmd + wheel = zoom।
+
+**अभी "Coming soon":** Editing menu, Shortcuts, Settings, account, Fit, loop, volume, snapshot, marker, track lock, video track की आँख।
+**जाँच:** offscreen तस्वीरें और mouse से खींचने की जाँच (overlay, आवाज़, trim, क्रम बदलना) पास। असली desktop app पर आँखों से जाँच बाकी।
+
+
+## Desktop: phase योजना, और timeline के thumbnail / ruler (22 दिसंबर 2026)
+
+- **योजना:** 61 desktop images को 11 phase में बाँटा: `docs/desktop-ui-phases.md` (हर phase में क्या बना है, क्या बाक़ी, और image की file)।
+- **ठीक किया (`ui/desktop/DeskTimeline.kt`):** timeline window से लंबी होते ही पूरी पट्टी बीच में align होकर बाईं ओर खिसक जाती थी, इसलिए thumbnail, ruler, clip का नाम और बायाँ handle नहीं दिखते थे। अब बाईं ओर से शुरू होती है।
+- Thumbnail की चौड़ाई video के आकार से (खड़ी video = पतले); नया frame आने तक पहला frame दिखता है।
+- Ruler की लकीरें साफ़, बाईं ओर चालू समय। Clip / audio / overlay का नाम scroll करने पर भी दिखता है।
+- **Fit** अब लंबी timeline भी पूरी दिखाता है (पहले zoom 20 पर रुकता था); zoom की slider और बटन गुणा के हिसाब से।
+- **Clip पर click:** playhead वहीं आता है जहाँ click किया (पहले clip के शुरू में कूदता था)। सिर्फ़ desktop पर।
+- **पता चला, बदला नहीं:** एक clip की सीमा 60 second है (`TimelineModel.MAX`, `ImportClips.kt`, phone का `ReelSpec.kt`, server का preview audio)।
+- जाँच: 208 tests में 0 fail (1 skip); offscreen: 1:42 और 2 घंटे (120 clips) की timeline पर thumbnail, ruler, scroll, trim, Fit। असली desktop app में restart के बाद देखना बाक़ी।
+
+
+## Desktop Phase 1: मुख्य ढाँचा और timeline (22 दिसंबर 2026)
+
+विवरण और बची चीज़ें: `docs/desktop-ui-phases.md`, Phase 1।
+
+**नई files (`timeline/.../`):**
+- `ui/desktop/DeskLibrary.kt` (बायाँ panel), `DeskMedia.kt` (media की सूची, जोड़ना), `DeskKeys.kt` (shortcuts), `Waveform.kt`; `ui/WaveCache.kt` (एक-एक मिनट के टुकड़े)
+- `model/Locks.kt`: ताला (`Timeline.videoLocked`, `Overlay.locked`, `Voice.locked`) और निशान (`Timeline.markers`)। `ReelAdapter` इन्हें reel.json में रखता है: `videoLock`, `lock`, `markers`।
+- `app/desktopApp/DesktopFileDrop.kt`: Finder से फ़ाइल; पुल `host/DesktopProject.kt` का `FileDrop`।
+- Server: `GET /pcm` (mono, 8000 Hz) waveform और beat के लिए; `/duration` अब audio भी नापता है।
+
+**याद रखने लायक:**
+- ताला एक ही जगह लागू होता है: `TimelineEditor.onHistory` (सिर्फ़ desktop)। Undo / redo और track के बटन `onForce` से जाते हैं। Phone ताला नहीं मानता, क्योंकि वहाँ खोलने का बटन नहीं है।
+- लिखते समय shortcut बंद रहते हैं (`InterceptPlatformTextInput`), इसलिए नए text खाने में अलग से कुछ नहीं करना।
+- `LibraryPanel.kt` अब सिर्फ़ tablet (600–900dp) का है; desktop उसके Audio / Text / Effects / Transition वाले हिस्से Phase 3 तक इस्तेमाल करता है।
+- नई clip पर पहले से "Slow zoom out" लगा होता है (`Clip.motion = "out"`), इसलिए Effects पट्टी में वही दिखता है।
+- लंबा project खुलते ही timeline एक बार अपने-आप Fit होती है।
+
+**जाँच:** 219 tests, 0 fail, 1 skip; offscreen mouse और keyboard: ताला, निशान, snap, खींचकर जोड़ना, लिखते समय shortcut बंद, 2 घंटे की timeline। `/pcm` असली ffmpeg से जाँचा। **बाक़ी:** असली desktop app में, ख़ासकर Finder से फ़ाइल डालना और असली video की waveform।
+
+
+## Desktop Phase 2: menu bar, right-click, shortcuts (22 दिसंबर 2026)
+
+पूरी सूची (क्या चलता है, क्या Coming soon): `docs/desktop-ui-phases.md`, Phase 2।
+
+- **Shortcuts एक जगह:** `ui/desktop/DeskKeys.kt` का `DeskKey`; type `host/Shortcut.kt` (`cmd` = Mac पर ⌘, बाकी पर Ctrl)। System `DeskSystem.os` से, जिसे desktop `main.kt` भरता है। Menu, right-click, tooltip और keyboard सब यही पढ़ते हैं, इसलिए लिखी key और चलने वाली key कभी अलग नहीं होती।
+- **Menu की सूची:** `ui/desktop/DeskMenus.kt`; दिखाना `MenuPopup.kt` (`MenuRow`, `ContextMenu`, `rightClick`)। Mac पर `NativeMenu` → `main.kt` का `MenuBar`। ⌘ / ⌥ के बिना वाली keys (F, ⌫, ⇧Z) Mac के menu में सिर्फ़ नाम के साथ लिखी हैं: असली accelerator बनाते तो खाने में लिखते समय भी पकड़ लेतीं।
+- **Cut / Copy / Paste:** `model/Pieces.kt` (tests: `PiecesTest`), याद `DeskClipboard` में; दूसरे project में भी paste होता है (तब file का पूरा path जाता है)।
+- **Select all** के बाद Delete: कोई एक पट्टी भी locked हो तो कुछ नहीं हटता, message आता है।
+- **Media का नाम:** `Timeline.names` (reel.json में `names`)। File का असली नाम नहीं बदलता। खाली नाम = panel से हटाया हुआ। Delete कभी disk की file नहीं मिटाता।
+- **Show in folder:** server का नया `/reveal` (सिर्फ़ काम के folder की files; Finder / Explorer / xdg-open)।
+- **Open / Recent / Save as:** `TimelineScreen.openProject` पहले `reel.json` जाँचता है; न मिले तो message और Recent से हटाना। Save as सिर्फ़ `reel.json` नए project में लिखता है, videos जहाँ हैं वहीं रहते हैं।
+- **बंद करना:** File → Quit, window का X और Mac का ⌘Q सब `ui/state/QuitGuard` से। Auto save चालू: पहले save, फिर बंद। बंद हो: Save / Quit without saving / Cancel। Save न हो पाए तो app खुला रहता है।
+- **Desktop toast:** पहले desktop पर `showToast` खाली था, यानी "Coming soon" और "locked" वाले message दिखते ही नहीं थे। अब `DesktopToast` (jvmMain) नीचे बीच में दिखाता है।
+- **नए शब्द:** `EditorLabels.deskMenu` ("|" से अलग, क्रम `host/Word.kt`)। `EditorStringsTest` तीनों भाषाओं की सूचियों की लंबाई मिलाता है।
+- **जाँच:** 244 tests, 0 fail (1 skip); Windows / Mac / Ubuntu की keys, right-click, panels और quit को बनाई हुई screen पर चलाकर देखा। Mac की असली ऊपर वाली पट्टी और Finder खुलना असली app में user को देखना है।
+
+## Desktop Phase 3: बायाँ panel, और handoff doc (22 दिसंबर 2026)
+
+क्या चलता है और क्या Coming soon: `docs/desktop-ui-phases.md`, Phase 3। शुरू करने वाली doc: `docs/desktop-ui-guide.md`।
+
+- **Code:** `ui/desktop/library/` (हर tab की file), `ui/desktop/MediaDrag.kt` (`DragCard`, `Aim`: समय / clip / जोड़ पर गिराना), `DeskLayout.open(dock, tab)`। पुरानी `ui/desktop/DeskLibrary.kt` इसी folder में बँट गई।
+- **Model:** `Subtitles.kt` (SRT / VTT), `Preset.kt`, `TitleStyle.kt`, `Shelves.kt` (chips किसमें क्या), `Captions.tidy`, `Timeline.shelf` (लाई गई audio किस tab की है; `reel.json` में `shelf`)।
+- **Host के नए काम:** `pickFiles`, `readText`, `recordings`, `sounds`, `recall` / `keep`; mic में `inputs`, `input`, `level`, `discard`।
+- **अपने sound effects:** `scripts/make_sounds.py` → `server/src/main/resources/sounds/` (15 WAV)। Server इन्हें app के private folder में खोलता है; `GET /sounds`।
+- **Voiceover:** desktop पर `rememberVoiceSession(apart = true)`: सिर्फ़ पुराना take बदलता है, music बचता है। Phone पर पुराना नियम ही है।
+- **ठीक हुआ:** Rename box में cursor / Enter / Esc; popup बंद होने पर shortcuts; खुलते ही Fit की चौड़ाई।
+- **Screen के tests अब project में:** `timeline/src/jvmTest/.../desk/`, `app/shared/src/jvmTest/.../desk/`, `app/desktopApp/src/test/`। `scripts/check.sh` (सब जाँचो), `scripts/design_compare.py` (design और हमारा रूप साथ)।
+- **जाँच:** 262 tests, 0 fail, 1 skip (इनमें हर tab के click, drag, undo, record और हिंदी / Hinglish रूप); Android build साफ़। **बाक़ी:** असली app में mic, level, sound effects सुनना, असली project पर captions।
+
+
+## Desktop Phase 4: Video clip का Inspector (22 दिसंबर 2026)
+
+क्या चलता है और क्या Coming soon: `docs/desktop-ui-phases.md`, Phase 4।
+
+- **UI:** `ui/desktop/inspector/` (Basic, Animation, Adjust, Speed, Mask)। Desktop पर phone वाली sheet नहीं खुलती; `DeskLayout.open(Inspect.X)`। Phone का UI वैसा ही है।
+- **Project में नए field** (default पर `reel.json` में कुछ नहीं): clip / overlay का `place` (खिसकाव, घुमाव, flip), clip का `grade` (curves + wheels), `off`; keyframe में अपनी चाल `b:x1,y1,x2,y2`। पुराने project वैसे ही खुलते हैं।
+- **Model:** `Place.kt`, `Grade.kt`, `Shown.kt`, `Framing.spot`, `Adjust.auto`।
+- **Export:** `Tools/makereel.py` (`grade_filter`, `read_place`, `free_fit`) और Android `Media3ReelRenderer.kt` / `Turned.kt` / `ReelSpec.kt`। Preview में रंग `preview/GradeEffect.kt` से (desktop, Android 13+)।
+- **Reverse desktop पर:** `POST /reverse` (`server/.../jobs/ClipReverse.kt`), असली नाप और fps में; नई file project के `input/raw` में, मूल file वैसी ही। `TimelineHost.canReverse`।
+- **Windows का Redo:** menu और shortcut की सूची में अब Ctrl+Shift+Z दिखता है (user के कहने पर); Ctrl+Y भी पहले जैसा चलता है।
+- **ठीक हुआ:** preview पर clip को धीरे खींचने पर वह बीच की रेखा से चिपककर निकलती नहीं थी।
+- **जाँच:** 282 tests, 0 fail, 1 skip; Android build साफ़; `makereel.py` से 10 scene का नमूना export देखकर। **नहीं जाँचा:** असली app और असली video, phone पर नया export, iOS / web targets का compile (उनकी libraries यहाँ नहीं हैं)।
+- **ध्यान:** `makereel.py` के बदलाव cloud पर publish नहीं हुए; दूसरे users को Tools फिर से publish करने पर मिलेंगे।
+
+
+## Desktop Phase 5: Text, Sticker, Transition, Effect, Preset का Inspector (22 दिसंबर 2026)
+
+क्या चलता है और क्या Coming soon: `docs/desktop-ui-phases.md`, Phase 5।
+
+- **UI:** `ui/desktop/inspector/` में `TextInspector.kt`, `ColorField.kt`, `StickerTab.kt`, `LookInspectors.kt`, `TextStage.kt`; चुनाव `ui/desktop/Picked.kt` (`DeskLayout.part`)। Phone का UI वैसा ही है।
+- **Project में नए field** (default पर `reel.json` में कुछ नहीं): text का `look`; clip का `strength`, `ease`, `preset`, `rest`; overlay का `strength`, `preset`, `rest`। `rest` = effect / transition / preset में से क्या बंद है। पुराने text बिल्कुल पहले जैसे बनते हैं।
+- **Export:** `Tools/makereel.py`, नई `Tools/textanim/rich.js` (`card.html`, `rendercard.js` इसे मानते हैं), Android `CardRenderer.kt`, `FxExport.kt`, `ReelSpec.kt`।
+- **जाँच:** 303 tests, 0 fail, 1 skip; Android build साफ़; text की चाल Kotlin और `rich.js` में 4474 जगह मिलाई, सब बराबर; सारे transition (हर चाल के साथ) और effect (पूरे और 40%) ffmpeg से; 4 scene का असली export देखकर; हिंदी, Hinglish और 1280×720 की तस्वीरें। **नहीं जाँचा:** असली app और असली video, phone पर नया export, iOS / web targets का compile।
+- **ध्यान:** Tools cloud पर publish नहीं हुए। App अपनी install की हुई copy चलाता है (user के Mac पर `/Volumes/MyExternalDrive/VideoEditerDesktop/VideoMaker-Tools`, 16 दिसंबर की), इसलिए publish और update होने तक desktop **export** में Phase 4 और 5 के नए रूप नहीं आते (preview में आते हैं)।
+
+## Desktop Phase 6: Audio Inspector (22 दिसंबर 2026)
+
+क्या चलता है और क्या Coming soon: `docs/desktop-ui-phases.md`, Phase 6।
+
+- Desktop पर cleanup, आवाज़ के effect और speed अब चलते हैं: नया server route `/process-audio`, साझा filter `core/.../audio/AudioChain.kt` (Android का `AudioCleaner` भी यही लेता है)।
+- Preview की गड़बड़ी ठीक: server `/preview-audio` fade और 100% से ऊपर की आवाज़ छोड़ देता था।
+- Phone का UI नहीं बदला।
+- **जाँच:** पूरा `scripts/check.sh` 314 tests, 0 fail, 1 skip; Android, desktop, server compile; हर filter असली ffmpeg पर; हिंदी / Hinglish की तस्वीरें। **नहीं जाँचा:** असली app, कान से सुनकर, असली export, phone पर।
+
+## Desktop Phase 7: Background (22 दिसंबर 2026)
+
+- विवरण: `docs/desktop-ui-phases.md`, Phase 7। Rang, gradient, texture, अपनी तस्वीर, blur, eyedropper।
+- `Tools/makereel.py`: `bake_canvas` और "रंग*गहराई"; साथ में पुरानी गड़बड़ी ठीक: 3 second से छोटे project का export audio पर fail होता था (loudnorm)। **Tools cloud पर publish बाक़ी।**
+- **जाँच:** 7 तरह के background का असली desktop export देखा। **नहीं जाँचा:** phone पर export।
+
+## Desktop Phase 9: Dialog, Settings, Project Hub (22 दिसंबर 2026)
+
+विवरण: `docs/desktop-ui-phases.md`, Phase 9. नई files: `DeskExport.kt`, `DesktopHub.kt`, `DeskExportDialogs.kt`, `DeskAppSettings.kt`, `timeline/MissingMedia.kt`।
+
+## Desktop Phase 10: Captions editor (22 दिसंबर 2026)
+
+विवरण: `docs/desktop-ui-phases.md`, Phase 10. नई files: `model/CaptionEdit.kt`, `inspector/CaptionInspector.kt`।
+
+## Desktop Phase 11: Pro tools (22 दिसंबर 2026)
+
+विवरण: `docs/desktop-ui-phases.md`, Phase 11. नई files: `model/ProTools.kt`, `inspector/ProInspector.kt`। `Timeline.markerNames` reel.json में `markerNames` नाम से सेव होता है।
+
+## Web-app: नया design cloud में (22 दिसंबर 2026)
+
+- `~/Desktop/web-app` वाला नया code (Home slider, Features, Platforms, FAQ, नया legal रूप) `cloud/web-app` में डाला और `npm run build` किया; तैयार site `cloud/src/main/resources/web` (6.6 MB) में है। **लागू करने के लिए cloud (8090) restart और server पर deploy बाक़ी।**
+- **Fonts अपने पास:** `src/assets/fonts/` (woff2, OFL licence साथ में) + `src/styles/fonts.css`। Google Fonts का link मत जोड़ना: `CloudApp.kt` की CSP उसे रोकती है।
+- **Download:** `/download` पेज, और Platforms व Account पर बटन। Link सिर्फ़ `src/config/downloads.js` में (`android`, `mac`); ख़ाली हो तो "जल्द आ रहा है" दिखता है। **दोनों link अभी ख़ाली हैं।**
+- **Wireframes सिर्फ़ admin में:** `/admin/wireframes` (`pages/AdminWireframes.jsx`, Dashboard पर बटन)। Admin के सारे पेज अलग JS टुकड़ों में। तस्वीरें (1.1 GB) git/build में नहीं, सिर्फ़ `~/Desktop/web-app/wireframe-assets/` में; dev server उन्हें web-app के अपने `wireframe-assets/` से दिखाता है, न मिलें तो schematic दिखता है।
+- **Website पर वही feature लिखो जो app में है:** `EditorStrings.kt` की `soon*` सूची वाली चीज़ें (Video scopes, Auto reframe, Motion tracking, Multi-cam, Auto ducking, Batch export, Bilingual captions...) बनने से पहले मत लिखना। Before/After का text `src/i18n/beforeAfter.js`।
+- **Router:** `navigate("/x?y=1")` अब सही पेज खोलता है (`path` में सिर्फ़ pathname)।
+- **`vite.config.js`:** `/api`, `/v1` proxy (8090) वापस; dev port अब 3000। Build cloud के अंदर हो तो `resources/web` में, बाहर हो तो `dist` में।
+- **जाँच:** `:cloud:test` 42 tests, 0 fail, 7 skip; अलग test cloud (8099) पर fonts, सारे पेज, dev proxy से signup, और बिना login `/admin/wireframes` → login। **नहीं जाँचा:** असली admin login के साथ admin पेज।
+- **UI/details भी हो गए (22 दिसंबर 2026):** नीचे "Web-app: UI और details" देखो।
+
+
+## 60 second की clip सीमा हटाई (22 दिसंबर 2026)
+
+User ने मंज़ूर किया। अब पूरी video एक clip में आती है, phone और desktop दोनों पर (`TimelineModel.MAX` = 24 घंटे, सिर्फ़ ग़लत संख्या से बचाव)।
+
+**लंबी clip के लिए साथ में बदला:**
+- **Desktop preview की आवाज़ टुकड़ों में:** पहले पूरी आवाज़ बनकर memory में आती थी (1 घंटा ≈ 635 MB)। अब `previewAudio(..., onSound)` → `AudioOut.feed()`, 2 second ही memory में। बीच से चलाने पर server playhead से 10 second पहले से ही पढ़ता है (`dropBefore`)।
+- **`HttpEngine`:** preview के दोनों stream पर 3 मिनट वाला request timeout नहीं लगता।
+- **Phone timeline:** 262142 px से चौड़ी चीज़ पर Compose crash करता है, इसलिए बहुत लंबी पट्टी का सिर्फ़ screen के पास वाला हिस्सा बनता है (`strip()`)। लंबे project में pinch से और ज़्यादा zoom out होता है।
+- **Phone preview की हल्की file (`PreviewProxies`):** 3 मिनट से लंबी clip के लिए नहीं बनती, असली file चलती है।
+- **`Tools/makereel.py`, `rendercard.js`, `card.html`:** text का ठहरा हिस्सा एक ही तस्वीर (`hold.txt`), पहले हर second 30 PNG। 60 second से लंबे project में progress second में, और बीच की files तेज़ preset से। Text के पीछे का अँधेरा लंबी clip में भी 10 second वाली clip जितनी देर में आता-जाता है (`TextAnim.scrim` भी)।
+- Desktop पर video को उसकी असली लंबाई से आगे नहीं खींच सकते (जब लंबाई पता हो)।
+- **पुरानी गड़बड़ी ठीक की:** phone timeline को frame तक zoom करने पर ऊपर का समय ग़लत दिखता था।
+
+**जाँच:** 227 tests, 0 fail, 1 skip; 1 घंटे की अकेली clip offscreen (phone, desktop); 62 second का असली export (1080p, 62.0s, text सही)। नए और पुराने text के frames (नमूने) pixel तक एक जैसे। **बाक़ी:** असली app और phone पर लंबी video, कई मिनट का export।
+**ध्यान:** Tools के ये बदलाव cloud पर नहीं डाले; दूसरे users को Tools फिर से publish करने पर मिलेंगे।
+
+
+## Web-app: UI और details (22 दिसंबर 2026)
+
+- **Hero (`components/Hero.jsx`):** 4 slides की जगह एक संदेश, "ऐप डाउनलोड करें" बटन और चलता हुआ असली app। Desktop पर `desktop-play.mp4`, फ़ोन पर सिर्फ़ `phone-play.mp4` उतरता है। `AppVideo.jsx` में रोकने का बटन है; reduced motion में अपने-आप नहीं चलता।
+- **असली app की तस्वीरें:** `src/assets/app/` (desktop editor, phone editor, captions, export, logo)। असली `TimelineEditor` को offscreen (`ImageComposeScene`) मुंडेश्वरी के अपने footage के साथ render करके बनीं। **App का UI बदले तो इन्हें दोबारा बनाना होगा।**
+- **तस्वीरें:** सब WebP, नीचे वाली lazy। मुंडेश्वरी की असली तस्वीर (`Rew/मुंडेश्वरी मंदिर` से, बिना लोगों के)। पुरानी JPG `~/Desktop/web-app/wireframe-assets/site-originals/` में।
+- **Header:** app का logo (`docs/logo/jugnu-05.png` से) और भाषा बटन (`LangToggle.jsx`)।
+- **"तीन कदम" (`Steps.jsx`):** Home और Download दोनों पर। **404:** `pages/NotFound.jsx` (server अब भी 200 भेजता है)। Tab शीर्षक: `App.jsx` का `TITLES`।
+- **दावे सही किए:** 5 अनुपात, export 4K (Android पर सिर्फ़ जिन फ़ोन में हो), watermark का सवाल FAQ में ("शुरू में चालू, export settings से हटता है")। **Watermark हटाना कभी paid किया तो FAQ बदलना।**
+- **Desktop वाले repo में:** `.gitignore` जोड़ा, `node_modules` git की सूची से हटाया (फ़ाइलें वहीं हैं)। Commit नहीं किया।
+- **जाँच:** अलग test cloud पर सारे पेज, video (Range 206), कोई टूटी तस्वीर नहीं; 375 और 320 चौड़ाई, हिंदी/English; `:cloud:test` 42 tests, 0 fail, 7 skip। **नहीं जाँचा:** असली iPhone / Safari।
+
+### Fix (22 Dec 2026): "Missing media" ki jhoothi chetavni
+- App ke apne sound effect (private `sounds` folder) wale project kholne par Phase 9 ka dialog unhe "nahi mila" batata tha, jabki file thi. Wajah: us folder ki listing server nahi deta. `timeline/MissingMedia.kt` ab `engine.sounds()` wali files ko chhodta hai.
+- Test: `app/shared/src/jvmTest/.../desk/MissingMediaTest.kt`. App dobara chalane par lagu hoga.
+
+### Desktop app chalana (22 Dec 2026)
+- `./gradlew :app:desktopApp:run` kaafi hai. Tools ka folder `local.properties` ki `videomaker.tools` se aata hai; `VIDEOMAKER_TOOLS` env diya ho to wahi chalta hai.
+
+### Phone UI की योजना (22 Dec 2026)
+- Design की 163 images के 10 phase (M1–M10): `docs/mobile-ui-phases.md`। अभी code नहीं बदला।

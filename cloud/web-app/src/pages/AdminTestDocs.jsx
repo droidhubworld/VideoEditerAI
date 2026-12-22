@@ -25,7 +25,7 @@ export default function AdminTestDocs() {
   return (
     <main className="admin container">
       <div className="admin-top">
-        <h1>📋 {L.title}</h1>
+        <h1>{L.title}</h1>
         <div className="admin-actions">
           {g && <button className="btn btn-ghost" onClick={() => setOpen(null)}>← {L.all}</button>}
           <button className="btn btn-ghost" onClick={() => navigate("/admin")}>{t.admin.bugsBack}</button>
@@ -37,7 +37,6 @@ export default function AdminTestDocs() {
         <div className="tdoc-cards">
           {GUIDES.map((x) => (
             <button key={x.id} className="tdoc-card" onClick={() => setOpen(x.id)}>
-              <span className="tdoc-icon">{x.icon}</span>
               <strong>{x.title[L2]}</strong>
               <span className="muted">{x.about[L2]}</span>
               <span className="tdoc-prog">{done(x)} / {total(x)} {L.stepsDone}</span>

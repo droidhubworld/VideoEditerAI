@@ -60,3 +60,6 @@ kotlin {
         }
     }
 }
+
+// screen wale tests (desk/) alag-alag JVM me saath-saath: kul samay aadha
+tasks.withType<Test>().configureEach { maxParallelForks = 3 }

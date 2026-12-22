@@ -13,7 +13,12 @@ fun Overlay.sourceAt(t: Double): Double {
 /** `t` par tasveer ka dikhne wala hissa: (zoom, panX, panY). Crop + Effects (`motion`); makereel.py me yahi ganit. */
 fun Overlay.view(t: Double): Triple<Double, Double, Double> {
     val p = ((t - start) / duration).coerceIn(0.0, 1.0)
-    return when (motion) {
+    val (z, x, y) = moved(t, p)
+    return if (strength >= 1) Triple(z, x, y) else Triple(zoom + (z - zoom) * strength, panX + (x - panX) * strength, panY + (y - panY) * strength)
+}
+
+private fun Overlay.moved(t: Double, p: Double): Triple<Double, Double, Double> =
+    when (motion) {
         "in" -> Triple(zoom * (1 + .15 * p), panX, panY)
         "out" -> Triple(zoom * (1.15 - .15 * p), panX, panY)
         "left" -> Triple(zoom * 1.15, 1 - p, panY)
@@ -23,7 +28,6 @@ fun Overlay.view(t: Double): Triple<Double, Double, Double> {
         "shake" -> Effects.shake(t - start).let { Triple(zoom * 1.12, it.first, it.second) }
         else -> Triple(zoom, panX, panY)
     }
-}
 
 /** Source ka dikhne wala dabba: Crop ke andar Effects. */
 fun Overlay.window(t: Double): CropRect {

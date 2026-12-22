@@ -23,17 +23,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.droidhubworld.timeline.ui.desktop.DeskLayout
 
 /** Editor ke gehre rang (sirf is screen ke). */
 internal object Ed {
-    val Bg = Color(0xFF17212A); val Deep = Color(0xFF121A21); val Line = Color(0xFF0B1116); val Field = Color(0xFF0F161C)
-    val Text = Color(0xFFD5DDE2); val Dim = Color(0xFF7F909B); val Accent = Color(0xFF55E3C6); val Head = Color(0xFFF2605A)
+    val Bg = Color(0xFF1C1C22); val Deep = Color(0xFF0F0F12); val Line = Color(0xFF2A2A33); val Field = Color(0xFF14141A)
+    val Text = Color(0xFFE4E4EA); val Dim = Color(0xFF8E8E99); val Accent = Color(0xFFFFD60A); val Head = Color(0xFF00E5FF)
     val Clip = Color(0xFF22486A); val Wave = Color(0xFF1C3D5C)
 }
 
 internal enum class Icon { Folder, Music, Titles, Transition, Effects, Elements, Split, Undo, Redo, Trash, Cut, Crop, Speed, Color, Screen, Sliders,
     Prev, Next, Play, Pause, Stop, Camera, Volume, Full, Monitor, Render, Marker, Mic, Mixer, Fit, Minus, Plus, Lock, Eye, AddTrack, Link, NewFolder, Search, Back, Copy, Save, Home, Upload, More, Down, Filters, Bowtie, Sticker, Captions, Opacity, Keyframe,
-    Scissors, Sparkle, Tune, NoBackground, Join, Speaker, Mute, Cleanup, VoiceFx, Extract, Gauge, Reverse, Rotate, Replace, Rearrange, Motion, EyeOff, Grip, Letter, Note, Pip, Backdrop, Mask, Curve, KeyframeOff, Chained }
+    Scissors, Sparkle, Tune, NoBackground, Join, Speaker, Mute, Cleanup, VoiceFx, Extract, Gauge, Reverse, Rotate, Replace, Rearrange, Motion, EyeOff, Grip, Letter, Note, Pip, Backdrop, Mask, Curve, KeyframeOff, Chained,
+    Arrow, Loop, Gear, Keyboard, User, Film, Unlock, Magnet, Wave, Flag, Sort, Download, Clapper, Palette, Shuffle, Bulb, Pin, Pencil }
 
 /** Apne line-icons (Canvas); koi icon library nahi. 24x24 ke khaane me bane hain. */
 @Composable
@@ -51,6 +53,19 @@ private fun DrawScope.glyph(i: Icon, c: Color) {
         if (fill) drawPath(path, c) else drawPath(path, c, style = w)
     }
     when (i) {
+        Icon.Film -> { box(3f, 4f, 18f, 16f); l(7.5f, 4f, 7.5f, 20f); l(16.5f, 4f, 16.5f, 20f); l(7.5f, 12f, 16.5f, 12f); for (y in listOf(9.3f, 14.7f)) { l(3f, y, 7.5f, y); l(16.5f, y, 21f, y) } }
+        Icon.Unlock -> { box(5f, 11f, 14f, 10f); drawArc(c, 180f, 170f, false, p(8f, 3f), Size(8f * u, 10f * u), style = w); l(8f, 8f, 8f, 11f) }
+        Icon.Magnet -> { path(5f, 20f, 5f, 11f); path(9f, 20f, 9f, 11f); path(15f, 20f, 15f, 11f); path(19f, 20f, 19f, 11f); drawArc(c, 180f, 180f, false, p(5f, 4f), Size(14f * u, 14f * u), style = w); drawArc(c, 180f, 180f, false, p(9f, 8f), Size(6f * u, 6f * u), style = w); l(5f, 20f, 9f, 20f); l(15f, 20f, 19f, 20f); l(5f, 16f, 9f, 16f); l(15f, 16f, 19f, 16f) }
+        Icon.Wave -> { l(3f, 11f, 3f, 13f); l(6f, 8f, 6f, 16f); l(9f, 10f, 9f, 14f); l(12f, 4f, 12f, 20f); l(15f, 9f, 15f, 15f); l(18f, 7f, 18f, 17f); l(21f, 11f, 21f, 13f) }
+        Icon.Flag -> { l(5f, 3f, 5f, 21f); path(5f, 4f, 19f, 4f, 15.5f, 9f, 19f, 14f, 5f, 14f) }
+        Icon.Sort -> { l(4f, 6f, 20f, 6f); l(4f, 12f, 13f, 12f); l(4f, 18f, 10f, 18f); l(18f, 11f, 18f, 20f); path(15f, 17f, 18f, 20f, 21f, 17f) }
+        Icon.Download -> { l(12f, 4f, 12f, 15f); path(7f, 10f, 12f, 15f, 17f, 10f); path(4f, 16f, 4f, 20f, 20f, 20f, 20f, 16f) }
+        Icon.Pin -> { l(9f, 3.5f, 15f, 3.5f); l(10f, 3.5f, 10f, 10f); l(14f, 3.5f, 14f, 10f); l(10f, 10f, 7f, 14f); l(14f, 10f, 17f, 14f); l(7f, 14f, 17f, 14f); l(12f, 14f, 12f, 20.5f) }
+        Icon.Pencil -> { l(5f, 19f, 6f, 15f); l(6f, 15f, 16f, 5f); l(16f, 5f, 19f, 8f); l(19f, 8f, 9f, 18f); l(9f, 18f, 5f, 19f); l(13.5f, 7.5f, 16.5f, 10.5f) }
+        Icon.Bulb -> { drawCircle(c, 5.5f * u, p(12f, 9f), style = w); l(10f, 14f, 10f, 17f); l(14f, 14f, 14f, 17f); l(10f, 17f, 14f, 17f); l(11f, 20.5f, 13f, 20.5f); l(3f, 9f, 4f, 9f); l(20f, 9f, 21f, 9f); l(5.5f, 2.8f, 6.2f, 3.5f); l(18.5f, 2.8f, 17.8f, 3.5f) }
+        Icon.Clapper -> { box(3f, 10f, 18f, 11f); path(3f, 10f, 3f, 5.5f, 20f, 2.5f, 21f, 6.5f, close = true); l(8f, 4.7f, 10.5f, 8.6f); l(13.5f, 3.7f, 16f, 7.6f); path(10.5f, 13f, 15f, 15.5f, 10.5f, 18f, close = true, fill = true) }
+        Icon.Palette -> { drawArc(c, 60f, 300f, false, p(3f, 3f), Size(18f * u, 18f * u), style = w); path(16.5f, 19.8f, 14.5f, 16.5f, 17f, 14f, 21f, 12f); dot(8f, 9f, 1.2f, true); dot(13f, 7f, 1.2f, true); dot(7f, 14f, 1.2f, true) }
+        Icon.Shuffle -> { path(3f, 7f, 7f, 7f, 16f, 17f, 21f, 17f); path(3f, 17f, 7f, 17f, 16f, 7f, 21f, 7f); path(18f, 4f, 21f, 7f, 18f, 10f); path(18f, 14f, 21f, 17f, 18f, 20f) }
         Icon.Letter -> { path(5f, 20f, 12f, 4f, 19f, 20f); l(8f, 14f, 16f, 14f) }
         Icon.Note -> { dot(9f, 17.5f, 3f); path(12f, 17.5f, 12f, 4f, 18f, 7f) }
         Icon.Pip -> { box(3f, 5f, 18f, 14f); drawRect(c, p(12f, 12f), Size(6.5f * u, 4.5f * u)) }
@@ -122,6 +137,11 @@ private fun DrawScope.glyph(i: Icon, c: Color) {
             l(2f, 12f, 7f, 17f); l(7f, 17f, 12f, 18.5f); l(12f, 18.5f, 17f, 17f); l(17f, 17f, 22f, 12f)
             dot(12f, 12f, 3f); l(4f, 21f, 20f, 3f)
         }
+        Icon.Arrow -> path(6f, 3f, 19f, 13f, 12.5f, 13.5f, 9f, 20f, close = true)
+        Icon.Loop -> { path(17f, 3f, 21f, 7f, 17f, 11f); path(21f, 7f, 4f, 7f, 4f, 12f); path(7f, 13f, 3f, 17f, 7f, 21f); path(3f, 17f, 20f, 17f, 20f, 12f) }
+        Icon.Gear -> { dot(12f, 12f, 3f); dot(12f, 12f, 7f); for (k in 0..7) { val a = k * 0.785398f; l(12f + 7f * kotlin.math.cos(a), 12f + 7f * kotlin.math.sin(a), 12f + 10f * kotlin.math.cos(a), 12f + 10f * kotlin.math.sin(a)) } }
+        Icon.Keyboard -> { box(2f, 6f, 20f, 12f); for (x in listOf(6f, 10f, 14f, 18f)) dot(x, 10f, 0.7f, true); l(8f, 14.5f, 16f, 14.5f) }
+        Icon.User -> { dot(12f, 8f, 4f); drawArc(c, 180f, 180f, false, p(4f, 14f), Size(16f * u, 14f * u), style = w) }
         Icon.Grip -> { l(5f, 9f, 19f, 9f); l(5f, 15f, 19f, 15f) }
         Icon.Motion -> { dot(15.5f, 12f, 6f); l(2f, 8f, 7f, 8f); l(2f, 12f, 6f, 12f); l(2f, 16f, 7f, 16f) }
         Icon.KeyframeOff -> { path(12f, 2f, 21f, 12f, 12f, 22f, 3f, 12f, close = true); l(8.5f, 12f, 15.5f, 12f) }
@@ -163,9 +183,9 @@ internal fun ThinSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFl
     }
 }
 
-/** 00:01:19:24 (ghante:minute:second:frame, 30 fps). */
-internal fun timecode(t: Double): String {
+/** 00:01:19:24 (ghante:minute:second:frame, 30 fps); desktop ke View menu se frame hataye ja sakte hain. */
+internal fun timecode(t: Double, frames: Boolean = DeskLayout.frames): String {
     val f = (t * 30 + 0.5).toInt()
     fun two(n: Int) = n.toString().padStart(2, '0')
-    return "${two(f / 108000)}:${two(f / 1800 % 60)}:${two(f / 30 % 60)}:${two(f % 30)}"
+    return "${two(f / 108000)}:${two(f / 1800 % 60)}:${two(f / 30 % 60)}" + if (frames) ":${two(f % 30)}" else ""
 }

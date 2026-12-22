@@ -21,6 +21,7 @@ import com.jugnuclip.app.engine.Engine
 import com.jugnuclip.app.model.Scene
 import com.jugnuclip.app.ui.components.PickerDialog
 import com.jugnuclip.app.ui.screens.clipPath
+import com.jugnuclip.app.ui.state.FormMemory
 
 /** Editor library ko is app ka engine aur file chooser dena. */
 class AppTimelineHost(private val engine: Engine, private val folder: String) : TimelineHost {
@@ -28,14 +29,19 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
     override suspend fun frame(path: String, seconds: Double) = engine.thumbnail(path, seconds)
     override suspend fun audioLength(path: String) = runCatching { engine.mediaDuration(path) }.getOrNull()
     override suspend fun beats(path: String) = runCatching { engine.beats(path) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; emptyList() }
+    override suspend fun pcm(path: String, from: Double, seconds: Double) = engine.pcm(path, from, seconds)
+    override suspend fun clipsFrom(paths: List<String>) = importClips(engine, paths)
     override fun buzz() = engine.buzz()
+    override suspend fun showInFolder(path: String) = engine.revealFile(path)
     override fun message(text: String) = com.jugnuclip.app.showToast(text)
     override fun maxExportHeight() = engine.maxExportHeight()
+    override val canMakeFiles get() = engine.canMakeFiles
+    override val canReverse get() = engine.canReverse
 
     override suspend fun exactFrame(path: String, seconds: Double) = engine.frameAt(path, seconds)
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) =
         engine.previewFrames(path, from, seconds, speed, onFrame)
-    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>) = engine.previewAudio(clips, music, from, voices)
+    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, onSound: suspend (ByteArray) -> Unit) = engine.previewAudio(clips, music, from, voices, onSound)
 
     override suspend fun mediaLibrary(timeline: Timeline): List<String> {
         val raw = timeline.toReel().raw ?: return emptyList()
@@ -91,8 +97,29 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
                 return mic.start(dir)
             }
             override fun stop() = mic.stop()
+            override fun discard() = mic.discard()
+            override val inputs get() = mic.inputs
+            override var input by mic::input
+            override val level get() = mic.level
         }
     }
+
+    override suspend fun recordings(): List<String> {
+        val dir = if (folder.isNotBlank()) "${folder.trimEnd('/')}/input/voice" else return emptyList()
+        // abhi kuchh record na hua ho to folder hi nahi hota
+        return runCatching { engine.listFiles(dir).items.filter { it.kind == "audio" }.map { it.path }.sorted() }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+    }
+
+    override suspend fun sounds() = runCatching { engine.sounds() }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+
+    override suspend fun pickFiles(types: Set<String>): List<String>? = MultiPick.files?.invoke(types)?.also { picked ->
+        picked.map { it.substringBeforeLast('/') }.distinct().forEach { runCatching { engine.allowFolder(it) } }
+    }
+
+    override suspend fun readText(path: String) = runCatching { engine.readText(path) }.getOrElse { if (it is CancellationException) throw it; null }
+
+    override fun recall(key: String) = FormMemory.map["editor.$key"]
+    override fun keep(key: String, value: String) { FormMemory.map["editor.$key"] = value; FormMemory.requestSave() }
 
     override suspend fun image(path: String) = engine.imageBytes(path)
 

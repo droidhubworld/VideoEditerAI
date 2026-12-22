@@ -7,6 +7,9 @@ package org.droidhubworld.timeline.model
 object Filters {
     val IDS = listOf("", "warm", "cool", "bw", "sepia", "vivid", "bright", "dark")
 
+    /** `adjust` me filter kitna halka: 0 = poora, -1 = bilkul nahi (preset ki "tezi"). */
+    const val MIX = "filterMix"
+
     private fun gain(r: Float, g: Float, b: Float) = floatArrayOf(r, 0f, 0f, 0f, g, 0f, 0f, 0f, b)
 
     private fun saturation(s: Float): FloatArray {
@@ -18,6 +21,8 @@ object Filters {
     fun grade(filter: String, adjust: Map<String, Double>): FloatArray {
         fun v(id: String) = adjust[id]?.toFloat() ?: 0f
         var m = matrix(filter) ?: floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+        val mix = 1 + v(MIX).coerceIn(-1f, 0f)
+        if (mix < 1f) m = FloatArray(9) { m[it] * mix + if (it % 4 == 0) 1 - mix else 0f }
         val sat = v("saturation")
         m = times(saturation(1f + sat * if (sat > 0) .5f else 1f), m)
         val skin = v("skinTone")   // surmai rang waisa hi rehta hai

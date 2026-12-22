@@ -38,13 +38,13 @@ vec4 fx(vec2 uv) {
     float m = clamp((r - 0.25) / 0.5, 0.0, 1.0);
     col = mix(base.rgb, blur(uv, 0.03), m);
   } else if (k < 4.5) {
-    float f = 0.65 + 0.5 * sm(r / 0.75);
+    float f = mix(1.0, 0.65 + 0.5 * sm(r / 0.75), uMix);
     col = S(c + (uv - c) * f).rgb;
   } else if (k < 5.5) {
-    vec2 u2 = uv + vec2(0.01 * sin(uv.y * 35.0 + t * 2.0), 0.01 * cos(uv.x * 35.0 + t * 2.0));
-    col = S(u2).rgb * vec3(0.97, 1.0, 1.04);
+    vec2 u2 = uv + uMix * vec2(0.01 * sin(uv.y * 35.0 + t * 2.0), 0.01 * cos(uv.x * 35.0 + t * 2.0));
+    col = S(u2).rgb * mix(vec3(1.0), vec3(0.97, 1.0, 1.04), uMix);
   } else if (k < 6.5) {
-    vec2 off = (uv - c) * 0.03;
+    vec2 off = (uv - c) * 0.03 * uMix;
     col = vec3(S(uv + off).r, base.g, S(uv - off).b);
   } else if (k < 7.5) {
     col = S(vec2(0.5 - abs(uv.x - 0.5), uv.y)).rgb;
@@ -70,15 +70,15 @@ vec4 fx(vec2 uv) {
   } else if (k < 13.5) {
     vec2 c0 = vec2(0.5, 0.45);
     float dist = length((uv - c0) * vec2(asp, 1.0));
-    if (dist < 0.25) { col = S(c0 + (uv - c0) * 0.55).rgb * 1.05; if (dist > 0.242) col = vec3(0.95, 0.95, 0.95); }
+    if (dist < 0.25) { col = S(c0 + (uv - c0) * mix(1.0, 0.55, uMix)).rgb * mix(1.0, 1.05, uMix); if (dist > 0.242) col = mix(col, vec3(0.95, 0.95, 0.95), uMix); }
   } else if (k < 14.5) {
-    float a = (1.0 - sm(r / 0.8)) * 3.0 * sin(t * 1.2);
+    float a = (1.0 - sm(r / 0.8)) * 3.0 * sin(t * 1.2) * uMix;
     vec2 p = d;
     vec2 q = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
     col = S(c + vec2(q.x / asp, q.y)).rgb;
   } else if (k < 15.5) {
     float dx = uv.x - 0.5;
-    float amount = 0.35 + 0.25 * sin(t * 2.0);
+    float amount = (0.35 + 0.25 * sin(t * 2.0)) * uMix;
     col = S(vec2(0.5 + dx * (1.0 - amount * (1.0 - sm(abs(dx) / 0.5))), uv.y)).rgb;
   } else if (k < 16.5) {
     float u = luma;
@@ -101,9 +101,12 @@ vec4 fx(vec2 uv) {
     col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 0.85);
     col += (hash(vec2(uv.y * uSize.y, t)) - 0.5) * 0.05;
   } else {
-    float o = 0.012;
+    float o = 0.012 * uMix;
     col = vec3(S(uv - vec2(o, 0.0)).r, S(uv + vec2(o, 0.0)).g, S(uv + vec2(o, 0.0)).b);
   }
+  // jo jagah hilate hain wo upar hi halke hue; baaki asli tasveer me milte hain
+  bool bends = (k > 3.5 && k < 6.5) || (k > 12.5 && k < 15.5) || k > 18.5;
+  if (!bends) col = mix(base.rgb, col, uMix);
   return vec4(clamp(col, 0.0, 1.0), base.a);
 }
 """
@@ -111,7 +114,7 @@ vec4 fx(vec2 uv) {
 /** SkSL / AGSL: `vec` -> `float`. */
 internal fun fxSksl(): String = """
 uniform shader content;
-uniform float uKind; uniform float uTime; uniform float2 uSize;
+uniform float uKind; uniform float uTime; uniform float uMix; uniform float2 uSize;
 float4 S(float2 uv) { return float4(content.eval(clamp(uv, 0.0, 1.0) * uSize)); }
 """ + FX_CORE.replace("vec2", "float2").replace("vec3", "float3").replace("vec4", "float4") + """
 half4 main(float2 p) { return half4(fx(p / uSize)); }
@@ -121,7 +124,7 @@ half4 main(float2 p) { return half4(fx(p / uSize)); }
 fun fxGlsl(): String = """
 precision highp float;
 uniform sampler2D uTex;
-uniform float uKind; uniform float uTime; uniform vec2 uSize;
+uniform float uKind; uniform float uTime; uniform float uMix; uniform vec2 uSize;
 varying vec2 vUv;
 vec4 S(vec2 uv) { uv = clamp(uv, 0.0, 1.0); return texture2D(uTex, vec2(uv.x, 1.0 - uv.y)); }
 """ + FX_CORE + """
@@ -129,4 +132,4 @@ void main() { gl_FragColor = fx(vec2(vUv.x, 1.0 - vUv.y)); }
 """
 
 /** Preview me pixel effect; null = is platform / Android version par nahi dikhta (export me lagta hai). */
-internal expect fun fxEffect(kind: Int, seconds: Float, width: Float, height: Float): RenderEffect?
+internal expect fun fxEffect(kind: Int, seconds: Float, width: Float, height: Float, strength: Float = 1f): RenderEffect?

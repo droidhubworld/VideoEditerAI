@@ -11,6 +11,7 @@ import org.droidhubworld.timeline.preview.keyEffect
 import org.droidhubworld.timeline.model.ChromaKey
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.Canvas
 import org.droidhubworld.timeline.preview.hasNativePlayer
 import org.droidhubworld.timeline.preview.OverlayVideo
@@ -55,7 +56,7 @@ private fun posed(o: Overlay, picture: ImageBitmap, frame: Size, time: Double): 
     val pose = Keys.pose(o.animIn, o.animOut, o.keys, local, o.duration, moving = local > 0.001)
     val w = r.width * pose.scale; val h = r.height * pose.scale
     val left = r.center.x - w / 2 + pose.dx * frame.width; val top = r.center.y - h / 2 + pose.dy * frame.height
-    return Triple(Rect(left, top, left + w, top + h), o.opacity.toFloat() * pose.alpha, pose.turn)
+    return Triple(Rect(left, top, left + w, top + h), o.opacity.toFloat() * pose.alpha, pose.turn + Place.parse(o.place).turn.toFloat())
 }
 
 /** Kaun se guide lage hain: beech (1, 2), poori chaudai (4), kinara frame se bahar (8, 16, 32, 64). */
@@ -116,8 +117,8 @@ internal fun OverlayLayer(
             with(density) {
                 OverlayVideo(path, o.sourceAt(time), playing,
                     // curve ho to is pal ki speed (thode-thode kadam me)
-                    if (o.curve.isEmpty()) o.speed else (SpeedCurve.speedAt(o.curve, (time - o.start) / o.duration) * 10).roundToInt() / 10.0, Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration), o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start),
-                    Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn }, ChromaKey.parse(o.chroma), mattes[i])
+                    if (o.curve.isEmpty()) o.speed else (SpeedCurve.speedAt(o.curve, (time - o.start) / o.duration) * 10).roundToInt() / 10.0, Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration), o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength),
+                    Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn; val set = Place.parse(o.place); if (set.flipX) scaleX = -1f; if (set.flipY) scaleY = -1f }, ChromaKey.parse(o.chroma), mattes[i])
             }
         }
     }
@@ -172,13 +173,14 @@ internal fun OverlayLayer(
             val r = place(o, picture!!, size)
             if (!(hasNativePlayer && o.isVideo)) {
                 val (box, alpha, turn) = posed(o, picture, size, time)
-                rotate(turn, box.center) {
+                val set = Place.parse(o.place)
+                withTransform({ rotate(turn, box.center); if (set.flipX || set.flipY) scale(if (set.flipX) -1f else 1f, if (set.flipY) -1f else 1f, box.center) }) {
                 val part = keyLayers[i]
                 if (part == null) drawPicture(picture, Stickers.isSticker(o.source), Stickers.frameAt(time - o.start), box.left.roundToInt(), box.top.roundToInt(), box.width.roundToInt(), box.height.roundToInt(),
-                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start)))
+                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength)))
                 else {
                     part.first.record(IntSize(size.width.toInt(), size.height.toInt())) { drawPicture(picture, Stickers.isSticker(o.source), Stickers.frameAt(time - o.start), box.left.roundToInt(), box.top.roundToInt(), box.width.roundToInt(), box.height.roundToInt(),
-                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start))) }
+                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength))) }
                     part.first.renderEffect = part.second
                     drawLayer(part.first)
                 }

@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,7 +31,7 @@ private val COLORS = listOf("gold", "white", "red")
 private val ANIMS = listOf("zin", "zout", "fl", "fr")
 internal val MOTIONS = listOf("in", "out", "left", "right")
 
-internal enum class Tab(val icon: Icon) { Media(Icon.Folder), Audio(Icon.Music), Titles(Icon.Titles), Transition(Icon.Transition), Effects(Icon.Effects), Elements(Icon.Elements), Split(Icon.Split) }
+internal enum class Tab(val icon: Icon) { Media(Icon.Folder), Audio(Icon.Music), Titles(Icon.Titles), Transition(Icon.Transition), Effects(Icon.Effects), Elements(Icon.Elements), Split(Icon.Split), Presets(Icon.Sliders) }
 
 /** Upar baayen: tabs + EXPORT, unke neeche chune tab ka saaman. */
 @Composable
@@ -38,22 +39,16 @@ internal fun LibraryPanel(host: TimelineHost, timeline: Timeline, selected: Int,
     onVoiceover: () -> Unit = {}, onVoice: (Int) -> Unit = {}) {
     val s = LocalEditorLabels.current
     var tab by remember { mutableStateOf(Tab.Media) }
-    val names = listOf(s.media, s.music, s.titles, s.transition, s.effects, s.elements, s.splitScreen)
-    Column(modifier.background(Ed.Bg)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Tab.entries.forEachIndexed { i, t ->
-                    val on = t == tab
-                    Column(Modifier.clickable { tab = t }.padding(horizontal = 14.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        EdIcon(t.icon, 20.dp, if (on) Ed.Accent else Ed.Text)
-                        Text(names[i], color = if (on) Ed.Accent else Ed.Text, fontSize = 13.sp, maxLines = 1)
-                        Box(Modifier.width(44.dp).height(2.dp).background(if (on) Ed.Accent else Color.Transparent))
-                    }
-                }
-            }
-            DarkButton(s.export, onExport, filled = true, enabled = canExport)
+    val names = listOf(s.media, s.music, s.titles, s.transition, s.effects, s.elements, s.splitScreen, s.soonPro.substringBefore(','))
+    val tabButton: @Composable (Int, Tab) -> Unit = { i, t ->
+        val on = t == tab
+        Column(Modifier.clickable { tab = t }.padding(horizontal = 14.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            EdIcon(t.icon, 20.dp, if (on) Ed.Accent else Ed.Text)
+            Text(names[i], color = if (on) Ed.Accent else Ed.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.width(44.dp).height(2.dp).background(if (on) Ed.Accent else Color.Transparent))
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Ed.Line))
+    }
+    val content: @Composable ColumnScope.() -> Unit = {
         when (tab) {
             Tab.Media -> MediaTab(host, timeline, selected, onChange)
             Tab.Audio -> AudioTab(host, timeline, onChange)
@@ -63,6 +58,16 @@ internal fun LibraryPanel(host: TimelineHost, timeline: Timeline, selected: Int,
             Tab.Transition -> Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { TransitionChips(timeline, selected, onChange) }
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(s.soon, color = Ed.Dim, fontSize = 14.sp) }
         }
+    }
+    Column(modifier.background(Ed.Bg)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Tab.entries.forEachIndexed { i, t -> tabButton(i, t) }
+            }
+            DarkButton(s.export, onExport, filled = true, enabled = canExport)
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Ed.Line))
+        content()
     }
 }
 
@@ -127,27 +132,32 @@ private fun MediaTab(host: TimelineHost, timeline: Timeline, selected: Int, onCh
     }
     if (pick) host.Picker(MediaKind.CLIP, timeline, { add(listOf(Clip(source = it))); pick = false }, { pick = false })
 
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val roomy = maxWidth >= 420.dp
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(190.dp).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (roomy) Column(Modifier.width(190.dp).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${s.projectMedia} (${all.size})", color = Ed.Text, fontSize = 13.sp)
             Text("    ${s.inUse} (${used.size})", color = Ed.Accent, fontSize = 13.sp)
             Spacer(Modifier.weight(1f))
             IconBtn(Icon.NewFolder, enabled = false)
         }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(Ed.Line))
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (roomy) Box(Modifier.width(1.dp).fillMaxHeight().background(Ed.Line))
+        Column(Modifier.weight(1f).padding(horizontal = if (roomy) 14.dp else 9.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (roomy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DarkButton(s.importMedia, ::import)
                 Spacer(Modifier.weight(1f))
                 DarkInput(query, { query = it }, Modifier.width(180.dp), hint = s.search, icon = Icon.Search)
+            } else {
+                DarkButton("＋ ${s.importMedia}", ::import)
+                DarkInput(query, { query = it }, Modifier.fillMaxWidth(), hint = s.search, icon = Icon.Search)
             }
             Text("⌄  ${s.video} (${shown.size})", color = Ed.Text, fontSize = 13.sp)
-            LazyVerticalGrid(GridCells.Adaptive(128.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyVerticalGrid(GridCells.Adaptive(if (roomy) 128.dp else 84.dp), horizontalArrangement = Arrangement.spacedBy(if (roomy) 16.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(shown) { v ->
                     val path = host.resolve(timeline, v)
                     val on = timeline.clips.getOrNull(selected)?.source == v
                     Column(Modifier.clickable { use(v) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Ed.Field).border(1.dp, if (on) Ed.Accent else Ed.Line), contentAlignment = Alignment.BottomEnd) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(7.dp)).background(Ed.Field).border(1.dp, if (on) Ed.Accent else Ed.Line, RoundedCornerShape(7.dp)), contentAlignment = Alignment.BottomEnd) {
                             rememberFrame(host, path, 0.0)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                             if (on) Text("✓", Modifier.background(Ed.Accent).padding(horizontal = 5.dp), color = Ed.Deep, fontSize = 13.sp)
                         }
@@ -156,6 +166,7 @@ private fun MediaTab(host: TimelineHost, timeline: Timeline, selected: Int, onCh
                 }
             }
         }
+    }
     }
 }
 
@@ -249,7 +260,7 @@ internal fun EffectsTab(timeline: Timeline, selected: Int, onChange: (Timeline) 
 }
 
 @Composable
-private fun TransitionChips(timeline: Timeline, selected: Int, onChange: (Timeline) -> Unit) {
+internal fun TransitionChips(timeline: Timeline, selected: Int, onChange: (Timeline) -> Unit) {
     val s = LocalEditorLabels.current
     val c = timeline.clips.getOrNull(selected) ?: return
     if (selected == 0) Text(s.firstClipNote, color = Ed.Dim, fontSize = 13.sp)
@@ -257,7 +268,7 @@ private fun TransitionChips(timeline: Timeline, selected: Int, onChange: (Timeli
         onChange(TimelineModel.update(timeline, selected, c.copy(transition = it)))
     }
     if (selected > 0 && c.transition.isNotEmpty()) Setting(s.durationLabel, c.transitionSeconds.toFloat(),
-        Transitions.MIN_SECONDS.toFloat()..Transitions.MAX_SECONDS.toFloat(), "${c.transitionSeconds}s") {
+        Transitions.SHORT.start.toFloat()..Transitions.SHORT.endInclusive.toFloat(), "${c.transitionSeconds}s") {
         onChange(TimelineModel.update(timeline, selected, c.copy(transitionSeconds = TimelineModel.round1(it.toDouble()))))
     }
 }
@@ -283,7 +294,7 @@ private fun Chips(label: String, values: List<String>, current: String, name: (S
 }
 
 @Composable
-private fun DarkInput(value: String, onValue: (String) -> Unit, modifier: Modifier, hint: String = "", icon: Icon? = null) {
+internal fun DarkInput(value: String, onValue: (String) -> Unit, modifier: Modifier, hint: String = "", icon: Icon? = null) {
     Row(modifier.clip(RoundedCornerShape(5.dp)).background(Ed.Field).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text(hint, color = Ed.Dim, fontSize = 13.sp)

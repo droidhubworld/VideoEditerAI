@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -52,10 +53,10 @@ internal fun TransitionSheet(
         if (!first && clip.transition.isNotEmpty()) {
             Text("${clip.transitionSeconds} s", Modifier.fillMaxWidth().padding(top = 4.dp), color = Mo.Text, fontSize = 14.sp, textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("${Transitions.MIN_SECONDS} s", color = Mo.Text, fontSize = 12.sp)
+                Text("${Transitions.SHORT.start} s", color = Mo.Text, fontSize = 12.sp)
                 ThinSlider(clip.transitionSeconds.toFloat(), { onSeconds((it * 10).roundToInt() / 10.0) },
-                    Transitions.MIN_SECONDS.toFloat()..Transitions.MAX_SECONDS.toFloat(), Modifier.weight(1f), color = Mo.Text)
-                Text("${Transitions.MAX_SECONDS} s", color = Mo.Text, fontSize = 12.sp)
+                    Transitions.SHORT.start.toFloat()..Transitions.SHORT.endInclusive.toFloat(), Modifier.weight(1f), color = Mo.Text)
+                Text("${Transitions.SHORT.endInclusive} s", color = Mo.Text, fontSize = 12.sp)
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -83,8 +84,7 @@ private fun TransitionTile(id: String, label: String, on: Boolean, onClick: () -
                 drawCircle(Mo.Text, size.width / 2 - w, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
                 drawLine(Mo.Text, Offset(size.width * .22f, size.height * .22f), Offset(size.width * .78f, size.height * .78f), w)
             } else {
-                // circle shuru me chhota, zoom ubharne se pehle: har ek ka pehchanne layak pal
-                val pose = Transitions.pose(id, when (id) { "fade", "fadewhite" -> .3f; "zoom" -> .25f; "slide", "slideup", "snapcut" -> .4f; "radial" -> .35f; else -> .5f })
+                val pose = Transitions.pose(id, transitionMoment(id))
                 Box(Modifier.fillMaxSize().tileImage(id, pose))
             }
         }
@@ -100,21 +100,28 @@ private fun Modifier.tileImage(id: String, pose: TransitionPose) = drawWithCache
     val image = tileImages.getOrPut("$id@$w") {
         val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
         androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat())) {
-            drawRect(Incoming)
-            val polygons = Transitions.regions(pose, size.width, size.height)
-            val path = polygons?.let {
-                androidx.compose.ui.graphics.Path().apply { it.forEach { xy -> moveTo(xy[0], xy[1]); for (k in 2 until xy.size step 2) lineTo(xy[k], xy[k + 1]); close() } }
-            }
-            val draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
-                withTransform({
-                    translate(pose.shiftX * size.width, pose.shiftY * size.height)
-                    scale(pose.scale, pose.scale, Offset(size.width / 2, size.height / 2))
-                }) { drawRect(Outgoing, alpha = pose.alpha) }
-            }
-            if (path == null) draw() else clipPath(path) { draw() }
-            if (pose.cover > 0f) drawRect((if (pose.white) Color.White else Color.Black).copy(alpha = pose.cover))
+            drawTransition(pose, Incoming, Outgoing)
         }
         bmp
     }
     onDrawBehind { drawImage(image) }
 }
+
+/** Transition ka ek pal: `incoming` ke upar jaati hui `outgoing`. */
+internal fun DrawScope.drawTransition(pose: TransitionPose, incoming: Brush, outgoing: Brush) {
+    drawRect(incoming)
+    val path = Transitions.regions(pose, size.width, size.height)?.let {
+        androidx.compose.ui.graphics.Path().apply { it.forEach { xy -> moveTo(xy[0], xy[1]); for (k in 2 until xy.size step 2) lineTo(xy[k], xy[k + 1]); close() } }
+    }
+    val draw: DrawScope.() -> Unit = {
+        withTransform({
+            translate(pose.shiftX * size.width, pose.shiftY * size.height)
+            scale(pose.scale, pose.scale, Offset(size.width / 2, size.height / 2))
+        }) { drawRect(outgoing, alpha = pose.alpha) }
+    }
+    if (path == null) draw() else clipPath(path) { draw() }
+    if (pose.cover > 0f) drawRect((if (pose.white) Color.White else Color.Black).copy(alpha = pose.cover))
+}
+
+/** Har ek ka pehchanne layak pal: circle shuru me chhota, zoom ubharne se pehle. */
+internal fun transitionMoment(id: String) = when (id) { "fade", "fadewhite" -> .3f; "zoom" -> .25f; "slide", "slideup", "snapcut" -> .4f; "radial" -> .35f; else -> .5f }

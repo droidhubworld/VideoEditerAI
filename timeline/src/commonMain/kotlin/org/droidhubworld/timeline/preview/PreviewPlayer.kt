@@ -37,20 +37,22 @@ internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Doub
     var i = TimelineModel.sceneAt(timeline, from)
     var local = (from - (starts.getOrNull(i) ?: 0.0)).coerceAtLeast(0.0)
     var current = open(i, local)
-    // chalne se pehle: poori aawaz aur pehli tasveer taiyar, taki dono saath shuru hon
-    val sound = if (out == null) null else try {
+    // chalne se pehle: aawaz ka pehla tukda aur pehli tasveer taiyar, taki dono saath shuru hon; baaki aawaz chalte-chalte
+    val ready = CompletableDeferred<Unit>()
+    val sound = if (out == null) null else launch { try {
         val clips = timeline.clips.flatMap { c ->
             val pieces = SpeedCurve.pieces(c.start, c.speed, c.duration, c.curve)
             pieces.mapIndexed { n, (start, speed, length) -> PreviewClip(host.resolve(timeline, c.source).orEmpty(), start, speed, length, c.volume,
                 if (n == 0) c.fadeIn else 0.0, if (n == pieces.lastIndex) c.fadeOut else 0.0) }
         }
         val voices = timeline.voices.filter { !it.muted }.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }
-        host.previewAudio(clips, timeline.music, from, voices)
-    } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+        host.previewAudio(clips, timeline.music, from, voices) { out.feed(it); ready.complete(Unit) }
+    } catch (e: CancellationException) { throw e } catch (e: Exception) { /* bina aawaz chalao */ } finally { ready.complete(Unit) } }
     var bytes = current?.receiveCatching()?.getOrNull()
     var received = if (bytes == null) 0 else 1
     try {
-        sound?.let { out?.play(it) }
+        if (sound != null) ready.await()
+        out?.start()
         val mark = TimeSource.Monotonic.markNow()   // aawaz aur tasveer ki ek hi ghadi
         while (i < timeline.clips.size) {
             val length = timeline.clips[i].duration
@@ -78,6 +80,7 @@ internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Doub
             i++
         }
     } finally {
+        sound?.cancel()
         out?.stop()
     }
 }

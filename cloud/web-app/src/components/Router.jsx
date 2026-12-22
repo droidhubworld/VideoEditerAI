@@ -11,9 +11,12 @@ export function RouterProvider({ children }) {
     return () => window.removeEventListener("popstate", on);
   }, []);
   const navigate = (to) => {
-    if (to === window.location.pathname) return;
-    window.history.pushState({}, "", to);
-    setPath(to);
+    // `path` me sirf pathname rahe: ?query ya #hash saath aaya to page ka naam mel nahi khata aur Home khul jata tha.
+    const url = new URL(to, window.location.origin);
+    const { pathname, search, hash } = window.location;
+    if (url.pathname + url.search + url.hash === pathname + search + hash) return;
+    window.history.pushState({}, "", url.pathname + url.search + url.hash);
+    setPath(url.pathname);
     window.scrollTo(0, 0);
   };
   return <RouterCtx.Provider value={{ path, navigate }}>{children}</RouterCtx.Provider>;

@@ -12,14 +12,14 @@ internal class VoicePart(val file: File, val start: Double, val duration: Double
 private const val RATE = 44100
 
 /** `ffmpeg -i` ka ब्यौरा (ffprobe ki zaroorat nahi). */
-private fun mediaInfo(f: File): String {
+internal fun mediaInfo(f: File): String {
     val p = ProcessBuilder(Config.ffmpegCmd(), "-hide_banner", "-i", f.path).redirectErrorStream(true).start()
     val info = p.inputStream.bufferedReader().readText()
     p.waitFor()
     return info
 }
 
-private fun hasAudio(f: File) = mediaInfo(f).lineSequence().any { it.trimStart().startsWith("Stream #") && "Audio:" in it }
+internal fun hasAudio(f: File) = mediaInfo(f).lineSequence().any { it.trimStart().startsWith("Stream #") && "Audio:" in it }
 
 internal fun durationSeconds(f: File): Double? = Regex("Duration: (\\d+):(\\d+):(\\d+(\\.\\d+)?)").find(mediaInfo(f))?.destructured
     ?.let { (h, m, s) -> h.toInt() * 3600 + m.toInt() * 60 + s.toDouble() }
@@ -37,11 +37,34 @@ private fun tempo(speed: Double): String {
     return out.joinToString(",")
 }
 
+private const val WARM = 10.0   // playhead se itna pehle se: loudnorm ko aawaz ka andaza ho jaye
+
+/** `at` se pehle ka hissa hata do: ghanton lambi video beech se chalane par shuru se nahi padhni padti. */
+internal fun dropBefore(parts: List<AudioPart>, at: Double): List<AudioPart> {
+    var began = 0.0
+    return parts.mapNotNull { p ->
+        val gone = at - began
+        began += p.duration
+        if (gone <= 0) p
+        else if (gone >= p.duration - 0.01) null
+        else AudioPart(p.file, p.start + gone * p.speed, p.speed, p.duration - gone, p.volume, 0.0, p.fadeOut)
+    }
+}
+
 /**
  * Preview ki aawaz (s16le, stereo, 44.1k): makereel.py wala hi mix (clip 0.35 + music, fade, loudnorm),
  * `from` second se aage ka.
  */
-internal fun previewAudioCommand(parts: List<AudioPart>, music: File?, from: Double, voices: List<VoicePart> = emptyList()): List<String> {
+internal fun previewAudioCommand(all: List<AudioPart>, music: File?, at: Double, spoken: List<VoicePart> = emptyList()): List<String> {
+    val skip = maxOf(0.0, minOf(at, all.sumOf { it.duration } - 0.1) - WARM)
+    val parts = if (skip > 0) dropBefore(all, skip) else all
+    val from = at - skip
+    val voices = if (skip <= 0) spoken else spoken.mapNotNull { v ->
+        val gone = skip - v.start
+        if (gone <= 0) VoicePart(v.file, -gone, v.duration, v.volume, v.from, v.fadeIn, v.fadeOut)
+        else if (gone >= v.duration - 0.05) null
+        else VoicePart(v.file, 0.0, v.duration - gone, v.volume, v.from + gone, 0.0, v.fadeOut)
+    }
     val total = parts.sumOf { it.duration }
     val cmd = mutableListOf(Config.ffmpegCmd(), "-v", "error")
     val graph = StringBuilder()
@@ -58,8 +81,9 @@ internal fun previewAudioCommand(parts: List<AudioPart>, music: File?, from: Dou
     parts.indices.forEach { graph.append("[p$it]") }
     graph.append("concat=n=${parts.size}:v=0:a=1[a0];")
     if (music != null && hasAudio(music)) {
+        val into = if (skip > 0) durationSeconds(music)?.takeIf { it > 0.1 }?.let { skip % it } ?: 0.0 else 0.0   // gaana ghoom kar kahan pahuncha
         cmd += listOf("-stream_loop", "-1", "-vn", "-i", music.path)
-        graph.append("[a0]volume=0.35[amb];[${parts.size}:a:0]aresample=$RATE,aformat=channel_layouts=stereo,atrim=end=$total,afade=t=in:d=2,volume=${if (voices.isEmpty()) 1.0 else 0.35}[mus];")
+        graph.append("[a0]volume=0.35[amb];[${parts.size}:a:0]aresample=$RATE,aformat=channel_layouts=stereo,atrim=start=$into:end=${into + total},asetpts=PTS-STARTPTS${if (skip > 0) "" else ",afade=t=in:d=2"},volume=${if (voices.isEmpty()) 1.0 else 0.35}[mus];")
         graph.append("[amb][mus]amix=inputs=2:normalize=0[a1];")
     } else graph.append("[a0]anull[a1];")
     var mixed = "a1"
@@ -67,14 +91,15 @@ internal fun previewAudioCommand(parts: List<AudioPart>, music: File?, from: Dou
     if (said.isNotEmpty()) {
         var input = cmd.count { it == "-i" }
         said.forEachIndexed { n, v ->
-            cmd += listOf("-vn", "-i", v.file.path)
+            val seek = maxOf(0.0, v.from - 1)   // lambi file me seedha paas pahuncho
+            cmd += listOf("-ss", seek.toString(), "-vn", "-i", v.file.path)
             val ms = (v.start * 1000).toLong()
-            graph.append("[${input++}:a:0]atrim=start=${v.from}:end=${v.from + minOf(v.duration, total - v.start)},asetpts=PTS-STARTPTS,aresample=$RATE,aformat=channel_layouts=stereo,volume=${v.volume}${fades(v.fadeIn, v.fadeOut, minOf(v.duration, total - v.start))},adelay=$ms|$ms[v$n];")
+            graph.append("[${input++}:a:0]atrim=start=${v.from - seek}:end=${v.from - seek + minOf(v.duration, total - v.start)},asetpts=PTS-STARTPTS,aresample=$RATE,aformat=channel_layouts=stereo,volume=${v.volume}${fades(v.fadeIn, v.fadeOut, minOf(v.duration, total - v.start))},adelay=$ms|$ms[v$n];")
         }
         graph.append("[a1]" + said.indices.joinToString("") { "[v$it]" } + "amix=inputs=${said.size + 1}:duration=first:normalize=0[a2];")
         mixed = "a2"
     }
-    graph.append("[$mixed]afade=t=in:d=0.5,afade=t=out:st=${maxOf(0.0, total - 1.5)}:d=1.5,loudnorm=I=-14:TP=-1.5,")
+    graph.append("[$mixed]${if (skip > 0) "" else "afade=t=in:d=0.5,"}afade=t=out:st=${maxOf(0.0, total - 1.5)}:d=1.5,loudnorm=I=-14:TP=-1.5,")
     graph.append("aresample=$RATE,atrim=start=$from,asetpts=PTS-STARTPTS[a]")
     cmd += listOf("-filter_complex", graph.toString(), "-map", "[a]", "-ac", "2", "-ar", "$RATE", "-f", "s16le", "pipe:1")
     return cmd

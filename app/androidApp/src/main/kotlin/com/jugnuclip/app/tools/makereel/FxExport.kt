@@ -21,7 +21,7 @@ void main() { gl_Position = aFramePosition; vUv = aFramePosition.xy * 0.5 + 0.5;
 
 /** Pixel effect (blur, fisheye, VHS...): sutra preview wala `FxShader` hi, taaki dono ek jaise dikhein. */
 @OptIn(UnstableApi::class)
-internal class PixelEffect(private val kind: Int) : GlEffect {
+internal class PixelEffect(private val kind: Int, private val strength: Float) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
         private val program = GlProgram(FX_VERTEX, fxGlsl())
         private var width = 1
@@ -37,6 +37,7 @@ internal class PixelEffect(private val kind: Int) : GlEffect {
                 program.use()
                 program.setSamplerTexIdUniform("uTex", inputTexId, 0)
                 program.setFloatUniform("uKind", kind.toFloat())
+                program.setFloatUniform("uMix", strength)
                 program.setFloatUniform("uTime", presentationTimeUs / 1_000_000f)
                 program.setFloatsUniform("uSize", floatArrayOf(width.toFloat(), height.toFloat()))
                 program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
@@ -56,6 +57,6 @@ internal class PixelEffect(private val kind: Int) : GlEffect {
 
     companion object {
         /** Scene ke effect id se; pixel effect na ho to null. */
-        fun of(motion: String): PixelEffect? = Effects.kind(motion).takeIf { it > 0 }?.let(::PixelEffect)
+        fun of(motion: String, strength: Double): PixelEffect? = Effects.kind(motion).takeIf { it > 0 }?.let { PixelEffect(it, strength.toFloat()) }
     }
 }

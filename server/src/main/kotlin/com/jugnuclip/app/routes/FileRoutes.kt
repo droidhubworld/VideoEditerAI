@@ -14,17 +14,29 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.*
 import com.jugnuclip.app.config.AppSettings
 import com.jugnuclip.app.config.Config
+import com.jugnuclip.app.audio.AudioChain
+import com.jugnuclip.app.jobs.AudioProcess
+import com.jugnuclip.app.jobs.ClipReverse
 import com.jugnuclip.app.jobs.Jobs
 import com.jugnuclip.app.setup.Setup
+import com.jugnuclip.app.sounds.SoundPack
 import java.io.File
 
 /** Path ko Config.root ke andar hi rakho (../ se bahar nahi). */
 private fun safe(path: String?): File? {
     val base = Config.root.canonicalFile
     val f = (if (path.isNullOrBlank()) base else File(path)).canonicalFile
+    if (SoundPack.owns(f)) return f   // app ke apne sound effect
     // workspace + wo folders jo user ne khud chune (allowFolder)
     val bases = listOf(base) + AppSettings.extraRoots.map { it.canonicalFile }
     return f.takeIf { x -> bases.any { x == it || x.path.startsWith(it.path + File.separator) } && !Config.isPrivate(x) }
+}
+
+/** System ka file manager kholne ka command. `select` = folder khol kar file chuni hui dikhao (Linux par sirf folder khulta hai). */
+internal fun folderCommand(f: File, select: Boolean, os: String = System.getProperty("os.name")): List<String> = when {
+    os.startsWith("Mac") -> if (select) listOf("open", "-R", f.path) else listOf("open", f.path)
+    os.startsWith("Windows") -> listOf("explorer.exe", if (select) "/select,${f.path}" else f.path)
+    else -> listOf("xdg-open", if (select) f.parent else f.path)
 }
 
 /** Kaam ke folder ke bahar ka path: saaf bataao ki kya karna hai (Setup me kaam ka folder badlo). */
@@ -41,12 +53,16 @@ private fun kindOf(f: File): String = when {
 
 /** Ek saath 2 se zyada ffmpeg nahi (scene editor ek saath bahut thumbnails maangta hai). */
 private val thumbGate = kotlinx.coroutines.sync.Semaphore(2)
+private val soundGate = kotlinx.coroutines.sync.Semaphore(2)
 
 /** Cache 500 files se zyada na ho: sabse purani hatao. */
 private fun pruneThumbs(dir: File) {
     val files = dir.listFiles() ?: return
     if (files.size > 500) files.sortedBy { it.lastModified() }.take(files.size - 400).forEach { it.delete() }
 }
+
+/** Preview me ek tukde ki sabse badi lambai (galat number se bachav). */
+private const val DAY = 86_400.0
 
 /** Workspace ki files: /files, /file, /thumb, /text, /open, /projects. Tools folder yahan se kabhi nahi dikhta. */
 fun Route.fileRoutes() {
@@ -78,7 +94,15 @@ fun Route.fileRoutes() {
         val f = safe(raw) ?: raw?.takeIf { it.startsWith("/") }?.let { java.io.File(it) }
         if (f == null || !f.isDirectory) return@post call.error(HttpStatusCode.NotFound, "folder nahi mila")
         if (Config.isPrivate(f) || f.name.endsWith(".app")) return@post call.error(HttpStatusCode.Forbidden, "ye folder nahi khul sakta")
-        withContext(Dispatchers.IO) { ProcessBuilder("open", f.canonicalPath).start() }
+        withContext(Dispatchers.IO) { ProcessBuilder(folderCommand(f.canonicalFile, select = false)).start() }
+        call.json(buildJsonObject { put("opened", true) })
+    }
+
+    // Media ki file uske folder me dikhao (file chalti nahi, sirf chuni hui dikhti hai)
+    post("/reveal") {
+        val f = safe(call.request.queryParameters["path"])
+        if (f == null || !f.isFile) return@post call.error(HttpStatusCode.NotFound, "file nahi mili")
+        withContext(Dispatchers.IO) { ProcessBuilder(folderCommand(f, select = true)).start() }
         call.json(buildJsonObject { put("opened", true) })
     }
 
@@ -136,7 +160,7 @@ fun Route.fileRoutes() {
         val f = safe(q["path"])
         if (f == null || !f.isFile || kindOf(f) != "video") return@get call.error(HttpStatusCode.NotFound, "file nahi mili")
         val from = (q["t"]?.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
-        val seconds = (q["seconds"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.05, 60.0)
+        val seconds = (q["seconds"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.05, DAY)
         val speed = (q["speed"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.1, 5.0)
         val cmd = listOf(Config.ffmpegCmd(), "-v", "error", "-ss", from.toString(), "-i", f.path, "-an",
             "-vf", "setpts=(PTS-STARTPTS)/$speed,fps=24,scale=360:-2", "-t", seconds.toString(),
@@ -147,6 +171,21 @@ fun Route.fileRoutes() {
         }
     }
 
+    // Aawaz ka tukda (mono, 8000 Hz, s16le): timeline ki lehar aur beat ke liye
+    get("/pcm") {
+        val q = call.request.queryParameters
+        val f = safe(q["path"])
+        if (f == null || !f.isFile || kindOf(f) !in setOf("video", "audio")) return@get call.error(HttpStatusCode.NotFound, "file nahi mili")
+        val from = (q["from"]?.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+        val seconds = (q["seconds"]?.toDoubleOrNull() ?: 20.0).coerceIn(0.1, 60.0)
+        val cmd = listOf(Config.ffmpegCmd(), "-v", "error", "-ss", from.toString(), "-t", seconds.toString(), "-i", f.path, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "pipe:1")
+        val bytes = soundGate.withPermit { withContext(Dispatchers.IO) {
+            val p = ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            try { p.inputStream.readBytes() } finally { p.destroyForcibly() }
+        } }
+        call.respondBytes(bytes, ContentType.Application.OctetStream)   // bina aawaz ki video: khali
+    }
+
     // Timeline preview ki aawaz (PCM): {"from":s,"music":path?,"clips":[{"path","start","speed","duration"}]}
     post("/preview-audio") {
         val o = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull()
@@ -155,7 +194,7 @@ fun Route.fileRoutes() {
                 val c = e.jsonObject
                 fun n(k: String, d: Double) = c[k]?.jsonPrimitive?.doubleOrNull ?: d
                 AudioPart(c["path"]?.jsonPrimitive?.contentOrNull?.let { safe(it) }?.takeIf { it.isFile && kindOf(it) == "video" },
-                    n("start", 0.0).coerceAtLeast(0.0), n("speed", 1.0).coerceIn(0.1, 5.0), n("duration", 1.0).coerceIn(0.05, 60.0), n("volume", 1.0).coerceIn(0.0, 1.0))
+                    n("start", 0.0).coerceAtLeast(0.0), n("speed", 1.0).coerceIn(0.1, 5.0), n("duration", 1.0).coerceIn(0.05, DAY), n("volume", 1.0).coerceIn(0.0, 2.0), n("fadeIn", 0.0).coerceIn(0.0, 30.0), n("fadeOut", 0.0).coerceIn(0.0, 30.0))
             }
         }.getOrNull()
         if (parts.isNullOrEmpty()) return@post call.error(HttpStatusCode.BadRequest, "'clips' chahiye")
@@ -166,19 +205,20 @@ fun Route.fileRoutes() {
                 val v = e.jsonObject
                 fun n(k: String, d: Double) = v[k]?.jsonPrimitive?.doubleOrNull ?: d
                 val file = v["path"]?.jsonPrimitive?.contentOrNull?.let { safe(it) }?.takeIf { it.isFile } ?: return@mapNotNull null
-                VoicePart(file, n("start", 0.0).coerceAtLeast(0.0), n("duration", 1.0).coerceIn(0.05, 3600.0), n("volume", 1.0).coerceIn(0.0, 1.0), n("from", 0.0).coerceIn(0.0, 3600.0))
+                VoicePart(file, n("start", 0.0).coerceAtLeast(0.0), n("duration", 1.0).coerceIn(0.05, DAY), n("volume", 1.0).coerceIn(0.0, 2.0), n("from", 0.0).coerceIn(0.0, DAY), n("fadeIn", 0.0).coerceIn(0.0, 30.0), n("fadeOut", 0.0).coerceIn(0.0, 30.0))
             }
         }.getOrDefault(emptyList())
-        val bytes = withContext(Dispatchers.IO) {
-            val p = ProcessBuilder(previewAudioCommand(parts, music, from, voices)).redirectError(ProcessBuilder.Redirect.DISCARD).start()
-            try { p.inputStream.readBytes() } finally { p.destroyForcibly() }
+        val cmd = withContext(Dispatchers.IO) { previewAudioCommand(parts, music, from, voices) }
+        // tukdon me: client jitna bajata hai utna hi aage banta hai, padhna roke to ffmpeg bhi rukta hai
+        call.respondOutputStream(ContentType.Application.OctetStream) {
+            val p = ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            try { val part = ByteArray(32 * 1024); while (true) { val n = p.inputStream.read(part); if (n < 0) break; write(part, 0, n); flush() } } finally { p.destroyForcibly() }
         }
-        call.respondBytes(bytes, ContentType.Application.OctetStream)
     }
 
     get("/duration") {
         val f = safe(call.request.queryParameters["path"])
-        if (f == null || !f.isFile || kindOf(f) != "video") return@get call.error(HttpStatusCode.NotFound, "file nahi mili")
+        if (f == null || !f.isFile || kindOf(f) !in setOf("video", "audio")) return@get call.error(HttpStatusCode.NotFound, "file nahi mili")
         val seconds = withContext(Dispatchers.IO) { durationSeconds(f) }
         call.json(buildJsonObject { if (seconds != null) put("seconds", seconds) })
     }
@@ -209,7 +249,36 @@ fun Route.fileRoutes() {
         }
     }
 
-    // Preview / download (Range support ke saath)
+    // Clip ka ulta roop: har tukde ke baad pratishat ki line, aakhir me nayi file ka path (na bane to "failed")
+    post("/reverse") {
+        val o = call.bodyObject()
+        val f = safe(o?.get("path")?.jsonPrimitive?.contentOrNull)?.takeIf { it.isFile && kindOf(it) == "video" }
+            ?: return@post call.error(HttpStatusCode.NotFound, "file nahi mili")
+        val dest = o?.get("dest")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { safe(it) }
+            ?: return@post call.error(HttpStatusCode.NotFound, outsideMsg())
+        val start = (o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0).coerceAtLeast(0.0)
+        val seconds = (o["seconds"]?.jsonPrimitive?.doubleOrNull ?: 0.0).coerceIn(0.05, 7200.0)
+        call.respondTextWriter(ContentType.Text.Plain) {
+            val made = ClipReverse.run(f, start, seconds, dest) { write("$it\n"); flush() }   // sunne wala chala gaya to yahin ruk jata hai
+            write((made?.path ?: "failed") + "\n")
+        }
+    }
+
+    // Aawaz par cleanup / EQ / voice effect / raftaar (`AudioChain`): pratishat ki lines, aakhir me nayi file (na bane to "failed")
+    post("/process-audio") {
+        val o = call.bodyObject()
+        val f = safe(o?.get("path")?.jsonPrimitive?.contentOrNull)?.takeIf { it.isFile && kindOf(it) in setOf("video", "audio") }
+            ?: return@post call.error(HttpStatusCode.NotFound, "file nahi mili")
+        val dest = o?.get("dest")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { safe(it) }
+            ?: return@post call.error(HttpStatusCode.NotFound, outsideMsg())
+        val effects = o["effects"]?.jsonPrimitive?.contentOrNull.orEmpty().take(200)
+        if (AudioChain.filter(effects).isEmpty()) return@post call.error(HttpStatusCode.BadRequest, "'effects' chahiye")
+        call.respondTextWriter(ContentType.Text.Plain) {
+            val made = AudioProcess.run(f, effects, dest) { write("$it\n"); flush() }
+            write((made?.path ?: "failed") + "\n")
+        }
+    }
+
     // Cut out ke mask (desktop preview): Tools/cutout.py wala hi, jo export bhi istemal karta hai
     post("/cutout") {
         val o = call.bodyObject()
@@ -233,6 +302,7 @@ fun Route.fileRoutes() {
         call.json(JsonObject(emptyMap()))
     }
 
+    // Preview / download (Range support ke saath)
     get("/file") {
         val f = safe(call.request.queryParameters["path"])
         if (f == null) return@get call.error(HttpStatusCode.NotFound, outsideMsg())

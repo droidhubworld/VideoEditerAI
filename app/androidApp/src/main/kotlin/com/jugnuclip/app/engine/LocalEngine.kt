@@ -154,6 +154,8 @@ class LocalEngine(
 
     // seedha motor: phone ki "touch vibration" setting band ho tab bhi mehsoos ho
     @Suppress("DEPRECATION")
+    override val canMakeFiles: Boolean get() = true
+
     override fun buzz() {
         val motor = context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator ?: return
         val use = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).build()

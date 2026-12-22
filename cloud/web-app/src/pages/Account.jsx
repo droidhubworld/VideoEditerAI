@@ -4,6 +4,7 @@ import { Link, useRouter } from "../components/Router.jsx";
 import { LEGAL } from "../i18n/legal.js";
 import { api } from "../api/client.js";
 import { useConfirm } from "../components/Confirm.jsx";
+import DownloadButton from "../components/DownloadButton.jsx";
 
 /** Khata: kunji yahan kabhi nahi dikhti; har ऐप login par apne device ki kunji khud leta hai. Yahan devices dikhte aur hat sakte hain. */
 export default function Account() {
@@ -54,6 +55,7 @@ export default function Account() {
         <h2>{t.yourKey}</h2>
         <h3>{t.howToTitle}</h3>
         <p className="muted">{t.howToText}</p>
+        <div className="dl-row"><DownloadButton platform="android" /><DownloadButton platform="mac" /></div>
 
         <h2>{t.devicesTitle}</h2>
         <p className="muted">{t.devicesText}</p>

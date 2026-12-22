@@ -28,6 +28,9 @@ object Effects {
     fun shake(seconds: Double) = Pair(.5 + .4 * sin(seconds * 37), .5 + .4 * sin(seconds * 29 + 1))
 
     /** Clip ka camera: (zoom, x, y). `p` = scene ka hissa 0..1, `seconds` = scene ke andar samay. */
+    fun camera(motion: String, p: Double, seconds: Double, punch: Boolean = true, strength: Double): Triple<Double, Double, Double> =
+        camera(motion, p, seconds, punch).let { (z, x, y) -> if (strength >= 1) Triple(z, x, y) else Triple(1 + (z - 1) * strength, .5 + (x - .5) * strength, .5 + (y - .5) * strength) }
+
     fun camera(motion: String, p: Double, seconds: Double, punch: Boolean = true): Triple<Double, Double, Double> {
         val jolt = if (punch) .15 * maxOf(0.0, 1 - seconds * 30 / 8) else 0.0   // cut par chhota sa jhatka
         return when (motion) {
@@ -63,10 +66,12 @@ object Effects {
     }
 
     /** `base` (filter + adjust) ke upar effect ka rang; dono na hon to null. */
-    fun color(base: FloatArray?, id: String, seconds: Double): FloatArray? {
+    fun color(base: FloatArray?, id: String, seconds: Double, strength: Double = 1.0): FloatArray? {
         val over = if (id == "flash") flash(seconds).takeIf { it > 0f }?.let { floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, it, it, it) }
         else matrix(id)
         if (over == null) return base
+        val k = strength.toFloat()
+        if (k < 1f) for (i in 0..11) over[i] = over[i] * k + if (i < 9 && i % 4 == 0) 1 - k else 0f
         if (base == null) return over
         return FloatArray(12) { i ->
             if (i < 9) (0..2).fold(0f) { sum, k -> sum + over[i / 3 * 3 + k] * base[k * 3 + i % 3] }

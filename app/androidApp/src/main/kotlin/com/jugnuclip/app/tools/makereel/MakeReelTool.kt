@@ -1,5 +1,8 @@
 package com.jugnuclip.app.tools.makereel
 
+import org.droidhubworld.timeline.model.CanvasBack
+import org.droidhubworld.timeline.model.textureBytes
+
 import org.droidhubworld.timeline.model.Cutout
 import android.media.MediaMetadataRetriever
 import org.droidhubworld.timeline.model.Stickers
@@ -67,7 +70,18 @@ class MakeReelTool(
         }
         val voices = spec.voices.mapNotNull { v -> resolve(v.source, spec.raw, proj)?.takeIf(::hasAudio)?.let { v.copy(source = it.path) } }
         // Background ki apni tasveer: poora path (na mile to kaala)
-        val canvas = if (spec.canvas.startsWith("img:")) resolve(spec.canvas.drop(4), spec.raw, proj)?.let { "img:" + it.path } ?: "" else spec.canvas
+        // gradient / texture / badli hui tasveer pehle ek tasveer banti hai
+        val back = CanvasBack.parse(spec.canvas)
+        val canvas = when {
+            back == null -> spec.canvas
+            back.baked -> {
+                val picture = back.image?.let { resolve(it, spec.raw, proj)?.readBytes() } ?: back.texture?.let { CanvasBack.textureBytes(it) }
+                val wide = spec.format == "16:9"
+                BackgroundImage.make(back, picture, if (wide) 1920 else 1080, if (wide) 1080 else 1920, File(outDir, "work/background.png"))?.let { "img:" + it.path } ?: ""
+            }
+            back.image != null -> resolve(back.image!!, spec.raw, proj)?.let { "img:" + it.path } ?: ""
+            else -> spec.canvas
+        }
         renderer.render(spec.copy(overlays = pictures, voices = voices, canvas = canvas), clips, music, final) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) }
         if (!final.isFile || final.length() == 0L) { ctx.emit(EngineEvent.Error(tr("The video was not created.", "वीडियो नहीं बनी।", "वीडियो बनी नहीं।"))); return 1 }
 

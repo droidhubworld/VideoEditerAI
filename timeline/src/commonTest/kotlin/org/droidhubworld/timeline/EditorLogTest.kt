@@ -29,7 +29,7 @@ class EditorLogTest {
         assertTrue("TAP" in saved.substringAfter("1. BEFORE REC").substringBefore("2. TIMELINE"), "pehle wali ghatna dikhni chahiye")
         assertTrue("clip[1] ADDED" in saved && "clip[0]: duration 4.0 → 2.0" in saved, saved)
         assertTrue("speed 1.0 → 9.0" in saved && "duration" in saved, saved)
-        assertTrue("outside 0.3" in saved && "outside 0.5" in saved, saved)
+        assertTrue("outside 0.3" in saved && "below 0.5" in saved, saved)
         println(saved)
     }
 

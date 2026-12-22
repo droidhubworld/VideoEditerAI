@@ -26,6 +26,7 @@ import kotlin.coroutines.resume
 @OptIn(UnstableApi::class)
 internal object PreviewProxies {
     private const val TAG = "TimelinePlayer"
+    private const val LONGEST = 180.0   // second; isse lambi clip asli file se hi chalti hai (har trim par minute aur sau-sau MB na lagein)
     private fun dir(context: Context) = File(context.cacheDir, "timeline-preview").apply { mkdirs() }
 
     fun file(context: Context, c: PlayClip): File {
@@ -71,6 +72,7 @@ internal object PreviewProxies {
 
     /** true = file ban gayi (ya pehle se thi). Jagah kam ho to nahi banati. Cancel ho sakti hai. */
     suspend fun make(context: Context, c: PlayClip): Boolean = withContext(Dispatchers.Main) {
+        if (c.duration * c.speed > LONGEST) return@withContext false
         val out = file(context, c)
         if (out.isFile) return@withContext true
         if (context.cacheDir.usableSpace < 500L * 1024 * 1024) return@withContext false

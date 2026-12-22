@@ -77,10 +77,11 @@ export default function AdminDashboard() {
       <div className="admin-top">
         <h1>{a.title}</h1>
         <div className="admin-actions">
-          <button className="btn btn-primary" onClick={() => navigate("/admin/bugs")}>🐞 {a.bugsLink}</button>
-          <button className="btn btn-primary" onClick={() => navigate("/admin/test-docs")}>📋 {a.tdoc.link}</button>
-          <button className="btn btn-primary" onClick={() => navigate("/admin/editor-logs")}>🎬 {a.elog.link}</button>
-          <button className="btn btn-primary" onClick={() => navigate("/admin/ads")}>📢 {a.adsLink}</button>
+          <button className="btn btn-subtle" onClick={() => navigate("/admin/bugs")}>{a.bugsLink}</button>
+          <button className="btn btn-subtle" onClick={() => navigate("/admin/test-docs")}>{a.tdoc.link}</button>
+          <button className="btn btn-subtle" onClick={() => navigate("/admin/editor-logs")}>{a.elog.link}</button>
+          <button className="btn btn-subtle" onClick={() => navigate("/admin/ads")}>{a.adsLink}</button>
+          <button className="btn btn-subtle" onClick={() => navigate("/admin/wireframes")}>{a.wireLink}</button>
           <button className="btn btn-ghost" onClick={loadAll}>{a.refresh}</button>
         </div>
       </div>
@@ -91,7 +92,7 @@ export default function AdminDashboard() {
         {cards ? cards.map(([k, v]) => (<div className="stat" key={k}><div className="stat-v">{v}</div><div className="muted">{k}</div></div>)) : <p className="muted">{t.loading}</p>}
       </div>
 
-      <h2>{a.usersTitle} <span className="muted">({list.total})</span></h2>
+      <h2>{a.usersTitle} <span className="muted mono">({list.total})</span></h2>
       <input className="search" type="search" placeholder={a.search} value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} aria-label={a.search} />
       <div className="table-wrap">
         <table className="users">
@@ -105,8 +106,8 @@ export default function AdminDashboard() {
                 <td data-label={a.colKey}><span className={"pill " + u.key}>{u.key === "active" ? a.keyActive : u.key === "revoked" ? a.keyRevoked : a.keyNone}</span></td>
                 <td data-label={a.colLastSeen}>{when(u.lastSeen)}</td>
                 <td data-label={a.colApp}>{u.platform ? `${u.platform} ${u.appVersion || ""}` : "—"}{u.devices > 1 ? ` (+${u.devices - 1})` : ""}</td>
-                <td data-label={a.colJobs}>{u.jobs30d}</td>
-                <td data-label={a.colData}>{fmtBytes(u.downloadBytes30d)}</td>
+                <td data-label={a.colJobs} className="mono">{u.jobs30d}</td>
+                <td data-label={a.colData} className="mono">{fmtBytes(u.downloadBytes30d)}</td>
                 <td>{u.key !== "revoked"
                   ? <button className="btn btn-ghost btn-sm" onClick={() => revoke(u)}>{a.revokeUser}</button>
                   : <button className="btn btn-primary btn-sm" onClick={() => unblock(u)}>{a.unblockUser}</button>}</td>

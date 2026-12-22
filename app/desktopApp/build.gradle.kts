@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinJvm)
@@ -7,6 +8,7 @@ plugins {
 }
 
 dependencies {
+    implementation(libs.compose.foundation)   // Finder se file daalna
     implementation(project(":app:shared"))
     implementation(project(":server")) // desktop app apna server khud chalata hai
 
@@ -14,7 +16,15 @@ dependencies {
     implementation(libs.kotlinx.coroutinesSwing)
 
     implementation(libs.compose.uiToolingPreview)
+    testImplementation(libs.kotlin.testJunit)
 }
+
+// `run` ke liye Tools ka rasta `local.properties` (git me nahi) ki `videomaker.tools` se; terminal ka VIDEOMAKER_TOOLS ho to wahi.
+// Sirf development ke liye: DMG me ye kahin nahi jata.
+val devTools: String? = providers.environmentVariable("VIDEOMAKER_TOOLS").orNull
+    ?: providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.orNull
+        ?.let { text -> Properties().apply { load(text.reader()) }.getProperty("videomaker.tools") }
+tasks.withType<JavaExec>().configureEach { devTools?.trim()?.takeIf { it.isNotEmpty() }?.let { environment("VIDEOMAKER_TOOLS", it) } }
 
 compose.desktop {
     application {

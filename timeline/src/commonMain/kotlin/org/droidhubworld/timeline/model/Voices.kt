@@ -37,6 +37,19 @@ object Voices {
         return voices.map { used.indexOf(it.lane) }
     }
 
+    /**
+     * Raftaar badalne par bani nayi file: `from`, lambai aur `total` usi anupaat me. Patti me jagah na bache to doosri patti,
+     * video ke ant se aage nahi.
+     */
+    fun retime(t: Timeline, i: Int, from: Double, to: Double, source: String, original: String, effects: String): Timeline {
+        val v = t.voices.getOrNull(i) ?: return t
+        val k = from / to
+        val length = minOf(v.duration * k, maxOf(SHORTEST, t.totalSeconds - v.start))
+        val lane = freeLane(t.voices, v.start, length, v.lane, i)
+        val next = v.copy(source = source, original = original, effects = effects, from = v.from * k, duration = length, total = if (v.total > 0) v.total * k else v.length * k, lane = lane)
+        return t.copy(voices = t.voices.mapIndexed { n, o -> if (n == i) next else o })
+    }
+
     fun delete(t: Timeline, i: Int) = t.copy(voices = t.voices.filterIndexed { k, _ -> k != i })
 
     /** Nakal asli ke baad ki pehli khali jagah par (jagah kam ho to utni hi lambi); us patti me jagah na ho to doosri patti par. */

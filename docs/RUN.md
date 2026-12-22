@@ -80,7 +80,7 @@ NUITKA_PY=/रास्ता/python3.11 cloud/compile-tools.sh /Volumes/MyExter
 ```bash
 cd cloud/web-app
 npm install            # पहली बार
-npm run dev -- --host  # विकास के लिए (http://localhost:5173); /api और /v1 अपने-आप cloud (8090) पर जाते हैं
+npm run dev            # विकास के लिए (http://localhost:3000); /api और /v1 अपने-आप cloud (8090) पर जाते हैं
 npm run build          # तैयार रूप cloud/src/main/resources/web में; cloud server वहीं से परोसता है
 ```
 `npm run dev` के साथ cloud server भी चलता रहे।
@@ -102,7 +102,7 @@ npm run build          # तैयार रूप cloud/src/main/resources/web 
 - यह `http` है, इसलिए Copy बटन का फ़ोन पर वैकल्पिक तरीका इस्तेमाल होता है। फिर भी कॉपी न हो तो कुंजी को देर तक दबाकर चुनो।
 - खाली जवाब या खुले ही नहीं: IP गलत है, या फ़ोन "Guest Wi-Fi" पर है (वहाँ से Mac नहीं दिखते)।
 - अलग नेटवर्क (मोबाइल डेटा) से खोलना हो तो HTTPS वाला tunnel या असली server चाहिए। तब `CLOUD_COOKIE_SECURE=true` रखो।
-- `npm run dev -- --host` से बनी विकास वाली साइट भी इसी तरह `http://192.168.1.12:5173/` पर खुलती है।
+- `npm run dev` से बनी विकास वाली साइट भी इसी तरह `http://192.168.1.12:3000/` पर खुलती है।
 
 ## 5. Local server और desktop ऐप
 ```bash

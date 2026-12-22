@@ -16,7 +16,18 @@ enum class MediaKind { CLIP, MUSIC, IMAGE }
 interface VoiceRecorder {
     suspend fun start(timeline: Timeline): Boolean
     fun stop(): String?
+    /** Roko aur bani hui file bhi hata do. */
+    fun discard() { stop() }
+    /** Mic ke naam; khali = is platform par chunna nahi hota. */
+    val inputs: List<String> get() = emptyList()
+    /** Chuna hua mic (khali = system wala). */
+    var input: String get() = ""; set(_) {}
+    /** Record ke dauran aawaz kitni tez, 0..1. */
+    val level: Float get() = 0f
 }
+
+/** App ke saath aane wala sound effect; `kind` `Shelves.SOUNDS` me se. */
+data class LibrarySound(val path: String, val kind: String, val seconds: Double)
 
 /** Editor ko jo cheezein app se chahiye: media kahan hai, uski tasveer/aawaz, aur file chunna. */
 interface TimelineHost {
@@ -32,8 +43,8 @@ interface TimelineHost {
     /** `from` second se `seconds` (speed lagne ke baad) tak 24 fps ke JPEG frames. */
     suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit)
 
-    /** Poori timeline ki aawaz `from` se (PCM s16le, stereo, 44100); null = bina aawaz. */
-    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList()): ByteArray? = null
+    /** Timeline ki aawaz `from` se aakhir tak (PCM s16le, stereo, 44100), tukdon me: lambi video ki poori aawaz yaad me nahi rakhi jati. */
+    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList(), onSound: suspend (ByteArray) -> Unit) {}
 
     /** null = is platform par recording nahi. */
     val recorder: VoiceRecorder? get() = null
@@ -71,8 +82,23 @@ interface TimelineHost {
     /** Gaane ke beat, file ke second me; khali = is platform par nahi. */
     suspend fun beats(path: String): List<Double> = emptyList()
 
+    /** Aawaz ka tukda (video ho to uski aawaz): mono, 8000 Hz, s16le. null = ye host nahi deta (tab lehar sajawati rahti hai). */
+    suspend fun pcm(path: String, from: Double, seconds: Double): ByteArray? = null
+
+    /** Khinch kar daali gayi files ki clips (poori lambai, ijazat ke saath); aawaz ki file bhi aa sakti hai. */
+    suspend fun clipsFrom(paths: List<String>): List<Clip> = paths.map { Clip(source = it) }
+
+    /** Finder / Explorer me file dikhao; false = nahi mili. */
+    suspend fun showInFolder(path: String): Boolean = false
+
     /** Chhota sandesh (phone par toast). */
     fun message(text: String) {}
+
+    /** Ulta video aur awaaz ke effect wali nayi file yahan ban sakti hai? Na ho to "jald aayega". */
+    val canMakeFiles: Boolean get() = false
+
+    /** Sirf ulta video (desktop par ye bana hai, awaaz ke effect abhi nahi). */
+    val canReverse: Boolean get() = canMakeFiles
 
     /** Is device ka sabse bada export (chhoti taraf ke pixel): phone 1080 / 2160, desktop 4320. */
     fun maxExportHeight(): Int = 4320
@@ -81,6 +107,22 @@ interface TimelineHost {
     suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
     /** Us pal ka mask (PNG); null = nahi hai. */
     suspend fun matte(path: String, seconds: Double): ByteArray? = null
+
+    /** System ka dialog, ek saath kai files, sirf in extension ki (ijazat ke saath). null = ye host nahi karta. */
+    suspend fun pickFiles(types: Set<String>): List<String>? = null
+
+    /** Chhoti text file (subtitles) ka matn; na padhi jaye to null. */
+    suspend fun readText(path: String): String? = null
+
+    /** Is project me record ki hui saari awaazein, purani pehle (timeline par ho ya na ho). */
+    suspend fun recordings(): List<String> = emptyList()
+
+    /** App ke apne sound effects; khali = is platform par nahi. */
+    suspend fun sounds(): List<LibrarySound> = emptyList()
+
+    /** App ki yaad, project ki nahi: presets, pasand, script. */
+    fun recall(key: String): String? = null
+    fun keep(key: String, value: String) {}
 
     /** File chunne ka dialog; `onPick` ko `Clip.source` / music ka path do. */
     @Composable

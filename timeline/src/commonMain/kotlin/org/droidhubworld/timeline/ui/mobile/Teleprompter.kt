@@ -50,6 +50,11 @@ internal class Teleprompter {
     var x by mutableStateOf(Float.NaN)   // NaN = abhi beech me
     var y by mutableStateOf(Float.NaN)
     var height by mutableStateOf(210f)
+    // sirf desktop ki khidki
+    var width by mutableStateOf(Float.NaN)
+    var opacity by mutableStateOf(0.88f)
+    var mirror by mutableStateOf(false)
+    var pinned by mutableStateOf(false)
 }
 
 /** Preview ke upar tairta card. Sirf isi jagah (player) ke andar khisakta hai. */

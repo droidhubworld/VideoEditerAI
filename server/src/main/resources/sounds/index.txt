@@ -1,0 +1,15 @@
+Fast Whoosh.wav|whoosh|0.45
+Soft Whoosh.wav|whoosh|0.90
+Double Whoosh.wav|whoosh|0.85
+Soft Click.wav|click|0.05
+Key Tap.wav|click|0.10
+Camera Shutter.wav|click|0.26
+Rising Sweep.wav|transition|2.00
+Reverse Swell.wav|transition|1.30
+Glitch Cut.wav|transition|0.50
+Pop.wav|pop|0.12
+Bubble.wav|pop|0.28
+Ding.wav|pop|1.30
+Cinematic Boom.wav|impact|2.40
+Punch Hit.wav|impact|0.40
+Deep Drop.wav|impact|1.50

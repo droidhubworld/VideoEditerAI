@@ -8,11 +8,11 @@ import org.jetbrains.skia.RuntimeShaderBuilder
 
 private val effect by lazy { RuntimeEffect.makeForShader(fxSksl()) }
 
-internal actual fun fxEffect(kind: Int, seconds: Float, width: Float, height: Float): RenderEffect? {
+internal actual fun fxEffect(kind: Int, seconds: Float, width: Float, height: Float, strength: Float): RenderEffect? {
     if (kind <= 0 || width < 1f || height < 1f) return null
     return runCatching {
         val builder = RuntimeShaderBuilder(effect)
-        builder.uniform("uKind", kind.toFloat()); builder.uniform("uTime", seconds); builder.uniform("uSize", width, height)
+        builder.uniform("uKind", kind.toFloat()); builder.uniform("uTime", seconds); builder.uniform("uMix", strength); builder.uniform("uSize", width, height)
         ImageFilter.makeRuntimeShader(builder, "content", null).asComposeRenderEffect()
     }.getOrNull()
 }

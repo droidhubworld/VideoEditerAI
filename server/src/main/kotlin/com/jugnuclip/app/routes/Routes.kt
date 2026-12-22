@@ -9,6 +9,7 @@ fun Application.apiRoutes() = routing {
     systemRoutes()
     jobRoutes()
     fileRoutes()
+    soundRoutes()
     setupRoutes()
     projectRoutes()
     formRoutes()

@@ -56,6 +56,7 @@ internal fun CanvasSheet(canvas: String, picture: ImageBitmap?, dropping: Boolea
             SheetMark(false, Modifier, onDone)
         }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SoonRow(org.droidhubworld.timeline.host.LocalEditorLabels.current.soonCanvas.split(','))
             Text(names.getOrElse(1) { "Blur" }, color = Color(0xFFCFD3D6), fontSize = 13.sp)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(null, now == null || now.blur == null && now.color == null, { onCanvas("") }) {

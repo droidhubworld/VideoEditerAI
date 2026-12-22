@@ -68,7 +68,7 @@ export default function AdminEditorLogs() {
   return (
     <main className="admin container">
       <div className="admin-top">
-        <h1>🎬 {L.title}</h1>
+        <h1>{L.title}</h1>
         <div className="admin-actions">
           <button className="btn btn-ghost" onClick={() => navigate("/admin")}>{a.bugsBack}</button>
           <button className="btn btn-ghost" onClick={load}>{a.refresh}</button>
@@ -86,7 +86,7 @@ export default function AdminEditorLogs() {
           ))}</ol>
         )}
 
-        <div className="admin-actions" style={{ margin: "12px 0" }}>
+        <div className="elog-filter-bar">
           <label htmlFor="ef">{L.filter}</label>
           <select id="ef" value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option value="notfixed">{L.status.open} + {L.status.fixing}</option><option value="all">{L.all}</option>
@@ -97,12 +97,12 @@ export default function AdminEditorLogs() {
           <thead><tr><th>{L.colWhen}</th><th>{L.colUser}</th><th>{L.colLen}</th><th>{L.colEdits}</th><th>{L.colProblems}</th><th>{L.colAudio}</th><th>{L.colStatus}</th><th>{L.colAction}</th></tr></thead>
           <tbody>{shown.map((m) => (
             <tr key={m.id} className={`elog-row ${openId === m.id ? "sel" : ""}`} onClick={() => openLog(m.id)}>
-              <td>{when(m.createdAt)}</td><td>{m.user}<div className="muted">{m.device} · {m.appVersion}</div></td><td>{mmss(m.seconds)}</td><td>{m.edits}</td>
-              <td>{m.problems > 0 ? <strong style={{ color: "#c62828" }}>{m.problems}</strong> : 0}</td><td>{m.hasAudio ? "🎙" : "—"}</td><td><Badge s={m.status} /></td>
+              <td>{when(m.createdAt)}</td><td>{m.user}<div className="muted">{m.device} · {m.appVersion}</div></td><td className="mono">{mmss(m.seconds)}</td><td className="mono">{m.edits}</td>
+              <td className="mono">{m.problems > 0 ? <span className="elog-prob-count">{m.problems}</span> : 0}</td><td>{m.hasAudio ? "Yes" : "—"}</td><td><Badge s={m.status} /></td>
               <td style={{ whiteSpace: "nowrap" }}>
-                {m.status !== "fixing" && m.status !== "fixed" && <button className="btn btn-ghost" onClick={(e) => quick(m.id, "open", e)} disabled={m.status === "open"}>{L.needFix}</button>}{" "}
-                {m.status !== "wontfix" && <button className="btn btn-ghost" onClick={(e) => quick(m.id, "wontfix", e)}>{L.noFix}</button>}{" "}
-                <button className="btn btn-ghost" onClick={(e) => removeId(m.id, e)}>🗑 {L.delete}</button>
+                {m.status !== "fixing" && m.status !== "fixed" && <button className="btn btn-ghost btn-sm" onClick={(e) => quick(m.id, "open", e)} disabled={m.status === "open"}>{L.needFix}</button>}{" "}
+                {m.status !== "wontfix" && <button className="btn btn-ghost btn-sm" onClick={(e) => quick(m.id, "wontfix", e)}>{L.noFix}</button>}{" "}
+                <button className="btn btn-ghost btn-sm" onClick={(e) => removeId(m.id, e)}>{L.delete}</button>
               </td>
             </tr>
           ))}</tbody>
@@ -111,7 +111,7 @@ export default function AdminEditorLogs() {
 
       {d && (
         <section className="elog-detail" aria-live="polite">
-          <div><strong>{when(d.meta.createdAt)}</strong> · {d.meta.user} · {d.meta.device} · app {d.meta.appVersion} · {mmss(d.meta.seconds)}</div>
+          <div><strong>{when(d.meta.createdAt)}</strong> · {d.meta.user} · {d.meta.device} · {d.meta.appVersion} · <span className="mono">{mmss(d.meta.seconds)}</span></div>
 
           <div>
             <h3>{L.voice}</h3>

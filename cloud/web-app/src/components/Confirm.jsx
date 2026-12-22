@@ -48,7 +48,6 @@ function Dialog({ req, onClose }) {
   return (
     <div className="dlg-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(false); }}>
       <div className="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-msg">
-        <div className={"dlg-icon " + (danger ? "danger" : "primary")} aria-hidden="true">{req.icon || (danger ? "⚠️" : "❓")}</div>
         <h2 id="dlg-title">{req.title}</h2>
         {req.message && <p id="dlg-msg" className="muted">{req.message}</p>}
         {req.detail && <div className="dlg-detail">{req.detail}</div>}

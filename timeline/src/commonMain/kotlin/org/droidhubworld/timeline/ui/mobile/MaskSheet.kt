@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -95,42 +94,47 @@ private fun pathOf(points: List<Offset>) = Path().apply {
 
 /**
  * Preview ke upar: mask ki rekhayein. Khincho = khiskao, do ungli = naap / ghumav, neeche wala gol button = naram kinara.
- * `media` = tasveer frame ke andar kahan hai (frame ka chaudai, unchai dekar).
+ * `media` = tasveer frame par kahan aur kaise ghumi hui hai (frame ka chaudai, unchai dekar). `onStart` = khinchna shuru.
  */
 @Composable
-internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Rect, onMask: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Framing.Spot, onMask: (String) -> Unit, modifier: Modifier = Modifier, onStart: () -> Unit = {}) {
     val now = Mask.parse(mask) ?: return
     val latest by rememberUpdatedState(now)
     val change by rememberUpdatedState(onMask)
+    val start by rememberUpdatedState(onStart)
     val place by rememberUpdatedState(media)
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.aspectRatio(if (format == "16:9") 16f / 9f else 9f / 16f).clipToBounds().pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown()
-                val rect = place(size.width.toFloat(), size.height.toFloat())
+                val spot = place(size.width.toFloat(), size.height.toFloat())
                 var m = latest
-                val handle = handleAt(m, rect)
-                val soften = (down.position - handle).getDistance() < 28.dp.toPx()
+                val soften = (down.position - handleAt(m, spot)).getDistance() < 28.dp.toPx()
+                val (u0, v0) = spot.inverse(0f, 0f)
+                var moved = false
                 while (true) {
                     val event = awaitPointerEvent()
                     if (event.changes.none { it.pressed }) break
                     val pan = event.calculatePan()
-                    m = if (soften) m.copy(feather = (m.feather + pan.y / (rect.height * .25f)).coerceIn(0.0, 1.0))
+                    if (!moved) { moved = true; start() }
+                    // ungli ki chaal tasveer ke apne naap me (tasveer ghumi / palti ho sakti hai)
+                    val (u, v) = spot.inverse(pan.x, pan.y).let { (u1, v1) -> u1 - u0 to v1 - v0 }
+                    m = if (soften) { val a = m.turn * PI / 180; m.copy(feather = (m.feather + (v * spot.h * cos(a) - u * spot.w * sin(a)) / (spot.h * .25f)).coerceIn(0.0, 1.0)) }
                     else {
                         val zoom = event.calculateZoom()
-                        m.copy(x = (m.x + pan.x / rect.width).coerceIn(0.0, 1.0), y = (m.y + pan.y / rect.height).coerceIn(0.0, 1.0),
-                            w = (m.w * zoom).coerceIn(0.05, 3.0), h = (m.h * zoom).coerceIn(0.05, 3.0), turn = m.turn + event.calculateRotation())
+                        m.copy(x = (m.x + u).coerceIn(0.0, 1.0), y = (m.y + v).coerceIn(0.0, 1.0),
+                            w = (m.w * zoom).coerceIn(0.05, 3.0), h = (m.h * zoom).coerceIn(0.05, 3.0), turn = m.turn + event.calculateRotation() * (if (spot.flipX != spot.flipY) -1 else 1))
                     }
                     change(m.write())
                     event.changes.forEach { it.consume() }
                 }
             }
         }) {
-            val rect = media(size.width, size.height)
-            val points = now.points(rect.width.toDouble(), rect.height.toDouble()).map { Offset(rect.left + it.first.toFloat(), rect.top + it.second.toFloat()) }
-            drawPath(pathOf(points), GUIDE, style = Stroke(1.5.dp.toPx()))
-            drawCircle(GUIDE, 8.dp.toPx(), Offset(rect.left + (now.x * rect.width).toFloat(), rect.top + (now.y * rect.height).toFloat()), style = Stroke(2.dp.toPx()))
-            val handle = handleAt(now, rect)
+            val spot = media(size.width, size.height)
+            fun at(x: Double, y: Double) = spot.point(x / spot.w, y / spot.h).let { Offset(it.first, it.second) }
+            drawPath(pathOf(now.points(spot.w.toDouble(), spot.h.toDouble()).map { at(it.first, it.second) }), GUIDE, style = Stroke(1.5.dp.toPx()))
+            drawCircle(GUIDE, 8.dp.toPx(), at(now.x * spot.w, now.y * spot.h), style = Stroke(2.dp.toPx()))
+            val handle = handleAt(now, spot)
             drawCircle(Color.White, 12.dp.toPx(), handle)
             val d = 5.dp.toPx()
             listOf(-d * .55f, d * .45f).forEach { dy ->
@@ -143,11 +147,11 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Re
 }
 
 /** Naram kinare wala button: aakar ke neeche (ghumav ke saath). */
-private fun handleAt(m: Mask, rect: Rect): Offset {
-    val half = if (m.shape == "line") 0f else (m.h * minOf(rect.width, rect.height) / 2).toFloat()
-    val d = half + 70f + (m.feather * rect.height * .08f).toFloat()
+private fun handleAt(m: Mask, spot: Framing.Spot): Offset {
+    val half = if (m.shape == "line") 0f else (m.h * minOf(spot.w, spot.h) / 2).toFloat()
+    val d = half + 70f + (m.feather * spot.h * .08f).toFloat()
     val a = m.turn * PI / 180
-    return Offset(rect.left + (m.x * rect.width).toFloat() - (d * sin(a)).toFloat(), rect.top + (m.y * rect.height).toFloat() + (d * cos(a)).toFloat())
+    return spot.point(m.x - d * sin(a) / spot.w, m.y + d * cos(a) / spot.h).let { Offset(it.first, it.second) }
 }
 
 /** Keyframe wali tasveer ko preview par khinchne / chutki se badalne ke liye (badlav isi pal ke keyframe me). */

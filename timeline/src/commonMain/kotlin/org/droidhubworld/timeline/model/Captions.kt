@@ -118,4 +118,12 @@ object Captions {
             }
         }
     }
+
+    private val marks = Regex("""[.,!?;:…।॥"“”]+""")
+
+    /** Bani hui lines par do chunav: `gaps` = khamoshi me caption hat jaye (nahi to agli line tak ruke); `punctuation` = viram chihn rahein. */
+    fun tidy(lines: List<Caption>, gaps: Boolean, punctuation: Boolean): List<Caption> = lines.mapIndexed { i, c ->
+        val end = if (gaps) c.end else maxOf(c.end, lines.getOrNull(i + 1)?.start ?: c.end)
+        c.copy(end = end, text = if (punctuation) c.text else c.text.replace(marks, " ").replace(Regex(" +"), " ").trim())
+    }.filter { it.text.isNotBlank() }
 }

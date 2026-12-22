@@ -1,0 +1,147 @@
+@file:OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+package org.droidhubworld.timeline.desk
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.unit.Density
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import org.droidhubworld.timeline.host.*
+import org.droidhubworld.timeline.model.*
+import org.droidhubworld.timeline.ui.TimelineEditor
+import org.droidhubworld.timeline.ui.desktop.DeskLayout
+import org.droidhubworld.timeline.ui.desktop.Dock
+import org.jetbrains.skia.*
+import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.coroutines.CoroutineContext
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.test.assertTrue
+
+/*
+ * Desktop editor ko bina window khole chalane ka saancha: asli TimelineEditor, nakli files.
+ * Click/drag/key bhejo, `now` me timeline dekho, `save` se tasveer lo -> timeline/build/shots/<naam>.png
+ * Design se milane ka tarika: docs/desktop-ui-guide.md
+ */
+
+/** Tasveeren yahan. */
+internal fun shot(scene: ImageComposeScene, ns: Long, name: String) =
+    File("build/shots").apply { mkdirs() }.resolve("$name.png").writeBytes(scene.render(ns).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+
+internal class FakeMic : VoiceRecorder {
+    var going = false; var thrown = 0
+    override suspend fun start(timeline: Timeline): Boolean { going = true; return true }
+    override fun stop(): String? { going = false; return "/v/voice-300.wav" }
+    override fun discard() { going = false; thrown++ }
+    override val inputs = listOf("Built-in Microphone", "Blue Yeti")
+    override var input = ""
+    override val level get() = if (going) .45f else 0f
+}
+
+/** Nakli duniya: files, mic, sandesh; jo app se maanga gaya wo yaad rakhta hai. */
+internal class FakeHost : TimelineHost {
+    val said = mutableListOf<String>(); val shown = mutableListOf<String>(); val memory = mutableMapOf<String, String>(); val auditioned = mutableListOf<List<Voice>>()
+    var picked: List<String>? = listOf("/v/dhol.mp3"); var folder = listOf("/v/voice-100.wav", "/v/voice-200.wav")
+    val mic = FakeMic()
+    override val canReverse get() = true
+    override suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? { said += "reverse $start $seconds"; return "/v/a_rev_1700000000000.mp4" }
+    override val recorder get() = mic
+    private val pics = mutableMapOf<String, ByteArray>()
+    override fun resolve(timeline: Timeline, source: String): String? = source
+    override fun message(text: String) { said += text }
+    override suspend fun showInFolder(path: String): Boolean { shown += path; return path != "song.mp3" }
+    override suspend fun audioLength(path: String) = if ("dhol" in path) 65.0 else 9.0
+    override suspend fun frame(path: String, seconds: Double) = pics.getOrPut(path) {
+        val s = Surface.makeRasterN32Premul(320, 180); val c = s.canvas
+        c.clear(if (path.startsWith("a")) 0xFF7FB2D8.toInt() else 0xFFE0A060.toInt())
+        for (y in 0 until 180 step 6) c.drawRect(Rect.makeXYWH(0f, y.toFloat(), 320f, 6f), Paint().apply { color = 0xFF2A3A2A.toInt(); alpha = y })
+        c.drawCircle(160f, 70f, 26f, Paint().apply { color = 0xFFB07850.toInt() }); c.drawRect(Rect.makeXYWH(125f, 96f, 70f, 84f), Paint().apply { color = 0xFFC9A27A.toInt() })
+        for (i in 0..5) c.drawRect(Rect.makeXYWH(i * 58f, 60f + i % 3 * 18, 40f, 90f), Paint().apply { color = listOf(0xAAB03A3A, 0xAA3A6FB0, 0xAAB0963A)[i % 3].toInt() })
+        s.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG)!!.bytes
+    }
+    override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {}
+    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, onSound: suspend (ByteArray) -> Unit) { auditioned += voices; repeat(3) { onSound(ByteArray(4410 * 4)) } }
+    override suspend fun pcm(path: String, from: Double, seconds: Double) = ByteArray((8000 * minOf(seconds, 9.0)).toInt() * 2).also { b ->
+        for (i in 0 until b.size / 2) { val v = (sin(i * .3) * 14000 * (.3 + .7 * abs(sin(i * PI / 1700)))).toInt(); b[i * 2] = v.toByte(); b[i * 2 + 1] = (v shr 8).toByte() }
+    }
+    override suspend fun pickFiles(types: Set<String>) = picked
+    override suspend fun readText(path: String) = "1\n00:00:00,500 --> 00:00:02,000\nनमस्ते दोस्तों, स्वागत है\n\n2\n00:00:02,200 --> 00:00:04,000\nआज हम चलेंगे बिहार\n\n3\n00:59:00,000 --> 00:59:10,000\nbahut door\n"
+    override suspend fun recordings() = folder
+    override suspend fun sounds() = listOf("Fast Whoosh" to "whoosh", "Soft Click" to "click", "Rising Sweep" to "transition", "Pop" to "pop", "Cinematic Boom" to "impact")
+        .mapIndexed { i, (n, k) -> LibrarySound("/app/sounds/$n.wav", k, .4 + i * .5) }
+    var makes = false; val made = mutableListOf<String>(); var found = emptyList<Double>()
+    override val canMakeFiles: Boolean get() = makes
+    override suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? { made += "$path $effects"; return path.substringBeforeLast('.').substringBefore("_fx") + "_fx${made.size}.m4a" }
+    override suspend fun beats(path: String) = found
+    override fun recall(key: String) = memory[key]
+    override fun keep(key: String, value: String) { memory[key] = value }
+    override suspend fun transcribe(parts: List<SpeechPart>, language: String, translate: Boolean, onProgress: (Int) -> Unit) =
+        parts.map { listOf(Caption(it.from + .2, it.from + 1.0, "Namaste, doston!"), Caption(it.from + 1.8, it.from + 2.6, "Chalo.")) }
+    @Composable override fun Picker(kind: MediaKind, timeline: Timeline, onPick: (String) -> Unit, onClose: () -> Unit) {}
+}
+
+/** App ki tarah ek hi UI thread: peeche ke kaam lautkar agle frame me chalte hain (ImageComposeScene ka apna tareeqa unhe kisi bhi thread par chala deta hai). */
+internal class FrameThread : CoroutineDispatcher() {
+    private val waiting = ConcurrentLinkedQueue<Runnable>()
+    override fun dispatch(context: CoroutineContext, block: Runnable) { waiting += block }
+    fun run() { repeat(waiting.size) { waiting.poll()?.run() } }
+}
+
+/** Ek khula editor. Naap dp = pixel (density 1), isliye tasveer ke coordinate hi click ke coordinate hain. */
+internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
+    val host = FakeHost(); val did = mutableListOf<String>()
+    var history by mutableStateOf(History(t))
+    val now get() = history.present
+    private val fails = mutableListOf<String>()
+    init { with(DeskLayout) { reset(); safe = false; frames = true }; DeskSystem.os = os; DeskSystem.version = "1.0.0" }
+    private fun note(n: String): () -> Unit = { did += n }
+    private val ui = FrameThread()
+    val scene = ImageComposeScene(w, h, Density(1f), coroutineContext = ui) {
+        TimelineEditor(history, { history = it }, host, { did += "export" }, project = DesktopProject("Diwali", note("save"), note("back"), note("new"), true, {}, note("open"), note("saveAs"), note("quit"),
+            listOf("Holi" to note("recent Holi"), "Chhath Puja" to note("recent Chhath")), note("autocut"), note("best")))
+    }
+    var ns = 0L
+
+    private fun frame() { ui.run(); scene.render(ns) }
+    fun settle(n: Int = 10) = repeat(n) { frame(); ns += 60_000_000L; Thread.sleep(4) }
+    /** Asli samay guzarne do (ginti, record ki lambai). */
+    fun wait(ms: Int) { val end = System.nanoTime() + ms * 1_000_000L; while (System.nanoTime() < end) { frame(); ns += 16_000_000L; Thread.sleep(12) } }
+    private fun event(type: PointerEventType, x: Float, y: Float, down: Boolean = false, right: Boolean = false, ctrl: Boolean = false) {
+        scene.sendPointerEvent(type, position = Offset(x, y), scrollDelta = Offset.Zero, timeMillis = ns / 1_000_000, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = down && !right, isSecondaryPressed = down && right),
+            keyboardModifiers = PointerKeyboardModifiers(isCtrlPressed = ctrl), button = if (type == PointerEventType.Move) null else if (right) PointerButton.Secondary else PointerButton.Primary)
+        ns += 30_000_000L; frame()
+    }
+    fun move(x: Float, y: Float) { event(PointerEventType.Move, x, y); settle(4) }
+    fun click(x: Float, y: Float, right: Boolean = false, ctrl: Boolean = false) { move(x, y); event(PointerEventType.Press, x, y, true, right, ctrl); event(PointerEventType.Release, x, y, false, right, ctrl); settle() }
+    fun twice(x: Float, y: Float) { move(x, y); repeat(2) { event(PointerEventType.Press, x, y, true); event(PointerEventType.Release, x, y) }; settle() }
+    /** (x, y) se (toX, toY) tak; `shot` = beech raaste ki tasveer. */
+    fun drag(x: Float, y: Float, toX: Float, toY: Float, shot: String? = null) {
+        move(x, y); event(PointerEventType.Press, x, y, true)
+        for (k in 1..10) event(PointerEventType.Move, x + (toX - x) * k / 10, y + (toY - y) * k / 10, true)
+        if (shot != null) save(shot)
+        event(PointerEventType.Release, toX, toY); settle()
+    }
+    fun press(k: Key, ctrl: Boolean = false, meta: Boolean = false, shift: Boolean = false, alt: Boolean = false) {
+        for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) scene.sendKeyEvent(KeyEvent(k, type, codePoint = 0, isShiftPressed = shift, isMetaPressed = meta, isCtrlPressed = ctrl, isAltPressed = alt))
+        settle(6)
+    }
+    private val awt = javax.swing.JPanel()
+    fun type(text: String) {
+        for (c in text) scene.sendKeyEvent(KeyEvent(Key.Unknown, KeyEventType.Unknown, codePoint = c.code, nativeEvent = java.awt.event.KeyEvent(awt, java.awt.event.KeyEvent.KEY_TYPED, 0, 0, java.awt.event.KeyEvent.VK_UNDEFINED, c)))
+        settle(6)
+    }
+    fun open(d: Dock, tab: Int = 0) { DeskLayout.open(d, tab); settle(20) }
+    fun save(name: String) { settle(4); shot(scene, ns, name) }
+
+    fun check(name: String, ok: Boolean, seen: Any? = "") { println("RESULT ${if (ok) "ok  " else "FAIL"} $name :: $seen"); if (!ok) fails += "$name :: $seen" }
+    fun close() { scene.close(); assertTrue(fails.isEmpty(), fails.joinToString("\n")) }
+}
+
+/** Editor kholo, kaam karo, band karke galtiyan batao. */
+internal fun desk(t: Timeline, os: DeskOs = DeskOs.WINDOWS, w: Int = 1280, h: Int = 800, body: Desk.() -> Unit) = Desk(t, os, w, h).run { settle(20); body(); close() }

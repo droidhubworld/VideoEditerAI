@@ -11,6 +11,24 @@ object Ease {
     val IDS = listOf("", "quadin", "quadout", "quadinout", "cubein", "cubeout", "cubeinout", "back", "overshoot", "elastic", "bounce",
         "sinein", "sineout", "sineinout", "expoin", "expoout")
 
+    /** Apni curve: "b:x1:y1:x2:y2", do haindal (samay 0..1, badlav; 1 se bahar bhi). */
+    fun custom(h: List<Double>) = "b:" + h.joinToString(":") { "${round(it * 1000) / 1000}" }
+
+    /** Graph ke do haindal [x1, y1, x2, y2]; back / elastic / bounce jaisi curve do haindal se nahi banti: null. */
+    fun handles(id: String): List<Double>? = when (id) {
+        "" -> listOf(1 / 3.0, 1 / 3.0, 2 / 3.0, 2 / 3.0)
+        "quadin" -> listOf(1 / 3.0, 0.0, 2 / 3.0, 1 / 3.0)
+        "quadout" -> listOf(1 / 3.0, 2 / 3.0, 2 / 3.0, 1.0)
+        "quadinout" -> listOf(.45, 0.0, .55, 1.0)
+        "cubein" -> listOf(1 / 3.0, 0.0, 2 / 3.0, 0.0)
+        "cubeout" -> listOf(1 / 3.0, 1.0, 2 / 3.0, 1.0)
+        "cubeinout" -> listOf(.65, 0.0, .35, 1.0)
+        "sinein" -> listOf(.12, 0.0, .39, 0.0)
+        "sineout" -> listOf(.61, 1.0, .88, 1.0)
+        "sineinout" -> listOf(.37, 0.0, .63, 1.0)
+        else -> if (!id.startsWith("b:")) null else id.drop(2).split(':').mapNotNull(String::toDoubleOrNull).takeIf { it.size == 4 }
+    }
+
     fun at(id: String, p: Double): Double = when (id) {
         "quadin" -> p * p
         "quadout" -> 1 - (1 - p) * (1 - p)
@@ -32,7 +50,7 @@ object Ease {
         "sineinout" -> (1 - cos(p * PI)) / 2
         "expoin" -> if (p <= 0.0) 0.0 else 2.0.pow(10 * p - 10)
         "expoout" -> if (p >= 1.0) 1.0 else 1 - 2.0.pow(-10 * p)
-        else -> p
+        else -> if (!id.startsWith("b:")) p else handles(id)?.let { (x1, y1, x2, y2) -> TextAnim.bezier(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat(), p.toFloat()).toDouble() } ?: p
     }
 }
 

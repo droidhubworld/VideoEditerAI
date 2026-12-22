@@ -3,8 +3,9 @@ package org.droidhubworld.timeline.model
 import kotlin.math.max
 import kotlin.math.min
 
-/** Ek line ya poore text ka ek pal: opacity, scale, x-khiskav (render px), skew (degree), dhundhlapan (render px). */
-data class TextPose(val alpha: Float, val scale: Float = 1f, val dx: Float = 0f, val skew: Float = 0f, val blur: Float = 0f)
+/** Ek line ya poore text ka ek pal: opacity, scale, x-khiskav (render px), skew (degree), dhundhlapan (render px); `shown` = kitna likha ja chuka (typewriter). */
+data class TextPose(val alpha: Float, val scale: Float = 1f, val dx: Float = 0f, val skew: Float = 0f, val blur: Float = 0f,
+    val dy: Float = 0f, val turn: Float = 0f, val shown: Float = 1f)
 
 /** Text card ka animation (Tools/textanim/card.html wala ganit): preview aur export dono yahi use karte hain. */
 object TextAnim {
@@ -32,7 +33,11 @@ object TextAnim {
     fun entry(anim: String, t: Float, delay: Float): TextPose {
         val x = (t - delay) / animDuration(anim)
         if (x <= 0f) return TextPose(0f)
-        if (x >= 1f) return TextPose(1f)
+        return if (x >= 1f) TextPose(1f) else enter(anim, x)
+    }
+
+    /** `x` = entry ka hissa 0..1. */
+    fun enter(anim: String, x: Float): TextPose {
         fun ease(a: Float, b: Float) = bezier(.2f, .8f, .2f, 1f, ((x - a) / (b - a)).coerceIn(0f, 1f))
         return when (anim) {
             "zout" -> if (x < .7f) ease(0f, .7f).let { TextPose(it, lerp(.35f, 1.06f, it), blur = lerp(10f, 0f, it)) }
@@ -55,9 +60,9 @@ object TextAnim {
         return TextPose(1f - p, 1f + .25f * p, blur = 10f * p)
     }
 
-    /** Text ke peeche halka andhera: pehle 8% me aata, aakhri 9% me jaata. */
+    /** Text ke peeche halka andhera: pehle 8% me aata, aakhri 9% me jaata (10s se lambi clip me bhi 10s wali jitni hi der). */
     fun scrim(t: Float, duration: Float): Float {
-        val x = (t / duration).coerceIn(0f, 1f)
-        return if (x < .08f) x / .08f else if (x > .91f) (1f - x) / .09f else 1f
+        val fade = minOf(duration, 10f)
+        return minOf(t / (.08f * fade), (duration - t) / (.09f * fade)).coerceIn(0f, 1f)
     }
 }

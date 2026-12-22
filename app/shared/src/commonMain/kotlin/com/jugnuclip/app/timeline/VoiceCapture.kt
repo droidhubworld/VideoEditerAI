@@ -7,6 +7,11 @@ object VoiceCapture {
         suspend fun start(folder: String): Boolean
         /** Band karke file ka path. */
         fun stop(): String?
+        // baaki `VoiceRecorder` jaise
+        fun discard() { stop() }
+        val inputs: List<String> get() = emptyList()
+        var input: String get() = ""; set(_) {}
+        val level: Float get() = 0f
     }
     var mic: Mic? = null
 }

@@ -64,6 +64,7 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onQuickEdit: (String) -> Uni
     var asking by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<AppProject?>(null) }
     var quickBusy by remember { mutableStateOf(false) }
+    var preset by remember { mutableStateOf<HubPreset?>(null) }   // desktop: naap chun kar naya project
     LaunchedEffect(newRequest) { if (newRequest > 0) asking = true }   // nav ke "+" popup se "Text to Reel"
     fun reload() { scope.launch { projects = runCatching { engine.myProjects() }.getOrDefault(emptyList()) } }
     var toolsMissing by remember { mutableStateOf(false) }
@@ -94,31 +95,22 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onQuickEdit: (String) -> Uni
             }
             Spacer(Modifier.height(8.dp))
         }
-    } else
-    FancyBackground {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = if (com.jugnuclip.app.ui.components.isPhone) 16.dp else 28.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                "${s.homeHello} 👋", fontSize = 38.sp, fontWeight = FontWeight.ExtraBold,
-                style = TextStyle(brush = Brand.Main, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold),
-            )
-            Text(s.homePunches[launchPick % s.homePunches.size], style = MaterialTheme.typography.titleMedium, color = Brand.Muted)
-            if (toolsMissing) {
-                Spacer(Modifier.height(10.dp))
-                Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFFFF4DB), border = androidx.compose.foundation.BorderStroke(1.5.dp, Brand.Amber)) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("⚠️ " + s.homeSetupWarn, Modifier.weight(1f, fill = false), color = Brand.Ink, style = MaterialTheme.typography.bodyMedium)
-                        com.jugnuclip.app.ui.components.Btn3D(s.homeSetupBtn, onSetup, tone = com.jugnuclip.app.ui.components.BtnTone.Accent, small = true)
-                    }
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            Text(s.homeYour, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Brand.Ink)
-            Slider3D(projects, onNew = { asking = true }, onQuick = null, onOpen = onOpenProject, onDelete = { deleting = it })
-            if (projects?.isEmpty() == true) Text(s.homeEmpty, color = Brand.Muted, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
+    } else DesktopHub(projects, s.homePunches[launchPick % s.homePunches.size], toolsMissing, onSetup, onNew = { preset = it; asking = true },
+        onOpen = onOpenProject, onEdit = { onQuickEdit(it.path) }, onDelete = { deleting = it })
 
-    if (asking) NewProjectDialog(engine, onClose = { asking = false }, onCreated = { asking = false; reload(); onOpenProject(it) })
+    if (asking) NewProjectDialog(engine, onClose = { asking = false; preset = null }, onCreated = { made ->
+        asking = false; reload()
+        val chosen = preset
+        preset = null
+        // preset wala project seedha editor me, chune hue naap ke saath
+        if (chosen == null || made.path.isBlank()) onOpenProject(made) else scope.launch {
+            val square = chosen.ratio == "1:1"
+            val timeline = Reel().toTimeline().copy(format = if (square) "9:16" else chosen.ratio,
+                export = if (square) org.droidhubworld.timeline.model.ExportSettings(ratio = "1:1").encode() else "")
+            runCatching { engine.allowFolder(made.path); engine.writeText("${made.path}/reel.json", timeline.toReel().toJson()) }
+                .onSuccess { onQuickEdit(made.path) }.onFailure { onOpenProject(made) }
+        }
+    })
     deleting?.let { p ->
         var busy by remember { mutableStateOf(false) }
         var info by remember(p.id) { mutableStateOf<com.jugnuclip.app.engine.CleanupInfo?>(null) }

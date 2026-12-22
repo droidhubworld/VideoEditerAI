@@ -4,6 +4,7 @@ import org.droidhubworld.timeline.model.Voice
 import org.droidhubworld.timeline.host.PreviewClip
 import io.ktor.client.plugins.timeout
 import io.ktor.utils.io.readAvailable
+import io.ktor.utils.io.readUTF8Line
 import io.ktor.client.*
 import io.ktor.client.call.body
 import io.ktor.client.plugins.*
@@ -23,11 +24,11 @@ import com.jugnuclip.app.model.SetupStatus
 class EngineException(message: String, val code: String? = null) : Exception(message)
 
 /** Ktor server (Tools ke upar) se baat karta hai. Desktop aur Android dono yahi use karte hain. */
-class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
+class HttpEngine(baseUrl: String, private val token: String? = null, private val patience: Long = 180_000) : Engine {
     private val base = baseUrl.trimEnd('/')
     private val client = HttpClient {
         install(SSE)
-        install(HttpTimeout) { requestTimeoutMillis = 180_000; connectTimeoutMillis = 8_000 }
+        install(HttpTimeout) { requestTimeoutMillis = patience; connectTimeoutMillis = 8_000 }
     }
 
     private fun HttpRequestBuilder.auth() { token?.let { header("X-Token", it) } }
@@ -82,10 +83,14 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
             .jsonObject["path"]!!.jsonPrimitive.content
 
     override suspend fun openFolder(path: String) { post("/open", "{}", "path" to path) }
+    override suspend fun revealFile(path: String) = runCatching { post("/reveal", "{}", "path" to path) }.isSuccess
     override suspend fun loadForms(): Map<String, String> =
         Json.parseToJsonElement(get("/forms")).jsonObject.mapValues { it.value.jsonPrimitive.content }
     override suspend fun saveForms(values: Map<String, String>) {
         ok(client.put("$base/forms") { auth(); contentType(ContentType.Application.Json); setBody(JsonObject(values.mapValues { JsonPrimitive(it.value) }).toString()) })
+    }
+    override suspend fun sounds() = Json.parseToJsonElement(get("/sounds")).jsonArray.map { it.jsonObject }.map {
+        org.droidhubworld.timeline.host.LibrarySound(it["path"]!!.jsonPrimitive.content, it["kind"]!!.jsonPrimitive.content, it["seconds"]!!.jsonPrimitive.double)
     }
     override suspend fun allowFolder(path: String) { post("/allow-folder", "{}", "path" to path) }
 
@@ -154,6 +159,7 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {
         client.prepareGet("$base/preview-frames") {
             auth(); parameter("path", path); parameter("t", from); parameter("seconds", seconds); parameter("speed", speed)
+            timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }   // jab tak clip chale
         }.execute { r ->
             if (!r.status.isSuccess()) throw EngineException("preview HTTP ${r.status.value}")
             val body = r.bodyAsChannel()
@@ -166,6 +172,32 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
             }
         }
     }
+
+    override val canReverse get() = true
+    override val canMakeFiles get() = true
+
+    override suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? =
+        madeFile("$base/process-audio", buildJsonObject { put("dest", dest); put("path", path); put("effects", effects) }, onProgress)
+
+    override suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? =
+        madeFile("$base/reverse", buildJsonObject { put("dest", dest); put("path", path); put("start", start); put("seconds", seconds) }, onProgress)
+
+    /** Server beech-beech me pratishat bhejta hai, aakhir me nayi file ka path. Rad karne par server bhi rukta hai. */
+    private suspend fun madeFile(url: String, body: JsonObject, onProgress: (Int) -> Unit): String? =
+        client.preparePost(url) {
+            auth(); contentType(ContentType.Application.Json); setBody(body.toString())
+            timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS; socketTimeoutMillis = 600_000 }
+        }.execute { r ->
+            if (!r.status.isSuccess()) return@execute null
+            val lines = r.bodyAsChannel()
+            var made: String? = null
+            while (true) {
+                val line = lines.readUTF8Line() ?: break
+                val percent = line.toIntOrNull()
+                if (percent != null) onProgress(percent) else if (line != "failed") made = line
+            }
+            made
+        }
 
     override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? {
         val body = buildJsonObject { put("path", path); put("from", from); put("seconds", seconds) }
@@ -181,16 +213,44 @@ class HttpEngine(baseUrl: String, private val token: String? = null) : Engine {
         return if (r.status.isSuccess()) r.body() else null
     }
 
-    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>): ByteArray {
+    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, onSound: suspend (ByteArray) -> Unit) {
         val body = buildJsonObject {
             put("from", from)
             if (!music.isNullOrBlank()) put("music", music)
             putJsonArray("voices") { voices.forEach { v -> addJsonObject { put("path", v.source); put("start", v.start); put("duration", v.duration); put("volume", v.volume); put("from", v.from); put("fadeIn", v.fadeIn); put("fadeOut", v.fadeOut) } } }
             putJsonArray("clips") { clips.forEach { c -> addJsonObject { put("path", c.path); put("start", c.start); put("speed", c.speed); put("duration", c.duration); put("volume", c.volume); put("fadeIn", c.fadeIn); put("fadeOut", c.fadeOut) } } }
         }
-        val r = client.post("$base/preview-audio") { auth(); contentType(ContentType.Application.Json); setBody(body.toString()) }
-        if (!r.status.isSuccess()) throw EngineException("preview audio HTTP ${r.status.value}")
+        client.preparePost("$base/preview-audio") {
+            auth(); contentType(ContentType.Application.Json); setBody(body.toString())
+            timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
+        }.execute { r ->
+            if (!r.status.isSuccess()) throw EngineException("preview audio HTTP ${r.status.value}")
+            val sound = r.bodyAsChannel()
+            val chunk = ByteArray(32 * 1024)
+            while (true) {
+                val n = sound.readAvailable(chunk, 0, chunk.size)
+                if (n < 0) break
+                if (n > 0) onSound(chunk.copyOf(n))
+            }
+        }
+    }
+
+    override suspend fun pcm(path: String, from: Double, seconds: Double): ByteArray? {
+        val r = client.get("$base/pcm") { auth(); parameter("path", path); parameter("from", from); parameter("seconds", seconds) }
+        if (!r.status.isSuccess()) throw EngineException("pcm HTTP ${r.status.value}")
         return r.body()
+    }
+
+    /** Pehle 10 minute ke beat; ek-ek minute mangwa kar (poora gaana yaad me nahi). */
+    override suspend fun beats(path: String): List<Double> {
+        val meter = org.droidhubworld.timeline.model.Beats.Meter(8000)
+        for (minute in 0 until 10) {
+            val bytes = pcm(path, minute * 60.0, 60.0) ?: break
+            val mono = FloatArray(bytes.size / 2) { ((bytes[it * 2 + 1].toInt() shl 8) or (bytes[it * 2].toInt() and 0xFF)) / 32768f }
+            meter.feed(mono, mono.size)
+            if (mono.size < 8000 * 59) break
+        }
+        return org.droidhubworld.timeline.model.Beats.find(meter.levels)
     }
 
     override suspend fun mediaDuration(path: String): Double? =

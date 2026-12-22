@@ -1,6 +1,11 @@
 package com.jugnuclip.app.tools.makereel
 
 import android.graphics.*
+import org.droidhubworld.timeline.model.*
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.tan
 
 /** Ek scene ke text card ko kisi bhi pal par bitmap par banata hai (card.html ka Android roop). */
 class CardRenderer(private val width: Int, private val height: Int, private val scene: SpecScene) {
@@ -11,6 +16,12 @@ class CardRenderer(private val width: Int, private val height: Int, private val 
         shader = RadialGradient(0f, 0f, 1f, intArrayOf(argb(.6f), argb(.3f), argb(0f)), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP)
     }
 
+    // desktop ke Text Inspector wale text (`TextLook`)
+    private val looks = scene.lines.map { TextLook.parse(it.look) }
+    private val middles = TextRich.middles(scene.lines.mapIndexed { k, l -> TextRich.height(if (l.rule) "" else l.text, l.size) to looks[k].takeIf { it.placed }?.y }, height.toDouble())
+    private val shapes = scene.lines.mapIndexed { k, l -> if (!l.rule && textIsRich(l.text, l.color, l.anim, l.look)) Shape(l, looks[k]) else null }
+    private val dark = scene.lines.indices.any { !scene.lines[it].rule && !looks[it].placed }
+
     private fun argb(a: Float) = Color.argb((a * 255).toInt(), 0, 0, 0)
 
     fun draw(seconds: Double): Bitmap {
@@ -18,23 +29,106 @@ class CardRenderer(private val width: Int, private val height: Int, private val 
         val dur = scene.duration.toFloat(); val t = seconds.toFloat().coerceIn(0f, dur)
         if (scene.lines.isEmpty()) return bitmap
 
-        scrimPaint.alpha = (CardAnim.scrim(t, dur) * 255).toInt()
-        canvas.save(); canvas.translate(width / 2f, height / 2f); canvas.scale(width * .9f, height * .3f)
-        canvas.drawCircle(0f, 0f, 1f, scrimPaint); canvas.restore()
+        if (dark) {
+            scrimPaint.alpha = (CardAnim.scrim(t, dur) * 255).toInt()
+            canvas.save(); canvas.translate(width / 2f, height / 2f); canvas.scale(width * .9f, height * .3f)
+            canvas.drawCircle(0f, 0f, 1f, scrimPaint); canvas.restore()
+        }
 
         val out = CardAnim.exit(t, dur)
-        val heights = scene.lines.map { if (it.rule) 41f else it.size * 1.28f }
+        val heights = scene.lines.mapIndexed { k, l -> if (looks[k].placed && !l.rule) 0f else TextRich.height(if (l.rule) "" else l.text, l.size).toFloat() }
         var top = (height - heights.sum()) / 2f
         canvas.save(); canvas.scale(out.scale, out.scale, width / 2f, height / 2f)
         scene.lines.forEachIndexed { k, line ->
             val h = heights[k]
             val delay = CardAnim.delay(k, scene.lines.size, scene.duration)
-            if (line.rule) drawRule(t - delay, top + h / 2f, out.alpha)
+            if (shapes[k] != null) Unit
+            else if (line.rule) drawRule(t - delay, top + h / 2f, out.alpha)
             else drawLine(line, t, delay, top + h / 2f, out)
             top += h
         }
         canvas.restore()
+        shapes.forEachIndexed { k, shape -> shape?.draw(t, CardAnim.delay(k, scene.lines.size, scene.duration), dur, middles[k].toFloat() * height) }
         return bitmap
+    }
+
+    /** `ui/TextPaint.kt` (preview) ka Android roop: dabba, chamak, chhaya, rekha, bharav. */
+    private inner class Shape(private val line: SpecLine, private val look: TextLook) {
+        private val lines = (if (look.caps) line.text.uppercase() else line.text).split('\n')
+        private val ink = textInk(line.color).toInt()
+        private val fade = textFade(line.color, look)
+        private val pen = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = Typeface.create(when (look.font) { "serif" -> Typeface.SERIF; "mono" -> Typeface.MONOSPACE; "script" -> Typeface.create("cursive", Typeface.NORMAL); else -> Typeface.DEFAULT },
+                (if (look.bold) Typeface.BOLD else 0) or (if (look.italic) Typeface.ITALIC else 0))
+            textSize = line.size.toFloat(); strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
+        }
+        private val widths: List<Float>
+        init {
+            val most = width - 90f; val now = lines.maxOf { pen.measureText(it) }
+            if (now > most) pen.textSize = line.size * most / now
+            widths = lines.map { pen.measureText(it) }
+        }
+        private val size = pen.textSize
+        private val row = size * TextRich.LINE.toFloat()
+        private val wide = widths.max()
+        private val lift = -(pen.ascent() + pen.descent()) / 2f
+
+        private fun tint(color: String, alpha: Double) = (textInk(color).toInt() and 0xFFFFFF) or ((alpha.coerceIn(0.0, 1.0) * 255).toInt() shl 24)
+        /** CSS ka dhundhlapan -> Paint ki trijya. */
+        private fun soft(blur: Double) = maxOf(.01f, (blur * .866).toFloat())
+
+        fun draw(t: Float, delay: Float, dur: Float, middle: Float) {
+            val p = TextRich.pose(line.anim, look, t, delay, dur)
+            val alpha = p.alpha * look.opacity.toFloat()
+            if (alpha <= .004f) return
+            // poora text ek parat par: opacity chhaya, rekha aur bharav par ek saath lage
+            canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (alpha * 255).toInt())
+            canvas.translate((look.x ?: .5).toFloat() * width + p.dx, middle + p.dy)
+            canvas.rotate(look.turn.toFloat() + p.turn); canvas.scale(p.scale, p.scale); canvas.skew(tan(p.skew * PI / 180).toFloat(), 0f)
+            pen.maskFilter = if (p.blur > .5f) BlurMaskFilter(p.blur, BlurMaskFilter.Blur.NORMAL) else null
+            paint(p.shown, t - maxOf(delay, look.from.toFloat()))
+            canvas.restore()
+        }
+
+        private fun paint(shown: Float, since: Float) {
+            val left = -wide / 2; val top = -row * lines.size / 2
+            look.plate?.let {
+                val d = it.pad.toFloat()
+                canvas.drawRoundRect(left - d, top - d, left + wide + d, -top + d, it.round.toFloat(), it.round.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint(it.color, it.alpha) })
+            }
+            val typed = TextRich.typed(lines, shown)
+            fun each(draw: (String, Int, Float, Float) -> Unit) = lines.forEachIndexed { i, s ->
+                val x = left + (wide - widths[i]) * (look.align + 1) / 2f; val mid = top + row * (i + .5f)
+                val stop = typed[i]
+                if (stop < 0) draw(s, i, x, mid)
+                else if (stop > 0) { canvas.save(); canvas.clipRect(-9999f, -9999f, x + pen.measureText(s, 0, stop), 9999f); draw(s, i, x, mid); canvas.restore() }
+            }
+            val edge = look.stroke?.let { 2 * it.width.toFloat() } ?: 0f
+            fun coat(color: Int, brush: List<Pair<Float, Long>>?, outline: Boolean) = each { s, i, x, mid ->
+                pen.color = color; pen.style = if (outline) Paint.Style.STROKE else Paint.Style.FILL; pen.strokeWidth = edge
+                pen.shader = brush?.let { b -> LinearGradient(0f, mid - .6f * size, 0f, mid + .6f * size, b.map { it.second.toInt() }.toIntArray(), b.map { it.first }.toFloatArray(), Shader.TileMode.CLAMP) }
+                canvas.drawText(s, x, mid + lift, pen)
+                if (look.underline) {
+                    val grow = if (outline) edge / 2 else 0f
+                    pen.shader = null; pen.style = Paint.Style.FILL; if (brush != null) pen.color = brush.last().second.toInt()
+                    val y = mid + lift + .12f * size
+                    canvas.drawRect(x - grow, y - grow, x + widths[i] + grow, y + .06f * size + grow, pen)
+                }
+            }
+            look.glow?.let { g -> repeat(2) { pen.setShadowLayer(soft(g.size), 0f, 0f, tint(g.color, 1.0)); coat(tint(g.color, 1.0), null, edge > 0) } }
+            val shade = look.shade
+            if (shade != null) { val a = shade.angle * PI / 180; pen.setShadowLayer(soft(shade.blur), (cos(a) * shade.far).toFloat(), (sin(a) * shade.far).toFloat(), tint(shade.color, shade.alpha)) } else pen.clearShadowLayer()
+            if (edge > 0) coat(tint(look.stroke!!.color, 1.0), null, true) else if (shade != null) coat(fade?.let { it[it.size / 2].second.toInt() } ?: ink, null, false)
+            pen.clearShadowLayer()
+            coat(ink, fade, false)
+            val sweep = (since - .5f) / 1.2f
+            if (line.color == "gold" && look.second.isEmpty() && sweep > 0f && sweep < 1f) each { s, i, x, mid ->
+                val c = x + widths[i] * (-1.26f + 3.52f * CardAnim.bezier(.42f, 0f, .58f, 1f, sweep)); val half = widths[i] * .31f
+                pen.shader = LinearGradient(c - half, 0f, c + half, 0f, intArrayOf(0x00FFFFFF, 0xF2FFFFFF.toInt(), 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+                canvas.drawText(s, x, mid + lift, pen)
+            }
+            pen.shader = null
+        }
     }
 
     private fun drawRule(since: Float, y: Float, alpha: Float) {

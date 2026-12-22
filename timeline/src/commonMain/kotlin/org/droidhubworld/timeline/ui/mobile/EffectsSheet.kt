@@ -48,7 +48,7 @@ internal fun EffectsSheet(picture: ImageBitmap?, picked: String, all: Boolean, o
                                     val line = 2.dp.toPx()
                                     drawCircle(Color.White, size.width / 2 - line, style = androidx.compose.ui.graphics.drawscope.Stroke(line))
                                     drawLine(Color.White, Offset(size.width * .2f, size.height * .3f), Offset(size.width * .8f, size.height * .7f), line)
-                                } else if (picture != null) Thumb(picture, id, if (id in Effects.MOTION || id == "flash" || Effects.kind(id) > 0) seconds else 0f, soon)
+                                } else if (picture != null) EffectThumb(picture, id, if (id in Effects.MOTION || id == "flash" || Effects.kind(id) > 0) seconds else 0f, soon)
                             }
                             Text(s.effectNames.getOrElse(i) { id }, Modifier.padding(top = 6.dp), color = if (soon) Mo.Dim else Color.White, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -60,8 +60,9 @@ internal fun EffectsSheet(picture: ImageBitmap?, picked: String, all: Boolean, o
     }
 }
 
+/** `picture` par effect ka ek pal. */
 @Composable
-private fun Thumb(picture: ImageBitmap, id: String, seconds: Float, soon: Boolean) {
+internal fun EffectThumb(picture: ImageBitmap, id: String, seconds: Float, soon: Boolean) {
     val look = Effects.color(null, id, seconds.toDouble())
     val color = look?.let { m ->
         ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(

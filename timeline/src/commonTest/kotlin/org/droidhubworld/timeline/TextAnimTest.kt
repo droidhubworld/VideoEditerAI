@@ -6,6 +6,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TextAnimTest {
+    @Test fun shadeFadesInTheSameTimeOnLongClips() {
+        assertEquals(.5f, TextAnim.scrim(.16f, 4f), .01f)                    // chhoti clip: pehle jaisa
+        assertEquals(1f, TextAnim.scrim(1f, 600f)); assertEquals(1f, TextAnim.scrim(598f, 600f))
+        assertEquals(0f, TextAnim.scrim(0f, 600f)); assertEquals(0f, TextAnim.scrim(600f, 600f))
+    }
+
     @Test fun lineComesInAndCardLeaves() {
         for (anim in listOf("zin", "zout", "fl", "fr")) {
             assertEquals(0f, TextAnim.entry(anim, 0f, .1f).alpha)

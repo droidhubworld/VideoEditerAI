@@ -31,13 +31,20 @@ object Transitions {
         "wipedown", "wiperight", "slideright", "slidedown", "diamond", "diagtr", "diagbl", "diagbr",
         "wiperadial2", "rubber", "eraser", "venetian", "slidefade", "slidefader", "slidefadel", "sliding", "smooth", "whippanup", "whippan", "whippanleft", "tunnelzoom", "snapcut", "dynamic", "dynamic2", "camera", "camera2", "afterimage", "splitv", "splitpanel", "grid", "double", "hips", "collage", "cinematic", "tear", "celflame", "lightburst", "filmburn", "exposure", "exposure2", "exposure3", "ambient", "crossfade", "crossfade2", "tvglitch", "tvglitch2", "pixels", "pixelsorter", "pixelsorter2", "os95")
     const val SECONDS = 0.5
-    const val MIN_SECONDS = 0.2
-    const val MAX_SECONDS = 2.0
+    const val MIN_SECONDS = 0.1
+    const val MAX_SECONDS = 3.0
+    /** Phone aur library ki chhoti patti ki seema (Inspector poori deta hai). */
+    val SHORT = 0.2..2.0
+    /** Chaal: ek jaisi, dheere shuru, dheere khatm, dono. */
+    val EASES = listOf("", "cubein", "cubeout", "cubeinout")
 
     /** Is clip par transition kitni der; 0 = nahi. Clip ki aadhi lambai se zyada nahi. */
     fun seconds(c: Clip) = seconds(c.transition, c.transitionSeconds, c.duration)
     fun seconds(id: String, wanted: Double, duration: Double) =
         if (id in IDS && id.isNotEmpty()) minOf(wanted.coerceIn(MIN_SECONDS, MAX_SECONDS), duration / 2) else 0.0
+
+    /** Clip ki apni chaal ke saath. */
+    fun pose(id: String, p: Float, ease: String) = pose(id, if (ease.isEmpty()) p else Ease.at(ease, p.coerceIn(0f, 1f).toDouble()).toFloat())
 
     /** `p` = 0 (shuru) .. 1 (khatam). */
     fun pose(id: String, p: Float): TransitionPose = when (id) {

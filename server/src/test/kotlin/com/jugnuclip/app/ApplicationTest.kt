@@ -9,6 +9,7 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
+import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class ApplicationTest {
@@ -90,6 +91,61 @@ class ApplicationTest {
             // 4s reel, 1s se: 3s x 44100 x 4 byte
             val size = r.readRawBytes().size
             assertTrue(kotlin.math.abs(size - 3 * 44100 * 4) < 44100, "size=$size")
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
+    fun previewAudioFromTheMiddleOfLongVideo() = testApplication {
+        application { module() }
+        val dir = java.nio.file.Files.createTempDirectory("preview-long").toFile()
+        try {
+            // 5 minute: pehle 200s khamosh, phir aawaz
+            val f = java.io.File(dir, "l.mp4")
+            assertEquals(0, ProcessBuilder(Config.ffmpegCmd(), "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:r=5:d=300", "-f", "lavfi", "-i", "sine=duration=300",
+                "-af", "volume=0:enable='lt(t,200)'", "-shortest", f.path).inheritIO().start().waitFor())
+            val music = java.io.File(dir, "m.wav")
+            assertEquals(0, ProcessBuilder(Config.ffmpegCmd(), "-v", "error", "-f", "lavfi", "-i", "sine=frequency=300:duration=7", music.path).inheritIO().start().waitFor())
+            client.post("/allow-folder?path=${dir.path}")
+            suspend fun sound(from: Int, extra: String = "") = client.post("/preview-audio") {
+                setBody("""{"from":$from,$extra"clips":[{"path":"${f.path}","start":0,"speed":1,"duration":300}]}""") }.readRawBytes()
+            fun loud(b: ByteArray, second: Double): Int { val i = (second * 44100).toInt() * 4; return (i until i + 8000 step 2).maxOf { kotlin.math.abs((b[it + 1].toInt() shl 8) or (b[it].toInt() and 0xFF)) } }
+            val b = sound(195)
+            assertTrue(kotlin.math.abs(b.size - 105 * 44100 * 4) < 44100, "size=${b.size}")
+            assertTrue(loud(b, 4.0) < 100, "pehle khamoshi: ${loud(b, 4.0)}")
+            assertTrue(loud(b, 6.0) > 1000, "phir aawaz: ${loud(b, 6.0)}")
+            // gaana ghoom kar aur 290s se bolna shuru: dono sahi jagah
+            val m = sound(280, """"music":"${music.path}","voices":[{"path":"${music.path}","start":100,"duration":190,"from":0}],""")
+            assertTrue(kotlin.math.abs(m.size - 20 * 44100 * 4) < 44100, "size=${m.size}")
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
+    fun skippingKeepsTheRightPartOfEachClip() {
+        fun part(start: Double, duration: Double, speed: Double = 1.0) = com.jugnuclip.app.routes.AudioPart(null, start, speed, duration, fadeIn = 1.0, fadeOut = 1.0)
+        val left = com.jugnuclip.app.routes.dropBefore(listOf(part(0.0, 10.0), part(5.0, 20.0, 2.0), part(0.0, 3.0)), 14.0)
+        assertEquals(listOf(13.0 to 16.0, 0.0 to 3.0), left.map { it.start to it.duration })   // 4s aage, dugni speed = 8s
+        assertEquals(listOf(0.0, 1.0), left.map { it.fadeIn })
+    }
+
+    @Test
+    fun pcmGivesRealSoundForVideoAndSong() = testApplication {
+        application { module() }
+        val dir = java.nio.file.Files.createTempDirectory("pcm").toFile()
+        try {
+            fun make(name: String, vararg input: String) = java.io.File(dir, name).also { out ->
+                assertEquals(0, ProcessBuilder(listOf(Config.ffmpegCmd(), "-v", "error") + input + out.path).inheritIO().start().waitFor())
+            }
+            val song = make("m.wav", "-f", "lavfi", "-i", "sine=frequency=300:duration=4")
+            val video = make("a.mp4", "-f", "lavfi", "-i", "testsrc=duration=3:size=160x120:rate=30", "-f", "lavfi", "-i", "sine=duration=3", "-shortest")
+            val silent = make("b.mp4", "-f", "lavfi", "-i", "testsrc=duration=1:size=160x120:rate=30")
+            assertEquals(HttpStatusCode.NotFound, client.get("/pcm?path=${song.path}").status)   // folder ki ijazat se pehle nahi
+            client.post("/allow-folder?path=${dir.path}")
+            val b = client.get("/pcm?path=${song.path}&from=1&seconds=60").readRawBytes()
+            assertTrue(kotlin.math.abs(b.size - 3 * 8000 * 2) < 800, "size=${b.size}")
+            assertTrue((0 until b.size / 2).maxOf { kotlin.math.abs((b[it * 2 + 1].toInt() shl 8) or (b[it * 2].toInt() and 0xFF)) } > 1000)
+            assertTrue(client.get("/pcm?path=${video.path}&from=0&seconds=2").readRawBytes().size > 2 * 8000)
+            assertEquals(0, client.get("/pcm?path=${silent.path}").readRawBytes().size)
+            assertTrue(client.get("/duration?path=${song.path}").bodyAsText().contains("\"seconds\":4.0"))
         } finally { dir.deleteRecursively() }
     }
 
@@ -219,5 +275,57 @@ class FormMemoryRouteTest {
         val got = client.get("/forms").bodyAsText()
         assertTrue("नमस्ते दुनिया" in got && "\"x\"" !in got)   // string rakhi, number nahi
         client.put("/forms") { setBody("{}") }                    // saaf karke chhodo
+    }
+
+    @Test
+    fun reverseMakesTheLastPictureFirst() = testApplication {
+        application { module() }
+        val dir = java.nio.file.Files.createTempDirectory("reverse-t").toFile()
+        try {
+            val f = java.io.File(dir, "a.mp4")   // 0-1.5s laal, phir neela
+            assertEquals(0, ProcessBuilder(Config.ffmpegCmd(), "-v", "error", "-f", "lavfi", "-i", "color=red:s=160x120:r=25:d=1.5", "-f", "lavfi", "-i", "color=blue:s=160x120:r=25:d=1.5",
+                "-f", "lavfi", "-i", "sine=duration=3", "-filter_complex", "[0][1]concat=n=2[v]", "-map", "[v]", "-map", "2:a", "-pix_fmt", "yuv420p", f.path).inheritIO().start().waitFor())
+            client.post("/allow-folder?path=${dir.path}")
+            val lines = client.post("/reverse") { setBody("""{"path":"${f.path}","start":0.5,"seconds":2.5,"dest":"${dir.path}/input/raw"}""") }.bodyAsText().trim().lines()
+            assertEquals("100", lines[lines.size - 2])
+            val made = java.io.File(lines.last())
+            assertTrue(made.isFile && made.parentFile.path.endsWith("input/raw") && made.parentFile.list()!!.size == 1, lines.toString())
+            assertTrue(kotlin.math.abs(com.jugnuclip.app.routes.durationSeconds(made)!! - 2.5) < 0.15 && com.jugnuclip.app.routes.hasAudio(made))
+            fun pixel(at: Double) = ProcessBuilder(Config.ffmpegCmd(), "-v", "error", "-ss", "$at", "-i", made.path, "-frames:v", "1", "-vf", "scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1")
+                .start().inputStream.readBytes().map { it.toInt() and 255 }
+            assertTrue(pixel(0.2)[2] > 150 && pixel(0.2)[0] < 80, "shuru neela: ${pixel(0.2)}")
+            assertTrue(pixel(2.2)[0] > 150 && pixel(2.2)[2] < 80, "ant laal: ${pixel(2.2)}")
+            assertEquals(HttpStatusCode.NotFound, client.post("/reverse") { setBody("""{"path":"/etc/hosts","seconds":1,"dest":"${dir.path}"}""") }.status)
+            assertEquals(HttpStatusCode.NotFound, client.post("/reverse") { setBody("""{"path":"${f.path}","seconds":1,"dest":"/etc"}""") }.status)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
+    fun revealOnlyKnownFiles() = testApplication {
+        application { module() }
+        assertEquals(HttpStatusCode.NotFound, client.post("/reveal?path=/nonexistent-xyz.mp4").status)
+        assertEquals(HttpStatusCode.NotFound, client.post("/reveal?path=${Config.root.path}").status)   // folder, file nahi
+        assertEquals(HttpStatusCode.NotFound, client.post("/reveal?path=/etc/hosts").status)            // kaam ke folder ke bahar
+    }
+
+    @Test
+    fun ownSoundsCanBePlayedButNothingElseInThePrivateFolder() = testApplication {
+        application { module() }
+        val list = Json.parseToJsonElement(client.get("/sounds").bodyAsText()).jsonArray.map { it.jsonObject }
+        assertTrue(list.size >= 10)
+        assertTrue(list.all { it["kind"]!!.jsonPrimitive.content in setOf("whoosh", "click", "transition", "pop", "impact") })
+        val path = list.first()["path"]!!.jsonPrimitive.content
+        assertEquals(HttpStatusCode.OK, client.get("/file") { parameter("path", path) }.status)
+        val outside = java.io.File(Config.appHome, "config.json").path
+        assertEquals(HttpStatusCode.NotFound, client.get("/file") { parameter("path", outside) }.status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/file") { parameter("path", java.io.File(path).parent + "/../config.json") }.status)
+    }
+
+    @Test
+    fun folderCommandPerSystem() {
+        val f = java.io.File("/v/a b.mp4")
+        assertEquals(listOf("open", "-R", "/v/a b.mp4"), com.jugnuclip.app.routes.folderCommand(f, true, "Mac OS X"))
+        assertEquals(listOf("explorer.exe", "/select,/v/a b.mp4"), com.jugnuclip.app.routes.folderCommand(f, true, "Windows 11"))
+        assertEquals(listOf("xdg-open", "/v"), com.jugnuclip.app.routes.folderCommand(f, true, "Linux"))
     }
 }

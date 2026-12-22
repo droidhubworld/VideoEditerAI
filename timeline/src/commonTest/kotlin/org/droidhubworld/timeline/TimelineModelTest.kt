@@ -35,6 +35,14 @@ class TimelineModelTest {
         assertEquals(listOf("b", "c", "a"), TimelineModel.move(timeline, 0, 2).names())
     }
 
+    @Test fun clipCanBeHoursLong() {
+        val long = TimelineModel.setDuration(timeline, 0, 7200.0)
+        assertEquals(7200.0, long.clips[0].duration)
+        val cut = TimelineModel.split(long, 3600.0)
+        assertEquals(listOf(3600.0, 3600.0), cut.clips.take(2).map { it.duration })
+        assertEquals(7190.0, TimelineModel.trimStart(long, 0, 10.0).clips[0].duration)
+    }
+
     @Test fun undoRedo() {
         val h = History(timeline).push(TimelineModel.delete(timeline, 0))
         assertTrue(h.dirty); assertEquals(timeline, h.undo().present); assertFalse(h.undo().dirty); assertEquals(h.present, h.undo().redo().present)

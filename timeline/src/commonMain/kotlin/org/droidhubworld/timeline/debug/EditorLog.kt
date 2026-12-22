@@ -8,6 +8,7 @@ import org.droidhubworld.timeline.model.History
 import org.droidhubworld.timeline.model.Overlay
 import org.droidhubworld.timeline.model.TextItem
 import org.droidhubworld.timeline.model.Timeline
+import org.droidhubworld.timeline.model.TimelineModel
 import org.droidhubworld.timeline.model.Voice
 import kotlin.math.abs
 import kotlin.math.round
@@ -65,7 +66,7 @@ object EditorLog {
     fun clipShown(i: Int, c: Clip, time: Double, playing: Boolean) {
         if (!available) return
         val plain = mapOf("speed" to 1.0, "volume" to 1.0, "opacity" to 1.0, "zoom" to 1.0, "panX" to 0.5, "panY" to 0.5, "rotate" to 0, "fadeIn" to 0.0, "fadeOut" to 0.0)
-        val on = cf(c).filter { (k, v) -> k != "source" && k != "start" && show(v) !in setOf("''", "[]", "{}", "none") && plain[k] != v }
+        val on = cf(c).filter { (k, v) -> k != "source" && k != "start" && show(v) !in setOf("''", "[]", "{}", "none", "false") && plain[k] != v }
         event("clip", "clip[$i] ${show(c.source)} shown at ${fmt(time)}s (${if (playing) "playing" else "paused"}): " + fields(on))
     }
 
@@ -201,7 +202,7 @@ object EditorLog {
         val e = 1e-6
         t.clips.forEachIndexed { i, c ->
             val n = "clip[$i]"
-            if (c.duration < 0.5 - e || c.duration > 60.0 + e) out += "$n duration ${fmt(c.duration)}s is outside 0.5 … 60s"
+            if (c.duration < TimelineModel.MIN - e) out += "$n duration ${fmt(c.duration)}s is below ${TimelineModel.MIN}s"
             if (c.speed < 0.3 - 1e-3 || c.speed > 4.0 + 1e-3) out += "$n speed ${fmt(c.speed)} is outside 0.3 … 4"
             if (c.volume < -e || c.volume > 1 + e) out += "$n volume ${fmt(c.volume)} is outside 0 … 1"
             if (c.opacity < -e || c.opacity > 1 + e) out += "$n opacity ${fmt(c.opacity)} is outside 0 … 1"
@@ -289,14 +290,14 @@ object EditorLog {
         "filter" to c.filter, "transition" to c.transition, "transitionSeconds" to c.transitionSeconds, "rotate" to c.rotate, "opacity" to c.opacity,
         "zoom" to c.zoom, "panX" to c.panX, "panY" to c.panY, "adjust" to c.adjust, "animIn" to c.animIn, "animOut" to c.animOut, "original" to c.original,
         "effects" to c.effects, "crop" to c.crop, "chroma" to c.chroma, "fadeIn" to c.fadeIn, "fadeOut" to c.fadeOut, "curve" to c.curve, "mask" to c.mask,
-        "keys" to c.keys, "preMute" to c.preMute,
+        "keys" to c.keys, "preMute" to c.preMute, "place" to c.place, "grade" to c.grade, "off" to c.off, "strength" to c.strength, "ease" to c.ease, "preset" to c.preset, "rest" to c.rest,
     )
     private fun of(o: Overlay) = listOf(
         "source" to o.source, "start" to o.start, "duration" to o.duration, "x" to o.x, "y" to o.y, "width" to o.width, "lane" to o.lane, "hidden" to o.hidden,
         "opacity" to o.opacity, "filter" to o.filter, "adjust" to o.adjust, "animIn" to o.animIn, "animOut" to o.animOut, "zoom" to o.zoom, "panX" to o.panX,
         "panY" to o.panY, "motion" to o.motion, "from" to o.from, "total" to o.total, "speed" to o.speed, "volume" to o.volume, "original" to o.original,
         "effects" to o.effects, "crop" to o.crop, "chroma" to o.chroma, "fadeIn" to o.fadeIn, "fadeOut" to o.fadeOut, "curve" to o.curve, "mask" to o.mask,
-        "keys" to o.keys, "preMute" to o.preMute,
+        "keys" to o.keys, "preMute" to o.preMute, "place" to o.place, "off" to o.off, "strength" to o.strength, "preset" to o.preset, "rest" to o.rest,
     )
     private fun vf(v: Voice) = listOf(
         "source" to v.source, "start" to v.start, "duration" to v.duration, "volume" to v.volume, "from" to v.from, "total" to v.total, "original" to v.original,

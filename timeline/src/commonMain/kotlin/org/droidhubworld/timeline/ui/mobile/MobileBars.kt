@@ -42,7 +42,8 @@ internal fun MobileTopBar(
             }
         }
         if (onSave != null && dirty) Text(s.save, Modifier.clip(RoundedCornerShape(16.dp)).background(glass).clickable(onClick = onSave).padding(horizontal = 14.dp, vertical = 8.dp), color = Color.White, fontSize = 13.sp)
-        Box(Modifier.size(40.dp).clip(CircleShape).background(glass), contentAlignment = Alignment.Center) { IconBtn(Icon.Upload, onExport, canExport, size = 24.dp, tint = Color.White) }
+        Text(s.export, Modifier.clip(RoundedCornerShape(20.dp)).background(if (canExport) Mo.Pick else glass).clickable(enabled = canExport, onClick = onExport).padding(horizontal = 16.dp, vertical = 10.dp),
+            color = if (canExport) Mo.Bg else Mo.Dim, fontSize = 13.sp)
         Box {
             Box(Modifier.size(40.dp).clip(CircleShape).background(glass), contentAlignment = Alignment.Center) { IconBtn(Icon.More, { menu = true }, size = 22.dp, tint = Color.White) }
             DropdownMenu(menu, { menu = false }, containerColor = Mo.Surface) {
@@ -61,8 +62,17 @@ internal val LocalLogTimeline = androidx.compose.runtime.compositionLocalOf<org.
 
 internal val LocalToolbarScroll = androidx.compose.runtime.compositionLocalOf<androidx.compose.foundation.ScrollState?> { null }
 
+/** Desktop ke inspector me wahi tools lakeer ki jagah jaali me. */
+internal val LocalToolGrid = androidx.compose.runtime.compositionLocalOf { false }
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MobileToolbar(onCollapse: (() -> Unit)?, tools: @Composable RowScope.() -> Unit) {
+    if (LocalToolGrid.current) {
+        // inspector ke andar: band karna aur scroll inspector sambhalta hai
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) { tools() }
+        return
+    }
     Row(Modifier.fillMaxWidth().background(Mo.Surface).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onCollapse != null) Box(Modifier.padding(start = 10.dp).size(40.dp).clip(CircleShape).background(Mo.Bg).clickable(onClick = onCollapse), contentAlignment = Alignment.Center) {
             EdIcon(Icon.Down, 22.dp, Mo.Text)
@@ -72,19 +82,27 @@ internal fun MobileToolbar(onCollapse: (() -> Unit)?, tools: @Composable RowScop
 }
 
 @Composable
-internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, soon: Boolean = false, onClick: () -> Unit) {
     val labels = LocalEditorLabels.current
     val timelineNow = LocalLogTimeline.current
     val tapped = {
         org.droidhubworld.timeline.debug.EditorLog.tap(label, when (label) { labels.split -> "split"; labels.delete -> "delete"; labels.duplicate -> "duplicate"; else -> null }, timelineNow)
         onClick()
     }
-    val color = if (enabled) Mo.Text else Mo.Dim.copy(alpha = 0.45f)
+    val color = if (!enabled) Mo.Dim.copy(alpha = 0.45f) else if (soon) Mo.Dim else Mo.Text
     Column(Modifier.widthIn(min = 70.dp).clickable(enabled = enabled, onClick = tapped).padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         EdIcon(icon, 22.dp, color)
-        Text(label, color = color, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+        Text(label, color = color, fontSize = 11.sp, lineHeight = 13.sp, maxLines = if (soon) 3 else 2, textAlign = TextAlign.Center)
     }
+}
+
+/** Jo abhi bane nahi: dhundhle, dabane par "jald aayega". */
+@Composable
+internal fun RowScope.SoonTools(names: String, onSoon: () -> Unit) {
+    ToolDivider()
+    val mark = LocalEditorLabels.current.soonShort
+    names.split(',').forEach { MobileTool(Icon.Sparkle, "${it.replace('\n', ' ')}\n$mark", soon = true, onClick = onSoon) }
 }
 
 /** Tools ke samooh ke beech patli lakeer. */

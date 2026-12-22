@@ -34,12 +34,12 @@ export default function AuthForm({ mode, onSubmit }) {
         <label htmlFor="password">{t.password}</label>
         <input id="password" type="password" required minLength={signup ? 8 : undefined}
                autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-        {signup && <small className="muted">{t.passwordHint}</small>}
-        {signup && <small className="muted agree">{LEGAL[lang].agree} <Link to="/terms">{LEGAL[lang].terms.title}</Link> · <Link to="/privacy">{LEGAL[lang].privacy.title}</Link></small>}
-        {!signup && canReset && <small><Link to="/forgot">{t.forgotLink}</Link></small>}
+        {signup && <small className="field-hint">{t.passwordHint}</small>}
+        {signup && <small className="agree">{LEGAL[lang].agree} <Link to="/terms">{LEGAL[lang].terms.title}</Link> · <Link to="/privacy">{LEGAL[lang].privacy.title}</Link></small>}
+        {!signup && canReset && <small className="field-hint"><Link to="/forgot">{t.forgotLink}</Link></small>}
         <button className="btn btn-primary btn-block" disabled={busy}>{busy ? t.working : signup ? t.signup : t.login}</button>
       </form>
-      <p className="muted center">
+      <p className="auth-foot">
         {signup ? t.haveAccount : t.noAccount}{" "}
         <Link to={signup ? "/login" : "/signup"}>{signup ? t.login : t.signup}</Link>
       </p>

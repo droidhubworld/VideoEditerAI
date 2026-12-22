@@ -19,3 +19,6 @@ cloud.url.release=https://cloud.example.com
 # release.keystore.password=
 # release.key.alias=
 # release.key.password=
+
+# Desktop app `./gradlew :app:desktopApp:run` ke liye Tools ka folder (sirf development)
+# videomaker.tools=/path/to/Tools

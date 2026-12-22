@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.ui
 
+import org.droidhubworld.timeline.model.CanvasBack
+import org.droidhubworld.timeline.model.textureBytes
 import org.droidhubworld.timeline.model.Timeline
 import org.droidhubworld.timeline.model.Stickers
 import org.droidhubworld.timeline.model.Overlay
@@ -56,7 +58,7 @@ private object FrameCache {
     private val pictures = LinkedHashMap<String, ImageBitmap>()
     fun picture(path: String) = pictures[path]
     suspend fun loadPicture(host: TimelineHost, path: String): ImageBitmap? = pictures[path]
-        ?: runCatching { val bytes = if (Stickers.isSticker(path)) Stickers.bytes(path) else host.image(path); withContext(Dispatchers.Default) { bytes.decodeToImageBitmap() } }.getOrNull()
+        ?: runCatching { val bytes = when { Stickers.isSticker(path) -> Stickers.bytes(path); path.startsWith("tex:") -> CanvasBack.textureBytes(path.drop(4)); else -> host.image(path) }; withContext(Dispatchers.Default) { bytes.decodeToImageBitmap() } }.getOrNull()
             ?.also { pictures[path] = it; while (pictures.size > 20) pictures.remove(pictures.keys.first()) }
 
     private fun shrink(b: ImageBitmap): ImageBitmap {

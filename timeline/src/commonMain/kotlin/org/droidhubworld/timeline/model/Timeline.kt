@@ -7,6 +7,7 @@ package org.droidhubworld.timeline.model
 data class TextItem(
     val text: String = "", val color: String = "white", val anim: String = "zin", val size: Int = 110,
     val extra: Any? = null,
+    val look: String = "",   // `TextLook`: Text Inspector (font, rekha, jagah, harkat); khali = purana seedha roop
 )
 
 data class Clip(
@@ -45,6 +46,14 @@ data class Clip(
     val keys: String = "",   // `Keys` (keyframe)
     /** Mute karne se pehle ki awaaz (unmute par wahi lautti hai); 0 = koi nahi. */
     val preMute: Double = 0.0,
+    val place: String = "",   // `Place`: azaad jagah, ghumav, palat
+    val grade: String = "",   // `Grade`: curves aur rang ke pahiye
+    val off: Boolean = false,   // `shown`: Inspector OFF
+    val strength: Double = 1.0,   // effect (`motion`) kitna, 0..1
+    val ease: String = "",   // transition ki chaal (`Ease`)
+    val preset: String = "",   // `PresetMark`: kaunsa preset laga hai, kitna
+    /** Sirf ek cheez band (yaad rehti hai): `Rest`. */
+    val rest: String = "",
 )
 
 /**
@@ -77,6 +86,10 @@ data class Overlay(
     val mask: String = "",   // `Mask`
     val keys: String = "",   // `Keys` (keyframe)
     val preMute: Double = 0.0,   // `Clip.preMute` jaisa
+    val locked: Boolean = false,   // `Locks`
+    val place: String = "",   // `Place`: sirf ghumav aur palat (jagah `x`, `y`)
+    val off: Boolean = false,   // `shown`: Inspector OFF
+    val strength: Double = 1.0, val preset: String = "", val rest: String = "",   // `Clip` jaise hi
 ) {
     fun shows(t: Double) = t >= start - 1e-6 && t < start + duration - 1e-6
 }
@@ -93,8 +106,11 @@ data class Voice(
     val fadeIn: Double = 0.0, val fadeOut: Double = 0.0,
     val curve: String = "",   // `SpeedCurve` (Voice me sirf export: video overlay ki aawaz)
     val muted: Boolean = false,   // patti band: na preview me, na export me (volume jaisa ka taisa)
+    val locked: Boolean = false,   // `Locks`
 ) {
     val length get() = maxOf(total, from + duration)
+    /** Jo file user ne jodi thi (`source` cleanup / effect wali copy ho sakti hai). */
+    val file get() = original.ifEmpty { source }
 }
 
 data class Timeline(
@@ -108,6 +124,15 @@ data class Timeline(
     val export: String = "",   // `ExportSettings.encode()`; khali = default
     /** true = text / sticker / awaaz main track ke saath khiskte aur hatte hain; false = apni jagah rehte hain. */
     val linked: Boolean = true,
+    /** Timeline par lagaye nishaan (second); desktop par "M". */
+    val markers: List<Double> = emptyList(),
+    /** Nishaan (chapter) ke naam: `Chapters.key(samay)` -> naam. */
+    val markerNames: Map<String, String> = emptyMap(),
+    val videoLocked: Boolean = false,   // `Locks`: mukhya video patti par tala (sirf desktop maanta hai)
+    /** Media ke user ke diye naam (`source` -> naam); file ka naam nahi badalta. */
+    val names: Map<String, String> = emptyMap(),
+    /** Library me rakhi awaazein jo timeline par ho ya na ho: `source` -> "audio" / "music" / "sfx" (kis tab me). */
+    val shelf: Map<String, String> = emptyMap(),
 ) {
     val totalSeconds get() = clips.sumOf { it.duration }
 }

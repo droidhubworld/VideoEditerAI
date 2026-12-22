@@ -9,7 +9,8 @@ import kotlin.math.roundToInt
  */
 object TimelineModel {
     const val MIN = 0.5
-    const val MAX = 60.0
+    /** Poore din ki clip: asal me koi seema nahi (pehle 60 second thi), bas galat number se bachav. */
+    const val MAX = 86_400.0
 
     /** Dasve hisse tak (timeline.json me 2.9999999 na jaye). */
     fun round1(v: Double) = (v * 10).roundToInt() / 10.0
@@ -99,10 +100,17 @@ object TimelineModel {
         val start = round1(at.coerceIn(0.0, maxOf(0.0, total - 1.0)))
         val duration = round1(minOf(if (length > 0) length else 3.0, total - start).coerceAtLeast(MIN))
         val o = Overlay(source, start, duration, width = width, total = length)
+        return putOverlay(r, o)
+    }
+    /** Copy ki hui overlay `o.start` par: video ke ant se aage nahi. */
+    fun pasteOverlay(r: Timeline, o: Overlay) = putOverlay(r, o.copy(start = round1(o.start), duration = round1(minOf(o.duration, r.totalSeconds - o.start).coerceAtLeast(MIN))))
+
+    /** Pehli khali patti me, `o.lane` se upar; chhupi ya tala lagi patti me nahi. */
+    private fun putOverlay(r: Timeline, o: Overlay): Timeline {
         val lanes = overlayLanes(r.overlays)
         val others = r.overlays.mapIndexed { k, it -> it.copy(lane = lanes[k]) }
-        var lane = freeLane(others, o, 0)
-        while (others.any { it.lane == lane && it.hidden }) lane = freeLane(others, o, lane + 1)   // band patti me mat daalo
+        var lane = freeLane(others, o, o.lane)
+        while (others.any { it.lane == lane && (it.hidden || it.locked) }) lane = freeLane(others, o, lane + 1)
         return r.copy(overlays = others + o.copy(lane = lane))
     }
     fun setOverlay(r: Timeline, i: Int, o: Overlay) = placeOverlay(r, i, o)
@@ -245,6 +253,9 @@ object TimelineModel {
 
     /** Aakhir me nayi clips. */
     fun append(r: Timeline, added: List<Clip>) = if (added.isEmpty()) r else r.copy(clips = r.clips + added)
+
+    /** `index` par nayi clips; jude overlay / awaaz saath khiskte hain. */
+    fun insert(r: Timeline, added: List<Clip>, index: Int) = added.foldIndexed(r) { k, now, c -> move(append(now, listOf(c)), now.clips.size, index + k) }
 
     fun delete(r: Timeline, i: Int) = if (i !in r.clips.indices) r
         else follow(r, r.copy(clips = r.clips.filterIndexed { k, _ -> k != i }), r.clips.indices.map { if (it == i) null else if (it > i) it - 1 else it })

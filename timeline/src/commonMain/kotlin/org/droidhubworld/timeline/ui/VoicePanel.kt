@@ -24,8 +24,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.droidhubworld.timeline.host.LocalEditorLabels
 import org.droidhubworld.timeline.host.TimelineHost
+import org.droidhubworld.timeline.model.Locks
+import org.droidhubworld.timeline.model.Sound
 import org.droidhubworld.timeline.model.Timeline
 import org.droidhubworld.timeline.model.Voice
+import org.droidhubworld.timeline.model.Voices
 import org.droidhubworld.timeline.preview.PanelBackHandler
 import kotlin.time.TimeSource
 
@@ -40,12 +43,16 @@ internal class VoiceSession {
     var seconds by mutableStateOf(0)
     var start: () -> Unit = {}
     var stop: () -> Unit = {}
+    /** Roko aur is record ko fenk do. */
+    var cancel: () -> Unit = {}
 }
 
 @Composable
 internal fun rememberVoiceSession(
     host: TimelineHost, timeline: Timeline, time: Double, playing: Boolean, onPlay: () -> Unit, onSeek: (Double) -> Unit,
     onRecording: (Boolean) -> Unit, onChange: (Timeline) -> Unit,
+    /** true (desktop): sirf purani recording ki jagah lo; wahan ka music apni jagah rahe, record alag patti par. */
+    apart: Boolean = false,
 ): VoiceSession {
     val s = LocalEditorLabels.current
     val scope = rememberCoroutineScope()
@@ -71,7 +78,20 @@ internal fun rememberVoiceSession(
         if (isPlaying) play()
         record(false)
         val room = latest.totalSeconds - start
-        if (path != null && length >= 0.3 && room > 0.1) change(latest.copy(voices = latest.voices.covered(start, minOf(length, room)) + Voice(path, start, minOf(length, room))))
+        if (path != null && length >= 0.3 && room > 0.1) {
+            val take = Voice(path, start, minOf(length, room))
+            change(if (apart) Voices.add(latest.copy(voices = latest.voices.covered(start, take.duration) { Locks.sound(it) == Sound.VOICE && !it.locked }), take)
+                else latest.copy(voices = latest.voices.covered(start, take.duration) + take))
+        }
+        seek(start)
+    }
+    session.cancel = cancel@{
+        val start = from ?: return@cancel
+        from = null
+        session.recording = false
+        host.recorder?.discard()
+        if (isPlaying) play()
+        record(false)
         seek(start)
     }
     session.start = start@{
@@ -132,9 +152,9 @@ internal fun VoicePanel(
 }
 
 /** Naya record purane ki jagah leta hai: beech me shuru hone wale hatte hain, pehle se chal raha wahin kat jata hai (undo se wapas). */
-private fun List<Voice>.covered(start: Double, length: Double) = mapNotNull { v ->
+private fun List<Voice>.covered(start: Double, length: Double, may: (Voice) -> Boolean = { it.lane == 0 }) = mapNotNull { v ->
     when {
-        v.lane != 0 -> v   // record pehli patti par hota hai; baaki pattiyan waisi hi
+        !may(v) -> v   // phone: record pehli patti par hota hai; baaki pattiyan waisi hi
         v.start >= start && v.start < start + length -> null
         v.start < start && v.start + v.duration > start -> v.copy(duration = start - v.start, total = v.length)
         else -> v

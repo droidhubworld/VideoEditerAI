@@ -10,13 +10,15 @@ import com.jugnuclip.app.engine.Engine
  */
 object MultiPick {
     var handler: (suspend (dest: String?, imagesOnly: Boolean) -> List<String>)? = null
+    /** Sirf in extension ki files (awaaz, subtitles); desktop hi deta hai. */
+    var files: (suspend (types: Set<String>) -> List<String>)? = null
 }
 
 internal fun mediaFolder(project: String) = project.takeIf { it.isNotBlank() }?.let { it.trimEnd('/') + "/input/raw" }
 
 internal val PHOTOS = setOf("jpg", "jpeg", "png", "webp", "heic", "bmp", "gif")
 
-/** Video poori lambai (max 60s), photo 3s; lambai na pata ho to 5s. */
+/** Video poori lambai, photo 3s; lambai na pata ho to 5s. */
 internal fun clipFor(path: String, length: Double?): Clip {
     val photo = path.substringAfterLast('.').lowercase() in PHOTOS
     val seconds = if (photo) 3.0 else length?.coerceIn(TimelineModel.MIN, TimelineModel.MAX) ?: 5.0

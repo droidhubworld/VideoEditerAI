@@ -49,7 +49,7 @@ export default function AdminBugs() {
   return (
     <main className="admin container">
       <div className="admin-top">
-        <h1>🐞 {a.bugsTitle}</h1>
+        <h1>{a.bugsTitle}</h1>
         <div className="admin-actions">
           <button className="btn btn-ghost" onClick={() => navigate("/admin")}>{a.bugsBack}</button>
           <button className="btn btn-ghost" onClick={load}>{a.refresh}</button>

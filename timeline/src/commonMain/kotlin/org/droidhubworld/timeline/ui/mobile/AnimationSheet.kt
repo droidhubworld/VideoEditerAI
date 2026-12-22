@@ -88,7 +88,7 @@ internal fun AnimationSheet(
                                 drawCircle(Mo.Dim, size.width / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
                                 drawLine(Mo.Dim, Offset(size.width * .22f, size.height * .22f), Offset(size.width * .78f, size.height * .78f), 2.dp.toPx())
                             }
-                            picture != null -> Thumb(picture, id, tab, seconds)
+                            picture != null -> AnimThumb(picture, id, tab, seconds)
                         }
                     }
                 }
@@ -98,7 +98,7 @@ internal fun AnimationSheet(
 }
 
 @Composable
-private fun Thumb(picture: ImageBitmap, id: String, tab: Int, seconds: State<Float>) {
+internal fun AnimThumb(picture: ImageBitmap, id: String, tab: Int, seconds: State<Float>) {
     // In: aadhe loop me aata hai phir thahra; Out: thahra phir jata hai; Combo: chalta rahta hai
     Image(picture, null, Modifier.fillMaxSize().clipToBounds().graphicsLayer {
         val t = seconds.value

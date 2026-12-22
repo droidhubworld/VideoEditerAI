@@ -19,11 +19,50 @@ class ReelAdapterTest {
         assertEquals(reel, reel.toTimeline().toReel())
     }
 
+    /** Text ka roop, effect kitna, transition ki chaal, preset ka nishaan aur "ek hissa band" file me jaakar waapas. */
+    @Test fun partsSurviveRoundTrip() {
+        val first = Reel.parse(json).toTimeline()
+        val t = first.copy(clips = first.clips.map { c -> c.copy(texts = c.texts.map { it.copy(look = "f=serif;p=0.3:0.2;l=pulse") }, strength = .4, ease = "cubein", transition = "fade", transitionSeconds = 2.5, preset = "preset:retro|0.5", filter = "warm", motion = "vhs", rest = "et") },
+            overlays = listOf(org.droidhubworld.timeline.model.Overlay("/v/o.png", 0.0, 2.0, motion = "vhs", strength = .3, preset = "preset:retro", rest = "e")))
+        val back = Reel.parse(t.toReel().toJson()).toTimeline()
+        assertEquals(t.clips, back.clips); assertEquals(t.overlays, back.overlays.map { it.copy(extra = null) })   // khali extra {} ban jaata hai
+    }
+
     @Test fun mutedVoiceSurvivesRoundTrip() {
         val t = Reel.parse(json).toTimeline().let { it.copy(voices = listOf(org.droidhubworld.timeline.model.Voice("/v/a.m4a", 0.0, 2.0, 0.8, muted = true), org.droidhubworld.timeline.model.Voice("/v/b.m4a", 2.0, 1.0))) }
         val back = Reel.parse(t.toReel().toJson()).toTimeline()
         assertEquals(listOf(true, false), back.voices.map { it.muted })
         assertEquals(0.8, back.voices[0].volume)   // band karne se volume nahi gaya
+    }
+
+    @Test fun mediaNamesSurviveRoundTrip() {
+        val t = Reel.parse(json).toTimeline().copy(names = mapOf("a.mp4" to "Puja", "/v/b.mp4" to ""), shelf = mapOf("/v/dhol.mp3" to "music"))
+        assertEquals(t.shelf, Reel.parse(t.toReel().toJson()).toTimeline().shelf)
+        assertEquals(t.names, Reel.parse(t.toReel().toJson()).toTimeline().names)
+    }
+
+    @Test fun markersAndLocksSurviveRoundTrip() {
+        val t = Reel.parse(json).toTimeline().copy(markers = listOf(1.25, 3.0), videoLocked = true,
+            overlays = listOf(org.droidhubworld.timeline.model.Overlay("a.png", locked = true), org.droidhubworld.timeline.model.Overlay("b.png", lane = 1)),
+            voices = listOf(org.droidhubworld.timeline.model.Voice("/v/a.m4a", locked = true), org.droidhubworld.timeline.model.Voice("/v/b.m4a", 1.0)))
+        val back = Reel.parse(t.toReel().toJson()).toTimeline()
+        assertEquals(listOf(1.25, 3.0), back.markers)
+        assertEquals(true, back.videoLocked)
+        assertEquals(listOf(true, false), back.overlays.map { it.locked })
+        assertEquals(listOf(true, false), back.voices.map { it.locked })
+        assertEquals(setOf("topic"), t.copy(markers = emptyList(), videoLocked = false).toReel().extra.keys)   // khali: key hi nahi
+    }
+
+    @Test fun placeGradeAndOffSurviveRoundTrip() {
+        val grade = "0.0:0.0,0.5:0.7,1.0:1.0||||1.0|0.1:0.0:0.0;0.0:0.0:0.0;0.0:0.0:0.0"
+        val t = Reel.parse(json).toTimeline().let { t ->
+            t.copy(clips = t.clips.map { it.copy(place = "0.1,-0.2,30.0,1,0", grade = grade, off = true) },
+                overlays = listOf(org.droidhubworld.timeline.model.Overlay("a.png", place = "0.0,0.0,45.0,0,1", off = true)))
+        }
+        val back = Reel.parse(t.toReel().toJson()).toTimeline()
+        assertEquals(t.clips.map { listOf(it.place, it.grade, it.off) }, back.clips.map { listOf(it.place, it.grade, it.off) })
+        assertEquals(t.overlays.map { it.place to it.off }, back.overlays.map { it.place to it.off })
+        assertEquals(setOf("topic"), Reel.parse(json).toTimeline().toReel().extra.keys)
     }
 
     @Test fun canvasRoundTripsAndStaysOutOfExtra() {
@@ -38,7 +77,7 @@ class ReelAdapterTest {
     @Test fun importedClipsBecomeScenes() {
         val clips = listOf(clipFor("/a/x.mp4", 12.34), clipFor("/a/p.JPG", null), clipFor("/a/long.mov", 300.0), clipFor("/a/unknown.mp4", null))
         val reel = TimelineModel.append(Reel().toTimeline(), clips).toReel()
-        assertEquals(listOf(12.3, 3.0, 60.0, 5.0), reel.scenes.map { it.duration })
+        assertEquals(listOf(12.3, 3.0, 300.0, 5.0), reel.scenes.map { it.duration })
         assertEquals("/a/x.mp4", reel.scenes.first().video)
         assertEquals(reel, Reel.parse(reel.toJson()))
     }
