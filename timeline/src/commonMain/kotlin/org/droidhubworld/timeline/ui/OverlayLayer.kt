@@ -24,7 +24,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
+import org.droidhubworld.timeline.ui.editor.Snap
+import org.droidhubworld.timeline.ui.editor.snapLines
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -62,6 +65,7 @@ private fun posed(o: Overlay, picture: ImageBitmap, frame: Size, time: Double): 
 /** Kaun se guide lage hain: beech (1, 2), poori chaudai (4), kinara frame se bahar (8, 16, 32, 64). */
 private fun guides(o: Overlay, box: Rect?, frame: Size): Int {
     var on = 0
+    if (o.place.isNotEmpty() && Place.parse(o.place).turn.toDouble() % 90 == 0.0) on = on or 128
     if (o.x == 0.5) on = on or 1
     if (o.y == 0.5) on = on or 2
     if (o.width == 1.0) on = on or 4
@@ -136,6 +140,8 @@ internal fun OverlayLayer(
             var travelled = 0f
             var overlay = latest.firstOrNull { it.first == chosen }?.second
             var moved = false
+            var twist = 0f; var twisting = false
+            var angle = overlay?.let { Place.parse(it.place).turn.toDouble() } ?: 0.0
             var raw = overlay   // ungli ka asli hisaab; `overlay` = guide par tika hua
             val picture = latest.firstOrNull { it.first == chosen }?.third
             fun flags(o: Overlay) = guides(o, picture?.let { place(o, it, frame) }, frame)
@@ -145,15 +151,19 @@ internal fun OverlayLayer(
                 if (event.changes.none { it.pressed }) break
                 val pan = event.calculatePan()
                 val zoom = event.calculateZoom()
-                travelled += pan.getDistance()
+                val turn = event.calculateRotation()
+                travelled += pan.getDistance(); twist += turn
+                if (!twisting && kotlin.math.abs(twist) > 6f) twisting = true   // zoom karte waqt galti se na ghume
                 val o = raw
-                if (o != null && (moved || travelled > viewConfiguration.touchSlop || zoom != 1f)) {
+                if (o != null && (moved || travelled > viewConfiguration.touchSlop || zoom != 1f || twisting)) {
                     moved = true
                     val next = o.copy(x = (o.x + pan.x / frame.width).coerceIn(0.0, 1.0), y = (o.y + pan.y / frame.height).coerceIn(0.0, 1.0),
                         width = (o.width * zoom).coerceIn(0.08, 2.0))
                     raw = next
+                    if (twisting) angle += turn
                     val held = next.copy(x = if (kotlin.math.abs(next.x - 0.5) < 0.015) 0.5 else next.x, y = if (kotlin.math.abs(next.y - 0.5) < 0.015) 0.5 else next.y,
-                        width = if (next.width in 0.97..1.03) 1.0 else next.width)
+                        width = if (next.width in 0.97..1.03) 1.0 else next.width,
+                        place = if (!twisting) next.place else Place.parse(next.place).copy(turn = Place.wrap(kotlin.math.round(Snap.turn(angle).first))).write())
                     overlay = held
                     moving = held
                     // beech / poori chaudai par tika, ya kinara preview se bahar gaya: halka vibration
@@ -189,6 +199,7 @@ internal fun OverlayLayer(
                 }
             }
             if (i == selected) posed(o, picture, size, time).let { (b, _, turn) -> rotate(turn, b.center) { drawRect(Color(0xFFFBC02D), Offset(b.left, b.top), Size(b.width, b.height), style = Stroke(2.dp.toPx())) } }
+            if (i == selected && moving != null) snapLines((if (o.x == 0.5) Snap.X else 0) or (if (o.y == 0.5) Snap.Y else 0), Color(0xFFFBC02D), 1.5.dp.toPx())
         }
     }
     }

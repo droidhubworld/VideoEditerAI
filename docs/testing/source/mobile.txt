@@ -134,6 +134,8 @@ W Tap the round icon between two clips, or select the second clip → Transition
 S Open each tab and tap the transitions one by one. || हर tab खोलें और transition एक-एक करके दबाएँ।
 S Change Duration from 0.2s to 2.0s. || Duration 0.2s से 2.0s तक बदलें।
 S Turn on "Apply to all" and tap Done. || "Apply to all" चालू करके Done दबाएँ।
+S Choose a 2s transition and move the playhead slowly over the cut. || 2s का transition चुनें और playhead को cut के ऊपर धीरे-धीरे चलाएँ।
+P It starts 1 second before the cut and ends 1 second after it. || यह cut से 1 सेकंड पहले शुरू होता है और 1 सेकंड बाद ख़त्म होता है।
 P The transition plays by itself as soon as you choose it. || चुनते ही transition अपने आप चलकर दिखता है।
 T The icon between the clips changes. || Clip के बीच का निशान बदलता है।
 X The exported video has the same transition and length. || Export किए video में वही transition और वही लंबाई है।
@@ -159,10 +161,13 @@ C Auto-Level
 W Select a clip → bottom bar → Mask. || Clip चुनें → नीचे की पट्टी → Mask।
 S Tap each shape. || हर आकार दबाएँ।
 S Drag the yellow dots on the preview. || Preview पर पीले बिंदु खींचें।
+S Rotate the mask: turn two fingers, or drag the white ↻ button on the preview, or move Rotation, or tap ↻ 90°. || Mask घुमाएँ: दो उँगलियाँ घुमाएँ, या preview पर सफ़ेद ↻ button खींचें, या Rotation चलाएँ, या ↻ 90° दबाएँ।
+P The shape turns with the finger, the angle shows, and the phone vibrates at 0° and 90°. || आकार उँगली के साथ घूमता है, कोण दिखता है और 0° तथा 90° पर phone vibrate करता है।
+S Do the same for an overlay: Overlay → Mask. || यही overlay पर करें: Overlay → Mask।
 S Move Feather and turn Invert on. || Feather चलाएँ और Invert चालू करें।
 P Only the part inside the shape shows. Invert shows the part outside. || सिर्फ़ आकार के अंदर का हिस्सा दिखता है। Invert से बाहर का हिस्सा दिखता है।
 X The exported video has the same shape and soft edge. || Export किए video में वही आकार और नरम किनारा है।
-O None, Liner, Mirror, Circle, Rectangle, Rounded, Heart, Star, Diamond, Triangle, Hexagon, Cross, Flower, Feather, Invert Mask, Reset
+O None, Liner, Mirror, Circle, Rectangle, Rounded, Heart, Star, Diamond, Triangle, Hexagon, Cross, Flower, Feather, Rotation, ↻ 90°, Invert Mask, Reset
 ## animation | Clip animation | Clip का animation | at=m5-bar-130:55,776,66,56 | open=m5-titles-motion
 W Select a clip → bottom bar → Animation. || Clip चुनें → नीचे की पट्टी → Animation।
 S Choose one from In, one from Out, then one from Combo. || In से एक, Out से एक, फिर Combo से एक चुनें।
@@ -209,7 +214,9 @@ S Add a point and remove it. || एक बिंदु जोड़ें और
 P The video plays faster or slower and the voice keeps its pitch. || Video तेज़ या धीमा चलता है और आवाज़ का सुर वही रहता है।
 T The clip gets shorter or longer. "Duration" shows the new length. || Clip छोटी या लंबी होती है। "Duration" में नई लंबाई दिखती है।
 O Normal, 0.5x, 1x, 2x, 5x, Curve, Customize, Highlight, Montage, Jump cut, Flash in, Flash out, Hero, Bullet, Pulse, Slow end, Add point, Remove
-C 10x and faster, Keep pitch off
+S Turn Keep pitch off at 2x and play, then turn it on. || 2x पर Keep pitch बंद करके चलाएँ, फिर चालू करें।
+P Keep pitch off: the voice gets thinner when fast. On: the voice stays the same. || Keep pitch बंद: तेज़ चलने पर आवाज़ पतली होती है। चालू: आवाज़ वही रहती है।
+C 10x and faster
 ## reverse | Reverse | Reverse | at=m4-bar-89:97,776,66,56 | open=m4-reverse:0,490,390,354
 W Select a video clip → bottom bar → Reverse. || Video clip चुनें → नीचे की पट्टी → Reverse।
 S Open the tool and wait for the progress to finish. || Tool खोलें और progress पूरा होने दें।
@@ -336,8 +343,9 @@ S Enhance: turn on and try Studio, Warm, Podcast, Crisp. || Enhance: चाल�
 S Volume: 0 to 200%, then turn on "Lower music while you speak". || Volume: 0 से 200%, फिर "Lower music while you speak" चालू करें।
 S Speed: 0.8x, 1.2x, 1.5x. Fade: 2s in and out, then Linear, Smooth and Fast one by one. || Speed: 0.8x, 1.2x, 1.5x। Fade: आने और जाने में 2s, फिर Linear, Smooth और Fast एक-एक करके।
 S Delete the voiceover, then Undo. || Voiceover हटाएँ, फिर Undo करें।
+S Enhance: turn on Echo reduction for a voice recorded in an empty room. || Enhance: ख़ाली कमरे में record की आवाज़ पर Echo reduction चालू करें।
 P The music goes down while you speak and comes back after. || बोलते समय music धीमा होता है और बाद में वापस आता है।
-O Voice enhance, Noise reduction, Voice clarity, Studio, Warm, Podcast, Crisp, Volume, Lower music while you speak, Voiceover speed, Fade In, Fade Out, Linear, Smooth, Fast, Delete
+O Voice enhance, Echo reduction, Noise reduction, Voice clarity, Studio, Warm, Podcast, Crisp, Volume, Lower music while you speak, Voiceover speed, Fade In, Fade Out, Linear, Smooth, Fast, Delete
 
 # mobile overlay 🖼️ #a855f7 | Overlay and stickers | Overlay और stickers
 ## ovadd | Add an overlay | Overlay जोड़ना | at=m2-rows:97,776,49,52 | open=m7-ov-main:0,450,390,394
@@ -479,7 +487,26 @@ P The clip moves smoothly from the first keyframe to the second. || Clip पह�
 T White ◆ marks appear on the clip. || Clip पर सफ़ेद ◆ निशान आते हैं।
 X The exported video has the same movement. || Export किए video में वही चाल है।
 O Position, Scale, Rotation, Opacity, Linear, Ease in, Ease out, Ease in-out, Bounce, Prev, Next, Remove, Reset
-C Volume keyframes
+## mtune | Volume points and left / right | Volume के बिंदु और बायाँ / दायाँ | at=m10-keys-volume:298,494,70,28 | open=m10-keys-volume:0,370,390,474 | new
+W Select a clip with a keyframe → Keyframe → Volume. For a voiceover: Voiceover → Volume. || Keyframe वाली clip चुनें → Keyframe → Volume। Voiceover के लिए: Voiceover → Volume।
+S Tap ＋ ◇ at the start, go 2 seconds ahead and set "Volume here" to 20%. || शुरू में ＋ ◇ दबाएँ, 2 सेकंड आगे जाएँ और "Volume here" को 20% करें।
+S Move Left / right balance fully to one side. Use earphones. || Left / right balance को पूरा एक तरफ़ करें। Earphone लगाएँ।
+P The sound slowly gets softer. With balance it is heard in one ear. || आवाज़ धीरे-धीरे कम होती है। Balance से एक ही कान में सुनाई देती है।
+T A line with dots appears on the strip. || पट्टी पर बिंदुओं वाली रेखा आती है।
+X The exported video sounds the same. || Export किए video में वही आवाज़ है।
+O Volume here, Left / right balance, Clear points
+## mpinch | Zoom, turn and lines on the preview | Preview पर zoom, घुमाना और रेखाएँ | at=m2-keyed:62,0,266,482 | open=m2-turn:62,0,266,482 | new
+W Tap a clip on the timeline. Try once on a clip with a keyframe and once without. || Timeline पर clip दबाएँ। एक बार keyframe वाली clip पर और एक बार बिना keyframe वाली पर करें।
+S Pinch with two fingers. Put one finger outside the picture too. || दो उँगलियों से pinch करें। एक उँगली तस्वीर के बाहर भी रखें।
+S Turn both fingers. || दोनों उँगलियाँ घुमाएँ।
+S Zoom in, then drag the picture slowly to the middle. || Zoom करें, फिर तस्वीर को धीरे-धीरे बीच में लाएँ।
+P The yellow border always shows. Zoom works the first time. A dashed line shows at the middle and the phone vibrates. || पीला border हमेशा दिखता है। Zoom पहली बार में चलता है। बीच में टूटी रेखा दिखती है और phone vibrate करता है।
+R On a clip with a keyframe, the change is saved in the keyframe at the playhead. || Keyframe वाली clip में बदलाव playhead वाले keyframe में जाता है।
+O Zoom, Turn, Move, Snap lines
+## mkeyboard | Keyboard opens without a white strip | Keyboard खुलने पर सफ़ेद पट्टी नहीं | at=m8-edit | open=m8-edit | new
+W Captions → Edit text. || Captions → Edit text।
+S Tap the text so the keyboard opens, then close it. Do it three times. || Text दबाएँ ताकि keyboard खुले, फिर बंद करें। तीन बार करें।
+P No white strip on top. The text box stays above the keyboard. || ऊपर सफ़ेद पट्टी नहीं आती। Text का डिब्बा keyboard के ऊपर रहता है।
 ## tracks | Multi-track and PiP | Multi-track और PiP | at=m10-bar:229,776,49,52 | open=m10-tracks
 W Bottom bar → scroll right → Tracks. || नीचे की पट्टी → दाईं ओर खिसकाएँ → Tracks।
 S Add two overlays at the same time, then open Tracks. || एक ही समय पर दो overlay जोड़ें, फिर Tracks खोलें।
@@ -534,8 +561,9 @@ S Auto ducking: with a song and a voiceover, choose 30% and tap Apply. || Auto d
 S Scene cuts: select a video with several shots, tap Find scene cuts, then cut. || Scene cuts: कई shot वाला video चुनें, Find scene cuts दबाएँ, फिर काटें।
 S Audio mixer: change Video and Music, then tap Solo next to Music and tap it again. || Audio mixer: Video और Music बदलें, फिर Music के पास Solo दबाएँ और दोबारा दबाएँ।
 P With Solo only the music is heard. The second tap brings every sound back. || Solo से सिर्फ़ music सुनाई देता है। दोबारा दबाने से हर आवाज़ वापस आती है।
-O Auto ducking, Scene cuts, Audio mixer, Solo
-C Left / right balance, Limiter, Level meters
+S Scroll down: move Left / right balance, watch Level meters while playing, turn on Limiter. || नीचे जाएँ: Left / right balance चलाएँ, चलाते समय Level meters देखें, Limiter चालू करें।
+X Limiter is heard only in the exported video: sudden loud sounds are lower. || Limiter सिर्फ़ export किए video में सुनाई देता है: अचानक तेज़ आवाज़ें कम होती हैं।
+O Auto ducking, Scene cuts, Audio mixer, Solo, Left / right balance, Limiter, Level meters
 ## mscopes | Video scopes and Edit by text | Video scopes और Edit by text | at=m12-text:184,518,198,28 | open=m12-scopes:0,449,390,395 | new
 W More tools → Video scopes, Edit by text. || More tools → Video scopes, Edit by text।
 S Video scopes: move the playhead and look at the graphs. || Video scopes: playhead चलाएँ और graph देखें।

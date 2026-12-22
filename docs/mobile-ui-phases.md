@@ -208,3 +208,10 @@ Code: `ui/mobile/TextSheets.kt`, wiring `ui/editor/EditorCore.kt`। Test: `jvmT
 - **Captions → Your own look:** font, size, रंग, highlight, outline, background box, shadow।
 - **आवाज़:** Megaphone; fade की चाल Linear / Smooth / Fast; mixer में Solo।
 - हटाया: "Apply to all" के नकली बटन (background और captions पूरे project पर ही लगते हैं)।
+
+## 23 दिसंबर — आवाज़ वाला group और phone की गलतियाँ (code तैयार, फ़ोन की जाँच बाक़ी)
+- **आवाज़:** Volume के बिंदु, Left / right balance, Keep pitch बंद, Echo reduction, Limiter और Level meters (More tools → Audio mixer)। Limiter सिर्फ़ export में सुनाई देता है।
+- **Preview पर उँगली** (`ui/editor/StageTouch.kt`, `KeyDrag`): keyframe वाली clip पर भी पीला border, बीच की रेखा और कंपन; दो उँगली से घुमाव; एक उँगली तस्वीर के बाहर हो तब भी zoom।
+- **Transition** अब cut के दोनों तरफ़ आधा-आधा (`Transitions.seconds(clips, i)`, `window`)। Preview, phone export (`JoinEffect.kt`) और `Tools/makereel.py` (`join`) तीनों में।
+- **Keyboard:** `adjustResize`, ताकि Android window न सरकाए (ऊपर सफ़ेद पट्टी आती थी)।
+- **Mask घुमाना** (clip और overlay): preview पर ↻ button, दो उँगली, Rotation slider (`MaskTurn`), ↻ 90°। सीधे कोण पर चिपकता है और कंपन। `ui/mobile/MaskSheet.kt`; desktop पर भी ↻ button।

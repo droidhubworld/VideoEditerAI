@@ -73,8 +73,8 @@ class PartInspectorTest {
         click(620f, 742f); check("khali jod", part == Picked(Part.TRANSITION, 1) && DeskLayout.dock == Dock.TRANSITIONS, part); save("p5-empty-cut")
         click(190f, 320f); check("usi jod par", now.clips[1].transition.isNotEmpty() && part?.clip == 1, now.clips.map { it.transition })
         drag(1248f, 187f, 1412f, 187f); check("3s tak", now.clips[1].transitionSeconds == 3.0, now.clips[1].transitionSeconds); check("doosra jod achhoota", now.clips[2].transition.isEmpty(), now.clips.map { it.transition })
-        click(1360f, 297f); settle(); save("p5-ease"); click(1300f, 365f); check("ease", now.clips[1].ease.isNotEmpty(), now.clips[1].ease)
-        click(1113f, 329f); if (now.clips[2].transition.isEmpty()) save("p5-all"); check("sab par", now.clips[2].transition == now.clips[1].transition && now.clips[2].ease == now.clips[1].ease, now.clips.map { it.transition })
+        click(1360f, 272f); settle(); save("p5-ease"); click(1300f, 340f); check("ease", now.clips[1].ease.isNotEmpty(), now.clips[1].ease)
+        click(1113f, 304f); if (now.clips[2].transition.isEmpty()) save("p5-all"); check("sab par", now.clips[2].transition == now.clips[1].transition && now.clips[2].ease == now.clips[1].ease, now.clips.map { it.transition })
         press(Key.Delete); check("hataya", now.clips[1].transition.isEmpty(), now.clips.map { it.transition })
     }
 
@@ -90,5 +90,10 @@ class PartInspectorTest {
     /** Chhoti khidki: sab kuchh andar hi scroll hota hai, neeche ke button hamesha dikhte hain. */
     @Test fun smallWindow() = desk(titled, w = 1280, h = 720) {
         open(Dock.TEXT, 0); click(190f, 242f); check("naya text = Basic tab", part?.part == Part.TEXT && DeskLayout.textTab == 0, part); save("p5-small")
+    }
+
+    /** Transition kataav se pehle hi shuru: pehli clip ke aakhir me agli ubharti hai, baad me pehli hatti hai. */
+    @Test fun acrossTheCut() = desk(Timeline(format = "16:9", clips = listOf(Clip("a.mp4", duration = 8.0, motion = "none"), Clip("b.mp4", duration = 6.0, motion = "none", transition = "wipe", transitionSeconds = 2.0))), w = 1500, h = 1000) {
+        for ((k, x) in listOf(677f, 725f, 795f, 820f, 845f).withIndex()) { click(x, 645f); settle(20); save("p5-cut-$k") }
     }
 }

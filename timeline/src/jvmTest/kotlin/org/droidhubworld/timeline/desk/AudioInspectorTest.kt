@@ -55,5 +55,13 @@ class AudioInspectorTest {
         click(1297f, 311f); check("mukhya", BeatCache.every == 4, BeatCache.every); save("p6-main")
         click(1294f, 441f); check("beat par kata", now.clips.size > 2 && steps == 1, now.clips.map { it.duration }); BeatCache.forget("dhol.mp3")
     }
+
+    /** Volume ke bindu patti par, balance, echo, sur. */
+    @Test fun tuned() = open(base.copy(voices = listOf(base.voices[0].copy(sound = "v=1:1,4:0.2,8:1.8;p=-40")), clips = base.clips.mapIndexed { i, c -> if (i == 0) c.copy(sound = "v=1:1,3:0.2") else c })) {
+        click(350f, AT); save("p6-tune"); val was = v.sound
+        click(1472f, 315f); check("bindu juda", SoundTune.parse(v.sound).points.size == SoundTune.parse(was).points.size + 1, v.sound)
+        drag(1317f, 393f, 1366f, 393f)
+        DeskLayout.soundTab = 2; settle(); save("p6-tune-clean")
+    }
 }
 private const val AT = 862f

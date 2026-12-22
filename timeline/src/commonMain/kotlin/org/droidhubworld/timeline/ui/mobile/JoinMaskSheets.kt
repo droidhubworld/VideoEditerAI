@@ -112,10 +112,13 @@ internal fun PhoneMaskSheet(mask: String, onMask: (String) -> Unit, onCancel: ()
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     SheetPill(s.prop(Prop.PHONE_INVERT_MASK), { flip() }, on = now.reverse)
+                    Spacer(Modifier.width(8.dp))
+                    SheetPill("↻  90°", { onMask(now.copy(turn = Place.wrap(now.turn + 90)).write()) })
                     Spacer(Modifier.weight(1f))
                     // jagah, naap, ghumav aur kinara shuru jaisa
                     SheetPill("↺  " + s.reset, { onMask(Mask.start(now.shape).copy(feather = .25).write()) })
                 }
+                MaskTurn(now.turn, true) { onMask(now.copy(turn = it).write()) }
             }
         }
     }

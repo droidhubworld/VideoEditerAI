@@ -131,6 +131,11 @@ class PhoneSheetTest {
         save("m3-mask")
         click(195f, 673f); check("naram 50", Mask.parse(now.clips[1].mask)?.feather?.let { it in 0.4..0.6 } == true, now.clips[1].mask)
         click(80f, 731f); check("ulta", Mask.parse(now.clips[1].mask)?.reverse == true, now.clips[1].mask)
+        fun turn() = Mask.parse(now.clips[1].mask)!!.turn
+        click(188f, 731f); check("90°", turn() == 90.0, now.clips[1].mask)
+        click(188f, 731f); click(188f, 731f); click(188f, 731f); check("poora chakkar", turn() == 0.0, now.clips[1].mask)
+        // kone wala button beech (195, 219) ke charon taraf; thoda idhar-udhar 0 par chipke
+        drag(300f, 87f, 327f, 219f, "m3-mask-turn"); check("button se ghuma", turn() in 35.0..65.0, now.clips[1].mask)
         click(26f, 527f); check("✕ se wapas", now.clips[1].mask == "", now.clips[1].mask)
     }
 

@@ -284,24 +284,24 @@ object EditorLog {
     }
 
     // ---- field suchiyan (naya field jodo to yahan bhi) ----
-    private fun tf(t: Timeline) = listOf("format" to t.format, "music" to t.music, "canvas" to t.canvas, "captionStyle" to t.captionStyle, "export" to t.export)
+    private fun tf(t: Timeline) = listOf("format" to t.format, "music" to t.music, "canvas" to t.canvas, "captionStyle" to t.captionStyle, "export" to t.export, "limiter" to t.limiter)
     private fun cf(c: Clip) = listOf(
         "source" to c.source, "start" to c.start, "duration" to c.duration, "speed" to c.speed, "motion" to c.motion, "texts" to c.texts, "volume" to c.volume,
         "filter" to c.filter, "transition" to c.transition, "transitionSeconds" to c.transitionSeconds, "rotate" to c.rotate, "opacity" to c.opacity,
         "zoom" to c.zoom, "panX" to c.panX, "panY" to c.panY, "adjust" to c.adjust, "animIn" to c.animIn, "animOut" to c.animOut, "original" to c.original,
         "effects" to c.effects, "crop" to c.crop, "chroma" to c.chroma, "fadeIn" to c.fadeIn, "fadeOut" to c.fadeOut, "curve" to c.curve, "mask" to c.mask,
-        "keys" to c.keys, "preMute" to c.preMute, "place" to c.place, "grade" to c.grade, "off" to c.off, "strength" to c.strength, "ease" to c.ease, "preset" to c.preset, "rest" to c.rest,
+        "keys" to c.keys, "preMute" to c.preMute, "place" to c.place, "grade" to c.grade, "off" to c.off, "strength" to c.strength, "ease" to c.ease, "preset" to c.preset, "rest" to c.rest, "sound" to c.sound,
     )
     private fun of(o: Overlay) = listOf(
         "source" to o.source, "start" to o.start, "duration" to o.duration, "x" to o.x, "y" to o.y, "width" to o.width, "lane" to o.lane, "hidden" to o.hidden,
         "opacity" to o.opacity, "filter" to o.filter, "adjust" to o.adjust, "animIn" to o.animIn, "animOut" to o.animOut, "zoom" to o.zoom, "panX" to o.panX,
         "panY" to o.panY, "motion" to o.motion, "from" to o.from, "total" to o.total, "speed" to o.speed, "volume" to o.volume, "original" to o.original,
         "effects" to o.effects, "crop" to o.crop, "chroma" to o.chroma, "fadeIn" to o.fadeIn, "fadeOut" to o.fadeOut, "curve" to o.curve, "mask" to o.mask,
-        "keys" to o.keys, "preMute" to o.preMute, "place" to o.place, "off" to o.off, "strength" to o.strength, "preset" to o.preset, "rest" to o.rest,
+        "keys" to o.keys, "preMute" to o.preMute, "place" to o.place, "off" to o.off, "strength" to o.strength, "preset" to o.preset, "rest" to o.rest, "sound" to o.sound,
     )
     private fun vf(v: Voice) = listOf(
         "source" to v.source, "start" to v.start, "duration" to v.duration, "volume" to v.volume, "from" to v.from, "total" to v.total, "original" to v.original,
-        "effects" to v.effects, "speed" to v.speed, "lane" to v.lane, "fadeIn" to v.fadeIn, "fadeOut" to v.fadeOut, "curve" to v.curve, "muted" to v.muted,
+        "effects" to v.effects, "speed" to v.speed, "lane" to v.lane, "fadeIn" to v.fadeIn, "fadeOut" to v.fadeOut, "curve" to v.curve, "muted" to v.muted, "sound" to v.sound,
     )
 
     private fun fmt(d: Double): String = (round(d * 1000) / 1000.0).toString()

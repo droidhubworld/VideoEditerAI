@@ -43,16 +43,19 @@ class TransitionsTest {
         assertEquals(7200f, area(Transitions.region(Transitions.pose("diagonal", .5f), 90f, 160f)!!), 1f)
     }
 
-    @Test fun lengthFollowsTheSliderButNeverHalfTheClip() {
-        assertEquals(1.5, Transitions.seconds(Clip("a", duration = 4.0, transition = "circle", transitionSeconds = 1.5)))
-        assertEquals(1.0, Transitions.seconds(Clip("a", duration = 2.0, transition = "circle", transitionSeconds = 2.0)))
-        assertEquals(0.0, Transitions.seconds(Clip("a", duration = 4.0)))
+    /** Kataav ke dono taraf aadha-aadha; chhoti clip ke aadhe se zyada kisi taraf nahi. */
+    @Test fun lengthSitsAcrossTheCut() {
+        fun pair(first: Double, second: Double, seconds: Double) = listOf(Clip("a", duration = first), Clip("b", duration = second, transition = "circle", transitionSeconds = seconds))
+        assertEquals(2.0, Transitions.seconds(pair(4.0, 4.0, 2.0), 1))
+        assertEquals(1.0, Transitions.seconds(pair(1.0, 4.0, 2.0), 1)); assertEquals(1.0, Transitions.seconds(pair(4.0, 1.0, 2.0), 1))
+        assertEquals(0.0, Transitions.seconds(pair(4.0, 4.0, 2.0), 0)); assertEquals(0.0, Transitions.seconds(pair(4.0, 4.0, 2.0), 2))
+        assertEquals(3.0 to 5.0, Transitions.window(Timeline(clips = pair(4.0, 4.0, 2.0)), 1))
     }
 
     @Test fun totalLengthDoesNotChangeAndSplitDoesNotRepeatIt() {
         val t = Timeline(clips = listOf(Clip("a", duration = 4.0), Clip("b", duration = 4.0, transition = "slide")))
         assertEquals(8.0, t.totalSeconds)
-        assertEquals(0.5, Transitions.seconds(t.clips[1]))
+        assertEquals(0.5, Transitions.seconds(t.clips, 1))
         val split = TimelineModel.split(t, 6.0)
         assertEquals(listOf("", "slide", ""), split.clips.map { it.transition })
     }

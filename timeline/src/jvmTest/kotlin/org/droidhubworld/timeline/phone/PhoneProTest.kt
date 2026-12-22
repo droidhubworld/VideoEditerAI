@@ -1,5 +1,10 @@
 package org.droidhubworld.timeline.phone
 
+import androidx.compose.ui.scene.ComposeScenePointer
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.geometry.Offset
 import org.droidhubworld.timeline.desk.Desk
 import org.droidhubworld.timeline.desk.desk
 import org.droidhubworld.timeline.model.*
@@ -152,5 +157,42 @@ class PhoneProTest {
             click(340f, 477f); wait(400); save("m10-timeline-marks")
             check("ek hi undo", history.past.size == 1, history.past.size)
         }
+    }
+
+    /** Keyframe sheet ka Volume tab. */
+    @Test fun volumeKeys() = desk(keyed.copy(clips = listOf(keyed.clips[0].copy(sound = "v=0:1,2:0.3,4:1.5"))), w = 390, h = 844) {
+        click(232f, 743f); wait(300); click(252f, 498f); wait(400); click(300f, 503f); wait(300); save("m10-keys-volume")
+    }
+
+    /** Do ungli: `a`, `b` se `c`, `d` tak. */
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+    private fun Desk.two(a: Offset, b: Offset, c: Offset, d: Offset, shot: String = "") {
+        fun send(kind: PointerEventType, p: Float, down: Boolean) {
+            fun at(id: Long, u: Offset, v: Offset) = ComposeScenePointer(PointerId(id), u + (v - u) * p, down, PointerType.Touch)
+            scene.sendPointerEvent(kind, listOf(at(1, a, c), at(2, b, d)), timeMillis = System.nanoTime() / 1_000_000)
+            wait(20)
+        }
+        send(PointerEventType.Press, 0f, true); for (k in 1..12) send(PointerEventType.Move, k / 12f, true)
+        if (shot.isNotEmpty()) save(shot)
+        send(PointerEventType.Release, 1f, false); wait(100)
+    }
+
+    /** Ek ungli video ke patle dabbe se bahar bhi ho to zoom pehli baar me chale; ghumane par ghume. */
+    @Test fun pinchClip() = desk(one, w = 390, h = 844) {
+        click(232f, 743f); wait(300)
+        two(Offset(150f, 250f), Offset(250f, 250f), Offset(20f, 250f), Offset(370f, 250f), "m2-pinch")
+        check("zoom pehli baar me", now.clips[0].zoom > 2.0 && now.clips[0].rotate == 0, now.clips[0])
+        two(Offset(100f, 250f), Offset(300f, 250f), Offset(120f, 190f), Offset(280f, 310f), "m2-turn")
+        check("ghuma", now.clips[0].rotate in 20..50, now.clips[0].rotate)
+    }
+
+    @Test fun pinchKeyed() = desk(keyed, w = 390, h = 844) {
+        click(232f, 743f); wait(300); save("m2-keyed")
+        two(Offset(150f, 250f), Offset(250f, 250f), Offset(110f, 250f), Offset(290f, 250f), "m2-keyed-pinch")
+        val k = Keys.parse(now.clips[0].keys)[0]
+        check("keyframe ka naap", k.scale > 1.5 && now.clips[0].zoom == 1.0 && k.turn == 0.0, k)
+        // baayen se beech ki taraf: beech ki rekha par chipke
+        drag(150f, 250f, 213f, 200f, "m2-keyed-snap")
+        check("beech par chipka", Keys.parse(now.clips[0].keys)[0].x == 0.0, now.clips[0].keys)
     }
 }

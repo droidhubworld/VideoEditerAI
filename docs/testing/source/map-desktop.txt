@@ -1,0 +1,421 @@
+# hub | Home (Project Hub) | Home (Project Hub) | p9-hub:0,0,1400,540 | hub
+> The first screen when the app opens. || App खुलते ही पहली screen।
+925,42,280,57 | Search projects | i | Finds a project by name → the list gets short || नाम से project ढूँढता है → सूची छोटी होती है
+1221,50,151,40 | + New project | i | Starts an empty project → the editor opens || ख़ाली project शुरू करता है → editor खुलता है
+28,168,1344,80 | Quick start | g | 16:9 YouTube, 9:16 Shorts, 1:1 Post → a new project with that frame || 16:9 YouTube, 9:16 Shorts, 1:1 Post → उसी frame का नया project
+28,304,890,64 | Your projects | g | All saved projects with date → tap to open || सारे save किए project, तारीख़ के साथ → खोलने के लिए दबाएँ
+425,322,24,28 | ⋮ Project menu | i | Open or delete this project → a menu opens || इस project को खोलें या हटाएँ → menu खुलता है
+28,424,1344,80 | Templates and guides | g | Caption templates, Colour presets, Cloud projects → Coming soon || Caption templates, Colour presets, Cloud projects → अभी Coming soon
+
+# areas | Whole editor: names of the areas | पूरा editor: हिस्सों के नाम | p6-tune | header,media,tools
+> Open any project. Here a song is selected. || कोई project खोलें। यहाँ एक गाना चुना हुआ है।
+4,4,325,28 | Menu bar | a | File, Edit, View, Tools, Window, Help → on Mac it is at the very top of the screen || File, Edit, View, Tools, Window, Help → Mac पर यह screen के सबसे ऊपर रहता है
+6,33,1488,42 | Header | a | Project name, Auto save, Settings and Export → always visible || Project का नाम, Auto save, Settings और Export → हमेशा दिखता है
+6,81,450,510 | Left panel (Library) | a | Things you add: media, audio, text, stickers → tap ＋ or drag to the timeline || जो चीज़ें जोड़नी हैं: media, audio, text, sticker → ＋ दबाएँ या timeline पर खींचें
+462,81,626,510 | Preview (Player) | a | Shows how the video looks now → select, drag and turn things here || Video अभी कैसा दिखता है → चीज़ें यहीं चुनें, खींचें और घुमाएँ
+1094,81,400,510 | Right panel (Inspector) | a | Settings of the selected thing → changes with what you select || चुनी हुई चीज़ की setting → जो चुनें उसके हिसाब से बदलता है
+6,598,1488,34 | Timeline toolbar | a | Cut, delete, marker, zoom → works on the selected clip || काटना, हटाना, marker, zoom → चुनी हुई clip पर काम करता है
+6,634,1488,360 | Timeline | a | All tracks in time order → drag clips, pull edges || सारे track समय के हिसाब से → clip खींचें, किनारे खींचें
+456,81,8,510 | Panel divider | i | Changes the width of a panel → drag it; the size is remembered || Panel की चौड़ाई बदलता है → खींचें; size याद रहता है
+
+# header | Header | Header | p6-tune:0,30,1500,48 | header,settings,dexport
+> The top line of the editor. || Editor की सबसे ऊपर वाली लाइन।
+19,44,22,22 | ← Back | i | Goes to Home → asks if something is not saved || Home पर जाता है → कुछ save न हो तो पूछता है
+210,44,42,22 | Project name | v | Name of the open project → only shows || खुले project का नाम → सिर्फ़ दिखाता है
+260,44,80,22 | Auto-saved | v | Tells if work is saved → "Unsaved changes" can be tapped to save || काम save है या नहीं → "Unsaved changes" दबाने से save होता है
+354,44,76,22 | Auto save | t | Saves by itself → tick is on || अपने आप save करता है → टिक मतलब चालू
+448,44,48,22 | + New | i | New project → the old one stays || नया project → पुराना बना रहता है
+1072,42,70,24 | Editing ▾ | i | Work layouts → Coming soon || काम के layout → अभी Coming soon
+1156,42,84,24 | Shortcuts | i | List of all keys → for your computer || सारी keys की सूची → आपके computer के हिसाब से
+1260,42,76,24 | Settings | i | Auto save and more → a box opens || Auto save और दूसरी setting → डिब्बा खुलता है
+1349,40,28,28 | Account | i | Your account → Coming soon || आपका account → अभी Coming soon
+1387,39,97,30 | Export ↗ | i | Makes the final video → Export box opens || Final video बनाता है → Export का डिब्बा खुलता है
+
+# preview | Preview and player buttons | Preview और player के button | p6-tune:462,81,626,510 | seek,pzoom
+> The middle of the editor. || Editor का बीच वाला हिस्सा।
+470,88,54,26 | Ratio (16:9 ▾) | i | Frame shape → choose 9:16, 1:1, 16:9 and more || Frame का आकार → 9:16, 1:1, 16:9 और दूसरे चुनें
+879,88,56,26 | Guides | i | Safe zone and grid lines → not in the exported video || Safe zone और grid की रेखाएँ → export किए video में नहीं आतीं
+945,88,46,26 | Fit ▾ | i | Zoom of the preview only → 25 to 200% || सिर्फ़ preview का zoom → 25 से 200%
+998,88,82,26 | Size (1920×1080) | i | Frame size → opens the ratio list || Frame का size → ratio की सूची खुलती है
+470,154,610,343 | Picture | a | The video now → tap a thing to select it, right click for a menu || अभी का video → चीज़ चुनने के लिए दबाएँ, menu के लिए right click
+470,534,612,22 | Seek bar | s | Moves in the video → keep the mouse on it to see a small picture || Video में आगे-पीछे जाता है → mouse रखने पर छोटी तस्वीर दिखती है
+477,561,24,22 | Loop | i | Plays again and again → between I and O marks if set || बार-बार चलाता है → I और O निशान हों तो उनके बीच
+507,561,24,22 | Mute preview | i | Silence only here → the exported video still has sound || सिर्फ़ यहाँ चुप → export किए video में आवाज़ रहती है
+644,561,22,22 | Previous | i | Goes back → to the start of the clip before || पीछे जाता है → पिछली clip के शुरू पर
+675,561,24,22 | Play / Pause | i | Plays the video → Space key does the same || Video चलाता है → Space key भी यही करती है
+705,561,22,22 | Next | i | Goes forward → to the start of the next clip || आगे जाता है → अगली clip के शुरू पर
+740,560,178,24 | Timecode | v | Time now / total → the last two digits are frames || अभी का समय / कुल → आख़िरी दो अंक frame हैं
+1022,561,22,22 | Snapshot (camera) | i | Saves this picture as a photo → the place is shown || यह तस्वीर photo की तरह save करता है → जगह बताई जाती है
+1051,561,22,22 | Full screen | i | Only the video on the whole screen → Esc to come back || पूरी screen पर सिर्फ़ video → वापस आने के लिए Esc
+
+# toolbar | Timeline toolbar | Timeline का toolbar | p6-tune:0,596,1500,40 | tools,snapzoom
+> The line just above the timeline. Keep the mouse on an icon to read its name and key. || Timeline के ठीक ऊपर की लाइन। नाम और key पढ़ने के लिए icon पर mouse रखें।
+17,603,24,24 | Undo | i | Takes back the last change → one step each time || पिछला बदलाव वापस → हर बार एक कदम
+49,603,24,24 | Redo | i | Brings it back again → dim when nothing is left || उसे फिर से लाता है → कुछ न बचा हो तो धुंधला
+90,601,29,28 | Select (arrow) | i | Normal mouse → tap and drag clips || सामान्य mouse → clip चुनें और खींचें
+124,603,24,24 | Split (scissors) | i | Cuts at the playhead → key C || Playhead पर काटता है → key C
+156,603,24,24 | Crop | i | Keeps a part of the picture → opens Crop || तस्वीर का एक हिस्सा रखता है → Crop खुलता है
+188,603,24,24 | Delete (bin) | i | Removes the selected thing → Undo brings it back || चुनी हुई चीज़ हटाता है → Undo से वापस
+220,603,24,24 | Marker (flag) | i | Puts a yellow flag at the playhead → on the ruler || Playhead पर पीला झंडा लगाता है → ruler पर
+252,603,24,24 | Mic | i | Records a voiceover → opens Voiceover || Voiceover record करता है → Voiceover खुलता है
+296,603,24,24 | Duplicate | i | Makes one more of the same → with all settings || वैसी ही एक और बनाता है → सारी setting के साथ
+328,603,24,24 | New blank scene | i | Adds an empty clip → for text or a background || ख़ाली clip जोड़ता है → text या background के लिए
+360,603,24,24 | Keyframe ◇ | i | Remembers the place and size now → for movement || अभी की जगह और size याद रखता है → चाल के लिए
+392,603,24,24 | Keyframe curve | i | Opens the movement graph → soft or fast || चाल का graph खोलता है → नरम या तेज़
+422,601,29,28 | Linked tracks | t | Text and overlays move with the clip → yellow is on || Text और overlay clip के साथ चलते हैं → पीला मतलब चालू
+1222,601,28,28 | Magnet snap | t | Edges stick to each other → easy to join || किनारे आपस में चिपकते हैं → जोड़ना आसान
+1251,601,28,28 | Beat dots and waveform | t | Shows beats and sound waves → off for a clean look || Beat और आवाज़ की लहर दिखाता है → साफ़ देखने के लिए बंद करें
+1292,603,24,24 | Zoom out | i | Shows more time → clips get narrow || ज़्यादा समय दिखाता है → clip पतली दिखती है
+1316,606,112,18 | Zoom slider | s | Zoom of the timeline → drag || Timeline का zoom → खींचें
+1431,603,24,24 | Zoom in | i | Shows less time → easy for small cuts || कम समय दिखाता है → छोटे cut के लिए आसान
+1460,603,24,24 | Fit timeline | i | Shows the whole project → fits the width || पूरा project दिखाता है → चौड़ाई में बैठता है
+
+# timeline | Timeline tracks | Timeline के track | p6-tune:0,634,1500,260 | tracks,dtrim,rightclick
+> The lower part of the editor. || Editor का नीचे वाला हिस्सा।
+12,637,80,20 | Playhead time | v | Where the playhead is → changes while playing || Playhead कहाँ है → चलाते समय बदलता है
+192,636,1302,24 | Time ruler | i | Shows the time → click to go there || समय दिखाता है → वहाँ जाने के लिए click करें
+194,664,14,220 | Playhead | i | The moment you see in the preview → drag it || Preview में दिखने वाला पल → इसे खींचें
+12,664,176,22 | Effects track | v | Names of effects on the clips → tap one to change it || Clip पर लगे effect के नाम → बदलने के लिए दबाएँ
+12,692,150,24 | B-Roll track | v | Second video or photo on top → its strips come here || ऊपर वाला दूसरा video या photo → उसकी पट्टियाँ यहाँ आती हैं
+170,695,18,18 | ＋ (track) | i | Adds something to this track → B-Roll or Voiceover || इस track में कुछ जोड़ता है → B-Roll या Voiceover
+122,740,18,18 | Eye | i | Hides a track on the preview → for Video 1 it is Coming soon || Track को preview पर छिपाता है → Video 1 के लिए अभी Coming soon
+145,740,18,18 | Speaker | i | Turns off the sound of the track → tap again to turn on || Track की आवाज़ बंद करता है → दोबारा दबाने पर चालू
+169,740,18,18 | Lock | i | Nobody can change this track → lines show on it || यह track बदल नहीं सकता → उस पर रेखाएँ दिखती हैं
+202,721,558,54 | Video clip | i | The main video → drag to move, pull an edge to trim, right click for the menu || मुख्य video → खिसकाने के लिए खींचें, trim के लिए किनारा खींचें, menu के लिए right click
+749,737,24,22 | Transition icon | i | Between two clips → tap to choose the change || दो clip के बीच → बदलाव चुनने के लिए दबाएँ
+1193,733,29,29 | ＋ at the end | i | Adds one more video → at the end || एक और video जोड़ता है → अंत में
+202,780,978,32 | Audio 1 | v | Sound of the main video → its wave || मुख्य video की आवाज़ → उसकी लहर
+12,820,150,20 | Voiceover track | v | Your recorded voice → ＋ starts a recording || आपकी record की आवाज़ → ＋ से recording शुरू होती है
+192,846,858,32 | Music strip (selected) | i | Song or sound → yellow means selected; pull an edge to trim || गाना या आवाज़ → पीला मतलब चुनी हुई; trim के लिए किनारा खींचें
+264,853,226,20 | Volume line and dots | i | Loudness at different moments → set it in the Inspector || अलग-अलग पल की आवाज़ → इसे Inspector में बदलें
+
+# file | File menu | File menu | p2-menu0:0,0,430,350 | file
+> Menu bar → File. || Menu bar → File।
+12,40,184,22 | New project | i | Starts an empty project → the old one stays || ख़ाली project शुरू करता है → पुराना बना रहता है
+12,67,184,22 | Open project | i | Opens a saved project → choose from the list || Save किया project खोलता है → सूची से चुनें
+12,96,184,22 | Recent projects | i | The last ones you opened → a side list || पिछली बार खोले हुए → बगल में सूची
+12,134,184,22 | Save | i | Saves now → even when Auto save is off || अभी save करता है → Auto save बंद हो तब भी
+12,161,184,22 | Save as | i | Makes a copy with a new name → both stay || नए नाम से copy बनाता है → दोनों रहते हैं
+12,197,184,22 | Import media | i | Brings files from the computer → into Media || Computer से file लाता है → Media में
+12,224,184,22 | Export video | i | Makes the final video → Export box || Final video बनाता है → Export का डिब्बा
+12,251,184,22 | XML export | i | For other editors → Coming soon || दूसरे editor के लिए → अभी Coming soon
+12,287,184,22 | Project details | i | Name, size, length → in the Inspector || नाम, size, लंबाई → Inspector में
+12,314,184,22 | Quit | i | Closes the app → asks if something is not saved || App बंद करता है → कुछ save न हो तो पूछता है
+
+# edit | Edit menu | Edit menu | p2-menu1:40,0,390,350 | edit
+> Menu bar → Edit. || Menu bar → Edit।
+58,40,184,50 | Undo, Redo | i | Takes back or brings back a change → dim when nothing is there || बदलाव वापस या फिर से → कुछ न हो तो धुंधला
+58,103,184,76 | Cut, Copy, Paste | i | Moves or copies the selected clip → Paste puts it at the playhead || चुनी clip हटाकर या copy करके रखता है → Paste से playhead पर आती है
+58,193,184,22 | Split | i | Cuts at the playhead → two clips || Playhead पर काटता है → दो clip
+58,220,184,22 | Delete | i | Removes the selected thing → Undo brings it back || चुनी हुई चीज़ हटाता है → Undo से वापस
+58,247,184,22 | Duplicate | i | One more of the same → next to it || वैसी ही एक और → उसके पास
+58,274,184,22 | Select all | i | Selects everything → then Copy or Delete || सब कुछ चुनता है → फिर Copy या Delete
+58,310,184,22 | New blank scene | i | Adds an empty clip → for text || ख़ाली clip जोड़ता है → text के लिए
+
+# view | View menu | View menu | p2-menu2:80,0,400,370 | view
+> Menu bar → View. || Menu bar → View।
+104,40,184,76 | Zoom in, Zoom out, Fit timeline | i | Zoom of the timeline → Fit shows all || Timeline का zoom → Fit से सब दिखता है
+104,130,184,22 | Full screen preview | i | Only the video → Esc to come back || सिर्फ़ video → वापस आने के लिए Esc
+104,157,184,22 | Safe zone and grid | t | Lines on the preview → not exported || Preview पर रेखाएँ → export में नहीं आतीं
+104,184,184,50 | Mark in, Mark out | i | Start and end of a part → used by Loop || एक हिस्से का शुरू और अंत → Loop इसी को चलाता है
+104,238,184,22 | Clear marks | i | Removes In and Out → dim when none || In और Out हटाता है → न हों तो धुंधला
+104,265,184,22 | Preview quality | i | Lighter preview → Coming soon || हल्का preview → अभी Coming soon
+92,301,196,22 | Show beat dots | t | Beat dots on sounds → tick is on || आवाज़ पर beat के बिंदु → टिक मतलब चालू
+92,328,196,22 | Timecode with frames | t | Frames in the time → off shows only seconds || समय में frame → बंद करने पर सिर्फ़ सेकंड
+
+# toolsmenu | Tools menu | Tools menu | p2-menu3:0,0,480,400 | toolsmenu
+> Menu bar → Tools. || Menu bar → Tools।
+154,40,184,184 | Text to Background | i | Text, Sound, Sticker, Overlay, Captions, Voiceover, Background → opens that tool || Text, Sound, Sticker, Overlay, Captions, Voiceover, Background → वही tool खुलता है
+154,231,184,22 | Aspect ratio | i | Shape of the frame → a side list || Frame का आकार → बगल में सूची
+154,269,184,22 | Autocut | i | Cuts out the silent parts of a video → a new shorter video is made || Video के चुप हिस्से काटता है → नया, छोटा video बनता है
+154,296,184,22 | Best Clips | i | Finds the good parts of a long video → joins them in a short one || लंबे video के अच्छे हिस्से ढूँढता है → उन्हें जोड़कर छोटा video बनाता है
+154,332,184,50 | Pro tools | i | Markers, ducking, mixer and more → in the right panel || Markers, ducking, mixer और दूसरे → दाएँ panel में
+
+# window | Window menu | Window menu | p2-menu4:190,0,300,220 | toolsmenu
+> Menu bar → Window. || Menu bar → Window।
+214,40,184,104 | Panels | t | Project media, Preview, Inspector, Timeline → tick shows, no tick hides || Project media, Preview, Inspector, Timeline → टिक मतलब दिखेगा, नहीं तो छिपेगा
+214,157,184,22 | Reset layout | i | All panels as at first → sizes too || सारे panel पहले जैसे → size भी
+214,184,184,22 | Workspace | i | Saved layouts → Coming soon || Save किए layout → अभी Coming soon
+
+# help | Help menu | Help menu | p2-menu5:260,0,260,220 | toolsmenu
+> Menu bar → Help. || Menu bar → Help।
+280,40,184,22 | Keyboard shortcuts | i | List of keys → a box opens || Keys की सूची → डिब्बा खुलता है
+280,67,184,50 | User guide, Video tutorials | i | Help to learn → Coming soon || सीखने की मदद → अभी Coming soon
+280,130,184,50 | Report a problem, Check for updates | i | Send a problem, find a new version → Coming soon || परेशानी भेजें, नया version देखें → अभी Coming soon
+280,184,184,22 | About JugnuClip | i | Version of the app → a small box || App का version → छोटा डिब्बा
+
+# right | Right click on a clip | Clip पर right click | p2-clip:560,290,270,356 | rightclick,dfreeze
+> Right click any clip on the timeline. || Timeline की किसी clip पर right click करें।
+572,304,244,22 | Split | i | Cuts at the playhead → two clips || Playhead पर काटता है → दो clip
+572,331,244,22 | Detach audio | i | Sound becomes its own strip → the video goes silent || आवाज़ अलग पट्टी बनती है → video चुप हो जाता है
+572,358,244,22 | Create compound clip | i | Many clips as one → Coming soon || कई clip की एक → अभी Coming soon
+572,385,244,22 | Freeze frame | i | Holds the picture 3 seconds → a photo clip is added || तस्वीर 3 सेकंड रोकता है → photo clip जुड़ती है
+572,412,244,22 | Replace clip | i | Another file in the same place → settings stay || उसी जगह दूसरी file → setting वही रहती है
+572,439,244,22 | Link / unlink tracks | t | Text and overlays tied to the clip or not → same as the Link icon || Text और overlay clip से बँधे या नहीं → Link icon जैसा
+572,475,244,76 | Cut, Copy, Paste | i | Move or copy the clip → Paste at the playhead || Clip हटाएँ या copy करें → Paste playhead पर
+572,556,244,22 | Duplicate | i | One more of the same → next to it || वैसी ही एक और → उसके पास
+572,583,244,22 | Ripple delete | i | Removes and closes the gap → the rest moves left || हटाकर ख़ाली जगह भरता है → बाक़ी बाएँ आते हैं
+572,610,244,22 | Clip properties | i | Opens the Inspector → for this clip || Inspector खोलता है → इसी clip के लिए
+
+# media | Left panel: Media | बायाँ panel: Media | p3-media:0,80,400,390 | media
+> Left panel → Media. || बायाँ panel → Media।
+12,127,112,30 | Media | i | Your videos, photos and songs → yellow is the open page || आपके video, photo और गाने → पीला मतलब यही पन्ना खुला है
+12,160,112,222 | Other pages | g | Audio, Voiceover, Text, Stickers, Effects, Transitions, Presets → tap to open || Audio, Voiceover, Text, Stickers, Effects, Transitions, Presets → खोलने के लिए दबाएँ
+137,88,138,26 | All, Import, Overlay | g | What to show → Import: your files, Overlay: things used on top || क्या दिखाना है → Import: आपकी file, Overlay: ऊपर लगी चीज़ें
+140,130,186,28 | Search | i | Finds a file by name → the list gets short || नाम से file ढूँढता है → सूची छोटी होती है
+332,134,20,20 | ＋ Import | i | Brings files from the computer → you can also drop files here || Computer से file लाता है → file यहाँ छोड़ भी सकते हैं
+361,134,20,20 | Sort | i | Order of the files → added, name, length || File का क्रम → जोड़ने का, नाम, लंबाई
+140,166,240,185 | File cards | i | Picture, name and length → drag to the timeline, right click for more || तस्वीर, नाम और लंबाई → timeline पर खींचें, और के लिए right click
+140,360,116,62 | Drop box | i | One more place to import → click it || Import की एक और जगह → click करें
+
+# audio | Left panel: Audio | बायाँ panel: Audio | p3-audio2:0,80,400,390 | audio
+> Left panel → Audio. || बायाँ panel → Audio।
+137,88,178,26 | My audio, Music, Sound FX | g | Your sounds, your songs, ready effects → tap to change || आपकी आवाज़ें, आपके गाने, तैयार effect → बदलने के लिए दबाएँ
+140,131,216,28 | Search | i | Finds a sound → by name || आवाज़ ढूँढता है → नाम से
+140,167,250,22 | Groups | g | Whoosh, Click, Transition and more → shows that kind || Whoosh, Click, Transition और दूसरे → वही तरह दिखाता है
+144,206,20,22 | ▶ Listen | i | Plays the sound → it is not added || आवाज़ सुनाता है → जुड़ती नहीं
+361,206,20,22 | ＋ Add | i | Puts it on the timeline → at the playhead || Timeline पर रखता है → playhead पर
+140,421,241,34 | + Import sound effect | i | Your own sound → stays in this list || आपकी अपनी आवाज़ → इसी सूची में रहती है
+
+# voice | Left panel: Voiceover | बायाँ panel: Voiceover | p3-record0:0,80,400,390 | voice
+> Left panel → Voiceover. || बायाँ panel → Voiceover।
+140,130,241,28 | Search | i | Finds an old recording → by name || पुरानी recording ढूँढता है → नाम से
+140,166,241,34 | Record new voiceover | i | Opens the recording box → 3-2-1, then speak || Recording का डिब्बा खोलता है → 3-2-1 के बाद बोलें
+144,220,20,20 | ▶ Listen | i | Plays the recording → it is not added || Recording सुनाता है → जुड़ती नहीं
+334,222,18,18 | ☆ Favourite | i | Marks a good one → easy to find || अच्छी वाली पर निशान → ढूँढना आसान
+361,222,18,18 | ＋ Add | i | Puts it on the timeline → at the playhead || Timeline पर रखता है → playhead पर
+140,421,241,34 | Beat sync (beat dots) | t | Shows beat dots on sounds → same as in the toolbar || आवाज़ पर beat के बिंदु दिखाता है → toolbar जैसा ही
+
+# text | Left panel: Text → Titles | बायाँ panel: Text → Titles | p3-text0:0,80,400,390 | titles
+> Left panel → Text. || बायाँ panel → Text।
+134,88,164,28 | Titles, Captions, Templates | g | Single text, spoken words, ready sets → tap to change || एक text, बोले शब्द, तैयार set → बदलने के लिए दबाएँ
+140,132,216,28 | Search text styles | i | Finds a style → by name || Style ढूँढता है → नाम से
+362,135,20,20 | Filter icon | i | Shows less or more kinds → tap to see || कम या ज़्यादा तरह दिखाता है → देखने के लिए दबाएँ
+140,168,241,34 | + Add default text | i | Simple text at the playhead → change it in the Inspector || Playhead पर सादा text → Inspector में बदलें
+140,211,241,220 | Title cards | i | Ready looks → tap ＋ or drag to the timeline || तैयार रूप → ＋ दबाएँ या timeline पर खींचें
+
+# captions | Left panel: Text → Captions | बायाँ panel: Text → Captions | p3-text1:0,80,400,390 | captions
+> Left panel → Text → Captions. || बायाँ panel → Text → Captions।
+254,166,125,28 | Spoken language | i | Language in the video → Auto-detect finds it || Video की भाषा → Auto-detect ख़ुद पहचानता है
+140,202,241,34 | Generate auto-captions | i | Listens and writes all lines → wait for the progress || सुनकर सारी लाइन लिखता है → progress पूरा होने दें
+140,244,241,34 | Import .SRT / .VTT | i | Uses a ready file → lines come with their time || तैयार file लेता है → लाइनें अपने समय के साथ आती हैं
+140,289,160,18 | Skip silence | t | No line where nobody speaks → tick is on || जहाँ कोई न बोले वहाँ लाइन नहीं → टिक मतलब चालू
+140,311,160,18 | Add punctuation | t | Adds full stops and commas → tick is on || विराम और comma लगाता है → टिक मतलब चालू
+150,374,230,32 | Caption looks | g | How captions look → tap one || Caption कैसी दिखे → एक दबाएँ
+150,415,230,40 | Caption list | i | All lines → tap one to go there || सारी लाइनें → वहाँ जाने के लिए दबाएँ
+
+# stickers | Left panel: Stickers | बायाँ panel: Stickers | p3-stickers0:0,80,400,390 | stickers
+> Left panel → Stickers. || बायाँ panel → Stickers।
+134,88,126,28 | Stickers, GIFs, Emoji | g | Three kinds → GIFs move || तीन तरह → GIF चलते हैं
+140,167,250,22 | Groups | g | Vlog, Arrows, Bells and more → shows that kind || Vlog, Arrows, Bells और दूसरे → वही तरह दिखाता है
+140,198,241,176 | Sticker cards | i | Tap ＋ or drag → comes on its own track || ＋ दबाएँ या खींचें → अपने track पर आता है
+140,388,241,34 | + Import | i | Your own picture as a sticker → PNG without background is best || आपकी तस्वीर sticker की तरह → बिना background वाली PNG सबसे अच्छी
+
+# effects | Left panel: Effects | बायाँ panel: Effects | p3-effects0:0,80,400,390 | effects
+> Left panel → Effects. || बायाँ panel → Effects।
+134,88,236,28 | Video, Audio, Body effects | g | Looks, voice changes → Body effects is Coming soon || रूप, आवाज़ बदलना → Body effects अभी Coming soon है
+140,167,250,22 | Groups | g | Trending, Cinematic, Glitch and more → shows that kind || Trending, Cinematic, Glitch और दूसरे → वही तरह दिखाता है
+140,198,241,232 | Effect cards | i | Select a clip and tap ＋ → or drag onto a clip || Clip चुनकर ＋ दबाएँ → या clip पर खींचें
+
+# transitions | Left panel: Transitions | बायाँ panel: Transitions | p3-transitions0:0,80,400,390 | transitions
+> Left panel → Transitions. || बायाँ panel → Transitions।
+134,88,184,28 | Kinds | g | All, Fade, Slide, Zoom, Glitch → tap to change || All, Fade, Slide, Zoom, Glitch → बदलने के लिए दबाएँ
+140,198,241,232 | Transition cards | i | Drag between two clips → half runs before and half after the cut || दो clip के बीच खींचें → आधा cut से पहले, आधा बाद चलता है
+
+# presets | Left panel: Presets | बायाँ panel: Presets | p3-presets2:0,80,400,390 | presets
+> Left panel → Presets. || बायाँ panel → Presets।
+134,88,248,28 | My presets, Color, Filters, Bundles | g | Yours and ready ones → a Bundle changes many things together || आपके और तैयार → Bundle एक साथ कई चीज़ें बदलता है
+140,168,241,34 | + Save current as preset | i | Keeps the look of the selected clip → use it in any project || चुनी clip का रूप रखता है → किसी भी project में लगाएँ
+140,211,241,220 | Preset cards | i | Tap ＋ or drag onto a clip → colours change at once || ＋ दबाएँ या clip पर खींचें → रंग तुरंत बदलते हैं
+144,214,20,20 | ☆ Favourite | i | Marks the ones you like → easy to find || पसंद वाले पर निशान → ढूँढना आसान
+
+# ibasic | Right panel: video → Basic | दायाँ panel: video → Basic | p4-BASIC:1090,80,410,640 | basic
+> Tap a video clip. || Video clip दबाएँ।
+1101,91,24,22 | ✕ Close | i | Leaves the clip → project details show || Clip को छोड़ता है → project की जानकारी दिखती है
+1386,91,24,22 | Reset ↶ | i | All settings back → as you added the clip || सारी setting वापस → जैसी clip जोड़ी थी
+1419,90,66,22 | ON / OFF | t | OFF shows the clip without changes → nothing is lost || OFF से clip बिना बदलाव दिखती है → कुछ नहीं खोता
+1100,122,390,28 | Tabs | g | Basic, Animation, Adjust, Speed, Mask → tap to change || Basic, Animation, Adjust, Speed, Mask → बदलने के लिए दबाएँ
+1104,192,380,22 | Scale | s | Bigger or smaller → ◇ adds a keyframe || बड़ा या छोटा → ◇ से keyframe लगता है
+1104,225,380,22 | Position X, Y | i | Left-right and up-down → write a number || बाएँ-दाएँ और ऊपर-नीचे → अंक लिखें
+1104,257,380,22 | Rotation | s | Turns the clip → in degrees || Clip घुमाता है → डिग्री में
+1395,286,88,26 | Rotate 90°, Flip | i | Quarter turn, left-right, up-down → one tap each || चौथाई घुमाव, बायाँ-दायाँ, ऊपर-नीचे → एक-एक tap
+1104,389,380,22 | Opacity | s | How much it can be seen → 0% hides it || कितनी दिखे → 0% पर छिप जाती है
+1106,429,117,25 | Add keyframe | i | Remembers all of this now → for movement || यह सब अभी के लिए याद रखता है → चाल के लिए
+1104,511,380,22 | Volume | s | Loudness of the clip → 0 to 200% || Clip की आवाज़ → 0 से 200%
+1104,547,380,58 | Fade In, Fade Out | s | Sound comes and goes slowly → in seconds || आवाज़ धीरे आती और जाती है → सेकंड में
+1104,619,380,22 | Volume here | s | Loudness at this moment → ◇ adds a point || इसी पल की आवाज़ → ◇ से बिंदु लगता है
+1104,694,380,26 | Left / right balance | s | Which ear hears more → 0 is the middle || किस कान में ज़्यादा → 0 मतलब बीच में
+
+# imotion | Right panel: video → Animation | दायाँ panel: video → Animation | p4-MOTION:1090,80,410,700 | motion
+> Tap a video clip → Animation. || Video clip दबाएँ → Animation।
+1408,166,64,22 | ⏮ ◇ ⏭ | i | Keyframe before, add, next → playhead jumps || पिछला, जोड़ें, अगला keyframe → playhead वहाँ जाता है
+1104,196,380,150 | What moves | g | Scale, Position, Rotation, Opacity → ◆ means it has keyframes || Scale, Position, Rotation, Opacity → ◆ मतलब उसमें keyframe हैं
+1116,393,120,18 | Show graph | t | Opens or closes the graph → tick is on || Graph खोलता या बंद करता है → टिक मतलब चालू
+1120,421,360,180 | Graph | i | How the value changes in time → drag dots and handles || समय के साथ बदलाव → बिंदु और handle खींचें
+1118,607,346,54 | Easing | g | Linear, Ease-In, Ease-Out, Bounce → feel of the movement || Linear, Ease-In, Ease-Out, Bounce → चाल का अंदाज़
+1390,670,86,24 | Reset curve | i | Straight again → keyframes stay || फिर से सीधा → keyframe बने रहते हैं
+1106,730,380,50 | Clip animation | g | In, Out, Combo → how the clip comes and goes || In, Out, Combo → clip कैसे आए और जाए
+
+# iadjust | Right panel: video → Adjust | दायाँ panel: video → Adjust | p4-ADJUST:1090,80,410,640 | dadjust
+> Tap a video clip → Adjust. || Video clip दबाएँ → Adjust।
+1104,164,157,26 | Color, Curves, Wheels | g | Simple sliders, line, colour circles → three ways || सीधे slider, रेखा, रंग के गोले → तीन तरीके
+1106,196,376,34 | Auto color enhance | i | Makes the light and colour good by itself → then fine tune || रोशनी और रंग अपने आप ठीक करता है → फिर ख़ुद बदलें
+1104,248,380,28 | Filters | i | Ready colour looks → choose from the list || तैयार रंग → सूची से चुनें
+1104,287,380,18 | Color LUT | v | Colour file → Coming soon || रंग की file → अभी Coming soon
+1104,354,380,352 | Colour sliders | s | Warmth to Blue tone → 0 means no change || Warmth से Blue tone तक → 0 मतलब कोई बदलाव नहीं
+
+# ispeed | Right panel: video → Speed | दायाँ panel: video → Speed | p4-SPEED:1090,80,410,560 | dspeed
+> Tap a video clip → Speed. || Video clip दबाएँ → Speed।
+1106,164,106,26 | Normal, Curve | g | One speed, or changing speed → Normal also has Reverse and Keep audio pitch || एक रफ़्तार, या बदलती रफ़्तार → Normal में Reverse और Keep audio pitch भी है
+1106,228,362,58 | Ramping presets | g | Montage, Hero, Bullet and more → tap one || Montage, Hero, Bullet और दूसरे → एक दबाएँ
+1106,325,376,168 | Speed graph | i | Dot up is fast, down is slow → drag the line to add a dot, double click to remove || बिंदु ऊपर तेज़, नीचे धीमा → नया बिंदु रेखा खींचकर, हटाने के लिए double click
+1106,504,200,18 | Length | v | Old time → new time || पुराना समय → नया समय
+1106,570,82,24 | Apply to all | i | Same speed on every clip → Undo brings it back || हर clip पर यही रफ़्तार → Undo से वापस
+
+# imask | Right panel: video → Mask | दायाँ panel: video → Mask | p4-MASK:1090,80,410,740 | dmask
+> Tap a video clip → Mask. || Video clip दबाएँ → Mask।
+1106,190,376,330 | Shapes | g | Circle, Heart, Star and more → None removes the mask || Circle, Heart, Star और दूसरे → None से mask हटता है
+1104,564,380,22 | Size | s | Bigger or smaller → the shape stays || बड़ा या छोटा → आकार वही रहता है
+1104,596,380,22 | Width | s | Only the width → a circle becomes an oval || सिर्फ़ चौड़ाई → गोला अंडाकार बनता है
+1104,628,380,22 | Feather | s | Soft edge → 0% is sharp || नरम किनारा → 0% पर तीखा
+1104,660,380,22 | Rotation | s | Turns the mask → or drag ↻ on the preview || Mask घुमाता है → या preview पर ↻ खींचें
+1104,692,380,54 | Position X, Y | s | Where the mask is → or drag it on the preview || Mask कहाँ है → या preview पर खींचें
+1104,752,380,20 | Invert mask | t | Shows the outside → the inside goes away || बाहर का हिस्सा दिखाता है → अंदर का हट जाता है
+
+# itext | Right panel: text | दायाँ panel: text | p5-text:1090,80,410,515 | textbasic,textstyle
+> Tap a text on the timeline. || Timeline पर text दबाएँ।
+1100,122,390,28 | Tabs | g | Basic, Style, Animation → tap to change || Basic, Style, Animation → बदलने के लिए दबाएँ
+1106,164,376,76 | Text box | i | Write your words → Hindi and English || अपने शब्द लिखें → हिंदी और English
+1104,251,380,28 | Font | i | Shape of the letters → choose from the list || अक्षरों का रूप → सूची से चुनें
+1104,291,380,22 | Size | s | Size of the letters → or pull a corner on the preview || अक्षरों का size → या preview पर कोना खींचें
+1106,325,124,28 | B, I, U, TT | t | Thick, slanted, line below, capital letters → yellow is on || मोटा, तिरछा, नीचे रेखा, बड़े अक्षर → पीला मतलब चालू
+1367,326,116,26 | Alignment | g | Left, middle, right, full → for two or more lines || बाएँ, बीच, दाएँ, पूरा → दो या ज़्यादा लाइन के लिए
+1104,363,310,24 | Text color | g | Ready colours → the last one is your own || तैयार रंग → आख़िरी वाला आपका अपना
+1104,448,380,20 | Outline | t | Line around the letters → more settings open || अक्षरों के चारों ओर रेखा → और setting खुलती है
+1104,474,380,20 | Shadow | t | Dark copy behind → more settings open || पीछे गहरी छाया → और setting खुलती है
+1104,500,380,20 | Background box | t | Box behind the words → easy to read || शब्दों के पीछे डिब्बा → पढ़ना आसान
+1104,557,185,25 | Reset, Delete text | i | First look again, or remove it → Undo brings it back || पहले जैसा, या हटाएँ → Undo से वापस
+1104,400,380,22 | Opacity | s | How much it can be seen → 0% hides it || कितना दिखे → 0% पर छिप जाता है
+
+# itransition | Right panel: transition | दायाँ panel: transition | p5-transition:1090,80,410,515 | transins
+> Tap the icon between two clips. || दो clip के बीच का निशान दबाएँ।
+1106,134,376,30 | Name | v | Which transition it is → change it in the left panel || कौन सा transition है → बाएँ panel में बदलें
+1104,177,380,22 | Duration | s | How long it runs → 2s: 1s before and 1s after the cut || कितनी देर चले → 2s: cut से 1s पहले और 1s बाद
+1106,232,376,24 | Transition position | g | Center at cut works → Start and End are Coming soon || Center at cut चलता है → Start और End अभी Coming soon हैं
+1104,263,380,28 | Ease curve | i | Feel of the change → even, soft or fast || बदलाव का अंदाज़ → एक जैसा, नरम या तेज़
+1106,300,130,18 | Apply to all cuts | t | Same transition everywhere → between all clips || हर जगह यही transition → सारी clips के बीच
+1106,325,108,25 | Play / pause | i | Plays only this part → to check it || सिर्फ़ यही हिस्सा चलाता है → देखने के लिए
+1193,557,132,25 | Delete transition | i | Plain cut again → clips stay || फिर से सादा cut → clips बनी रहती हैं
+
+# ieffect | Right panel: effect | दायाँ panel: effect | p5-effect:1090,80,410,515 | fxins
+> Tap a name on the Effects track. || Effects track पर नाम दबाएँ।
+1104,177,380,22 | Intensity | s | How strong it is → 0% is the original || कितना तेज़ हो → 0% पर असली
+1104,210,380,86 | Softness, Glow radius, Film grain | v | More settings → Coming soon || और setting → अभी Coming soon
+1104,354,380,22 | Warmth | s | Yellow or blue feel → 0 is the same || पीला या नीला रंग → 0 पर वही
+1104,390,380,22 | Vignette | s | Dark corners → 0 is none || किनारे गहरे → 0 मतलब नहीं
+1104,423,380,28 | Color tint | i | One colour over the clip → choose from the list || Clip के ऊपर एक रंग → सूची से चुनें
+1193,557,114,25 | Delete effect | i | Removes the effect → the clip stays || Effect हटाता है → clip बनी रहती है
+
+# isticker | Right panel: sticker | दायाँ panel: sticker | p5-sticker:1090,80,410,515 | stickerins,doverlay
+> Tap a sticker on the timeline. || Timeline पर sticker दबाएँ।
+1104,256,380,22 | Scale | s | Bigger or smaller → or pull a corner on the preview || बड़ा या छोटा → या preview पर कोना खींचें
+1104,288,380,22 | Opacity | s | How much it can be seen → 0% hides it || कितना दिखे → 0% पर छिप जाता है
+1104,320,380,22 | Position X, Y | i | Where it is → write a number or drag it || कहाँ है → अंक लिखें या खींचें
+1104,352,380,22 | Rotation | s | Turns the sticker → in degrees || Sticker घुमाता है → डिग्री में
+1238,381,56,26 | Flip | i | Left-right or up-down → like a mirror || बायाँ-दायाँ या ऊपर-नीचे → शीशे की तरह
+1104,412,380,28 | Blend mode | i | Mixes with the video → Multiply, Screen and more || Video में मिलाता है → Multiply, Screen और दूसरे
+1104,452,380,18 | Anchor point | v | Point it turns around → Coming soon || जिस बिंदु पर घूमे → अभी Coming soon
+1104,557,70,26 | ↶ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
+1183,557,115,26 | Delete | i | Removes it from the timeline → Undo brings it back || Timeline से हटाता है → Undo से वापस
+
+# iaudio | Right panel: sound → Basic | दायाँ panel: आवाज़ → Basic | p6-tune:1090,80,410,515 | abasic,dtune
+> Tap a sound on the timeline. || Timeline पर आवाज़ दबाएँ।
+1100,122,390,28 | Tabs | g | Basic, Beat Sync, Cleanup & EQ, Voice → tap to change || Basic, Beat Sync, Cleanup & EQ, Voice → बदलने के लिए दबाएँ
+1104,196,380,22 | Volume | s | Loudness of the whole sound → 100% is normal || पूरी आवाज़ कम-ज़्यादा → 100% सामान्य
+1104,232,380,58 | Fade in, Fade out | s | Comes and goes slowly → in seconds || धीरे आती और जाती है → सेकंड में
+1104,304,380,24 | Volume here ◇ | s | Loudness at the playhead → ◇ adds or removes a point || Playhead पर आवाज़ → ◇ से बिंदु लगता या हटता है
+1106,338,127,25 | Clear points | i | Removes all points → one loudness again || सारे बिंदु हटाता है → फिर एक जैसी आवाज़
+1104,374,380,30 | Left / right balance | s | Which ear hears more → minus is left || किस कान में ज़्यादा → minus मतलब बायाँ
+1104,457,380,18 | Noise reduction | t | Less noise → more in Cleanup & EQ || शोर कम → और setting Cleanup & EQ में
+1104,483,380,18 | Show beat dots on timeline | t | Dots on the song → for cutting || गाने पर बिंदु → काटने के लिए
+1104,557,70,26 | ↶ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
+1183,557,98,26 | Delete | i | Removes it from the timeline → Undo brings it back || Timeline से हटाता है → Undo से वापस
+
+# ibeat | Right panel: sound → Beat Sync | दायाँ panel: आवाज़ → Beat Sync | p6-beats:1090,80,410,515 | beat
+> Tap a song → Beat Sync. || गाना दबाएँ → Beat Sync।
+1106,194,376,50 | Song and result | v | Name, beats found, BPM → only shows || नाम, मिली beat, BPM → सिर्फ़ दिखाता है
+1106,255,376,34 | Find beats | i | Listens to the song → puts dots || गाना सुनता है → बिंदु लगाता है
+1238,298,244,26 | Beat mode | g | Main beats or All beats → fewer or more dots || Main beats या All beats → कम या ज़्यादा बिंदु
+1104,334,380,28 | Dot color | i | Colour of the dots → easy to see || बिंदु का रंग → देखना आसान
+1104,372,380,18 | Show beat dots | t | Dots on or off → on the timeline || बिंदु चालू या बंद → timeline पर
+1104,398,380,18 | Snap to beat dots | t | Edges stick to dots → while dragging || किनारे बिंदु पर चिपकते हैं → खींचते समय
+1106,424,376,34 | Cut video at these beats | i | Cuts the main video on every dot → one Undo brings it back || हर बिंदु पर मुख्य video काटता है → एक Undo से वापस
+
+# iclean | Right panel: sound → Cleanup & EQ | दायाँ panel: आवाज़ → Cleanup & EQ | p6-clean:1090,80,410,515 | clean
+> Tap a sound → Cleanup & EQ. || आवाज़ दबाएँ → Cleanup & EQ।
+1104,193,380,18 | Noise reduction | t | Removes fan and road noise → voice stays || पंखे और सड़क का शोर हटाता है → आवाज़ रहती है
+1104,219,380,18 | Hum removal | t | Removes electric hum → a low steady sound || बिजली की गूँज हटाता है → लगातार आने वाली भारी आवाज़
+1104,245,380,18 | Echo reduction | t | Less echo → for an empty room || गूँज कम → ख़ाली कमरे के लिए
+1104,271,380,18 | Enhance voice | t | Clear and even voice → for speaking || साफ़ और एक जैसी आवाज़ → बोलने के लिए
+1104,344,380,28 | EQ preset | i | Ready sound looks → sets the bands below || तैयार setting → नीचे के band बदलती है
+1104,384,380,165 | Bands (60 Hz to 16 kHz) | s | Left is deep, right numbers are thin sounds → up is more || 60 Hz भारी, 16 kHz पतली आवाज़ → ऊपर मतलब ज़्यादा
+
+# ivoice | Right panel: sound → Voice | दायाँ panel: आवाज़ → Voice | p6-voice:1090,80,410,515 | avoice
+> Tap a sound → Voice. || आवाज़ दबाएँ → Voice।
+1106,194,376,266 | Voice effects | g | Alien, Robot, Echo and more → None brings the original back || Alien, Robot, Echo और दूसरे → None से असली आवाज़ वापस
+1104,517,380,24 | Pitch | s | Thin or deep voice → 0 is the same || पतली या भारी आवाज़ → 0 पर वही
+
+# nothing | Right panel: nothing selected | दायाँ panel: कुछ चुना नहीं | p8-marks:1090,80,410,515 | bback,markers
+> Tap an empty place on the timeline. || Timeline की ख़ाली जगह दबाएँ।
+1106,132,376,96 | No clip selected | v | Tells you to choose a clip → only shows || Clip चुनने को कहता है → सिर्फ़ दिखाता है
+1104,238,380,152 | Project details | v | Name, size, ratio, frame rate, length → ratio can be changed || नाम, size, ratio, frame rate, लंबाई → ratio बदल सकते हैं
+1106,395,376,34 | Background | i | Fills the empty place behind the video → blur, colour, gradient, image || Video के पीछे की ख़ाली जगह भरता है → blur, रंग, gradient, image
+1106,439,376,34 | Pro tools | i | Markers, ducking, mixer and more → a list opens || Markers, ducking, mixer और दूसरे → सूची खुलती है
+
+# pro | Pro tools | Pro tools | p11-list:1090,80,410,515 | markers,duck,scene,mixer,scopes,bytext,reframe
+> Right panel → Pro tools. || दायाँ panel → Pro tools।
+1106,133,376,34 | Markers and chapters | i | Marks with names → chapters for YouTube || नाम वाले निशान → YouTube के chapter
+1106,177,376,34 | Auto ducking | i | Music goes down while someone speaks → needs a voiceover || कोई बोले तो music धीमा → voiceover होना ज़रूरी
+1106,221,376,34 | Scene cut detection | i | Finds where the shot changes → cuts there || Shot कहाँ बदलता है ढूँढता है → वहीं काटता है
+1106,265,376,34 | Audio mixer | i | Loudness of each kind of sound → Solo, balance, meters, Limiter || हर तरह की आवाज़ कम-ज़्यादा → Solo, balance, meters, Limiter
+1106,309,376,34 | Video scopes | i | Graphs of light and colour → only for seeing || रोशनी और रंग के graph → सिर्फ़ देखने के लिए
+1106,353,376,34 | Edit by text | i | Cut the video by removing lines → needs captions || लाइन हटाकर video काटें → captions होने ज़रूरी
+1106,397,376,34 | Reframe for other sizes | i | Same video for 9:16, 1:1, 16:9 → picture stays in the middle || वही video 9:16, 1:1, 16:9 के लिए → तस्वीर बीच में रहती है
+1104,446,380,126 | Export queue and others | v | Bigger tools → Coming soon || बड़े tool → अभी Coming soon
+
+# mixer | Pro tools: Audio mixer | Pro tools: Audio mixer | p11-mixer:1090,80,410,372 | mixer
+> Pro tools → Audio mixer. || Pro tools → Audio mixer।
+1106,134,330,58 | Loudness of each kind | s | Video, Music, Voiceover → all of that kind || Video, Music, Voiceover → उस तरह की सारी
+1441,133,42,60 | Solo | i | Only this kind is heard → tap again for all || सिर्फ़ यही सुनाई देता है → सबके लिए दोबारा दबाएँ
+1106,238,376,58 | Left / right balance | s | Which ear hears more → 0 is the middle || किस कान में ज़्यादा → 0 मतलब बीच में
+1106,335,376,56 | Level meters | v | How loud while playing → green good, red too loud || चलाते समय कितनी आवाज़ → हरा ठीक, लाल बहुत तेज़
+1106,422,376,20 | Limiter | t | Holds sudden loud sounds → heard only in the exported video || अचानक तेज़ आवाज़ रोकता है → सिर्फ़ export किए video में सुनाई देता है
+
+# markers | Pro tools: Markers | Pro tools: Markers | p11-markers:1090,80,410,290 | markers
+> Pro tools → Markers and chapters. || Pro tools → Markers and chapters।
+1106,133,376,34 | Marker at playhead | i | Remembers this moment → yellow mark on the ruler || यह पल याद रखता है → ruler पर पीला निशान
+1106,177,376,34 | Markers on the beat | i | A marker on every beat → needs a song || हर beat पर marker → गाना होना ज़रूरी
+1106,221,376,34 | Copy chapters for YouTube | i | Copies time and names → paste in the description || समय और नाम copy करता है → description में paste करें
+1106,265,376,30 | Marker line | i | Time, name and bin → write the name here || समय, नाम और bin → नाम यहाँ लिखें
+
+# export | Export box | Export का डिब्बा | p9-export:368,232,766,536 | dexport
+> Header → Export. || Header → Export।
+386,252,32,32 | ✕ Close | i | Closes without exporting → nothing changes || बिना export किए बंद → कुछ नहीं बदलता
+386,297,300,169 | Picture | v | First picture of the video → only shows || Video की पहली तस्वीर → सिर्फ़ दिखाता है
+386,476,300,194 | File details | v | Name, size, length → changes with your choices || नाम, size, लंबाई → आपकी पसंद से बदलता है
+706,296,408,29 | Resolution | i | How sharp → 1080p is good for most || कितना साफ़ → 1080p ज़्यादातर के लिए अच्छा
+706,334,408,29 | Frame rate | i | Pictures in one second → 30 normal, 60 smooth || एक सेकंड में तस्वीरें → 30 सामान्य, 60 smooth
+706,372,408,29 | Aspect ratio | i | Shape of this export → same as project is normal || इस export का आकार → Same as project सामान्य
+706,410,408,29 | Format | i | Kind of file → MP4 plays everywhere || File की तरह → MP4 हर जगह चलती है
+706,448,408,29 | Video codec | i | How it is packed → H.264 plays everywhere || कैसे pack हो → H.264 हर जगह चलता है
+706,486,408,29 | Quality | i | Better picture or smaller file → Recommended is fine || बेहतर तस्वीर या छोटी file → Recommended ठीक है
+706,522,408,20 | Watermark | t | JugnuClip name on the video → off removes it || Video पर JugnuClip नाम → बंद करने पर हटता है
+706,552,408,126 | Audio, hardware, YouTube, Instagram | v | More export options → Coming soon || Export के और option → अभी Coming soon
+987,718,127,31 | Export now | i | Starts → %, time spent and time left show || शुरू करता है → %, लगा समय और बचा समय दिखता है
+
+# settings | Settings box | Settings का डिब्बा | p9-settings:518,357,464,288 | settings
+> Header → Settings. || Header → Settings।
+536,375,32,32 | ✕ Close | i | Closes the box → settings stay || डिब्बा बंद करता है → setting बनी रहती है
+536,448,428,20 | Auto save | t | Saves by itself → same as in the header || अपने आप save करता है → header जैसा ही
+536,475,428,34 | Shortcuts | i | List of all keys → a box opens || सारी keys की सूची → डिब्बा खुलता है
+536,568,428,58 | Performance | v | Hardware acceleration, Smooth playback copies → Coming soon || Hardware acceleration, Smooth playback copies → अभी Coming soon

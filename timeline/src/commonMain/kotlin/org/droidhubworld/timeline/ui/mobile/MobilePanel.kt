@@ -47,8 +47,8 @@ internal fun MobilePanel(
     Column(modifier.fillMaxWidth().background(Mo.Bg)) {
         // seek patti, uske neeche beech me play
         // transitions me patti sirf utne hisse ki jitni der transition chalta hai; baaki tools me poora video
-        val part = clip?.takeIf { panel == Panel.TRANSITION }?.let { c -> Transitions.seconds(c).takeIf { it > 0 } ?: minOf(c.transitionSeconds, c.duration / 2) }
-        val from = if (part != null) start else 0.0
+        val part = clip?.takeIf { panel == Panel.TRANSITION }?.let { c -> Transitions.seconds(timeline.clips, selected).takeIf { it > 0 } ?: minOf(c.transitionSeconds, c.duration) }
+        val from = if (part != null) maxOf(0.0, start - part / 2) else 0.0
         val length = (part ?: timeline.totalSeconds).toFloat()
         if (panel != Panel.TEXT) ThinSlider((time - from).toFloat().coerceIn(0f, maxOf(0.1f, length)),
             // bilkul shuru par ruka preview nayi clip dikhata hai, isliye zara aage

@@ -35,8 +35,8 @@ internal fun ColumnScope.TransitionLibrary(host: TimelineHost, state: DeskState,
     val applied = timeline.clips.getOrNull(cut)
     fun name(id: String) = s.transitionNames.getOrElse(Transitions.IDS.indexOf(id)) { id }
     fun play(t: Timeline, i: Int) {
-        val at = TimelineModel.starts(t)[i]
-        run.replay(maxOf(0.0, at - 0.4), minOf(t.totalSeconds, at + t.clips[i].transitionSeconds + 0.4) - 0.02)
+        val (from, till) = Transitions.window(t, i, 0.4)
+        run.replay(from, till - 0.02)
     }
     fun apply(id: String, i: Int) {
         val now = run.now()

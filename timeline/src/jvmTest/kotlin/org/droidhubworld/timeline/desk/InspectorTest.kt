@@ -107,4 +107,6 @@ class InspectorTest {
     }
 
     @Test fun locked() = open(base.copy(videoLocked = true)) { val was = now; drag(1300f, 203f, 1350f, 203f); click(1438f, 298f); check("lock wali clip nahi badli", now.clips == was.clips, clip) }
+
+    @Test fun soundTune() = open(tab = Inspect.BASIC) { save("p4-tune") }
 }

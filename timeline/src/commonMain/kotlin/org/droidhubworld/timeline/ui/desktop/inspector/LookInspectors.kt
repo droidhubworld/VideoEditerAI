@@ -118,7 +118,7 @@ internal fun TransitionInspector(state: DeskState, run: DeskCommands, at: Picked
     }
     val empty = clip.transition.isEmpty()
     val on = Rest.TRANSITION !in clip.rest
-    fun play() { val cut = TimelineModel.starts(timeline)[at.clip]; run.replay(maxOf(0.0, cut - .4), minOf(timeline.totalSeconds, cut + clip.transitionSeconds + .4) - .02) }
+    fun play() { val (from, till) = Transitions.window(timeline, at.clip, .4); run.replay(from, till - .02) }
     val reset = { edits.once(put { it.copy(transitionSeconds = Transitions.SECONDS, ease = "", rest = Rest.set(it.rest, Rest.TRANSITION, false)) }) }
     DeskInspector(s.prop(Prop.TRANSITION_TITLE), run.deselect, if (empty) null else reset, emptyList(), { if (!empty) Tip(s.prop(Prop.ON_HINT)) { OnOff(on) { v -> edits.once(put { it.copy(rest = Rest.set(it.rest, Rest.TRANSITION, !v)) }) } } }) {
         key(at) { DeskBody {
@@ -126,12 +126,13 @@ internal fun TransitionInspector(state: DeskState, run: DeskCommands, at: Picked
             NameBar(s.transitionName(clip.transition))
             Shade(!on) {
                 SlideRow(s.prop(Prop.LENGTH), clip.transitionSeconds, Transitions.MIN_SECONDS..Transitions.MAX_SECONDS, edits, "s", 1, rest = Transitions.SECONDS, color = Ed.Accent) { v -> put { it.copy(transitionSeconds = v) } }
-                val real = Transitions.seconds(clip)
+                val real = Transitions.seconds(timeline.clips, at.clip)
                 if (real > 0 && real < clip.transitionSeconds - .05) Note(s.prop(Prop.SHORT_CLIP) + " ${plain(real, 1)}s")
                 Head(s.prop(Prop.CUT_ALIGN))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pick(s.prop(Prop.CUT_START), true, Modifier.weight(1f)) {}
-                    listOf(Prop.CUT_CENTER, Prop.CUT_END).forEach { w -> Pick(s.prop(w), false, Modifier.weight(1f).alpha(.55f), run.soon) }
+                    listOf(Prop.CUT_START, Prop.CUT_CENTER, Prop.CUT_END).forEach { w ->
+                        if (w == Prop.CUT_CENTER) Pick(s.prop(w), true, Modifier.weight(1f)) {} else Pick(s.prop(w), false, Modifier.weight(1f).alpha(.55f), run.soon)
+                    }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Name(s.prop(Prop.EASE_CURVE))

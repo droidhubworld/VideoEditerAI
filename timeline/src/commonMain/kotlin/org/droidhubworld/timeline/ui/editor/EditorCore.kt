@@ -167,13 +167,12 @@ internal fun EditorCore(args: EditorArgs) {
         if (request == 0) return@LaunchedEffect
         if (isPlaying) play()
         val t = current.present
-        val clip = t.clips.getOrNull(chosen) ?: return@LaunchedEffect
-        val cut = TimelineModel.starts(t)[chosen]
+        if (chosen !in t.clips.indices) return@LaunchedEffect
         stopAt = null
-        seekTo(cut)
-        delay(350)   // slider ruke aur pichhla frame taiyar ho
-        val length = Transitions.seconds(clip)
-        if (length > 0) { stopAt = cut + length; play() }
+        val (from, till) = Transitions.window(t, chosen)
+        seekTo(from)
+        delay(350)   // slider ruke aur dono taraf ke frame taiyar hon
+        if (till - from > 0.001) { stopAt = till; play() }
     }
     LaunchedEffect(time, playing) {
         val end = stopAt ?: return@LaunchedEffect
@@ -1080,7 +1079,7 @@ internal fun EditorCore(args: EditorArgs) {
         val first = TimelineModel.starts(current.present)[p.clip]
         val look = if (p.part == Part.TEXT) c.texts.getOrNull(p.line)?.style else null
         val from = first + (look?.from ?: 0.0); val till = first + (look?.till?.takeIf { it > 0 } ?: c.duration)
-        if (p.part == Part.TRANSITION) onSeek(first + Transitions.seconds(c) / 2) else if (time < from || time >= till) onSeek(from + 0.01)
+        if (p.part == Part.TRANSITION) onSeek(first + 0.01) else if (time < from || time >= till) onSeek(from + 0.01)
     }
     val canDelete = part?.full(timeline) == true || everything || overlayPicked || voicePick in timeline.voices.indices || clipPicked && timeline.clips.size > 1
     fun deleteNow() {
@@ -1279,39 +1278,42 @@ internal fun EditorCore(args: EditorArgs) {
                 val masks = if (wide) aimMask.isNotEmpty() && DeskLayout.inspector && DeskLayout.inspect == Inspect.MASK && !playing && !voice && panel == null else masking != null
                 if (!playing && (pro.open == PRO_RATIO || pro.open == PRO_BEATS)) ToolFrame(ExportSettings.parse(timeline.export).shape(timeline.format))
                 else if ((toolNow() in 1..16 || pro.open == PRO_KEYS) && aim?.first == 0 && !playing) ToolFrame(if (timeline.format == "16:9") 16f / 9f else 9f / 16f)
-                if (masks && !aimOff && aim != null && shot != null) MaskGuide(aimMask, timeline.format, { w, h -> spot(w, h) }, ::setMask, Modifier.matchParentSize(), onStart = { if (wide) masking = aim to current }, phone = !wide)
+                if (masks && !aimOff && aim != null && shot != null) MaskGuide(aimMask, timeline.format, { w, h -> spot(w, h) }, ::setMask, Modifier.matchParentSize(), onStart = { if (wide) masking = aim to current }, phone = !wide) { PhoneFeel.buzz(host) }
                 else if (aimOff) Unit
                 // Overlay sheet ka Mask tab: preview par rekhayein khincho
                 else if (layers.masking && aim?.first == 1 && !playing && shot != null) MaskGuide(aimMask, timeline.format, { w, h -> spot(w, h) },
                     { v -> layers.base?.let { onHistory(it.push(timeline.copy(overlays = timeline.overlays.mapIndexed { k, o -> if (k == overlay) o.copy(mask = v) else o }))) } },
-                    Modifier.matchParentSize(), phone = true)
+                    Modifier.matchParentSize(), phone = true) { PhoneFeel.buzz(host) }
                 else if (toolNow() != 0 && !pro.touching) Unit   // sheet khuli: preview par ungli ke kaam band
-                else if (aim != null && (aimKeys.isNotEmpty() || pro.open == PRO_KEYS) && inside && !playing && !voice && panel == null) KeyDrag(timeline.format,
-                    onStart = { dragBase = pro.base ?: current; dragged = current.present },
+                else if (aim != null && (aimKeys.isNotEmpty() || pro.open == PRO_KEYS) && inside && !playing && !voice && panel == null) {
+                    val hold = remember { KeyHold() }
+                    KeyDrag(timeline.format,
+                    onStart = { dragBase = pro.base ?: current; dragged = current.present; hold.start(Keys.value(Keys.parse(aimKeys), local)) },
                     onDrag = { dx, dy, zoom, turn ->
                         val base = dragBase
                         val t = dragged
                         if (base != null && t != null) {
-                            val next = t.withKeys(aim) { keys ->
-                                Keys.set(keys, local) {
-                                    it.copy(x = (it.x + dx).coerceIn(-0.9, 0.9), y = (it.y + dy).coerceIn(-0.9, 0.9), scale = (it.scale * zoom).coerceIn(0.35, 3.0), turn = it.turn + turn)
-                                }
-                            }
+                            val to = hold.move(dx, dy, zoom, turn) { PhoneFeel.buzz(host) }
+                            val next = t.withKeys(aim) { keys -> Keys.set(keys, local) { it.copy(x = to.x, y = to.y, scale = to.scale, turn = to.turn) } }
                             dragged = next
                             onHistory(base.push(next))
                         }
-                    }, modifier = Modifier.matchParentSize())
+                    }, modifier = Modifier.matchParentSize(), onEnd = hold::end)
+                    StageGuide(if (timeline.format == "16:9") 16f / 9f else 9f / 16f, wide, hold.snap, if (hold.active) kotlin.math.round(hold.held.scale * 100).toInt() else null,
+                        kotlin.math.round(hold.held.turn).toInt(), frame = aim.first == 0)
+                }
                 // chuni main clip: preview par seedha pinch (zoom in / out) aur khinch (khiskav); beech par chipakta hai, rekhayen dikhti hain
                 else if (aim != null && aim.first == 0 && !playing && !voice && panel == null && (wide || masking == null)) {
                     val stage = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
                     var snap by remember { mutableStateOf(0) }   // 1 = beech khada, 2 = beech aada, 4 = zoom 1x
                     var loose by remember { mutableStateOf(Offset.Zero) }
                     var looseZoom by remember { mutableStateOf(1.0) }   // bina chipke wala zoom: warna 1x se dheere nikal hi nahi pate
+                    var looseTurn by remember { mutableStateOf(0.0) }
                     var felt by remember { mutableStateOf(-1) }   // pichhle pal ke flags (-1 = gesture abhi shuru)
                     var pinching by remember { mutableStateOf(false) }
                     KeyDrag(timeline.format,
-                        onStart = { pinching = true; dragBase = current; dragged = current.present; felt = -1; looseZoom = timeline.clips[aim.second].zoom; loose = Place.parse(timeline.clips[aim.second].place).let { Offset(it.x.toFloat(), it.y.toFloat()) } },
-                        onDrag = { dx, dy, pinch, _ ->
+                        onStart = { pinching = true; dragBase = current; dragged = current.present; felt = -1; looseZoom = timeline.clips[aim.second].zoom; looseTurn = timeline.clips[aim.second].rotate.toDouble(); loose = Place.parse(timeline.clips[aim.second].place).let { Offset(it.x.toFloat(), it.y.toFloat()) } },
+                        onDrag = { dx, dy, pinch, twist ->
                             val base = dragBase; val t = dragged
                             val c = t?.clips?.getOrNull(aim.second)
                             if (base != null && t != null && c != null) {
@@ -1320,7 +1322,10 @@ internal fun EditorCore(args: EditorArgs) {
                                 var flags = 0
                                 if (z in 0.975..1.025) { z = 1.0; flags = flags or 4 }
                                 val mw = shot?.let { it.width.toFloat() / it.height } ?: stage
-                                val rot = c.rotate
+                                looseTurn += twist
+                                val (angle, straight) = Snap.turn(looseTurn)
+                                if (straight) flags = flags or Snap.TURN
+                                val rot = if (twist == 0f && angle.toInt() == c.rotate) c.rotate else Place.wrap(kotlin.math.round(angle)).toInt()
                                 val (bw, bh) = Framing.media(stage, 1f, if (c.panX != 0.5 || c.panY != 0.5 || rot != 0) mw else stage)
                                 val (spareX, spareY) = Framing.spare(stage, 1f, bw, bh, rot, z.toFloat())
                                 fun moved(at: Double, by: Float, spare: Float, bit: Int): Double {
@@ -1341,38 +1346,12 @@ internal fun EditorCore(args: EditorArgs) {
                                 // naya guide mila, ya zoom frame ke andar / bahar gaya: halka vibration
                                 if (felt >= 0 && (flags and felt.inv() != 0 || (c.zoom - 1) * (z - 1) < 0)) PhoneFeel.buzz(host)
                                 felt = flags
-                                val next = TimelineModel.update(t, aim.second, c.copy(zoom = z, panX = px, panY = py, place = place.write()))
+                                val next = TimelineModel.update(t, aim.second, c.copy(zoom = z, panX = px, panY = py, place = place.write(), rotate = rot))
                                 dragged = next
                                 onHistory(base.push(next))
                             }
                         }, modifier = Modifier.matchParentSize(), onEnd = { snap = 0; pinching = false })
-                    // peela chaukhata + kinaron par beech ke nishaan (jaise editor apps me); chipakne par poori rekha
-                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                        Box(Modifier.aspectRatio(stage).drawBehind {
-                            val ink = Mo.Pick
-                            drawRect(ink, style = androidx.compose.ui.graphics.drawscope.Stroke(if (wide) 2.dp.toPx() else 1.5.dp.toPx()))
-                            if (wide) for (corner in listOf(Offset.Zero, Offset(size.width, 0f), Offset(0f, size.height), Offset(size.width, size.height)))
-                                drawRect(ink, corner - Offset(5.dp.toPx(), 5.dp.toPx()), androidx.compose.ui.geometry.Size(10.dp.toPx(), 10.dp.toPx()))
-                            else for (sx in listOf(0f, 1f)) for (sy in listOf(0f, 1f)) {   // phone: mote kone
-                                val corner = Offset(size.width * sx, size.height * sy); val arm = 14.dp.toPx(); val thick = 4.dp.toPx()
-                                drawLine(ink, corner, corner + Offset(if (sx == 0f) arm else -arm, 0f), thick)
-                                drawLine(ink, corner, corner + Offset(0f, if (sy == 0f) arm else -arm), thick)
-                            }
-                            val tick = 10.dp.toPx(); val cx = size.width / 2; val cy = size.height / 2
-                            val lit = if (snap and 1 != 0) 1f else 0.55f
-                            val litY = if (snap and 2 != 0) 1f else 0.55f
-                            val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-                            drawLine(ink.copy(alpha = lit), Offset(cx, 0f), Offset(cx, if (snap and 1 != 0) size.height else tick), 1.5f, pathEffect = if (snap and 1 != 0) dash else null)
-                            drawLine(ink.copy(alpha = lit), Offset(cx, size.height), Offset(cx, size.height - tick), 1.5f)
-                            drawLine(ink.copy(alpha = litY), Offset(0f, cy), Offset(if (snap and 2 != 0) size.width else tick, cy), 1.5f, pathEffect = if (snap and 2 != 0) dash else null)
-                            drawLine(ink.copy(alpha = litY), Offset(size.width, cy), Offset(size.width - tick, cy), 1.5f)
-                        })
-                        // phone: chhote-bade karte waqt kitna zoom, aur beech par chipka ya nahi
-                        if (!wide && pinching) {
-                            val percent = "${kotlin.math.round(timeline.clips[aim.second].zoom * 100).toInt()}%"
-                            if (snap and 3 != 0) Text("${s.prop(Prop.PHONE_SNAPPED)} • $percent", Modifier.align(Alignment.TopCenter).padding(top = 58.dp).glass(RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp), color = Color.White, fontSize = 11.sp)
-                            Text("${s.prop(Prop.PHONE_ZOOM)}: $percent", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).glass(RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp), color = Color.White, fontSize = 11.sp)
-                        }
+                    StageGuide(stage, wide, snap, if (pinching) kotlin.math.round(timeline.clips[aim.second].zoom * 100).toInt() else null, Place.wrap(timeline.clips[aim.second].rotate.toDouble()).toInt()) {
                         if (wide) Box(Modifier.aspectRatio(stage)) {
                             val turned = aim.second
                             RotateHandle(timeline.clips[turned].rotate, onStart = { dragBase = current; dragged = current.present }, onTurn = { v ->

@@ -73,18 +73,24 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
     // transition ke liye pichhli aur abhi wali clip ka aakhri frame (cut se pehle hi taiyar)
     val ends = listOf(i - 1, i).associateWith { k ->
         key(k) {
-            timeline.clips.getOrNull(k)?.takeIf { timeline.clips.getOrNull(k + 1)?.let(Transitions::seconds) ?: 0.0 > 0 }?.let { c ->
+            timeline.clips.getOrNull(k)?.takeIf { Transitions.seconds(timeline.clips, k + 1) > 0 }?.let { c ->
                 rememberFrame(host, host.resolve(timeline, c.source), TimelineModel.sourceTime(c, c.duration - 0.05), exact = true)
             }
         }
     }
-    val length = if (i > 0) sc?.let(Transitions::seconds) ?: 0.0 else 0.0
+    // aur agli clip ka pehla frame: transition uske shuru hone se pehle chalta hai
+    val after = timeline.clips.getOrNull(i + 1)
+    val leave = Transitions.seconds(timeline.clips, i + 1)
+    val coming = key(i + 1) { after?.takeIf { leave > 0 }?.let { c -> rememberFrame(host, host.resolve(timeline, c.source), TimelineModel.sourceTime(c, 0.0), exact = true) } }
+    // is clip ka aakhri aadha: yahi clip upar se hat rahi hai
+    val leaving = if (sc != null && leave > 0 && coming != null && sc.duration - local < leave / 2) Transitions.pose(after!!.transition, (0.5 - (sc.duration - local) / leave).toFloat(), after.ease) else null
+    val length = Transitions.seconds(timeline.clips, i)
     val shape = rememberShape(host, timeline, sc)
     // Mask: aakar tasveer ke anupaat me, cut out ho to dono milakar
     val source = rememberFrame(host, sc?.takeIf { it.mask.isNotEmpty() }?.let { host.resolve(timeline, it.source) }, sc?.start ?: 0.0)
     val matte = rememberMasked(sc?.mask.orEmpty(), source?.let { it.width.toFloat() / it.height }, cutMatte)
     // ruke hue clip ke bilkul shuru par pichhla frame na chhaye
-    val changing = local < length && (playing || local > 0.001)
+    val changing = local < length / 2 && (playing || local > 0.001)
     val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
     // Export ka chuna hua aspect ratio: poora frame usi ke andar bina khinche (kaali patti) dikhta hai
     val setting = remember(timeline.export) { ExportSettings.parse(timeline.export) }
@@ -112,6 +118,9 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
                     }
                 } else backFrame?.let { Image(it, null, Modifier.fillMaxSize().blur((back.amount * 30f).dp), contentScale = ContentScale.Crop, alpha = .85f) }
             }
+            if (leaving != null) Box(Modifier.fillMaxSize().background(Color.Black)) { Still(after!!, coming!!, 0.0) }
+            // parat hamesha rahe (sirf modifier badle), warna video player naya ban jata hai
+            Box(Modifier.fillMaxSize().then(if (leaving == null) Modifier else Modifier.oldFrame(leaving).background(Color.Black)), contentAlignment = Alignment.Center) {
             // ruke hue clip ke bilkul shuru par harkat na lagayein (warna parda khali dikhe)
             Framed(sc, sc?.let { Keys.pose(it.animIn, it.animOut, it.keys, local, it.duration, moving = playing || local > 0.001) } ?: AnimPose(), shape,
                 sc?.let { Effects.camera(it.motion, local / it.duration, local, punch = playing, strength = it.strength) } ?: Triple(1.0, .5, .5),
@@ -120,19 +129,21 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
                 if (muted) emptyList() else timeline.voices.filter { !it.muted }.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }, sc?.let { ChromaKey.parse(it.chroma) }, matte)
             if (!native) frame?.let { keyedImage(it, sc?.chroma) }?.let { image -> matte?.let { m -> remember(image, m) { cutImage(image, m) } } ?: image }?.let { Image(it, null, Modifier.fillMaxSize().keyed(sc?.chroma), contentScale = ContentScale.Crop, colorFilter = sc?.let { colorOf(Effects.color(Filters.look(it), it.motion, local, it.strength)) }) } ?: Text("🎬", fontSize = 34.sp)
             }
+            }
+            leaving?.let { Shade(it) }
             if (changing) {
-                val pose = Transitions.pose(sc!!.transition, (local / length).toFloat(), sc.ease)
-                ends[i - 1]?.let { keyedImage(it, timeline.clips[i - 1].chroma) }?.let { old ->
+                val pose = Transitions.pose(sc!!.transition, (0.5 + local / length).toFloat(), sc.ease)
+                ends[i - 1]?.let { old ->
                     Box(Modifier.fillMaxSize().oldFrame(pose).background(Color.Black)) {
-                        Framed(timeline.clips[i - 1], shape = old.width.toFloat() / old.height) { Image(old, null, Modifier.fillMaxSize().keyed(timeline.clips[i - 1].chroma), contentScale = ContentScale.Crop, colorFilter = lookColor(timeline.clips[i - 1])) }
+                        Still(timeline.clips[i - 1], old, timeline.clips[i - 1].duration)
                     }
                 }
-                if (pose.cover > 0f) Box(Modifier.fillMaxSize().background((if (pose.white) Color.White else Color.Black).copy(alpha = pose.cover.coerceIn(0f, 1f))))
+                Shade(pose)
             }
             sc?.let { TextCard(it.texts, timeline.format, local, it.duration, animate = playing, modifier = Modifier.fillMaxSize()) }
             OverlayLayer(host, timeline, time, if (playing) -1 else selectedOverlay, onPickOverlay,
                 // OFF wali tasveer khiskao to uske chhupe badlav na khoyen
-                onChangeOverlay?.let { change -> { k, o -> change(k, if (o.off) project.overlays[k].copy(x = o.x, y = o.y, width = o.width) else o) } }, Modifier.fillMaxSize(), playing)
+                onChangeOverlay?.let { change -> { k, o -> change(k, if (o.off) project.overlays[k].copy(x = o.x, y = o.y, width = o.width, place = o.place) else o) } }, Modifier.fillMaxSize(), playing)
             if (timeline.captionStyle.isNotEmpty()) Captions.style(timeline.captionStyle).let { CaptionLayer(Captions.frame(timeline.captions, it, time), it, Modifier.fillMaxSize()) }
         }
         if (org.droidhubworld.timeline.ui.desktop.DeskLayout.safe) org.droidhubworld.timeline.ui.desktop.SafeZone()
@@ -142,6 +153,21 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
         }
       }
     }
+}
+
+/** Transition me clip ka ruka hua frame (`at` = clip ka pal: 0 ya aakhir), apne keyframe ki jagah par. */
+@Composable
+private fun Still(clip: Clip, raw: ImageBitmap, at: Double) {
+    val image = keyedImage(raw, clip.chroma)
+    Framed(clip, Keys.pose("", "", clip.keys, at, clip.duration), image.width.toFloat() / image.height) {
+        Image(image, null, Modifier.fillMaxSize().keyed(clip.chroma), contentScale = ContentScale.Crop, colorFilter = lookColor(clip))
+    }
+}
+
+/** Transition ka kaala / safed parda. */
+@Composable
+private fun Shade(pose: TransitionPose) {
+    if (pose.cover > 0f) Box(Modifier.fillMaxSize().background((if (pose.white) Color.White else Color.Black).copy(alpha = pose.cover.coerceIn(0f, 1f))))
 }
 
 /**

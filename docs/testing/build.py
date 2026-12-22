@@ -61,12 +61,37 @@ def load(plat):
             else: sys.exit(f"{plat}.txt:{n}: {l}")
     return groups
 
+def screens(plat):
+    """source/map-*.txt = screen ka naksha. "# key | EN | HI | tasveer[:hissa] | point,point", "> kaise kholein",
+    "x,y,w,h | naam | kism | kaam → kya hoga || काम → क्या होगा". Kism: a hissa, g samooh, i button, s slider, t chalu/band, v sirf dikhta hai."""
+    out = []; wrong = []
+    for n, l in enumerate((SRC / f"map-{plat}.txt").read_text("utf-8").splitlines(), 1):
+        if not l.strip(): continue
+        try:
+            if l[:2] == "# ":
+                key, en, hi, pic, tests = [p.strip() for p in l[2:].split(" | ")]
+                out.append(dict(id=f"map.{plat}.{key}", title=three(en, hi), pic=picture(pic), tests=[f"{plat}.{t}" for t in tests.split(",")], items=[]))
+            elif l[:2] == "> ": out[-1]["how"] = pair(l[2:])
+            else:
+                box, name, kind, text = [p.strip() for p in l.split(" | ")]
+                (use, does) = zip(*[[p.strip() for p in t.split(" → ", 1)] for t in text.split("||")])
+                x, y, w, h = picture(out[-1]["pic"][0] + ":" + box)[3:]
+                _, _, _, X, Y, W, H = out[-1]["pic"]
+                assert kind in list("agistv") and x >= X and y >= Y and x + w <= X + W and y + h <= Y + H, "dabba hisse ke bahar"
+                out[-1]["items"].append(dict(box=[x, y, w, h], name=name, kind=kind, use=three(*use), does=three(*does)))
+        except (Exception, SystemExit) as e: wrong.append(f"map-{plat}.txt:{n}: {e}: {l[:60]}")
+    if wrong: sys.exit("\n".join(wrong))
+    return out
+
 IMG.mkdir(exist_ok=True)
 data = {p: load(p) for p in ("mobile", "desktop")}
 ids = [t["id"] for gs in data.values() for g in gs for t in g["tests"]]
 assert len(ids) == len(set(ids)), "do point ki id ek hai"
+maps = {p: screens(p) for p in ("mobile", "desktop")}
+lost = {t for ms in maps.values() for m in ms for t in m["tests"]} - set(ids)
+if lost: sys.exit("naksha me aise point nahi: " + " ".join(sorted(lost)))
 if missing: sys.exit("hinglish.txt me nahi: " + " ".join(sorted(missing)))
 for f in IMG.glob("*.webp"):
     if f.stem not in used: f.unlink()
-(HERE / "index.html").write_text((SRC / "page.html").read_text("utf-8").replace("/*DATA*/", json.dumps(data, ensure_ascii=False, separators=(",", ":"))), "utf-8")
-print({p: f"{len(gs)} group, {sum(len(g['tests']) for g in gs)} point" for p, gs in data.items()}, len(used), "tasveer")
+(HERE / "index.html").write_text((SRC / "page.html").read_text("utf-8").replace("/*DATA*/", json.dumps(data, ensure_ascii=False, separators=(",", ":"))).replace("/*MAPS*/", json.dumps(maps, ensure_ascii=False, separators=(",", ":"))), "utf-8")
+print({p: f"{len(gs)} group, {sum(len(g['tests']) for g in gs)} point" for p, gs in data.items()}, len(used), "tasveer", {p: f"{len(m)} screen, {sum(len(s['items']) for s in m)} cheez" for p, m in maps.items()})

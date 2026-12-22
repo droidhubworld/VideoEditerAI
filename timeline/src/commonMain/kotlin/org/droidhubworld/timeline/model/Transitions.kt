@@ -22,7 +22,8 @@ data class TransitionPose(
 )
 
 /**
- * Transition nayi clip ke shuru me chalta hai: pichhli clip ka aakhri frame uske upar se hatta hai.
+ * Transition kataav ke beech chalta hai: aadha pichhli clip ke aakhir me (nayi clip ka pehla frame neeche), aadha nayi clip
+ * ke shuru me (pichhli ka aakhri frame upar se hatta hai).
  * Isliye kul lambai, text aur aawaz ka samay nahi badalta. Desktop render ffmpeg `xfade` se,
  * preview aur Android render isi ganit se.
  */
@@ -38,10 +39,20 @@ object Transitions {
     /** Chaal: ek jaisi, dheere shuru, dheere khatm, dono. */
     val EASES = listOf("", "cubein", "cubeout", "cubeinout")
 
-    /** Is clip par transition kitni der; 0 = nahi. Clip ki aadhi lambai se zyada nahi. */
-    fun seconds(c: Clip) = seconds(c.transition, c.transitionSeconds, c.duration)
-    fun seconds(id: String, wanted: Double, duration: Double) =
-        if (id in IDS && id.isNotEmpty()) minOf(wanted.coerceIn(MIN_SECONDS, MAX_SECONDS), duration / 2) else 0.0
+    /** Clip `i` aur usse pehli ke beech transition kul kitni der (aadha-aadha dono taraf); 0 = nahi. */
+    fun seconds(clips: List<Clip>, i: Int): Double {
+        val c = clips.getOrNull(i) ?: return 0.0; val before = clips.getOrNull(i - 1) ?: return 0.0
+        return seconds(c.transition, c.transitionSeconds, minOf(c.duration, before.duration))
+    }
+    /** `shortest` = dono me se chhoti clip: har taraf uska aadha hi ja sakta hai (doosre kinare par bhi transition ho sakta hai). */
+    fun seconds(id: String, wanted: Double, shortest: Double) =
+        if (id in IDS && id.isNotEmpty()) minOf(wanted.coerceIn(MIN_SECONDS, MAX_SECONDS), shortest) else 0.0
+
+    /** Dikhane ke liye chalane ka hissa: transition aur dono taraf thoda. */
+    fun window(t: Timeline, i: Int, around: Double = 0.0): Pair<Double, Double> {
+        val cut = TimelineModel.starts(t)[i]; val half = seconds(t.clips, i) / 2
+        return maxOf(0.0, cut - half - around) to minOf(t.totalSeconds, cut + half + around)
+    }
 
     /** Clip ki apni chaal ke saath. */
     fun pose(id: String, p: Float, ease: String) = pose(id, if (ease.isEmpty()) p else Ease.at(ease, p.coerceIn(0f, 1f).toDouble()).toFloat())

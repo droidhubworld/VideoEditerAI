@@ -90,7 +90,44 @@ dialog .frame{position:relative}
 dialog img{display:block;max-width:94vw;max-height:86vh}
 dialog .close{position:sticky;top:0;left:0;z-index:2;margin:.4rem;width:2.4rem;height:2.4rem;border-radius:50%;border:0;background:#55536a;color:#fff}
 .toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:#1c1c22;color:#fff;border:1px solid var(--yellow);padding:.5rem 1.1rem;border-radius:.7rem;z-index:9}
-@media (max-width:48rem){.top{position:static}.body{grid-template-columns:minmax(0,1fr)}.see div{grid-template-columns:minmax(0,1fr)}.group>summary{font-size:1.05rem}main{padding:.6rem}}
+.tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.tabs button{border:2px solid var(--line);background:var(--card);border-radius:.8rem;padding:.55rem 1.2rem;font-weight:800;font-size:1.05rem}
+.tabs button[aria-pressed=true]{background:var(--yellow);border-color:var(--yellow);color:#111}
+.kinds{display:flex;flex-wrap:wrap;gap:.4rem .6rem;margin:0 0 1rem}
+.kind{border-radius:.5rem;padding:.1rem .55rem;font-size:.82rem;font-weight:700;white-space:nowrap;background:var(--k);color:#fff}
+.k-a{--k:#7c3aed}.k-g{--k:#0f766e}.k-i{--k:#1d4ed8}.k-s{--k:#b4310b}.k-t{--k:#9f1239}.k-v{--k:#55536a}
+.map{--c:#ffd60a}
+.map>.in{padding:.5rem 1.1rem 1.3rem;display:grid;gap:1.2rem;grid-template-columns:minmax(0,1fr)}
+.map.tall>.in{grid-template-columns:minmax(0,24rem) minmax(0,1fr)}
+.map .side{align-self:start}
+.map.tall .side{position:sticky;top:10.5rem}
+.pan{overflow-x:auto;max-width:100%}
+.group,.test{scroll-margin-top:11.5rem}
+.view{position:relative;margin-top:1.4rem}
+.view.strip{margin:1.6rem 0}
+.shot{position:absolute;inset:0;overflow:hidden;border-radius:.6rem;background:#1c1c22;outline:1px solid var(--line)}
+.view img{position:absolute;max-width:none}
+.view.wire img{opacity:.2;filter:grayscale(1)}
+.spot{position:absolute;border:2px solid var(--k);border-radius:.35rem;background:none;padding:0;color:#fff;box-shadow:0 0 0 1px #fff9;min-width:0}
+.spot b{position:absolute;left:-2px;top:-2px;min-width:1.35rem;height:1.35rem;padding:0 .25rem;border-radius:.35rem;background:var(--k);font-size:.8rem;line-height:1.35rem;box-shadow:0 0 0 1px #fff}
+.spot i{display:none;font-style:normal}
+.spot.out b{top:auto;bottom:100%;left:50%;transform:translateX(-50%)}.spot.out.low b{bottom:auto;top:100%}
+.wire .spot{box-shadow:none;background:color-mix(in srgb,var(--k) 24%,transparent)}
+.wire .spot b{box-shadow:none}
+.wire .spot.out i{display:none}
+.wire .spot:not(.out) i{display:block;position:absolute;inset:0 0 0 1.5rem;overflow:hidden;font-size:.72rem;line-height:1.3;text-align:left;padding:.1rem .2rem}
+.spot.on,.spot:hover{z-index:3;background:#ffd60a55;border-color:#ffd60a;outline:3px solid #ffd60a}
+.names{list-style:none;margin:0;padding:0;display:grid;gap:.5rem;align-content:start}
+.map:not(.tall) .names{grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr))}
+.names button{width:100%;height:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:.8rem;padding:.5rem .8rem;display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.1rem .6rem;align-content:start}
+.names button.on{border-color:#ffd60a;background:color-mix(in srgb,#ffd60a 20%,var(--card))}
+.names .no{grid-row:span 3;width:2rem;height:2rem;border-radius:.5rem;background:var(--k);color:#fff;display:grid;place-items:center;font-weight:800}
+.names .nm{font-weight:800;display:flex;flex-wrap:wrap;gap:.2rem .5rem;align-items:center}
+.names .ds b{color:var(--dim);font-weight:700}
+.jump{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem;align-items:center}
+.jump button,.swap{border:1px solid var(--line);background:var(--soft);border-radius:.6rem;padding:.25rem .7rem;font-weight:650;font-size:.92rem}
+@media (max-width:60rem){.map.tall>.in{grid-template-columns:minmax(0,1fr)}.map.tall .side{position:static;max-width:26rem}}
+@media (max-width:48rem){.group,.test{scroll-margin-top:1rem}.top{position:static}.body{grid-template-columns:minmax(0,1fr)}.see div{grid-template-columns:minmax(0,1fr)}.group>summary{font-size:1.05rem}main{padding:.6rem}}
 @media print{.top,.verdict,.add{display:none}}
 @media (prefers-reduced-motion:reduce){.arrow{transition:none}}
 </style>
@@ -112,12 +149,15 @@ dialog .close{position:sticky;top:0;left:0;z-index:2;margin:.4rem;width:2.4rem;h
   <button class="btn" id="report"></button><button class="btn" id="save"></button><button class="btn" id="load"></button>
  </div>
 </header>
-<main><details class="intro" id="intro"></details><div id="list"></div></main>
+<main><details class="intro" id="intro"></details><div class="tabs" id="tabs"><button data-v="map"></button><button data-v="test"></button></div><div id="list"></div></main>
 <dialog id="big"><button class="close">✕</button><div class="frame"></div></dialog>
 <input type="file" id="pick" accept="image/*" multiple hidden><input type="file" id="restore" accept="application/json" hidden>
 <script>
 const DATA = /*DATA*/;
+const MAPS = /*MAPS*/;
 const WORDS = {
+ names:["🗺️ Screen map: names and use","🗺️ Screen का नक्शा: नाम और काम","🗺️ Screen ka naksha: naam aur kaam"], points:["🧪 Test points","🧪 Test points","🧪 Test points"], use:["Use","काम","Kaam"], does:["How it works","कैसे चलेगा","Kaise chalega"], wire:["Show wireframe","Wireframe दिखाएँ","Wireframe dikhayen"], photo:["Show picture","तस्वीर दिखाएँ","Tasveer dikhayen"], tests:["Test this:","इसे जाँचें:","Ise jaanchen:"], mapof:["See names on the screen map","Screen के नक्शे में नाम देखें","Screen ke nakshe mein naam dekhen"], maphint:["Tap a number on the picture or a name in the list: both light up together.","तस्वीर पर नंबर दबाएँ या सूची में नाम: दोनों साथ चमकते हैं।","Tasveer par number dabayen ya soochi mein naam: dono saath chamakte hain."],
+ a:["Area","हिस्सा","Hissa"], g:["Group","समूह","Samooh"], i:["Button","Button","Button"], s:["Slider","Slider","Slider"], t:["On / off","चालू / बंद","Chaalu / band"], v:["Only shows","सिर्फ़ दिखता है","Sirf dikhta hai"],
  title:["Testing guide","जाँच की guide","jaanch ki guide"], mobile:["📱 Mobile","📱 Mobile","📱 Mobile"], desktop:["🖥️ Desktop","🖥️ Desktop","🖥️ Desktop"],
  find:["Search an option…","कोई option खोजें…","Koi option khojen…"], openall:["Open all","सब खोलें","Sab kholen"], closeall:["Close all","सब बंद करें","Sab band karen"],
  report:["Bug report","Bug report","Bug report"], save:["Save backup","Backup save करें","Backup save karen"], load:["Load backup","Backup वापस लाएँ","Backup wapas laayen"],
@@ -135,7 +175,7 @@ const WORDS = {
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e && k !== "style" ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k != null)); return e; };
 const press = (e, on) => { e.setAttribute("aria-pressed", on); return e; };
-let set = { lang: 1, size: 100, plat: "mobile", open: [], ...read("jc-test-set") };
+let set = { lang: 1, size: 100, plat: "mobile", tab: "map", wire: false, open: [], ...read("jc-test-set") };
 let marks = {};   // id -> {state, note, done:[step], opts:[naam], shots:[dataURL]}
 const t = k => WORDS[k][set.lang], say = a => a[set.lang];
 function read(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }
@@ -161,7 +201,8 @@ function body(x) {
   const m = mark(x.id), pics = el("div", { className: "pics" }), main = el("div");
   pics.append(el("h4", {}, "👀 " + t("cut")), el("div", { className: "cut", role: "img", "aria-label": say(x.title), style: cutout(x.at, 340) }), whole(x.at, say(x.where)), el("p", { className: "cap" }, t("whole")));
   if (x.open) { const b = el("button", { className: "cut", type: "button", "aria-label": t("opens"), style: cutout(x.open, 340) }); b.onclick = () => show(`img/${x.open[0]}.webp`, x.open); pics.append(el("h4", {}, "✨ " + t("opens")), b); }
-  main.append(el("h4", {}, "📍 " + t("where")), el("p", { className: "where" }, say(x.where)), el("h4", {}, "👣 " + t("steps")),
+  const seen = MAPS[set.plat].filter(s => s.tests.includes(x.id)).map(s => { const b = el("button", { type: "button", title: t("mapof") }, "🗺️ " + say(s.title)); b.onclick = () => go("map", s.id); return b; });
+  main.append(el("h4", {}, "📍 " + t("where")), el("p", { className: "where" }, say(x.where)), seen.length ? el("div", { className: "jump" }, ...seen) : "", el("h4", {}, "👣 " + t("steps")),
     el("ol", { className: "steps" }, ...x.steps.map((s, i) => { const c = el("input", { type: "checkbox", checked: m.done.includes(i) }); c.onchange = () => { m.done = flip(m.done, i); keep(x.id); }; return el("li", {}, el("label", {}, c, el("b", {}, i + 1 + "."), el("span", {}, say(s)))); })),
     el("h4", {}, "🎯 " + t("see")), el("dl", { className: "see" }, ...x.see.map(([k, ...s]) => el("div", { className: k }, el("dt", {}, t(k)), el("dd", {}, say(s))))));
   if (x.options.length) main.append(el("h4", {}, "☑️ " + t("options")), el("div", { className: "chips" }, ...x.options.map(o => { const b = press(el("button", { className: "chip", type: "button" }, o), m.opts.includes(o)); b.onclick = () => { m.opts = flip(m.opts, o); press(b, m.opts.includes(o)); keep(x.id); }; return b; })));
@@ -177,6 +218,37 @@ function body(x) {
   note.onpaste = e => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); take(f); } };
   draw(); main.append(el("h4", {}, "📝 " + t("result")), verdict, note);
   return el("div", { className: "body" }, pics, main);
+}
+/** Naksha: tasveer (ya sirf dhaancha) par number, saath me naam, kaam aur tareeka. */
+function mapBody(s) {
+  const [name, W, H, X, Y, w, h] = s.pic, view = el("div", { className: "view" + (set.wire ? " wire" : ""), style: `aspect-ratio:${w}/${h};` + (w > h * 1.1 ? "" : `max-width:${w / 16 * 1.05}rem`) });
+  if (w > 700) view.style.minWidth = "56rem";
+  view.append(el("div", { className: "shot" }, el("img", { src: `img/${name}.webp`, alt: "", style: `width:${W / w * 100}%;height:${H / h * 100}%;left:${-X / w * 100}%;top:${-Y / h * 100}%` })));
+  const spots = [], lines = [], strip = h < 110; view.classList.toggle("strip", strip);
+  const pick = (i, from) => { const on = !spots[i].classList.contains("on"); [...spots, ...lines].forEach(e => e.classList.remove("on")); if (on) { spots[i].classList.add("on"); lines[i].classList.add("on"); (from === "spot" ? lines : spots)[i].scrollIntoView({ block: "nearest", behavior: "smooth" }); } };
+  s.items.forEach((x, i) => {
+    const [x0, y0, bw, bh] = x.box, n = i + 1;
+    const spot = el("button", { type: "button", className: "spot k-" + x.kind + (bw < 90 && (strip || bh < 62) ? " out" + (strip && y0 - Y + bh / 2 > h / 2 ? " low" : "") : ""), title: x.name, "aria-label": `${n}. ${x.name}`, style: `left:${(x0 - X) / w * 100}%;top:${(y0 - Y) / h * 100}%;width:${bw / w * 100}%;height:${bh / h * 100}%` }, el("b", {}, n), el("i", {}, x.name)); spot.onclick = () => pick(i, "spot"); spots.push(spot);
+    const line = el("button", { type: "button", className: "k-" + x.kind }, el("span", { className: "no" }, n), el("span", { className: "nm" }, x.name, el("span", { className: "kind" }, t(x.kind))), el("span", { className: "ds" }, el("b", {}, t("use") + ": "), say(x.use)), el("span", { className: "ds" }, el("b", {}, t("does") + ": "), say(x.does))); line.onclick = () => pick(i, "line"); lines.push(line);
+  });
+  // chhote dabbe upar, taaki bade hisse unhe na dhakein
+  view.append(...[...spots].sort((a, b) => { const k = e => { const q = s.items[spots.indexOf(e)].box; return q[2] * q[3]; }; return k(b) - k(a); }));
+  const swap = el("button", { className: "swap", type: "button" }, t(set.wire ? "photo" : "wire")); swap.onclick = () => { set.wire = !set.wire; keepSet(); document.querySelectorAll(".view").forEach(v => v.classList.toggle("wire", set.wire)); document.querySelectorAll(".swap").forEach(b => b.textContent = t(set.wire ? "photo" : "wire")); };
+  const tests = DATA[set.plat].flatMap(g => g.tests).filter(x => s.tests.includes(x.id));
+  return el("div", { className: "in" }, el("div", { className: "side" }, el("p", { className: "where", style: "margin-bottom:.7rem" }, "📍 ", say(s.how)), el("div", { className: "pan" }, view), el("div", { className: "jump" }, swap, el("b", {}, t("tests")), ...tests.map(x => { const b = el("button", { type: "button" }, "🧪 " + say(x.title)); b.onclick = () => go("test", x.id); return b; }))), el("ol", { className: "names" }, ...lines.map(l => el("li", {}, l))));
+}
+/** Naksha aur jaanch ke beech aana-jaana. */
+function go(tab, id) {
+  const group = tab === "test" && DATA[set.plat].find(g => g.tests.some(x => x.id === id)); set.tab = tab;
+  for (const k of [group && group.id, id]) if (k && !set.open.includes(k)) set.open.push(k);
+  $("#find").value = ""; $("#filter").value = "all"; keepSet(); render(); document.getElementById(id)?.scrollIntoView({ block: "start" });
+}
+function maps() {
+  const q = $("#find").value.trim().toLowerCase(), hit = s => !q || [s.title, s.how, ...s.items.flatMap(x => [x.name, x.use, x.does])].flat().join(" ").toLowerCase().includes(q);
+  const list = MAPS[set.plat].map((s, i) => [s, i + 1]).filter(([s]) => hit(s));
+  if (!list.length) return [el("p", { className: "empty" }, t("none"))];
+  return [el("p", { className: "cap" }, t("maphint")), el("div", { className: "kinds" }, ...["a", "g", "i", "s", "t", "v"].map(k => el("span", { className: "kind k-" + k }, t(k)))),
+    ...list.map(([s, n]) => fold(el("details", { className: "group map" + (s.pic[5] < 700 ? " tall" : ""), id: s.id }, el("summary", {}, el("span", { className: "arrow" }, "▶"), el("span", { className: "num" }, n), el("span", {}, say(s.title)), el("span", { className: "n" }, s.items.length))), s.id, () => mapBody(s)))];
 }
 /** Badi photo chhoti karke rakho (1600 px), warna browser ki jagah bhar jaati hai. */
 async function shrink(file) { const url = URL.createObjectURL(file), im = new Image(); im.src = url; try { await im.decode(); } catch { URL.revokeObjectURL(url); return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(file); }); } const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = el("canvas", { width: Math.round(im.width * k), height: Math.round(im.height * k) }); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL("image/jpeg", .85); }
@@ -194,6 +266,9 @@ function render() {
   $("#find").placeholder = t("find"); $("#find").setAttribute("aria-label", t("find"));
   const f = $("#filter"), old = f.value || "all"; f.replaceChildren(...["all", "fresh", "todo", "pass", "bug", "skip"].map(k => el("option", { value: k }, t(k)))); f.value = old;
   $("#intro").replaceChildren(el("summary", {}, "💡 " + t("how")), el("ol", {}, ...WORDS.intro[set.lang].map(s => el("li", {}, s))));
+  for (const b of $("#tabs").children) { b.textContent = t(b.dataset.v === "map" ? "names" : "points"); press(b, b.dataset.v === set.tab); }
+  $("#filter").hidden = set.tab === "map";
+  if (set.tab === "map") { $("#list").replaceChildren(...maps()); return tally(); }
   let n = 0;
   const groups = DATA[set.plat].map((g, gi) => { const tests = g.tests.map((x, i) => [x, `${gi + 1}.${i + 1}`]).filter(([x]) => wanted(x)); n += tests.length; if (!tests.length) return null;
     const d = el("details", { className: "group", style: "--c:" + g.color }, el("summary", {}, el("span", { className: "arrow" }, "▶"), el("span", { className: "ic" }, g.icon), el("span", {}, say(g.title)), el("span", { className: "n", id: "n-" + g.id })),
@@ -216,6 +291,7 @@ function report() {
   download(`jugnuclip-bugs-${today()}.html`, "text/html", `<!DOCTYPE html><meta charset=utf-8><title>JugnuClip bugs ${today()}</title><style>body{font:16px/1.6 system-ui;max-width:60rem;margin:2rem auto;padding:0 1rem}section{border-top:3px solid #c81e3a;margin:1.5rem 0;padding-top:.5rem}p{white-space:pre-wrap}img{max-width:100%;max-height:36rem;margin:.4rem .4rem 0 0}</style><h1>JugnuClip bugs, ${today()}</h1>` +
     rows.map(r => `<section><h2>${r.p === "mobile" ? "Mobile" : "Desktop"} ${r.no} · ${safe(say(r.x.title))}</h2><small>${r.x.id} · ${r.m.state || "-"}</small><p>${safe(r.m.note)}</p>${r.m.shots.map(s => `<img src="${s}">`).join("")}</section>`).join(""));
 }
+$("#tabs").onclick = e => { if (e.target.dataset.v) { set.tab = e.target.dataset.v; keepSet(); render(); } };
 $("#lang").onclick = e => { if (e.target.dataset.v) { set.lang = +e.target.dataset.v; keepSet(); render(); } };
 $("#plat").onclick = e => { if (e.target.dataset.v) { set.plat = e.target.dataset.v; keepSet(); render(); } };
 const resize = n => { set.size = Math.min(200, Math.max(70, n)); keepSet(); document.documentElement.style.setProperty("--fs", 16 * set.size / 100 + "px"); $("#size").textContent = set.size + "%"; };
@@ -227,7 +303,7 @@ $("#report").onclick = report;
 $("#save").onclick = () => download(`jugnuclip-testing-${today()}.json`, "application/json", JSON.stringify({ app: "jugnuclip-testing", marks }));
 $("#load").onclick = () => { const p = $("#restore"); p.value = ""; p.onchange = async () => { try { const j = JSON.parse(await p.files[0].text()); if (j.app !== "jugnuclip-testing") throw 0; for (const [id, m] of Object.entries(j.marks)) { marks[id] = { ...mark(id), ...m }; await keep(id); } render(); toast(t("loaded")); } catch { toast(t("badfile")); } }; p.click(); };
 $("#big .close").onclick = () => $("#big").close(); $("#big").onclick = e => { if (e.target === $("#big")) $("#big").close(); };
-if (!localStorage.getItem("jc-test-set")) { set.open = [DATA.mobile[0].id, DATA.desktop[0].id]; $("#intro").open = true; }
+if (!localStorage.getItem("jc-test-set")) { set.open = [DATA.mobile[0].id, DATA.desktop[0].id, MAPS.mobile[0].id, MAPS.desktop[0].id]; $("#intro").open = true; }
 loadMarks().then(render);
 </script>
 </body>

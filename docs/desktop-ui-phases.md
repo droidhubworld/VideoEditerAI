@@ -169,7 +169,7 @@ Timeline पर गाना, voiceover या निकाली हुई audi
 | ऊपर | ON / OFF (बंद = आवाज़ mute), Reset (खुले tab का), Delete clip | — |
 | Basic (D31) | Volume 0–200% (dB भी), Fade in / out, Noise reduction + तीव्रता, beat बिंदु दिखाना, Speed 0.5x–2x | Voice isolation |
 | Beat Sync (D29) | कितनी beat मिलीं + BPM, Find beats, मुख्य (हर चौथी) / सभी beat, बिंदु का रंग, दिखाना, चिपकाना, "इन beat पर video काटें" | Sensitivity |
-| Cleanup & EQ (D30) | Noise reduction, Hum removal, Enhance voice, 5 EQ प्रीसेट, 5 band ±12 dB, Low cut | Echo reduction |
+| Cleanup & EQ (D30) | Noise reduction, Hum removal, Enhance voice, 5 EQ प्रीसेट, 5 band ±12 dB, Low cut, Echo reduction | — |
 | Voice (D30) | Original + 10 आवाज़ें, Pitch ±12, Mix | Formant, Auto-tune |
 
 **Timeline पर:** चुनी आवाज़ के ऊपरी कोनों के गोले खींचकर fade in / out; fade तिकोन से दिखता है। बाएँ Effects > Audio effects के card भी अब लगते हैं (चुनी आवाज़, नहीं तो overlay / clip पर)।
@@ -243,7 +243,7 @@ Unsaved changes वाला dialog पहले से था। **Coming soon:
 | Markers और chapters (D59) | playhead / ताल पर निशान, नाम, `chapters.txt` निकालना | रंग, खोज |
 | Auto ducking (D60) | voiceover या caption के समय `music` वाली आवाज़ धीमी; हटाना | हमला / छोड़ने का समय |
 | Scene cut (D57) | चुनी video में shot बदलना ढूँढना (हर 0.5s), काटना | dissolve पहचान |
-| Audio mixer (D50) | Video / Voiceover / Music / SFX / Overlay की आवाज़ | solo, pan, limiter, meter |
+| Audio mixer (D50) | Video / Voiceover / Music / SFX / Overlay की आवाज़ | — (Solo, balance, limiter, meters बन गए) |
 | Video scopes (D52) | histogram, RGB waveform | vectorscope |
 | Text से editing (D55) | caption line काटो = video का वही हिस्सा हटे | filler शब्द |
 | Reframe (D54) | 9:16 / 1:1 / 4:5 / 16:9 | चेहरे के साथ चलना |
@@ -340,7 +340,7 @@ Unsaved changes वाला dialog पहले से था। **Coming soon:
 - **View → Aspect ratio → Original:** पहले video के सबसे पास वाला ratio।
 - **अब भी Coming soon** (ऊपर की तालिकाओं की जगह यही सूची मानें):
   - बड़ा काम: Stabilize, Face retouch, Motion blur, Motion tracking, Smooth slow motion, compound clip, nested sequence, multi-cam, proxy, export queue, XML।
-  - ध्वनि: Voice isolation, Echo reduction, Formant, Auto-tune, Pan, Limiter, Level meters, Keep pitch off, volume keyframes।
-  - दृश्य: .cube LUT, Film grain, Softness, Glow radius, Anchor point, transition Center / End at cut, Color space।
+  - ध्वनि: Voice isolation, Formant, Auto-tune।
+  - दृश्य: .cube LUT, Film grain, Softness, Glow radius, Anchor point, transition Start / End at cut (अभी हमेशा बीच में), Color space।
   - Export: MOV, GIF, ProRes, hardware acceleration, YouTube / Instagram।
   - download या फ़ैसला चाहिए: और fonts, online music, हिंदी अनुवाद / Bilingual, filler words।

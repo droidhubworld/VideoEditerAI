@@ -572,8 +572,9 @@ internal fun DeskTimeline(
                         if (part == Picked(Part.TRANSITION, i)) {
                             // chuna hua: poora samay gherta peela dabba, naam ke saath
                             val c = shown.clips[i]
+                            val long = maxOf(26f, wide(Transitions.seconds(shown.clips, i)))   // kataav ke dono taraf
                             val shape = RoundedCornerShape(6.dp)
-                            Row(Modifier.zIndex(1f).offset(x = left(starts[i]).dp).align(Alignment.CenterStart).widthIn(min = maxOf(26f, wide(Transitions.seconds(c.copy(rest = "")))).dp).height(34.dp).clip(shape).background(Ed.Accent).border(1.dp, Ed.Deep, shape).padding(horizontal = 6.dp),
+                            Row(Modifier.zIndex(1f).offset(x = (left(starts[i]) - long / 2).dp).align(Alignment.CenterStart).widthIn(min = long.dp).height(34.dp).clip(shape).background(Ed.Accent).border(1.dp, Ed.Deep, shape).padding(horizontal = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 EdIcon(Icon.Bowtie, 13.dp, Ed.Deep)
                                 if (set) Column {

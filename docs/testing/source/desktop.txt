@@ -235,11 +235,14 @@ S Choose each ramping preset and drag the graph. || हर ramping preset चु
 P The video plays at the new speed and the voice keeps its pitch. || Video नई रफ़्तार से चलता है और आवाज़ का सुर वही रहता है।
 T The clip gets shorter or longer. || Clip छोटी या लंबी होती है।
 O Multiplier, Duration, Reverse video, Highlight, Montage, Jump cut, Flash in, Flash out, Hero, Bullet, Pulse, Slow end, Custom, Apply to all
-C Smooth slow motion, Keep audio pitch off
+S Turn Keep audio pitch off at 2x and play. || 2x पर Keep audio pitch बंद करके चलाएँ।
+P Off: the voice gets thinner when fast. || बंद: तेज़ चलने पर आवाज़ पतली होती है।
+C Smooth slow motion
 ## dmask | Mask | Mask | at=p4-MASK:1410,120,68,30 | open=p4-MASK:1095,81,398,720
 W Tap a video clip → right panel → Mask. || Video clip दबाएँ → दायाँ panel → Mask।
 S Tap each shape. || हर आकार दबाएँ।
 S Change Size, Width, Feather, Rotation and Position. || Size, Width, Feather, Rotation और Position बदलें।
+S Drag the white ↻ button on the preview to rotate the mask. || Mask घुमाने के लिए preview पर सफ़ेद ↻ button खींचें।
 S Drag the outline on the preview. Turn on Invert mask. || Preview पर रेखा खींचें। Invert mask चालू करें।
 P Only the part inside the shape shows. || सिर्फ़ आकार के अंदर का हिस्सा दिखता है।
 X The exported video has the same shape. || Export किए video में वही आकार है।
@@ -290,7 +293,9 @@ S Tap Delete transition. || Delete transition दबाएँ।
 P The transition plays with the new time. || Transition नए समय के साथ चलता है।
 T Delete leaves a plain cut. || Delete से सादा cut रह जाता है।
 O Duration, Ease curve, Apply to all cuts, Play / pause, Delete transition
-C Center at cut, End at cut
+S Choose a 2s transition and move the playhead slowly over the cut. || 2s का transition चुनें और playhead को cut के ऊपर धीरे-धीरे चलाएँ।
+P It starts 1 second before the cut and ends 1 second after it. || यह cut से 1 सेकंड पहले शुरू होता है और 1 सेकंड बाद ख़त्म होता है।
+C Start at cut, End at cut
 ## fxins | Effect and preset inspector | Effect और preset inspector | at=p5-effect:1095,81,398,40 | open=p5-effect:1095,81,398,510
 W Tap an effect or preset on the Effects track. || Effects track पर effect या preset दबाएँ।
 S Change Intensity from 0 to 100%. || Intensity 0 से 100% तक बदलें।
@@ -311,6 +316,14 @@ P You hear every change while playing. || चलाते समय हर ब�
 T The strip gets shorter or longer with Speed. || Speed से पट्टी छोटी या लंबी होती है।
 O Volume, Fade in, Fade out, Linear, Smooth, Fast, Noise reduction, Show beat dots, Speed
 C Voice isolation
+## dtune | Volume points and left / right | Volume के बिंदु और बायाँ / दायाँ | at=p6-tune:1095,300,398,100 | open=p6-tune:0,630,1500,260 | new
+W Tap a sound or a video clip → right panel → Basic → Volume here. || आवाज़ या video clip दबाएँ → दायाँ panel → Basic → Volume here।
+S Tap ◇ at the start, move the playhead and set Volume here to 20%. || शुरू में ◇ दबाएँ, playhead आगे ले जाएँ और Volume here को 20% करें।
+S Move Left / right balance, then tap Clear points. || Left / right balance चलाएँ, फिर Clear points दबाएँ।
+P The sound slowly gets softer between the dots. || बिंदुओं के बीच आवाज़ धीरे-धीरे कम होती है।
+T A line with dots appears on the strip. || पट्टी पर बिंदुओं वाली रेखा आती है।
+X The exported video sounds the same. || Export किए video में वही आवाज़ है।
+O Volume here, Left / right balance, Clear points
 ## beat | Audio: Beat Sync | Audio: Beat Sync | at=p6-beats:1185,120,90,30 | open=p6-beats:1095,81,398,510
 W Tap a song → right panel → Beat Sync. || गाना दबाएँ → दायाँ panel → Beat Sync।
 S Tap Find beats. || Find beats दबाएँ।
@@ -326,7 +339,8 @@ S Turn on Noise reduction, Hum removal and Enhance voice, one by one. || Noise r
 S Choose each EQ preset and move the bands. || हर EQ preset चुनें और band चलाएँ।
 P The noise is lower and the voice is clear. || शोर कम है और आवाज़ साफ़ है।
 O Noise reduction, Hum removal, Enhance voice, EQ preset, 5 bands, Low cut
-C Echo reduction
+S Turn on Echo reduction for a voice from an empty room. || ख़ाली कमरे की आवाज़ पर Echo reduction चालू करें।
+P The echo after each word is lower. || हर शब्द के बाद की गूँज कम है।
 ## avoice | Audio: Voice | Audio: Voice | at=p6-voice:1390,120,95,30 | open=p6-voice:1095,81,398,510
 W Tap a sound → right panel → Voice. || आवाज़ दबाएँ → दायाँ panel → Voice।
 S Tap each voice and listen. || हर आवाज़ दबाएँ और सुनें।
@@ -423,8 +437,9 @@ W Pro tools → Audio mixer. || Pro tools → Audio mixer।
 S Play and move each slider. || चलाएँ और हर slider चलाएँ।
 S Tap Solo next to Music, then tap it again. || Music के पास Solo दबाएँ, फिर दोबारा दबाएँ।
 P Only that kind of sound gets louder or softer. Solo plays only that one. || सिर्फ़ उसी तरह की आवाज़ कम-ज़्यादा होती है। Solo से सिर्फ़ वही सुनाई देती है।
-O Video, Voiceover, Music, Sound FX, Overlay, Solo
-C Left / right balance, Limiter, Level meters
+S Move Left / right balance, watch Level meters while playing, turn on Limiter. || Left / right balance चलाएँ, चलाते समय Level meters देखें, Limiter चालू करें।
+X Limiter is heard only in the exported video. || Limiter सिर्फ़ export किए video में सुनाई देता है।
+O Video, Voiceover, Music, Sound FX, Overlay, Solo, Left / right balance, Level meters, Limiter
 ## scopes | Video scopes | Video scopes | at=p11-list:1106,309,376,34 | open=p11-scopes:1095,81,398,440
 W Pro tools → Video scopes. || Pro tools → Video scopes।
 S Move the playhead from a dark place to a bright place. || Playhead को अँधेरी जगह से उजली जगह ले जाएँ।

@@ -268,6 +268,10 @@ private fun EnhancePane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice)
             Text(s.prop(Prop.AU_ENHANCE), Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
             SheetPill(if (fx.enhance) "ON" else s.prop(Prop.AU_OFF), { apply { it.copy(enhance = !it.enhance) } }, on = fx.enhance)
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(s.prop(Prop.DEECHO), Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
+            SheetPill(if (fx.dereverb) "ON" else s.prop(Prop.AU_OFF), { apply { it.copy(dereverb = !it.dereverb) } }, on = fx.dereverb)
+        }
     }
     Working(busy)
     RulerRow(s.prop(Prop.AU_NOISE), "$noise%", noise / 100f, "0%", "100%") { noise = (it * 100).roundToInt(); touched = true }

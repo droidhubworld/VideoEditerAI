@@ -68,7 +68,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             .associateWith { name -> Stickers.bytes(name).let { BitmapFactory.decodeByteArray(it, 0, it.size) } }
         val items = spec.scenes.indices.map { i ->
             val before = if (i > 0) spec.scenes[i - 1] to clips[i - 1] else null
-            item(spec, spec.scenes[i], clips[i], quiet = music != null, before, from = spec.scenes.take(i).sumOf { it.duration }, sheets = sheets)
+            item(spec, spec.scenes[i], clips[i], quiet = music != null, before, spec.scenes.getOrNull(i + 1)?.let { it to clips[i + 1] }, from = spec.scenes.take(i).sumOf { it.duration }, sheets = sheets)
         }
         val main = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)).addItems(items).build()
         val sequences = mutableListOf(main)
@@ -94,7 +94,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         exportComposition(context, Composition.Builder(sequences).setEffects(ExportFinish.effects(spec.export, spec.format, spec.width, spec.height, spec.limiter)).build(), out, progress, spec.export)
     }
 
-    private fun item(spec: ReelSpec, s: SpecScene, c: SceneClip, quiet: Boolean, before: Pair<SpecScene, SceneClip>?, from: Double, sheets: Map<String, Bitmap>): EditedMediaItem {
+    private fun item(spec: ReelSpec, s: SpecScene, c: SceneClip, quiet: Boolean, before: Pair<SpecScene, SceneClip>?, after: Pair<SpecScene, SceneClip>?, from: Double, sheets: Map<String, Bitmap>): EditedMediaItem {
         val media = MediaItem.Builder().setUri(Uri.fromFile(c.file))
         if (c.isImage) media.setImageDurationMs((s.duration * 1000).toLong())
         else media.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder()
@@ -175,12 +175,18 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             *listOfNotNull(if (dim < 1f) colors(floatArrayOf(dim, 0f, 0f, 0f, dim, 0f, 0f, 0f, dim)) else null).toTypedArray(),
             *listOfNotNull(
                 if (graded.isEmpty()) tint(s) else null,
-                // rang-sudhaar se pehle, taaki pichhle frame par bhi wahi lage
-                before?.let { transitionOverlay(w, h, s, it.first, it.second) }?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) },
             ).toTypedArray(),
-            Contrast(.08f), HslAdjustment.Builder().adjustSaturation(12f).build(),
             // harkat rang ke baad (khali jagah kaali rahe), text se pehle
             *(if (moving) arrayOf(slide, fade) else emptyArray()),
+            *listOfNotNull(
+                // rang-sudhaar se pehle, taaki dono taraf ke ruke frame par bhi wahi lage
+                before?.let { transitionOverlay(w, h, s, it.first, it.second) }?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) },
+                after?.let { (next, clip) ->
+                    val length = Transitions.seconds(next.transition, next.transitionSeconds, minOf(next.duration, s.duration))
+                    if (length > 0) JoinEffect(next.transition, next.ease, s.duration, length) { still(w, h, next, clip, end = false) } else null
+                },
+            ).toTypedArray(),
+            Contrast(.08f), HslAdjustment.Builder().adjustSaturation(12f).build(),
             *listOfNotNull(detail(s.adjust)).toTypedArray(),
             *listOfNotNull(PixelEffect.of(s.motion, s.strength)).toTypedArray(),   // pixel effect (blur, fisheye, VHS...)
             OverlayEffect(ImmutableList.of<TextureOverlay>(text)),
@@ -356,17 +362,21 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
     }
 
     private fun transitionOverlay(w: Int, h: Int, s: SpecScene, prev: SpecScene, clip: SceneClip): BitmapOverlay? {
-        val length = Transitions.seconds(s.transition, s.transitionSeconds, s.duration)
+        val length = Transitions.seconds(s.transition, s.transitionSeconds, minOf(s.duration, prev.duration))
         if (length <= 0.0) return null
-        val old = lastFrame(w, h, prev, clip) ?: return null
-        val canvasBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(canvasBitmap)
+        // tasveerein zaroorat par hi: bahut transition hon to saari ek saath memory na bharen
+        val old by lazy { still(w, h, prev, clip, end = true) }
+        val canvasBitmap by lazy { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }
+        val canvas by lazy { Canvas(canvasBitmap) }
+        val empty = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG)
         return object : BitmapOverlay() {
             private var first = C.TIME_UNSET
             override fun getBitmap(presentationTimeUs: Long): Bitmap {
                 if (first == C.TIME_UNSET) first = presentationTimeUs
-                val p = ((presentationTimeUs - first).coerceAtLeast(0) / 1e6 / length).toFloat()
+                val p = (.5 + (presentationTimeUs - first).coerceAtLeast(0) / 1e6 / length).toFloat()   // pehla aadha pichhli clip me ho chuka
+                val old = if (p < 1f) old else null
+                if (old == null) return empty
                 canvasBitmap.eraseColor(Color.TRANSPARENT)
                 if (p < 1f) {
                     val pose = Transitions.pose(s.transition, p, s.ease)
@@ -392,14 +402,14 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         }
     }
 
-    /** Pichhle scene ka aakhri frame, waise hi kata, zoom aur filter laga hua. */
-    private fun lastFrame(w: Int, h: Int, s: SpecScene, c: SceneClip): Bitmap? {
+    /** Scene ka pehla ya aakhri (`end`) frame, waise hi kata, zoom, filter aur keyframe laga hua. */
+    private fun still(w: Int, h: Int, s: SpecScene, c: SceneClip, end: Boolean): Bitmap? {
         val source = runCatching {
             if (c.isImage) BitmapFactory.decodeFile(c.file.path)
             else MediaMetadataRetriever().run {
                 try {
                     setDataSource(c.file.path)
-                    getFrameAtTime(((c.start + s.duration * c.speed - 0.05) * 1_000_000).toLong().coerceAtLeast(0), MediaMetadataRetriever.OPTION_CLOSEST)
+                    getFrameAtTime(((c.start + if (end) s.duration * c.speed - 0.05 else 0.0) * 1_000_000).toLong().coerceAtLeast(0), MediaMetadataRetriever.OPTION_CLOSEST)
                 } finally { release() }
             }
         }.getOrNull()?.let { full ->
@@ -407,7 +417,8 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             val x = (full.width * c2.x).toInt(); val y = (full.height * c2.y).toInt()
             Bitmap.createBitmap(full, x, y, (full.width * c2.w).toInt().coerceIn(1, full.width - x), (full.height * c2.h).toInt().coerceIn(1, full.height - y))
         } ?: return null
-        val (z, x, y) = CardAnim.camera(s.motion, 1f, s.duration.toFloat(), s.strength)
+        val (z, x, y) = CardAnim.camera(s.motion, if (end) 1f else 0f, if (end) s.duration.toFloat() else 0f, s.strength)
+        val pose = Keys.pose("", "", s.keys, if (end) s.duration else 0.0, s.duration)
         val place = Place.parse(s.place)
         val fill = if (s.crop == null) Turned.scale(source.width, source.height, w, h)
         else Framing.fit(w.toFloat(), h.toFloat(), source.width.toFloat() / source.height, s.rotate.toDouble()).second / source.height
@@ -423,14 +434,15 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             postTranslate(dx, dy)
             postScale(z, z, w / 2f, h / 2f)
             postTranslate((z - 1) * (1 - 2 * x) * w / 2f, (z - 1) * (1 - 2 * y) * h / 2f)
+            postScale(pose.scale, pose.scale, w / 2f, h / 2f); postRotate(pose.turn, w / 2f, h / 2f); postTranslate(pose.dx * w, pose.dy * h)
         }
         val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-            Fx.color(Filters.look(s.filter, s.adjust), s.motion, s.duration, s.strength)?.let { m ->
+            Fx.color(Filters.look(s.filter, s.adjust), s.motion, if (end) s.duration else 0.0, s.strength)?.let { m ->
                 colorFilter = ColorMatrixColorFilter(floatArrayOf(
                     m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
             }
         }
-        paint.alpha = (s.opacity * 255).toInt()
+        paint.alpha = (s.opacity * pose.alpha * 255).toInt()
         if (s.grade.isEmpty()) return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Canvas(it).apply { drawColor(Color.BLACK); drawBitmap(source, matrix, paint) } }
         val picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(source, matrix, paint) }
         val (r, g, b) = Grade.parse(s.grade).table(256).map { t -> IntArray(256) { (t[it] * 255 + .5f).toInt() } }

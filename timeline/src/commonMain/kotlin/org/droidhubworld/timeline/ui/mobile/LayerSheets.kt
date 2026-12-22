@@ -318,8 +318,10 @@ private fun MaskPane(layer: Overlay, change: ((Overlay) -> Overlay) -> Unit) {
     Spacer(Modifier.height(6.dp))
     fun edit(set: (Mask) -> Mask) = change { o -> Mask.parse(o.mask)?.let { o.copy(mask = set(it).write()) } ?: o }
     SheetAmount(s.prop(Prop.PHONE_FEATHER), "${percent(mask?.feather ?: 0.0)}%", (mask?.feather ?: 0.0).toFloat(), { v -> edit { it.copy(feather = percent(v.toDouble()) / 100.0) } }, enabled = mask != null)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
+    MaskTurn(mask?.turn ?: 0.0, mask != null) { v -> edit { it.copy(turn = v) } }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SheetPill(s.prop(Prop.PHONE_INVERT_MASK), { edit { it.copy(reverse = !it.reverse) } }, on = mask?.reverse == true)
+        SheetPill("↻  90°", { edit { it.copy(turn = Place.wrap(it.turn + 90)) } })
     }
     Text("ⓘ  " + s.prop(Prop.LY_MASK_HINT), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = Mo.Dim, fontSize = 11.sp)
 }

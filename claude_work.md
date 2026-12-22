@@ -1072,7 +1072,7 @@ User ने मंज़ूर किया। अब पूरी video एक 
 - **Caption animation:** `model/CaptionAnim.kt`; style की id जैसे `yellow+word+in.pop+out.fade+loop.pulse`। Export को वही चाल table के रूप में जाती है, इसलिए नई चाल सिर्फ़ `CaptionAnim.kt` में जोड़ें।
 - **Voiceover** अब music नहीं हटाता; **Chroma + Mask** साथ चलते हैं।
 - **Dropper:** तीन अलग रूप हटाकर एक `ui/Dropper.kt` (`Dropper`, `dropperMark`, `dropperIcon`)। User ने कहा: कोने में icon नहीं, रंग का code नहीं, अंदर पारदर्शी; घेरा, लकीरें और बिंदु चुने हुए रंग के।
-- **Testing guide:** `docs/testing/index.html` (114 point: mobile 60, desktop 54; English / हिंदी / Hinglish)। `index.html` हाथ से न बदलें: `docs/testing/source/` बदलें और `python3 docs/testing/build.py` चलाएँ। नया feature बने तो उसका point यहाँ जोड़ें; UI बदले तो `scripts/check.sh` के बाद build फिर चलाएँ, तस्वीरें ताज़ा हो जाती हैं (cutout के अंक `at=` में हैं, जगह बदले तो देखें)। नया हिंदी शब्द आए तो build बताता है, उसे `source/hinglish.txt` में जोड़ें।
+- **Testing guide:** `docs/testing/index.html` (124 point: mobile 69, desktop 55; English / हिंदी / Hinglish)। **🗺️ Screen का नक्शा** (पहला tab): mobile की 52 और desktop की 41 screen, हर icon/हिस्से पर नंबर, नाम, काम और तरीका, wireframe वाला रूप, और उसी के test point का link; स्रोत `source/map-mobile.txt` और `source/map-desktop.txt` (UI बदले तो डिब्बे की जगह यहीं बदलें)। `index.html` हाथ से न बदलें: `docs/testing/source/` बदलें और `python3 docs/testing/build.py` चलाएँ। नया feature बने तो उसका point यहाँ जोड़ें; UI बदले तो `scripts/check.sh` के बाद build फिर चलाएँ, तस्वीरें ताज़ा हो जाती हैं (cutout के अंक `at=` में हैं, जगह बदले तो देखें)। नया हिंदी शब्द आए तो build बताता है, उसे `source/hinglish.txt` में जोड़ें।
 - **बाक़ी:** `makereel.py` और `textanim/rendercaptions.js` cloud पर publish नहीं हुए (बिना उसके दूसरे computers पर Blend और caption animation export में नहीं आएँगे)।
 - जाँच: 440 tests, 0 fail, 1 skip; phone verifier पर APK ठीक। 23 Dec को phone पर install हुआ; user की जाँच बाक़ी।
 
@@ -1085,9 +1085,12 @@ User: "ab baki coming soon wala work complete kro"। क्या बना औ
 - मिलाने का तरीक़ा: `PhoneTextTest.newLooks` से `build/shots/card-looks.txt` बनती है, उसी से `rendercard.js` चलाकर तस्वीरें मिलाईं।
 - **ध्यान:** `Tools/` (makereel.py, rich.js, rendercaptions.js) की नई copy cloud पर अभी नहीं भेजी; जिनके पास पुराने Tools हैं उनके desktop export में नया रूप नहीं दिखेगा।
 
-## आवाज़ वाला group (2026-12-23) — code बन गया, पूरी जाँच बाक़ी
+## आवाज़ वाला group + phone की गलतियाँ (2026-12-23)
 
-- **बना:** वॉल्यूम के बिंदु, Left / right balance, Limiter, Level meters, Keep pitch बंद, Echo reduction (desktop + phone)।
-- **कहाँ:** `model/SoundTune.kt` (`sound` field: clip, overlay, voice), `ui/SoundParts.kt` (patti की रेखा, meters), `desktop/inspector/TuneRows.kt`, `mobile/TunePane.kt`; Android `preview/GainProcessor.kt` (player और export दोनों इसी से), `LocalEngine.pcm` (फ़ोन पर असली लहर); server `PreviewAudio.kt`, core `AudioChain.kt`, `Tools/makereel.py`।
-- **जाँचा:** सब modules compile; चुने हुए tests (SoundTune, ReelAdapter, EditorStrings, AudioChain, PreviewTune, PhoneSound, AudioInspector)।
-- **बाक़ी:** `scripts/check.sh` पूरा + `verify_apk`; phone की नई sheets के screenshot देखना (Keyframe → Volume, Volume pane, Speed pill); phone `EnhancePane` में Echo reduction का toggle जोड़ना; `debug/EditorLog.kt` में `sound`; `docs/testing/source` से पुरानी "Coming soon" lines हटाकर नए points; APK install (पहले पूछना); फ़ोन पर असली export सुनना; Tools को cloud पर डालना (पहले पूछना)।
+- **आवाज़ (desktop + phone):** वॉल्यूम के बिंदु, Left / right balance, Limiter, Level meters, Keep pitch बंद, Echo reduction। `model/SoundTune.kt` (`sound` field: clip, overlay, voice), `ui/SoundParts.kt`, `desktop/inspector/TuneRows.kt`, `mobile/TunePane.kt`; Android `preview/GainProcessor.kt` (player और export दोनों), `LocalEngine.pcm`; server `PreviewAudio.kt`, core `AudioChain.kt`, `Tools/makereel.py`।
+- **Preview पर उँगली:** `ui/editor/StageTouch.kt` (`KeyHold`, `StageGuide`, `Snap`) + `KeyDrag` (पूरा preview सुनता है; 6° के बाद ही घुमाव)। Overlay का घुमाव `OverlayLayer.kt` में।
+- **Mask घुमाना:** `MaskGuide` में ↻ button + दो उँगली (पूरे preview से), phone की दोनों sheet में `MaskTurn` slider और ↻ 90°। Preview और export पहले से `Mask.turn` मानते हैं।
+- **Transition cut के बीच:** आधा पिछली clip के आख़िर में, आधा अगली के शुरू में; कुल लंबाई वही। `Transitions.seconds(clips, i)` / `window`, `PreviewPane.kt`, Android `JoinEffect.kt` + `transitionOverlay`, `makereel.py` का `join` / `edge`। पुराने project में भी यही चाल।
+- **Keyboard की सफ़ेद पट्टी:** manifest में `adjustResize`।
+- **जाँच:** makereel से असली video (2s wipe: cut के दोनों तरफ़ 1-1s, कुल 8.0s); `PhoneProTest` (pinch, घुमाव, keyframe), `PartInspectorTest.acrossTheCut`, `TransitionsTest`, `SoundTuneTest`।
+- **बाक़ी:** फ़ोन पर install और असली जाँच (export में transition और आवाज़, keyboard); Tools को cloud पर डालना (पहले पूछना); overlay पर pinch अभी तस्वीर वाले डिब्बे के अंदर ही।
