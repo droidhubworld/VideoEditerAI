@@ -4,12 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontFamily
@@ -22,12 +25,18 @@ import kotlin.math.sin
 
 internal fun textFamily(font: String) = when (font) { "serif" -> FontFamily.Serif; "mono" -> FontFamily.Monospace; "script" -> FontFamily.Cursive; else -> FontFamily.Default }
 
+/** Mude text ka ek tukda: line me kahan se shuru, kis index tak. */
+internal class TextBit(val laid: TextLayoutResult, val from: Float, val end: Int)
+
 /** Text ka naapa hua roop (screen ke pixel me); banane wala `rememberTextShape`. `px` = render ka ek pixel. */
-internal class TextShape(val item: TextItem, val look: TextLook, val lines: List<String>, val laid: List<TextLayoutResult>, val fit: Float, val px: Float) {
+internal class TextShape(val item: TextItem, val look: TextLook, val lines: List<String>, val laid: List<TextLayoutResult>, val fit: Float, val px: Float,
+    /** Mudne wale text ke har line ke tukde (jude akshar saath). */
+    val bits: List<List<TextBit>> = emptyList()) {
     val size = item.size * fit * px
     val line = size * TextRich.LINE.toFloat()
     val width = laid.maxOf { it.size.width }.toFloat()
-    val height = line * lines.size
+    val sag = TextRich.sag(look.arc, width)
+    val height = line * lines.size + sag
     /** Dabbe ka kinara (Background Box ho to uske saath). */
     val pad = (look.plate?.pad ?: 0.0).toFloat() * px
 }
@@ -40,15 +49,19 @@ internal fun rememberTextShape(item: TextItem, wide: Double, px: Float): TextSha
     return remember(item, wide, px, density) {
         val look = item.style
         val lines = (if (look.caps) item.text.uppercase() else item.text).split('\n')
-        fun lay(size: Float) = lines.map { t ->
-            measurer.measure(t, TextStyle(Color.White, with(density) { size.toSp() }, if (look.bold) FontWeight.Bold else FontWeight.Normal, if (look.italic) FontStyle.Italic else FontStyle.Normal, fontFamily = textFamily(look.font)),
+        fun one(t: String, size: Float) = measurer.measure(t, TextStyle(Color.White, with(density) { size.toSp() }, if (look.bold) FontWeight.Bold else FontWeight.Normal, if (look.italic) FontStyle.Italic else FontStyle.Normal, fontFamily = textFamily(look.font)),
                 softWrap = false, maxLines = 1)
-        }
+        fun lay(size: Float) = lines.map { one(it, size) }
         val first = lay(item.size * px)
         val most = (wide - 90).toFloat() * px
         val now = first.maxOf { it.size.width }.toFloat()
         val fit = if (now > most && now > 0) most / now else 1f
-        TextShape(item, look, lines, if (fit < 1f) lay(item.size * px * fit) else first, fit, px)
+        val laid = if (fit < 1f) lay(item.size * px * fit) else first
+        val bits = if (look.arc == 0.0) emptyList() else lines.mapIndexed { i, t ->
+            var from = 0
+            TextRich.steps(t).map { end -> TextBit(one(t.substring(from, end), item.size * px * fit), laid[i].getHorizontalPosition(from, true), end).also { from = end } }
+        }
+        TextShape(item, look, lines, laid, fit, px, bits)
     }
 }
 
@@ -60,15 +73,37 @@ internal fun DrawScope.drawRichText(shape: TextShape, middle: Offset, shown: Flo
     val look = shape.look; val px = shape.px; val size = shape.size
     val left = middle.x - shape.width / 2; val top = middle.y - shape.height / 2
     look.plate?.let {
-        drawRoundRect(Color(textInk(it.color)).copy(alpha = it.alpha.toFloat()), Offset(left - shape.pad, top - shape.pad), Size(shape.width + 2 * shape.pad, shape.height + 2 * shape.pad), CornerRadius(it.round.toFloat() * px))
+        val w = shape.width + 2 * shape.pad; val h = shape.height + 2 * shape.pad
+        val color = Color(textInk(it.color)); val alpha = it.alpha.toFloat()
+        val corner = CornerRadius(minOf(it.round.toFloat() * px, w / 2, h / 2)); val at = Offset(left - shape.pad, top - shape.pad)
+        val dots = PlateShape.dots(it.kind, w / px, h / px)
+        if (it.kind == "neon") {
+            drawRoundRect(color.copy(alpha = alpha * .25f), at, Size(w, h), corner)
+            PlateShape.NEON.forEach { (thick, seen) -> drawRoundRect(color.copy(alpha = seen), at, Size(w, h), corner, Stroke(thick * px)) }
+        } else if (dots.isEmpty()) drawRoundRect(color.copy(alpha = alpha), at, Size(w, h), corner)
+        else drawPath(Path().apply {
+            if (it.kind == "speech") addRoundRect(RoundRect(Rect(at, Size(w, h)), corner))
+            dots.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(middle.x + x * px, middle.y + y * px) else lineTo(middle.x + x * px, middle.y + y * px) }
+            close()
+        }, color.copy(alpha = alpha))
     }
     val ink = Color(textInk(shape.item.color))
     val fade = textFade(shape.item.color, look)
     val typed = TextRich.typed(shape.lines, shown)
     val stroke = look.stroke?.let { Stroke(2 * it.width.toFloat() * px, cap = StrokeCap.Round, join = StrokeJoin.Round) }
 
+    var shift = 0f   // glitch ki parchhai
     fun each(draw: DrawScope.(TextLayoutResult, Offset) -> Unit) = shape.laid.forEachIndexed { i, r ->
-        val x = left + (shape.width - r.size.width) * (look.align + 1) / 2f
+        val x = left + (shape.width - r.size.width) * (look.align + 1) / 2f + shift
+        if (look.arc != 0.0) {
+            val radius = TextRich.radius(look.arc, shape.width); val y = top + (if (look.arc < 0) shape.sag else 0f) + shape.line * (i + .5f)
+            shape.bits[i].forEach { b ->
+                if (typed[i] in 0 until b.end) return@forEach
+                val (dx, dy, turn) = TextRich.bend(radius, x + b.from + b.laid.size.width / 2f - middle.x)
+                withTransform({ translate(middle.x + dx, y + dy); rotate(turn, Offset.Zero) }) { draw(b.laid, Offset(-b.laid.size.width / 2f, -b.laid.size.height / 2f)) }
+            }
+            return@forEachIndexed
+        }
         val at = Offset(x, top + shape.line * (i + .5f) - r.size.height / 2f)
         val stop = typed[i]
         if (stop < 0) draw(r, at)
@@ -85,6 +120,8 @@ internal fun DrawScope.drawRichText(shape: TextShape, middle: Offset, shown: Flo
         }
     }
     look.glow?.let { g -> val c = Color(textInk(g.color)); repeat(2) { coat(c, null, Shadow(c, Offset.Zero, g.size.toFloat() * px * SOFT), stroke) } }
+    if (look.glitch) for ((side, color) in listOf(-1 to TextRich.GLITCH_LEFT, 1 to TextRich.GLITCH_RIGHT)) { shift = side * TextRich.GLITCH * size; coat(Color(textInk(color)), null, null, null) }
+    shift = 0f
     val shadow = look.shade?.let {
         val a = it.angle * PI / 180
         Shadow(Color(textInk(it.color)).copy(alpha = it.alpha.toFloat()), Offset((cos(a) * it.far).toFloat() * px, (sin(a) * it.far).toFloat() * px), it.blur.toFloat() * px * SOFT)

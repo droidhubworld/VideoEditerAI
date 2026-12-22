@@ -42,11 +42,13 @@ internal suspend fun playReel(host: TimelineHost, timeline: Timeline, from: Doub
     val sound = if (out == null) null else launch { try {
         val clips = timeline.clips.flatMap { c ->
             val pieces = SpeedCurve.pieces(c.start, c.speed, c.duration, c.curve)
+            var begin = 0.0
             pieces.mapIndexed { n, (start, speed, length) -> PreviewClip(host.resolve(timeline, c.source).orEmpty(), start, speed, length, c.volume,
-                if (n == 0) c.fadeIn else 0.0, if (n == pieces.lastIndex) c.fadeOut else 0.0) }
+                if (n == 0) c.fadeIn else 0.0, if (n == pieces.lastIndex) c.fadeOut else 0.0,
+                if (pieces.size == 1) c.sound else SoundTune.slice(c.sound, begin, begin + length)).also { begin += length } }
         }
         val voices = timeline.voices.filter { !it.muted }.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }
-        host.previewAudio(clips, timeline.music, from, voices) { out.feed(it); ready.complete(Unit) }
+        host.previewAudio(clips, timeline.music, from, voices, timeline.limiter) { out.feed(it); ready.complete(Unit) }
     } catch (e: CancellationException) { throw e } catch (e: Exception) { /* bina aawaz chalao */ } finally { ready.complete(Unit) } }
     var bytes = current?.receiveCatching()?.getOrNull()
     var received = if (bytes == null) 0 else 1

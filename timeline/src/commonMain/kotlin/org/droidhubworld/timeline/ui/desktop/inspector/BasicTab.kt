@@ -50,7 +50,7 @@ internal fun ColumnScope.BasicTab(it: Subject, edits: Edits, run: DeskCommands) 
         Rule()
         Head(s.opacity.replace('\n', ' '))
         SlideRow(s.opacity.replace('\n', ' '), it.opacity * 100, 0.0..100.0, edits, "%", rest = 100.0, key = mark, enabled = it.ready) { v -> it.opacity(v / 100) }
-        SoonRow(s.prop(Prop.BLEND), run.soon, s.prop(Prop.NORMAL))
+        if (it.over != null) BlendRow(it, edits)
         Rule()
         ToolChip(if (it.onKey) Icon.KeyframeOff else Icon.Keyframe, s.prop(if (it.onKey) Prop.DROP_KEY else Prop.ADD_KEY), if (it.inside) Ed.Text else Ed.Dim) { if (it.inside) edits.once(it.toggleKey()) }
     }
@@ -61,6 +61,7 @@ internal fun ColumnScope.BasicTab(it: Subject, edits: Edits, run: DeskCommands) 
         val most = minOf(Loudness.MAX_FADE, round(it.duration * 5) / 10).coerceAtLeast(0.1)
         SlideRow(s.fadeIn, it.fadeIn, 0.0..most, edits, "s", 1) { v -> it.sound(fadeIn = v) }
         SlideRow(s.fadeOut, it.fadeOut, 0.0..most, edits, "s", 1) { v -> it.sound(fadeOut = v) }
+        TuneRows(it.tune, if (it.over != null) 1 else 0, it.index, it.local, it.inside, edits)
     }
     Rule()
     Head(s.prop(Prop.STABLE))

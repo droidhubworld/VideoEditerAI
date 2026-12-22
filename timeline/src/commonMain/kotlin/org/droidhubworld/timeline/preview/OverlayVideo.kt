@@ -14,4 +14,6 @@ import org.droidhubworld.timeline.model.CropRect
 expect fun OverlayVideo(
     path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
     window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey? = null, matte: ImageBitmap? = null, blur: Float = 0f,
+    /** `Blend.IDS` me se. */
+    blend: String = "",
 )

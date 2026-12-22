@@ -63,8 +63,6 @@ internal fun MobilePanel(
             CloseCircle(onCancel)
             Text(title, color = Mo.Text, fontSize = 16.sp)
         }
-        if (panel == Panel.TEXT) SoonRow(s.soonText.split(','))
-        if (panel == Panel.SOUND) SoonRow(s.soonSound.split(','))
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
             when (panel) {
                 Panel.FILTERS -> if (clip != null) {

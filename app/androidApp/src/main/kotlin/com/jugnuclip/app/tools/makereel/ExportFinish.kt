@@ -27,14 +27,14 @@ internal object ExportFinish {
         .setEnableFallback(true).build()
 
     /** Poori composition ke baad lagne wale effects (aakar badalna, fps ghatana, watermark). */
-    fun effects(s: ExportSettings, format: String, baseW: Int, baseH: Int): Effects {
+    fun effects(s: ExportSettings, format: String, baseW: Int, baseH: Int, limiter: Boolean = false): Effects {
         val (w, h) = s.size(format)
         val list = mutableListOf<Effect>()
         if (w != baseW || h != baseH) list += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT)
         if (s.fps < 30) list += FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat())
         if (s.watermark) list += OverlayEffect(ImmutableList.of<TextureOverlay>(BitmapOverlay.createStaticBitmapOverlay(mark(w),
             StaticOverlaySettings.Builder().setOverlayFrameAnchor(1f, -1f).setBackgroundFrameAnchor(.94f, -.96f).build())))
-        return Effects(emptyList<AudioProcessor>(), list)
+        return Effects(if (limiter) listOf<AudioProcessor>(org.droidhubworld.timeline.preview.LimiterProcessor()) else emptyList(), list)
     }
 
     /** Kone ka chhota "JugnuClip" nishan; chaudai = video ka ~22%. */

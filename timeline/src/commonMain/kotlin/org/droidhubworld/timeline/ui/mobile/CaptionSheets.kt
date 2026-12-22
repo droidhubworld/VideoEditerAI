@@ -167,9 +167,31 @@ private fun AutoPane(desk: ProDesk, link: ProLink, maker: CaptionMaker, clock: D
 private fun StylePane(desk: ProDesk, link: ProLink, clock: Double) {
     val s = LocalEditorLabels.current
     var group by remember { mutableStateOf(0) }
-    SheetChips(s.prop(Prop.CP_GROUPS).split(','), group) { group = it }
-    Looks(desk, link, GROUPS[group] ?: Captions.styles.map { it.id }, 3, clock)
-    PaneToggle(s.prop(Prop.CP_APPLY), s.prop(Prop.CP_APPLY_SUB), true) { link.soon() }
+    // aakhir me nahi: "Apna roop" pehla chip, taaki dhoondhna na pade
+    SheetChips(listOf(s.prop(Prop.CP_OWN)) + s.prop(Prop.CP_GROUPS).split(','), group + 1) { group = it - 1 }
+    if (group < 0) OwnLook(desk, link) else Looks(desk, link, GROUPS[group] ?: Captions.styles.map { it.id }, 3, clock)
+}
+
+/** Apna font, size aur rang; chune hue style ke upar. */
+@Composable
+private fun OwnLook(desk: ProDesk, link: ProLink) {
+    val s = LocalEditorLabels.current
+    val now by rememberUpdatedState(link)
+    val style = link.history.present.captionStyle.ifEmpty { desk.style }
+    val own = Captions.own(style); val look = Captions.style(style)
+    fun set(change: (CaptionOwn) -> CaptionOwn) { val t = now.history.present; desk.style = Captions.withOwn(t.captionStyle.ifEmpty { desk.style }, change); if (t.captions.isNotEmpty()) now.commit(desk, t.copy(captionStyle = desk.style)) }
+    var part by remember { mutableStateOf(0) }
+    SheetChips(s.prop(Prop.FONT_SANS, 3), CaptionOwn.FONTS.indexOf(look.font)) { i -> set { it.copy(font = CaptionOwn.FONTS[i]) } }
+    PaneAmount(s.prop(Prop.SIZE), look.size * 100, CaptionOwn.SMALL * 100..CaptionOwn.BIG * 100, "${(look.size * 100).roundToInt()}%") { v -> set { it.copy(size = v.roundToInt() / 100.0) } }
+    SheetChips(listOf(Prop.TEXT_COLOR, Prop.CAP_HIGHLIGHT, Prop.CAP_OUTLINE, Prop.PLATE).map { s.prop(it) }, part) { part = it }
+    fun ink(c: Long?) = c?.let { "#" + (it and 0xFFFFFF).toString(16).padStart(6, '0').uppercase() }.orEmpty()
+    fun put(c: String) = set { when (part) { 0 -> it.copy(color = c); 1 -> it.copy(active = c); 2 -> it.copy(outline = c); else -> it.copy(bg = c) } }
+    PaneSwatches(FEW, ink(when (part) { 0 -> look.color; 1 -> look.activeBg ?: look.active; 2 -> look.outline; else -> look.bg }), ::put)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (part > 0) PaneChip(s.prop(Prop.L_NONE), (if (part == 1) look.activeBg ?: look.active else if (part == 2) look.outline else look.bg) == null) { put(CaptionOwn.NONE) }
+        PaneChip(s.prop(Prop.CAP_SHADOW), look.shadow) { set { it.copy(shadow = !it.shadow) } }
+        if (own != CaptionOwn()) PaneChip("↺ " + s.reset, false) { set { CaptionOwn() } }
+    }
 }
 
 /** Roop ki tiles: chalti jhalak aur naam. */
@@ -200,17 +222,19 @@ private fun AnimationPane(desk: ProDesk, link: ProLink, clock: Double) {
     val style = link.history.present.captionStyle.ifEmpty { desk.style }
     SheetChips(s.prop(Prop.LY_ANIM_TABS).split(','), part) { part = it }
     val names = s.prop(listOf(Prop.CP_ANIMS, Prop.CP_OUTS, Prop.CP_LOOPS)[part]).split(',')
-    val live = if (part == 0) Captions.MODES.size else 1   // baaki abhi export me nahi bante
-    val on = if (part == 0) Captions.MODES.indexOf(Captions.mode(style)) else 0
+    // In me pehle teen "shabd kaise dikhein" hain (apni jagah rehte hain), baaki aane ki chaal; Out / Loop me pehla "koi nahi"
+    val slot = listOf(Captions.IN, Captions.OUT, Captions.LOOP)[part]
+    val ids = listOf(CaptionAnim.IN, CaptionAnim.OUT, CaptionAnim.LOOP)[part]
+    val modes = if (part == 0) Captions.MODES.size else 0
+    val first = if (part == 0) modes else 1
+    val picked = ids.indexOf(Captions.anim(style, slot))
+    fun made(i: Int) = if (i < modes) Captions.withAnim(Captions.withMode(style, Captions.MODES[i]), slot, "") else Captions.withAnim(style, slot, ids.getOrElse(i - first) { "" })
     PaneTiles(names.size, 4) { i, m ->
-        PaneTile(names[i], i == on, { if (i >= live) link.soon() else if (part == 0) link.look(desk, Captions.withMode(style, Captions.MODES[i])) }, m, dim = i >= live) {
-            if (part == 0 && i < live) CaptionSample(Captions.style(Captions.withMode(style, Captions.MODES[i])), clock)
-            else if (i == 0) EdIcon(Icon.Minus, 20.dp, Mo.Text)
-            else Text(s.soonShort, color = Mo.Pick, fontSize = 10.sp, maxLines = 1)
+        PaneTile(names[i], if (picked >= 0) i == picked + first else if (part == 0) Captions.MODES[minOf(i, 2)] == Captions.mode(style) && i < modes else i == 0, { link.look(desk, made(i)) }, m) {
+            if (part > 0 && i == 0) EdIcon(Icon.Minus, 20.dp, Mo.Text) else CaptionSample(Captions.style(made(i)), clock)
         }
     }
     PaneHead(s.prop(Prop.CP_ANIM_NOTE))
-    PaneToggle(s.prop(Prop.CP_APPLY), "", true) { link.soon() }
 }
 
 /* ------------------------------------------------------------------------------------------------- Edit text */

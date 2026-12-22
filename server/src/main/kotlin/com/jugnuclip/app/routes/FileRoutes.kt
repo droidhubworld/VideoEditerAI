@@ -188,13 +188,18 @@ fun Route.fileRoutes() {
 
     // Timeline preview ki aawaz (PCM): {"from":s,"music":path?,"clips":[{"path","start","speed","duration"}]}
     post("/preview-audio") {
+        fun tune(e: JsonObject) = (e["soundMix"] as? JsonObject)?.let { m ->
+            fun side(k: String) = (m[k]?.jsonPrimitive?.doubleOrNull ?: 1.0).coerceIn(0.0, 1.0)
+            Tune((m["points"] as? JsonArray).orEmpty().take(200).mapNotNull { p -> p.jsonArray.mapNotNull { it.jsonPrimitive.doubleOrNull }.takeIf { it.size == 2 }?.let { it[0] to it[1].coerceIn(0.0, 2.0) } }
+                .sortedBy { it.first }.distinctBy { it.first }, side("left"), side("right"), m["tape"]?.jsonPrimitive?.booleanOrNull == true)
+        } ?: Tune()
         val o = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull()
         val parts = runCatching {
             o!!["clips"]!!.jsonArray.take(100).map { e ->
                 val c = e.jsonObject
                 fun n(k: String, d: Double) = c[k]?.jsonPrimitive?.doubleOrNull ?: d
                 AudioPart(c["path"]?.jsonPrimitive?.contentOrNull?.let { safe(it) }?.takeIf { it.isFile && kindOf(it) == "video" },
-                    n("start", 0.0).coerceAtLeast(0.0), n("speed", 1.0).coerceIn(0.1, 5.0), n("duration", 1.0).coerceIn(0.05, DAY), n("volume", 1.0).coerceIn(0.0, 2.0), n("fadeIn", 0.0).coerceIn(0.0, 30.0), n("fadeOut", 0.0).coerceIn(0.0, 30.0))
+                    n("start", 0.0).coerceAtLeast(0.0), n("speed", 1.0).coerceIn(0.1, 5.0), n("duration", 1.0).coerceIn(0.05, DAY), n("volume", 1.0).coerceIn(0.0, 2.0), n("fadeIn", 0.0).coerceIn(0.0, 30.0), n("fadeOut", 0.0).coerceIn(0.0, 30.0), tune(c))
             }
         }.getOrNull()
         if (parts.isNullOrEmpty()) return@post call.error(HttpStatusCode.BadRequest, "'clips' chahiye")
@@ -205,10 +210,10 @@ fun Route.fileRoutes() {
                 val v = e.jsonObject
                 fun n(k: String, d: Double) = v[k]?.jsonPrimitive?.doubleOrNull ?: d
                 val file = v["path"]?.jsonPrimitive?.contentOrNull?.let { safe(it) }?.takeIf { it.isFile } ?: return@mapNotNull null
-                VoicePart(file, n("start", 0.0).coerceAtLeast(0.0), n("duration", 1.0).coerceIn(0.05, DAY), n("volume", 1.0).coerceIn(0.0, 2.0), n("from", 0.0).coerceIn(0.0, DAY), n("fadeIn", 0.0).coerceIn(0.0, 30.0), n("fadeOut", 0.0).coerceIn(0.0, 30.0))
+                VoicePart(file, n("start", 0.0).coerceAtLeast(0.0), n("duration", 1.0).coerceIn(0.05, DAY), n("volume", 1.0).coerceIn(0.0, 2.0), n("from", 0.0).coerceIn(0.0, DAY), n("fadeIn", 0.0).coerceIn(0.0, 30.0), n("fadeOut", 0.0).coerceIn(0.0, 30.0), n("fade", 0.0).toInt(), tune(v))
             }
         }.getOrDefault(emptyList())
-        val cmd = withContext(Dispatchers.IO) { previewAudioCommand(parts, music, from, voices) }
+        val cmd = withContext(Dispatchers.IO) { previewAudioCommand(parts, music, from, voices, o?.get("limiter")?.jsonPrimitive?.booleanOrNull == true) }
         // tukdon me: client jitna bajata hai utna hi aage banta hai, padhna roke to ffmpeg bhi rukta hai
         call.respondOutputStream(ContentType.Application.OctetStream) {
             val p = ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.DISCARD).start()
@@ -261,6 +266,23 @@ fun Route.fileRoutes() {
             val made = ClipReverse.run(f, start, seconds, dest) { write("$it\n"); flush() }   // sunne wala chala gaya to yahin ruk jata hai
             write((made?.path ?: "failed") + "\n")
         }
+    }
+
+    // Freeze frame: us pal ki poore naap ki tasveer (path, na bane to "failed")
+    post("/still") {
+        val o = call.bodyObject()
+        val f = safe(o?.get("path")?.jsonPrimitive?.contentOrNull)?.takeIf { it.isFile && kindOf(it) == "video" }
+            ?: return@post call.error(HttpStatusCode.NotFound, "file nahi mili")
+        val dest = o?.get("dest")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { safe(it) }
+            ?: return@post call.error(HttpStatusCode.NotFound, outsideMsg())
+        val at = (o["seconds"]?.jsonPrimitive?.doubleOrNull ?: 0.0).coerceAtLeast(0.0)
+        val made = withContext(Dispatchers.IO) {
+            dest.mkdirs()
+            val out = File(dest, "${f.nameWithoutExtension}_still_${System.currentTimeMillis()}.jpg")
+            // aakhri pal par frame na mile to zara pehle wala
+            out.takeIf { listOf(at, maxOf(0.0, at - 0.1)).any { t -> ClipReverse.ffmpeg("-ss", "$t", "-i", f.path, "-frames:v", "1", "-q:v", "2", out.path) && out.length() > 0 } }
+        }
+        call.respondText((made?.path ?: "failed") + "\n")
     }
 
     // Aawaz par cleanup / EQ / voice effect / raftaar (`AudioChain`): pratishat ki lines, aakhir me nayi file (na bane to "failed")

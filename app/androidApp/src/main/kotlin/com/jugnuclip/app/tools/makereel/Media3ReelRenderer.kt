@@ -47,6 +47,8 @@ import androidx.media3.effect.Crop
 import androidx.media3.effect.*
 import androidx.media3.transformer.*
 import org.droidhubworld.timeline.model.Filters
+import org.droidhubworld.timeline.model.SoundTune
+import org.droidhubworld.timeline.preview.GainProcessor
 import org.droidhubworld.timeline.model.Transitions
 import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.*
@@ -81,15 +83,15 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             if (length < 0.1) continue
             val media = MediaItem.Builder().setUri(Uri.fromFile(File(v.source)))
                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs((v.from * 1000).toLong()).setEndPositionMs(((v.from + if (v.curve.isEmpty()) length * v.speed else SpeedCurve.source(v.curve, length / v.duration) * v.duration * v.speed) * 1000).toLong()).build()).build()
-            val said = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(listOf(GainProcessor(v.volume, v.fadeIn, v.fadeOut, length)), emptyList()))
-                .apply { if (v.curve.isNotEmpty()) setSpeed(pitched(curveSpeed(v.curve, v.duration * v.speed))) else if (v.speed != 1.0) setSpeed(pitched(object : SpeedProvider {
+            val said = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(listOf(GainProcessor(v.volume, v.fadeIn, v.fadeOut, length, v.fade, v.sound)), emptyList()))
+                .apply { if (v.curve.isNotEmpty()) setSpeed(pitched(curveSpeed(v.curve, v.duration * v.speed), v.sound)) else if (v.speed != 1.0) setSpeed(pitched(object : SpeedProvider {
                     override fun getSpeed(timeUs: Long) = v.speed.toFloat()
                     override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
-                })) }.build()
+                }, v.sound)) }.build()
             sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
                 .apply { if (v.start > 0.01) addGap((v.start * 1_000_000).toLong()) }.addItem(said).build()
         }
-        exportComposition(context, Composition.Builder(sequences).setEffects(ExportFinish.effects(spec.export, spec.format, spec.width, spec.height)).build(), out, progress, spec.export)
+        exportComposition(context, Composition.Builder(sequences).setEffects(ExportFinish.effects(spec.export, spec.format, spec.width, spec.height, spec.limiter)).build(), out, progress, spec.export)
     }
 
     private fun item(spec: ReelSpec, s: SpecScene, c: SceneClip, quiet: Boolean, before: Pair<SpecScene, SceneClip>?, from: Double, sheets: Map<String, Bitmap>): EditedMediaItem {
@@ -183,24 +185,24 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             *listOfNotNull(PixelEffect.of(s.motion, s.strength)).toTypedArray(),   // pixel effect (blur, fisheye, VHS...)
             OverlayEffect(ImmutableList.of<TextureOverlay>(text)),
             // overlay tasveer video ke rang-sudhaar aur text ke baad: sabse upar
-            *listOfNotNull(pictureOverlay(spec, from, s.duration, sheets)?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) }).toTypedArray(),
+            *pictureEffects(spec, from, s.duration, sheets).toTypedArray(),
             *listOfNotNull(captionOverlay(spec, from, s.duration)?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) }).toTypedArray(),
         )
         val gain = s.volume * if (quiet) .35 else 1.0
-        val audio = if (gain != 1.0 || s.fadeIn > 0 || s.fadeOut > 0) listOf<AudioProcessor>(GainProcessor(gain, s.fadeIn, s.fadeOut, s.duration)) else emptyList()
+        val audio = if (gain != 1.0 || s.fadeIn > 0 || s.fadeOut > 0 || s.sound.isNotEmpty()) listOf<AudioProcessor>(GainProcessor(gain, s.fadeIn, s.fadeOut, s.duration, sound = s.sound)) else emptyList()
         val b = EditedMediaItem.Builder(media.build()).setEffects(Effects(audio, video))
         if (c.isImage) b.setFrameRate(30).setDurationUs(durUs.toLong())
-        else if (SpeedCurve.exists(c.curve)) b.setSpeed(pitched(curveSpeed(c.curve, s.duration * c.speed)))
+        else if (SpeedCurve.exists(c.curve)) b.setSpeed(pitched(curveSpeed(c.curve, s.duration * c.speed), s.sound))
         else if (c.speed != 1.0) b.setSpeed(pitched(object : SpeedProvider {
             override fun getSpeed(timeUs: Long) = c.speed.toFloat()
             override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
-        }))
+        }, s.sound))
         return b.build()
     }
 
     /** Video ke (bina speed wale) samay ke hisaab se har tukde ki speed. */
-    /** Tez / dheemi clip me aawaz ka sur wahi rahe (preview aur desktop jaisa). */
-    private fun pitched(speed: SpeedProvider) = androidx.media3.common.SpeedParameters(speed, true)
+    /** Tez / dheemi clip me aawaz ka sur wahi rahe, `tape` ho to speed ke saath badle (preview aur desktop jaisa). */
+    private fun pitched(speed: SpeedProvider, sound: String) = androidx.media3.common.SpeedParameters(speed, !SoundTune.parse(sound).tape)
 
     private fun curveSpeed(curve: String, span: Double) = object : SpeedProvider {
         private val speeds = SpeedCurve.speeds(curve)
@@ -223,10 +225,19 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         return if (listOf("highlights", "shadows", "sharpen", "vignette").all { v(it) == 0f }) null else DetailEffect(v("highlights"), v("shadows"), v("sharpen"), v("vignette"))
     }
 
+    /** Overlay patti ke kram me: lagataar seedhi wali ek parde par, `Blend` wali har ek alag (apne neeche ke sab se milti hai). */
+    private fun pictureEffects(spec: ReelSpec, from: Double, duration: Double, sheets: Map<String, Bitmap>): List<Effect> {
+        val groups = mutableListOf<MutableList<SpecPicture>>()
+        for (o in spec.overlays) if (o.blend.isEmpty() && groups.lastOrNull()?.last()?.blend == "") groups.last() += o else groups += mutableListOf(o)
+        return groups.mapNotNull { group ->
+            pictureOverlay(spec, group, from, duration, sheets)?.let { if (group[0].blend.isEmpty()) OverlayEffect(ImmutableList.of<TextureOverlay>(it)) else BlendEffect(it, group[0].blend) }
+        }
+    }
+
     /** Is scene ke samay me aane wali overlay tasveerein. */
-    private fun pictureOverlay(spec: ReelSpec, from: Double, duration: Double, sheets: Map<String, Bitmap>): BitmapOverlay? {
+    private fun pictureOverlay(spec: ReelSpec, overlays: List<SpecPicture>, from: Double, duration: Double, sheets: Map<String, Bitmap>): BitmapOverlay? {
         val w = spec.width; val h = spec.height
-        val here = spec.overlays.filter { it.start < from + duration && it.start + it.duration > from }
+        val here = overlays.filter { it.start < from + duration && it.start + it.duration > from }
             .mapNotNull { o ->
                 if (Overlay(o.image).isVideo) VideoFrames.open(File(o.image), maxOf(w, h), widest(o, w))?.let { Picked(o, null, it) }
                 else (sheets[o.image] ?: loadPicture(File(o.image)))?.let { still -> Picked(o, ChromaKey.parse(o.chroma)?.let { keyed(still, it) } ?: if (o.chroma == Cutout.MODE) cut(still, o.image, 0.0) else still, null) }

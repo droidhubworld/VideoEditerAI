@@ -23,7 +23,7 @@ import kotlin.math.abs
 @Composable
 actual fun OverlayVideo(
     path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
-    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float,) {
+    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String,) {
     val context = LocalContext.current
     val player = remember(path) {
         ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))); prepare() }
@@ -47,15 +47,17 @@ actual fun OverlayVideo(
         // dabba bada-chhota hua to usi frame me hissa dobara baithao
         addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> (v as TextureView).showWindow() }
     } }, modifier = modifier.clipToBounds(), update = { view ->
-        view.alpha = alpha
+        // blend: halkapan bhi usi rang ke saath (View ka alpha alag parat bana deta hai, tab neeche ki tasveer dikhti hi nahi)
+        view.alpha = if (blend.isEmpty()) alpha else 1f
         // peechhe ka dhundhla video (Canvas / Background): View par hi blur, taaki video chalta rahe
         if (android.os.Build.VERSION.SDK_INT >= 31) view.setRenderEffect(if (blur > 0f) android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP) else null)
         (view as? KeyTextureView)?.let { it.key = chroma; it.matte = matte?.asAndroidBitmap() }
-        view.setLayerPaint(look?.let { m ->
-            Paint().apply {
+        view.setLayerPaint(if (look == null && blend.isEmpty()) null else Paint().apply {
+            if (look != null) look.let { m ->
                 colorFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
                     m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f)))
             }
+            if (blend.isNotEmpty()) { this.alpha = (alpha * 255).toInt(); mix(blend) }
         })
         view.tag = window
         view.showWindow()
@@ -74,4 +76,14 @@ private fun TextureView.showWindow() {
         postTranslate((-window.x / window.w * width).toFloat(), (-window.y / window.h * height).toFloat())
     })
     invalidate()
+}
+
+private fun Paint.mix(blend: String) {
+    if (android.os.Build.VERSION.SDK_INT >= 29) blendMode = when (blend) {
+        "overlay" -> android.graphics.BlendMode.OVERLAY; "screen" -> android.graphics.BlendMode.SCREEN; "multiply" -> android.graphics.BlendMode.MULTIPLY
+        "lighten" -> android.graphics.BlendMode.LIGHTEN; "darken" -> android.graphics.BlendMode.DARKEN; else -> null
+    } else xfermode = android.graphics.PorterDuffXfermode(when (blend) {
+        "overlay" -> android.graphics.PorterDuff.Mode.OVERLAY; "screen" -> android.graphics.PorterDuff.Mode.SCREEN; "multiply" -> android.graphics.PorterDuff.Mode.MULTIPLY
+        "lighten" -> android.graphics.PorterDuff.Mode.LIGHTEN; "darken" -> android.graphics.PorterDuff.Mode.DARKEN; else -> android.graphics.PorterDuff.Mode.SRC_OVER
+    })
 }

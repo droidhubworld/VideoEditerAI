@@ -24,8 +24,8 @@ Desktop वाला हिसाब [desktop-ui-phases.md](desktop-ui-phases.md
 | M4 | Clip की आवाज़ और समय: Volume, Cleanup, Voice effects, Extract, Speed, Reverse, Replace, Rearrange | M114–M136, M139–M143 | 28 | ज़्यादातर चलते हैं; Rearrange सिर्फ़ संदेश | ✅ बना, install हुआ, user की जाँच बाक़ी |
 | M5 | Text और Titles | M1–M6, M8, M10–M16, M151–M157 | 21 | Titles हैं; Font, Style, Shadow, Bubble "Coming soon" | ✅ बना, install हुआ, user की जाँच बाक़ी |
 | M6 | Sound और Voiceover | M17–M22, M62–M75 | 20 | Sound के 5 tab और Voiceover के 6 tab बन गए; online music library बाक़ी | ✅ बना, phone की जाँच बाक़ी |
-| M7 | Overlay और Sticker | M23–M49 | 27 | Overlay के 6 और Sticker के 6 tool बन गए; Blend के बाक़ी तरीक़े बाक़ी | ✅ बना, phone की जाँच बाक़ी |
-| M8 | Captions | M50–M61 | 12 | Captions के छह tab बन गए; Bilingual और बाक़ी animation "Coming soon" | ✅ बना, install हुआ, user की जाँच बाक़ी |
+| M7 | Overlay और Sticker | M23–M49 | 27 | Overlay के 6 और Sticker के 6 tool, Blend के छह तरीक़े बन गए | ✅ बना, phone की जाँच बाक़ी |
+| M8 | Captions | M50–M61 | 12 | Captions के छह tab और सारी animation बन गईं; Bilingual "Coming soon" | ✅ बना, install हुआ, user की जाँच बाक़ी |
 | M9 | Background और Ratio | M76–M89, M92–M97 | 20 | Background के पाँच tab और Ratio की अपनी sheet बन गई | ✅ बना, install हुआ, user की जाँच बाक़ी |
 | M10 | Pro: Keyframe, Multi-track, Timeline & Beats | M158–M163 | 6 | Keyframe, Multi-track और Timeline & Beats तीनों sheet बन गईं | ✅ बना, install हुआ, user की जाँच बाक़ी |
 
@@ -167,14 +167,14 @@ Code: `ui/mobile/TextSheets.kt`, wiring `ui/editor/EditorCore.kt`। Test: `jvmT
 - चुनी हुई overlay / sticker की पट्टी में ये tool सबसे आगे हैं; पहले के बाक़ी tool (split, filters, effects, adjust, आवाज़, रफ़्तार, crop...) वैसे ही हैं।
 - Sheet खुली हो तो preview पर overlay खींच / चुटकी से बदल सकते हैं। ✕ = पहले जैसा; ✓ के बाद एक ही Undo।
 - Code: `ui/mobile/LayerSheets.kt`; `EditorCore` में एक नया state (`LayerDesk`)। Test `phone/PhoneLayerTest.kt`; तस्वीरें `m7-*.png`।
-- **"Coming soon":** Blend के Normal के अलावा सारे तरीक़े; animation की लंबाई बदलना (अभी 0.5s तय)।
+- **"Coming soon":** animation की लंबाई बदलना (अभी 0.5s तय)। (Blend के छह तरीक़े 23 दिसंबर को बन गए।)
 - **Design से फ़र्क:** phone की gallery के "Recent" की जगह इस project के video-photo और "Phone से चुनें"; sticker की किस्में app वाली (Stickers / GIF / Emoji); chroma का eyedropper पुरानी पूरी screen खोलता है; preview का डिब्बा पीला ही है (cyan और "Overlay 1" label नहीं); Mask के नाम app वाले और आकार ज़्यादा।
-- **पहले से मौजूद कमी (नहीं बदली):** photo overlay पर Chroma key और Mask दोनों लगाएँ तो preview में सिर्फ़ Chroma दिखता है (`ui/OverlayLayer.kt`)।
+- Photo overlay पर Chroma key और Mask अब साथ चलते हैं (23 दिसंबर)।
 
 ## Phase M8 — क्या बदला (✅ code तैयार, 23 दिसंबर; phone की जाँच बाक़ी)
 - **Captions** (toolbar का Captions, या timeline पर caption दबाना): छह tab — Auto (भाषा, आवाज़, अनुवाद, अपने-आप captions; खुद लिखना; .srt / .vtt), Style (किस्म के साथ), Animation (पूरी line / एक-एक शब्द / टाइपराइटर), Edit text (लिखना, तोड़ना, जोड़ना, समय, नई line), Bilingual, Delete (Undo के साथ)।
 - चुनी हुई animation नया style लगाने पर भी वही रहती है (`Captions.keepMode`)। Style की id में animation जुड़ती है, जैसे `yellow+word`।
-- **"Coming soon":** Fade / Pop / Slide / Bounce / Zoom, Out और Loop; पूरा Bilingual; हिंदी में अनुवाद; "सब पर लगाओ" बंद करना।
+- Fade / Pop / Slide / Bounce / Zoom, Out और Loop 23 दिसंबर को बन गए। **"Coming soon":** पूरा Bilingual; हिंदी में अनुवाद; "सब पर लगाओ" बंद करना।
 
 ## Phase M9 — क्या बदला (✅ code तैयार, 23 दिसंबर; phone की जाँच बाक़ी)
 - **Background:** Color (रंग, gradient, अपना रंग, dropper, opacity), Blur, Pattern, Image, Reset ("पिछला वापस लाएँ" के साथ)। Video पूरा frame ढक रहा हो तो "Video Fit करें" का button दिखता है, वरना background दिखता ही नहीं।
@@ -185,7 +185,7 @@ Code: `ui/mobile/TextSheets.kt`, wiring `ui/editor/EditorCore.kt`। Test: `jvmT
 - **Keyframe** (clip / overlay की पट्टी, या curve का button): Position, Scale, Rotation, Opacity; graph, चाल, पिछला / अगला ◆, Reset।
 - **Multi-track & PiP** (toolbar का Tracks): हर layer की पंक्ति, चुनना, opacity, नई layer।
 - **Timeline & Beats** (toolbar का Beats): निशान, "Auto beat sync", Auto-snap और Haptics (दोनों की पसंद याद रहती है)। निशान मुख्य timeline के ruler पर पीले ◆ दिखते हैं।
-- **"Coming soon":** Volume के keyframe; Blend में Normal के अलावा तरीक़े।
+- **"Coming soon":** Volume के keyframe।
 
 **तीनों में:** ✕ = sheet खुलने से पहले जैसा; Done के बाद सब एक ही Undo। Code: `ui/mobile/CaptionSheets.kt`, `BackSheets.kt`, `KeySheets.kt`, `TrackSheets.kt`, `ProDesk.kt`। Test: `phone/PhoneProTest.kt`; तस्वीरें `m8-*`, `m9-*`, `m10-*`, और हिंदी / Hinglish `PhoneLanguageLookTest.kt`।
 
@@ -193,3 +193,18 @@ Code: `ui/mobile/TextSheets.kt`, wiring `ui/editor/EditorCore.kt`। Test: `jvmT
 - `ui/mobile/SheetParts.kt`: `PaneSheet`, `PaneCard`, `PaneChip`, `PaneTile(s)`, `PaneTabs`, `PaneToggle`, `PaneSegments`, `PaneAmount`, `PaneSwatches`, `PaneHex`, `PaneMessage`, `PaneDeleted` आदि।
 - `ui/mobile/SheetDesk.kt`: खुली sheet की हालत, ✕ से वापसी, Done पर एक Undo।
 - `ui/Names.kt` (file का नाम, समय), `ui/mobile/PhoneFeel.kt` (snap और कंपन), app में `sizeText()` (file का size)।
+
+## 23 दिसंबर — M10 के बाद जुड़ा (✅ code तैयार, phone की जाँच बाक़ी)
+- **Freeze frame, Copy, Paste:** चुनी चीज़ की पट्टी के अंत में। Freeze = 3 सेकंड की रुकी तस्वीर playhead पर।
+- **Blend:** Normal, Overlay, Screen, Multiply, Lighten, Darken; सिर्फ़ overlay / sticker पर। Preview और export दोनों में।
+- **Caption animation:** आना (Fade, Pop, Slide, Bounce, Zoom), जाना, लगातार (Pulse, Shake, Wave, Glow)।
+- **Voiceover** अब music नहीं हटाता, सिर्फ़ उस जगह का पुराना voiceover।
+- **Dropper:** पूरे app में एक ही रूप (पीला गोला, अंदर से पारदर्शी; घेरा, लकीरें और बिंदु चुने हुए रंग के): `ui/Dropper.kt`। नया dropper चाहिए तो यही लें।
+- जाँचने की guide: [testing/index.html](testing/index.html)।
+
+## 23 दिसंबर — "Coming soon" का पहला बड़ा हिस्सा (code तैयार, फ़ोन की जाँच बाक़ी)
+- **More tools** (main menu का आख़िरी बटन, clip / overlay की पट्टी में भी): Presets, Curves, Color wheels, Markers, Auto ducking, Scene cuts, Audio mixer, Video scopes, Edit by text। `ui/mobile/MoreSheet.kt`; अंदर desktop वाले ही pane (`ProBody`, `CurveEditor`, `Wheels`)।
+- **Text:** Speech, Comic, Banner, Neon डिब्बे; Glitch RGB; मुड़ा text (−180° से 180°); Blur In।
+- **Captions → Your own look:** font, size, रंग, highlight, outline, background box, shadow।
+- **आवाज़:** Megaphone; fade की चाल Linear / Smooth / Fast; mixer में Solo।
+- हटाया: "Apply to all" के नकली बटन (background और captions पूरे project पर ही लगते हैं)।

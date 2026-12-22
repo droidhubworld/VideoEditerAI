@@ -8,7 +8,7 @@ import org.droidhubworld.timeline.model.Clip
 import org.droidhubworld.timeline.model.Timeline
 
 /** Preview ki aawaz ke liye timeline ka ek hissa (`path` khali = khamoshi). */
-data class PreviewClip(val path: String, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0, val fadeIn: Double = 0.0, val fadeOut: Double = 0.0)
+data class PreviewClip(val path: String, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0, val fadeIn: Double = 0.0, val fadeOut: Double = 0.0, val sound: String = "")
 
 enum class MediaKind { CLIP, MUSIC, IMAGE }
 
@@ -44,7 +44,7 @@ interface TimelineHost {
     suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit)
 
     /** Timeline ki aawaz `from` se aakhir tak (PCM s16le, stereo, 44100), tukdon me: lambi video ki poori aawaz yaad me nahi rakhi jati. */
-    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList(), onSound: suspend (ByteArray) -> Unit) {}
+    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList(), limiter: Boolean = false, onSound: suspend (ByteArray) -> Unit) {}
 
     /** null = is platform par recording nahi. */
     val recorder: VoiceRecorder? get() = null
@@ -57,6 +57,9 @@ interface TimelineHost {
 
     /** `path` ke `start` se `seconds` ka ulta video banao; nayi file ka path. null = nahi bana / host nahi karta. */
     suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = null
+
+    /** `path` ke `seconds` wale pal ki poore naap ki tasveer; nayi file ka path. null = nahi bani / host nahi karta. */
+    suspend fun still(path: String, seconds: Double): String? = null
 
     /** `effects` (`AudioFx`) lagi aawaz wali nayi file (video wahi); nahi bana / host nahi karta to null. */
     suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? = null

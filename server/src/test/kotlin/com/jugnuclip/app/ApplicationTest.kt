@@ -278,6 +278,22 @@ class FormMemoryRouteTest {
     }
 
     @Test
+    fun stillIsThatMomentInFullSize() = testApplication {
+        application { module() }
+        val dir = java.nio.file.Files.createTempDirectory("still-t").toFile()
+        try {
+            val f = java.io.File(dir, "a.mp4")   // 0-1s laal, phir neela
+            assertEquals(0, ProcessBuilder(Config.ffmpegCmd(), "-v", "error", "-f", "lavfi", "-i", "color=red:s=640x360:r=25:d=1", "-f", "lavfi", "-i", "color=blue:s=640x360:r=25:d=1",
+                "-filter_complex", "[0][1]concat=n=2", "-pix_fmt", "yuv420p", f.path).inheritIO().start().waitFor())
+            client.post("/allow-folder?path=${dir.path}")
+            suspend fun still(at: Double) = javax.imageio.ImageIO.read(java.io.File(client.post("/still") { setBody("""{"path":"${f.path}","seconds":$at,"dest":"${dir.path}/input/raw"}""") }.bodyAsText().trim()))
+            still(0.5).let { assertEquals(640 to 360, it.width to it.height); assertTrue(java.awt.Color(it.getRGB(300, 200)).red > 200) }
+            assertTrue(java.awt.Color(still(2.0).getRGB(300, 200)).blue > 200)   // bilkul ant par bhi
+            assertEquals(HttpStatusCode.NotFound, client.post("/still") { setBody("""{"path":"${f.path}","seconds":1,"dest":"/etc"}""") }.status)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
     fun reverseMakesTheLastPictureFirst() = testApplication {
         application { module() }
         val dir = java.nio.file.Files.createTempDirectory("reverse-t").toFile()

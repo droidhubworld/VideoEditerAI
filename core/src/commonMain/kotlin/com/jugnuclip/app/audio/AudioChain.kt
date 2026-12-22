@@ -18,8 +18,12 @@ object AudioChain {
         "echo" to "aecho=0.8:0.85:180|360:0.45|0.25",
         "robot" to "aresample=44100,afftfilt=real='hypot(re,im)*cos(0)':imag='hypot(re,im)*sin(0)':win_size=512:overlap=0.75,volume=3.5",
         "phone" to "highpass=f=400,lowpass=f=3000,volume=1.6",
+        // tez karke 16-bit me kaatna = bhonpu ki kharkharahat (phone ke ffmpeg me distortion ka filter nahi)
+        "megaphone" to "highpass=f=600,lowpass=f=3400,volume=6,aresample=44100:osf=s16,aecho=0.8:0.7:18:0.3,volume=0.6",
         "cave" to "aecho=0.8:0.9:500|900:0.45|0.25",
     )
+    /** Goonj kam: jo sur haal ki sabse tez awaaz ke 30% se dheema ho use utna hi aur dabao (dheemi recording par bhi barabar). */
+    private const val DRY = "clip(hypot(re,im)/max(0.0001,st(0,max(ld(0)*0.999998,hypot(re,im)))*0.3),0.08,1)"
     private val BANDS = listOf(60, 250, 1000, 4000, 16000)
 
     /** `tempo:x` (0.5..2); na ho to 1. */
@@ -36,6 +40,8 @@ object AudioChain {
             val nr = ((s.toIntOrNull()?.coerceIn(0, 100) ?: 65) * 20.0 / 65).coerceIn(1.0, 40.0)
             out += "highpass=f=${arg("hp")?.toIntOrNull()?.coerceIn(40, 200) ?: 80}"; out += "afftdn=nr=${number(nr)}:nf=-30"
         }
+        // har sur ki dheemi poonchh (kamre ki goonj) dabao, bolne ka tez hissa waisa hi
+        if (arg("dereverb") != null) out += "aresample=44100,afftfilt=real='re*$DRY':imag='im*$DRY':win_size=1024:overlap=0.75,volume=1.15"
         if (arg("lowcut") != null) out += "highpass=f=100"
         val voice = tokens.firstOrNull { it in VOICE }
         val pitch = arg("pitch")?.toIntOrNull()?.coerceIn(-12, 12) ?: 0
@@ -50,7 +56,7 @@ object AudioChain {
             ?.forEachIndexed { i, g -> if (g != 0) out += "equalizer=f=${BANDS[i]}:width_type=o:w=1.5:g=$g" }
         if (arg("enhance") != null) out += listOf("highpass=f=90", "equalizer=f=3000:width_type=o:w=1.5:g=4", "acompressor=threshold=0.125:ratio=3:attack=10:release=200:makeup=2")
         val speed = tempo(effects)
-        if (speed != 1.0) out += "atempo=${number(speed)}"
+        if (speed != 1.0) out += if (arg("tape") != null) "aresample=44100,asetrate=${(44100 * speed).roundToInt()},aresample=44100" else "atempo=${number(speed)}"
         return out.joinToString(",")
     }
 }

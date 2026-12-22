@@ -22,7 +22,7 @@ data class SpecScene(val video: String, val start: Double, val speed: Double, va
                      val adjust: Map<String, Double> = emptyMap(),
                      val animIn: String = "", val animOut: String = "", val crop: CropRect? = null, val chroma: String = "",
                      val fadeIn: Double = 0.0, val fadeOut: Double = 0.0, val curve: String = "",
-    val mask: String = "", val keys: String = "", val place: String = "", val grade: String = "", val strength: Double = 1.0, val ease: String = "")
+    val mask: String = "", val keys: String = "", val place: String = "", val grade: String = "", val strength: Double = 1.0, val ease: String = "", val sound: String = "")
 
 /** reel.json (makereel.py wala hi roop). */
 data class SpecPicture(val image: String, val start: Double, val duration: Double, val x: Float, val y: Float, val width: Float, val opacity: Float = 1f,
@@ -31,11 +31,11 @@ data class SpecPicture(val image: String, val start: Double, val duration: Doubl
     val motion: String = "", val from: Double = 0.0, val speed: Double = 1.0, val volume: Double = 1.0, val crop: CropRect? = null,
     val chroma: String = "",
     val fadeIn: Double = 0.0, val fadeOut: Double = 0.0, val curve: String = "",
-    val mask: String = "", val keys: String = "", val place: String = "", val strength: Double = 1.0)
+    val mask: String = "", val keys: String = "", val place: String = "", val strength: Double = 1.0, val blend: String = "", val sound: String = "")
 
 data class ReelSpec(val format: String, val raw: String, val music: String?, val scenes: List<SpecScene>, val overlays: List<SpecPicture> = emptyList(),
     val captions: List<Caption> = emptyList(), val captionStyle: String = "",
-    val voices: List<Voice> = emptyList(), val canvas: String = "", val export: org.droidhubworld.timeline.model.ExportSettings = org.droidhubworld.timeline.model.ExportSettings()) {
+    val voices: List<Voice> = emptyList(), val canvas: String = "", val export: org.droidhubworld.timeline.model.ExportSettings = org.droidhubworld.timeline.model.ExportSettings(), val limiter: Boolean = false) {
     val width: Int get() = if (format == "16:9") 1920 else 1080
     val height: Int get() = if (format == "16:9") 1080 else 1920
 
@@ -59,7 +59,7 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                     (s.num("zoom") ?: 1.0).coerceIn(0.3, 4.0), (s.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (s.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
                     (s["adjust"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it.coerceIn(-1.0, 1.0) } }.toMap(),
                     s.str("animIn").orEmpty(), s.str("animOut").orEmpty(), s.crop(), s.str("chroma").orEmpty(), s.num("fadeIn") ?: 0.0, s.num("fadeOut") ?: 0.0, s.str("curve").orEmpty(), s.str("mask").orEmpty(), s.str("keys").orEmpty(),
-                    s.str("place").orEmpty(), s.str("grade").orEmpty(), (s.num("strength") ?: 1.0).coerceIn(0.0, 1.0), s.str("ease").orEmpty(),
+                    s.str("place").orEmpty(), s.str("grade").orEmpty(), (s.num("strength") ?: 1.0).coerceIn(0.0, 1.0), s.str("ease").orEmpty(), s.str("sound").orEmpty(),
                 )
             }
             val overlays = o["overlays"]?.jsonArray.orEmpty().map { it.jsonObject }.sortedBy { it.num("lane") ?: 0.0 }.mapNotNull { p ->   // upar wali patti baad me bane
@@ -69,14 +69,14 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                     p.str("filter").orEmpty(), (p["adjust"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it.coerceIn(-1.0, 1.0) } }.toMap(),
                     p.str("animIn").orEmpty(), p.str("animOut").orEmpty(),
                     (p.num("zoom") ?: 1.0).coerceIn(1.0, 4.0), (p.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (p.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
-                    p.str("motion").orEmpty(), maxOf(0.0, p.num("from") ?: 0.0), (p.num("speed") ?: 1.0).coerceIn(0.1, 5.0), (p.num("volume") ?: 1.0).coerceIn(0.0, 2.0), p.crop(), p.str("chroma").orEmpty(), p.num("fadeIn") ?: 0.0, p.num("fadeOut") ?: 0.0, p.str("curve").orEmpty(), p.str("mask").orEmpty(), p.str("keys").orEmpty(), p.str("place").orEmpty(), strength = (p.num("strength") ?: 1.0).coerceIn(0.0, 1.0))
+                    p.str("motion").orEmpty(), maxOf(0.0, p.num("from") ?: 0.0), (p.num("speed") ?: 1.0).coerceIn(0.1, 5.0), (p.num("volume") ?: 1.0).coerceIn(0.0, 2.0), p.crop(), p.str("chroma").orEmpty(), p.num("fadeIn") ?: 0.0, p.num("fadeOut") ?: 0.0, p.str("curve").orEmpty(), p.str("mask").orEmpty(), p.str("keys").orEmpty(), p.str("place").orEmpty(), strength = (p.num("strength") ?: 1.0).coerceIn(0.0, 1.0), blend = p.str("blend").orEmpty(), sound = p.str("sound").orEmpty())
             }
             return ReelSpec(o.str("format") ?: "9:16", o.str("raw").orEmpty(), o.str("music")?.takeIf { it.isNotBlank() }, scenes, overlays,
                 (o["captions"] as? JsonObject)?.get("lines")?.jsonArray.orEmpty().map { it.jsonObject }.map { Caption(it.num("start") ?: 0.0, it.num("end") ?: 0.0, it.str("text").orEmpty()) },
                 (o["captions"] as? JsonObject)?.str("style").orEmpty(),
-                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.filter { it["mute"]?.jsonPrimitive?.booleanOrNull != true }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0, fadeIn = it.num("fadeIn") ?: 0.0, fadeOut = it.num("fadeOut") ?: 0.0) } +
+                o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.filter { it["mute"]?.jsonPrimitive?.booleanOrNull != true }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0, fadeIn = it.num("fadeIn") ?: 0.0, fadeOut = it.num("fadeOut") ?: 0.0, fade = (it.num("fade") ?: 0.0).toInt(), sound = it.str("sound").orEmpty()) } +
                     // video overlay ki apni aawaz bhi voiceover ki tarah milti hai
-                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed, fadeIn = it.fadeIn, fadeOut = it.fadeOut, curve = it.curve) }, canvas = o.str("canvas").orEmpty(), export = org.droidhubworld.timeline.model.ExportSettings.parse(o.str("export").orEmpty()))
+                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed, fadeIn = it.fadeIn, fadeOut = it.fadeOut, curve = it.curve, sound = it.sound) }, canvas = o.str("canvas").orEmpty(), export = org.droidhubworld.timeline.model.ExportSettings.parse(o.str("export").orEmpty()), limiter = o["limiter"] != null)
         }
     }
 }

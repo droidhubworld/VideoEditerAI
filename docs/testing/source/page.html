@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JugnuClip testing guide</title>
+<style>
+:root{--fs:16px;--bg:#fff8e6;--card:#fff;--ink:#1d1b26;--dim:#5e5a6b;--line:#e6dfcc;--soft:#f6f1e2;--top:#1c1c22;--yellow:#ffd60a;--ok:#15803d;--bad:#c81e3a;--skip:#6b6880}
+@media (prefers-color-scheme:dark){:root{--bg:#121217;--card:#1c1c24;--ink:#ecebf2;--dim:#aaa7b8;--line:#33323f;--soft:#26252f;--ok:#4ade80;--bad:#fb7185;--skip:#a09db0}}
+*{box-sizing:border-box}
+:root{color-scheme:light dark}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;background:var(--top);color:#fff;padding:.6rem 1rem .7rem;display:grid;gap:.55rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.brand{font-weight:800;font-size:1.15rem;margin-right:auto}
+.brand b{color:var(--yellow)}
+.seg{display:inline-flex;background:#33323f;border-radius:.6rem;padding:.2rem}
+.seg button{border:0;background:none;color:#fff;padding:.3rem .8rem;border-radius:.45rem;font-weight:600;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--yellow);color:#111}
+.plat button{font-size:1.05rem;padding:.4rem 1.2rem}
+.btn{border:1px solid #55536a;background:#2a2934;color:#fff;border-radius:.6rem;padding:.35rem .8rem;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--yellow)}
+.top input,.top select{background:#2a2934;border:1px solid #55536a;color:#fff;border-radius:.6rem;padding:.35rem .7rem;min-width:0}
+.top input[type=search]{flex:1 1 10rem}
+.meter{height:.6rem;border-radius:1rem;background:#33323f;overflow:hidden;display:flex;flex:1 1 8rem}
+.meter i{display:block;height:100%}
+main{max-width:75rem;margin:0 auto;padding:1rem}
+.intro{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:.8rem 1.2rem;margin-bottom:1rem}
+.intro summary{font-weight:700;cursor:pointer}
+.intro ol{margin:.5rem 0 .2rem;padding-left:1.4rem;max-width:70ch}
+.group{--c:#888;margin-bottom:1rem;border-radius:1rem;background:var(--card);border:2px solid var(--c);overflow:clip}
+.group>summary{list-style:none;cursor:pointer;display:flex;gap:.8rem;align-items:center;padding:.8rem 1.1rem;background:color-mix(in srgb,var(--c) 26%,var(--card));font-weight:800;font-size:1.2rem}
+summary::-webkit-details-marker{display:none}
+.group>summary .ic{font-size:1.6rem;line-height:1}
+.group>summary .n{margin-left:auto;font-size:.9rem;font-weight:700;white-space:nowrap}
+.arrow{transition:transform .15s;font-size:1rem}
+details[open]>summary>.arrow{transform:rotate(90deg)}
+.test{border-top:1px solid var(--line)}
+.test>summary{list-style:none;cursor:pointer;display:flex;gap:.7rem;align-items:center;padding:.65rem 1.1rem;font-weight:650}
+.test>summary:hover{background:var(--soft)}
+.num{flex:none;min-width:2rem;height:2rem;padding:0 .4rem;border-radius:.6rem;display:grid;place-items:center;background:var(--c);color:#111;font-weight:800;font-size:.9rem}
+.tag{font-size:.78rem;font-weight:700;padding:.1rem .55rem;border-radius:1rem;white-space:nowrap}
+.tag.new{background:#ffd60a;color:#111}
+.state{margin-left:auto}
+.state.pass{background:var(--ok);color:var(--card)}.state.bug{background:var(--bad);color:var(--card)}.state.skip{background:var(--skip);color:var(--card)}
+.body{padding:.4rem 1.1rem 1.3rem;display:grid;grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:1.4rem}
+h4{margin:.9rem 0 .35rem;font-size:1rem}
+h4:first-child{margin-top:.2rem}
+.pics{display:grid;gap:.6rem;align-content:start}
+.cut{border:3px solid var(--yellow);border-radius:.8rem;background-color:#1c1c22;background-repeat:no-repeat;max-width:100%;padding:0;display:block}
+.full{position:relative;border:0;padding:0;background:none;display:block;border-radius:.7rem;overflow:hidden;max-width:100%}
+.full img{display:block;width:100%;height:auto}
+.ring{position:absolute;border:3px solid #ff2d55;border-radius:.5rem;box-shadow:0 0 0 2px #fff}
+.cap{font-size:.88rem;color:var(--dim);margin:0}
+.where{background:color-mix(in srgb,var(--c) 16%,var(--card));border-radius:.8rem;padding:.6rem .9rem;margin:0;max-width:70ch}
+.steps{list-style:none;margin:0;padding:0;max-width:70ch}
+.steps label{display:flex;gap:.65rem;padding:.3rem 0;cursor:pointer}
+input[type=checkbox]{width:1.2rem;height:1.2rem;margin:.2rem 0 0;accent-color:var(--ok);flex:none}
+.steps b{min-width:1.3rem}
+.steps input:checked~span{color:var(--dim)}
+.see{display:grid;gap:.45rem;margin:0}
+.see div{display:grid;grid-template-columns:9.5rem minmax(0,1fr);border-radius:.7rem;overflow:hidden;background:var(--soft)}
+.see dt{padding:.45rem .7rem;font-weight:700;color:#fff;font-size:.93rem}
+.see dd{margin:0;padding:.45rem .8rem;max-width:62ch}
+.P dt{background:#1d4ed8}.T dt{background:#a21caf}.L dt{background:#7c3aed}.R dt{background:#c2410c}.B dt{background:#0f766e}.X dt{background:#3f6212}.V dt{background:#9f1239}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{border:1px solid var(--line);background:var(--soft);border-radius:.6rem;padding:.2rem .65rem;font-size:.92rem}
+.chip[aria-pressed=true]{background:var(--ok);color:var(--card);border-color:var(--ok)}
+.chip.soon{color:var(--dim);border-style:dashed}
+.verdict button{border:2px solid var(--line);background:var(--card);border-radius:.7rem;padding:.4rem 1rem;font-weight:700}
+.verdict .pass[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.verdict .bug[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:var(--card)}
+.verdict .skip[aria-pressed=true]{background:var(--skip);border-color:var(--skip);color:var(--card)}
+.note{border:2px dashed var(--bad);border-radius:.9rem;padding:.7rem .9rem;margin-top:.9rem}
+.note.over{background:color-mix(in srgb,var(--bad) 15%,var(--card))}
+.note textarea{width:100%;min-height:5rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);padding:.5rem .7rem;resize:vertical}
+.shots{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.5rem}
+.shots figure{margin:0;position:relative}
+.shots img{height:8rem;max-width:14rem;object-fit:cover;border-radius:.6rem;display:block;cursor:zoom-in}
+.shots .x{position:absolute;left:.3rem;top:.3rem;width:1.9rem;height:1.9rem;border-radius:50%;border:0;background:#1c1c22;color:#fff;line-height:1}
+.add{border:0;background:var(--bad);color:var(--card);border-radius:.6rem;padding:.4rem .9rem;font-weight:700}
+.empty{padding:2rem;text-align:center;color:var(--dim)}
+dialog{border:0;padding:0;background:#111;border-radius:.8rem;max-width:96vw;max-height:94vh;color:#fff}
+dialog::backdrop{background:#000c}
+dialog .frame{position:relative}
+dialog img{display:block;max-width:94vw;max-height:86vh}
+dialog .close{position:sticky;top:0;left:0;z-index:2;margin:.4rem;width:2.4rem;height:2.4rem;border-radius:50%;border:0;background:#55536a;color:#fff}
+.toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:#1c1c22;color:#fff;border:1px solid var(--yellow);padding:.5rem 1.1rem;border-radius:.7rem;z-index:9}
+@media (max-width:48rem){.top{position:static}.body{grid-template-columns:minmax(0,1fr)}.see div{grid-template-columns:minmax(0,1fr)}.group>summary{font-size:1.05rem}main{padding:.6rem}}
+@media print{.top,.verdict,.add{display:none}}
+@media (prefers-reduced-motion:reduce){.arrow{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="row">
+  <span class="brand">✂️ Jugnu<b>Clip</b> <span data-t="title"></span></span>
+  <span class="seg" id="lang"><button data-v="0">English</button><button data-v="1">हिंदी</button><button data-v="2">Hinglish</button></span>
+  <span class="seg"><button id="smaller">A−</button><button id="size" title="100%"></button><button id="bigger">A+</button></span>
+ </div>
+ <div class="row">
+  <span class="seg plat" id="plat"><button data-v="mobile"></button><button data-v="desktop"></button></span>
+  <span class="meter" id="meter"></span><span id="count"></span>
+ </div>
+ <div class="row">
+  <input type="search" id="find"><select id="filter"></select>
+  <button class="btn" id="openall"></button><button class="btn" id="closeall"></button>
+  <button class="btn" id="report"></button><button class="btn" id="save"></button><button class="btn" id="load"></button>
+ </div>
+</header>
+<main><details class="intro" id="intro"></details><div id="list"></div></main>
+<dialog id="big"><button class="close">✕</button><div class="frame"></div></dialog>
+<input type="file" id="pick" accept="image/*" multiple hidden><input type="file" id="restore" accept="application/json" hidden>
+<script>
+const DATA = /*DATA*/;
+const WORDS = {
+ title:["Testing guide","जाँच की guide","jaanch ki guide"], mobile:["📱 Mobile","📱 Mobile","📱 Mobile"], desktop:["🖥️ Desktop","🖥️ Desktop","🖥️ Desktop"],
+ find:["Search an option…","कोई option खोजें…","Koi option khojen…"], openall:["Open all","सब खोलें","Sab kholen"], closeall:["Close all","सब बंद करें","Sab band karen"],
+ report:["Bug report","Bug report","Bug report"], save:["Save backup","Backup save करें","Backup save karen"], load:["Load backup","Backup वापस लाएँ","Backup wapas laayen"],
+ all:["All","सब","Sab"], todo:["Not tested","जाँच बाक़ी","Jaanch baaki"], pass:["Works","ठीक है","Theek hai"], bug:["Bug","Bug है","Bug hai"], skip:["Skip","छोड़ दिया","Chhod diya"], fresh:["New","नया","Naya"],
+ where:["Where it is","कहाँ है","Kahan hai"], cut:["Look for this","यह ढूँढें","Yeh dhoonden"], whole:["Place on the screen. Tap to make it bigger.","Screen पर जगह। बड़ा करने के लिए दबाएँ।","Screen par jagah. Bada karne ke liye dabayen."], opens:["This opens","यह खुलता है","Yeh khulta hai"],
+ steps:["How to test","कैसे जाँचें","Kaise jaanchen"], see:["What should happen","क्या होना चाहिए","Kya hona chahiye"], options:["Tap each option after testing it","जाँचने के बाद हर option दबाएँ","Jaanchne ke baad har option dabayen"], soon:["Coming soon: not a bug","Coming soon: यह bug नहीं है","Coming soon: yeh bug nahin hai"],
+ P:["Player preview","Player preview","Player preview"], T:["Timeline","Timeline","Timeline"], L:["Left panel","बायाँ panel","Baayan panel"], R:["Right panel","दायाँ panel","Daayan panel"], B:["Bottom sheet","नीचे की sheet","Neeche ki sheet"], X:["Exported video / file","Export किया video / file","Export kiya video / file"], V:["In your hand","हाथ में","Haath mein"],
+ result:["Your result","आपका नतीजा","Aapka nateeja"], note:["Bug note","Bug का note","Bug ka note"], hint:["What did you do, what happened, what should have happened?","आपने क्या किया, क्या हुआ, क्या होना चाहिए था?","Aapne kya kiya, kya hua, kya hona chahiye tha?"], image:["+ Add image","+ तस्वीर जोड़ें","+ Tasveer joden"], paste:["You can also paste or drop a picture here.","तस्वीर यहाँ paste या drag करके भी डाल सकते हैं।","Tasveer yahan paste ya drag karke bhi daal sakte hain."],
+ none:["Nothing found. Change the search or the filter.","कुछ नहीं मिला। खोज या filter बदलें।","Kuchh nahin mila. Khoj ya filter badlen."], nobug:["No bug is written yet.","अभी कोई bug नहीं लिखा है।","Abhi koi bug nahin likha hai."], loaded:["Backup loaded","Backup वापस आ गया","Backup wapas aa gaya"], badfile:["This is not a backup of this guide.","यह इस guide का backup नहीं है।","Yeh is guide ka backup nahin hai."], nosave:["Could not save in this browser. Use Save backup.","इस browser में save नहीं हुआ। Backup save करें।","Is browser mein save nahin hua. Backup save karen."],
+ how:["How to use this guide","यह guide कैसे चलाएँ","Yeh guide kaise chalayen"],
+ intro:[["Make a new test project. Do not use your real project.","Take two videos (one with a person speaking), one photo and one song.","Open a group, then a point. Find the place with the picture, follow the steps and compare.","Tap Works or Bug. For a bug, write a note and add a screenshot.","Everything is saved in this browser by itself. Bug report makes one file with all notes and pictures to send."],
+  ["नया test project बनाएँ। अपना असली project न लें।","दो video (एक में कोई बोल रहा हो), एक photo और एक गाना लें।","Group खोलें, फिर point खोलें। तस्वीर देखकर जगह ढूँढें, steps करें और मिलाएँ।","ठीक है या Bug है दबाएँ। Bug हो तो note लिखें और screenshot जोड़ें।","सब इसी browser में अपने आप save होता है। Bug report से सारे note और तस्वीरों की एक file बनती है, जिसे भेज सकते हैं।"],
+  ["Naya test project banayen. Apna asli project na len.","Do video (ek mein koi bol raha ho), ek photo aur ek gaana len.","Group kholen, phir point kholen. Tasveer dekhkar jagah dhoonden, steps karen aur milayen.","Theek hai ya Bug hai dabayen. Bug ho to note likhen aur screenshot joden.","Sab isi browser mein apne aap save hota hai. Bug report se saare note aur tasveeron ki ek file banti hai, jise bhej sakte hain."]]
+};
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e && k !== "style" ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k != null)); return e; };
+const press = (e, on) => { e.setAttribute("aria-pressed", on); return e; };
+let set = { lang: 1, size: 100, plat: "mobile", open: [], ...read("jc-test-set") };
+let marks = {};   // id -> {state, note, done:[step], opts:[naam], shots:[dataURL]}
+const t = k => WORDS[k][set.lang], say = a => a[set.lang];
+function read(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }
+const keepSet = () => { try { localStorage.setItem("jc-test-set", JSON.stringify(set)); } catch {} };
+/* Nishaan aur tasveeren IndexedDB me (localStorage chhota padta hai) */
+const db = new Promise(ok => { try { const r = indexedDB.open("jugnuclip-testing", 1); r.onupgradeneeded = () => r.result.createObjectStore("marks"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } });
+async function loadMarks() { const d = await db; if (!d) return; await new Promise(ok => { const s = d.transaction("marks").objectStore("marks"), k = s.getAllKeys(), v = s.getAll(); v.onsuccess = () => { k.result.forEach((id, i) => marks[id] = v.result[i]); ok(); }; v.onerror = ok; }); }
+async function keep(id) { const d = await db; if (!d) return toast(t("nosave")); const x = d.transaction("marks", "readwrite"); x.objectStore("marks").put(marks[id], id); x.onerror = x.onabort = () => toast(t("nosave")); }
+const mark = id => marks[id] ??= { state: "", note: "", done: [], opts: [], shots: [] };
+const flip = (list, v) => list.includes(v) ? list.filter(x => x !== v) : [...list, v];
+let toastTimer; function toast(m) { document.querySelector(".toast")?.remove(); const e = el("div", { className: "toast", role: "status" }, m); document.body.append(e); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.remove(), 3500); }
+
+function cutout([name, W, H, x, y, w, h], max) {
+  const width = Math.min(max, w * (w < 150 ? 2 : 1.25));
+  return `width:${width / 16}rem;aspect-ratio:${w}/${h};background-image:url(img/${name}.webp);background-size:${W / w * 100}% ${H / h * 100}%;background-position:${W > w ? x / (W - w) * 100 : 0}% ${H > h ? y / (H - h) * 100 : 0}%`;
+}
+const pct = ([, W, H, x, y, w, h]) => `left:${x / W * 100}%;top:${y / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%`;
+const isAll = ([, W, H, , , w, h]) => w === W && h === H;
+function show(src, box) { const f = $("#big .frame"); f.replaceChildren(el("img", { src, alt: "" })); if (box && !isAll(box)) f.append(el("span", { className: "ring", style: pct(box) })); $("#big").showModal(); }
+function whole(p, alt) { const b = el("button", { className: "full", type: "button", style: `width:${p[1] < 500 ? 11 : 22}rem` }, el("img", { src: `img/${p[0]}.webp`, alt, loading: "lazy", width: p[1], height: p[2] })); if (!isAll(p)) b.append(el("span", { className: "ring", style: pct(p) })); b.onclick = () => show(`img/${p[0]}.webp`, p); return b; }
+
+function body(x) {
+  const m = mark(x.id), pics = el("div", { className: "pics" }), main = el("div");
+  pics.append(el("h4", {}, "👀 " + t("cut")), el("div", { className: "cut", role: "img", "aria-label": say(x.title), style: cutout(x.at, 340) }), whole(x.at, say(x.where)), el("p", { className: "cap" }, t("whole")));
+  if (x.open) { const b = el("button", { className: "cut", type: "button", "aria-label": t("opens"), style: cutout(x.open, 340) }); b.onclick = () => show(`img/${x.open[0]}.webp`, x.open); pics.append(el("h4", {}, "✨ " + t("opens")), b); }
+  main.append(el("h4", {}, "📍 " + t("where")), el("p", { className: "where" }, say(x.where)), el("h4", {}, "👣 " + t("steps")),
+    el("ol", { className: "steps" }, ...x.steps.map((s, i) => { const c = el("input", { type: "checkbox", checked: m.done.includes(i) }); c.onchange = () => { m.done = flip(m.done, i); keep(x.id); }; return el("li", {}, el("label", {}, c, el("b", {}, i + 1 + "."), el("span", {}, say(s)))); })),
+    el("h4", {}, "🎯 " + t("see")), el("dl", { className: "see" }, ...x.see.map(([k, ...s]) => el("div", { className: k }, el("dt", {}, t(k)), el("dd", {}, say(s))))));
+  if (x.options.length) main.append(el("h4", {}, "☑️ " + t("options")), el("div", { className: "chips" }, ...x.options.map(o => { const b = press(el("button", { className: "chip", type: "button" }, o), m.opts.includes(o)); b.onclick = () => { m.opts = flip(m.opts, o); press(b, m.opts.includes(o)); keep(x.id); }; return b; })));
+  if (x.soon.length) main.append(el("h4", {}, "⏳ " + t("soon")), el("div", { className: "chips" }, ...x.soon.map(o => el("span", { className: "chip soon" }, o))));
+  const verdict = el("div", { className: "row verdict" }, ...["pass", "bug", "skip"].map(k => { const b = press(el("button", { className: k, type: "button" }, { pass: "✅ ", bug: "🐞 ", skip: "⏭️ " }[k] + t(k)), m.state === k); b.onclick = () => { m.state = m.state === k ? "" : k; [...verdict.children].forEach(c => press(c, c.classList.contains(m.state))); keep(x.id); tell(x.id); }; return b; }));
+  const text = el("textarea", { value: m.note, placeholder: t("hint"), "aria-label": t("note") }); text.oninput = () => { m.note = text.value; keep(x.id); };
+  const shots = el("div", { className: "shots" }), draw = () => shots.replaceChildren(...m.shots.map((s, i) => { const im = el("img", { src: s, alt: t("note") + " " + (i + 1) }), d = el("button", { className: "x", type: "button", "aria-label": "✕" }, "✕"); im.onclick = () => show(s); d.onclick = () => { m.shots.splice(i, 1); keep(x.id); draw(); }; return el("figure", {}, d, im); }));
+  const take = async files => { for (const f of files) if (f.type.startsWith("image/")) m.shots.push(await shrink(f)); keep(x.id); draw(); };
+  const add = el("button", { className: "add", type: "button" }, t("image")); add.onclick = () => { const p = $("#pick"); p.value = ""; p.onchange = () => take([...p.files]); p.click(); };
+  const note = el("div", { className: "note" }, el("h4", {}, "🐞 " + t("note") + " · " + t(set.plat)), text, el("div", { className: "row", style: "margin-top:.5rem" }, add, el("span", { className: "cap" }, t("paste"))), shots);
+  note.ondragover = e => { e.preventDefault(); note.classList.add("over"); }; note.ondragleave = () => note.classList.remove("over");
+  note.ondrop = e => { e.preventDefault(); note.classList.remove("over"); take([...e.dataTransfer.files]); };
+  note.onpaste = e => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); take(f); } };
+  draw(); main.append(el("h4", {}, "📝 " + t("result")), verdict, note);
+  return el("div", { className: "body" }, pics, main);
+}
+/** Badi photo chhoti karke rakho (1600 px), warna browser ki jagah bhar jaati hai. */
+async function shrink(file) { const url = URL.createObjectURL(file), im = new Image(); im.src = url; try { await im.decode(); } catch { URL.revokeObjectURL(url); return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(file); }); } const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = el("canvas", { width: Math.round(im.width * k), height: Math.round(im.height * k) }); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL("image/jpeg", .85); }
+
+const wanted = x => { const f = $("#filter").value, q = $("#find").value.trim().toLowerCase(), m = marks[x.id]; return (f === "all" || f === "fresh" && x.new || f === "todo" && !m?.state || m?.state && f === m.state) && (!q || [x.title, x.where, ...x.steps].flat().concat(x.options, x.soon).join(" ").toLowerCase().includes(q)); };
+const stateTag = id => { const s = marks[id]?.state; return el("span", { className: "tag state " + (s || ""), id: "s-" + id }, s ? t(s) : ""); };
+const remember = (id, on) => { set.open = set.open.filter(x => x !== id); if (on) set.open.push(id); keepSet(); };
+const fold = (d, id, fill) => { const go = () => { if (d.open && fill) { d.append(fill()); fill = null; } }; if (set.open.includes(id)) d.open = true; go(); d.addEventListener("toggle", () => { go(); remember(id, d.open); }); return d; };
+function render() {
+  document.documentElement.lang = ["en", "hi", "hi-Latn"][set.lang]; document.documentElement.style.setProperty("--fs", 16 * set.size / 100 + "px"); $("#size").textContent = set.size + "%";
+  document.querySelector("[data-t=title]").textContent = t("title");
+  for (const b of $("#lang").children) press(b, +b.dataset.v === set.lang);
+  for (const b of $("#plat").children) { b.textContent = t(b.dataset.v); press(b, b.dataset.v === set.plat); }
+  for (const k of ["openall", "closeall", "report", "save", "load"]) $("#" + k).textContent = t(k);
+  $("#find").placeholder = t("find"); $("#find").setAttribute("aria-label", t("find"));
+  const f = $("#filter"), old = f.value || "all"; f.replaceChildren(...["all", "fresh", "todo", "pass", "bug", "skip"].map(k => el("option", { value: k }, t(k)))); f.value = old;
+  $("#intro").replaceChildren(el("summary", {}, "💡 " + t("how")), el("ol", {}, ...WORDS.intro[set.lang].map(s => el("li", {}, s))));
+  let n = 0;
+  const groups = DATA[set.plat].map((g, gi) => { const tests = g.tests.map((x, i) => [x, `${gi + 1}.${i + 1}`]).filter(([x]) => wanted(x)); n += tests.length; if (!tests.length) return null;
+    const d = el("details", { className: "group", style: "--c:" + g.color }, el("summary", {}, el("span", { className: "arrow" }, "▶"), el("span", { className: "ic" }, g.icon), el("span", {}, say(g.title)), el("span", { className: "n", id: "n-" + g.id })),
+      ...tests.map(([x, no]) => fold(el("details", { className: "test", id: x.id }, el("summary", {}, el("span", { className: "arrow" }, "▶"), el("span", { className: "num" }, no), el("span", {}, say(x.title)), x.new ? el("span", { className: "tag new" }, t("fresh")) : null, stateTag(x.id))), x.id, () => body(x))));
+    return fold(d, g.id); }).filter(Boolean);
+  $("#list").replaceChildren(...(n ? groups : [el("p", { className: "empty" }, t("none"))])); tally();
+}
+function tell(id) { document.getElementById("s-" + id)?.replaceWith(stateTag(id)); tally(); }
+function tally() {
+  const all = DATA[set.plat].flatMap(g => g.tests), of = (l, s) => l.filter(x => marks[x.id]?.state === s).length;
+  $("#meter").replaceChildren(...[["pass", "#4ade80"], ["bug", "#fb7185"], ["skip", "#a09db0"]].map(([s, c]) => el("i", { style: `width:${of(all, s) / all.length * 100}%;background:${c}` })));
+  $("#count").textContent = `✅ ${of(all, "pass")}  🐞 ${of(all, "bug")}  / ${all.length}`;
+  for (const g of DATA[set.plat]) { const e = document.getElementById("n-" + g.id); if (e) { const b = of(g.tests, "bug"); e.textContent = `✅ ${of(g.tests, "pass")}/${g.tests.length}` + (b ? `  🐞 ${b}` : ""); } }
+}
+function download(name, type, text) { const a = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const today = () => new Date().toLocaleDateString("sv"), safe = s => el("i", {}, s).innerHTML;
+function report() {
+  const rows = Object.entries(DATA).flatMap(([p, gs]) => gs.flatMap((g, gi) => g.tests.map((x, i) => ({ p, no: `${gi + 1}.${i + 1}`, x, m: marks[x.id] })))).filter(r => r.m && (r.m.state === "bug" || r.m.note.trim() || r.m.shots.length));
+  if (!rows.length) return toast(t("nobug"));
+  download(`jugnuclip-bugs-${today()}.html`, "text/html", `<!DOCTYPE html><meta charset=utf-8><title>JugnuClip bugs ${today()}</title><style>body{font:16px/1.6 system-ui;max-width:60rem;margin:2rem auto;padding:0 1rem}section{border-top:3px solid #c81e3a;margin:1.5rem 0;padding-top:.5rem}p{white-space:pre-wrap}img{max-width:100%;max-height:36rem;margin:.4rem .4rem 0 0}</style><h1>JugnuClip bugs, ${today()}</h1>` +
+    rows.map(r => `<section><h2>${r.p === "mobile" ? "Mobile" : "Desktop"} ${r.no} · ${safe(say(r.x.title))}</h2><small>${r.x.id} · ${r.m.state || "-"}</small><p>${safe(r.m.note)}</p>${r.m.shots.map(s => `<img src="${s}">`).join("")}</section>`).join(""));
+}
+$("#lang").onclick = e => { if (e.target.dataset.v) { set.lang = +e.target.dataset.v; keepSet(); render(); } };
+$("#plat").onclick = e => { if (e.target.dataset.v) { set.plat = e.target.dataset.v; keepSet(); render(); } };
+const resize = n => { set.size = Math.min(200, Math.max(70, n)); keepSet(); document.documentElement.style.setProperty("--fs", 16 * set.size / 100 + "px"); $("#size").textContent = set.size + "%"; };
+$("#smaller").onclick = () => resize(set.size - 10); $("#bigger").onclick = () => resize(set.size + 10); $("#size").onclick = () => resize(100);
+$("#find").oninput = () => { render(); if ($("#find").value.trim()) document.querySelectorAll(".group").forEach(g => g.open = true); }; $("#filter").onchange = () => { render(); if ($("#filter").value !== "all") document.querySelectorAll(".group").forEach(g => g.open = true); };
+$("#openall").onclick = () => document.querySelectorAll("#list details").forEach(d => d.open = true);
+$("#closeall").onclick = () => document.querySelectorAll("#list details").forEach(d => d.open = false);
+$("#report").onclick = report;
+$("#save").onclick = () => download(`jugnuclip-testing-${today()}.json`, "application/json", JSON.stringify({ app: "jugnuclip-testing", marks }));
+$("#load").onclick = () => { const p = $("#restore"); p.value = ""; p.onchange = async () => { try { const j = JSON.parse(await p.files[0].text()); if (j.app !== "jugnuclip-testing") throw 0; for (const [id, m] of Object.entries(j.marks)) { marks[id] = { ...mark(id), ...m }; await keep(id); } render(); toast(t("loaded")); } catch { toast(t("badfile")); } }; p.click(); };
+$("#big .close").onclick = () => $("#big").close(); $("#big").onclick = e => { if (e.target === $("#big")) $("#big").close(); };
+if (!localStorage.getItem("jc-test-set")) { set.open = [DATA.mobile[0].id, DATA.desktop[0].id]; $("#intro").open = true; }
+loadMarks().then(render);
+</script>
+</body>
+</html>

@@ -179,6 +179,9 @@ class HttpEngine(baseUrl: String, private val token: String? = null, private val
     override suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? =
         madeFile("$base/process-audio", buildJsonObject { put("dest", dest); put("path", path); put("effects", effects) }, onProgress)
 
+    override suspend fun still(dest: String, path: String, seconds: Double): String? =
+        madeFile("$base/still", buildJsonObject { put("dest", dest); put("path", path); put("seconds", seconds) }) {}
+
     override suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? =
         madeFile("$base/reverse", buildJsonObject { put("dest", dest); put("path", path); put("start", start); put("seconds", seconds) }, onProgress)
 
@@ -213,12 +216,12 @@ class HttpEngine(baseUrl: String, private val token: String? = null, private val
         return if (r.status.isSuccess()) r.body() else null
     }
 
-    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, onSound: suspend (ByteArray) -> Unit) {
+    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, limiter: Boolean, onSound: suspend (ByteArray) -> Unit) {
         val body = buildJsonObject {
-            put("from", from)
+            put("from", from); put("limiter", limiter)
             if (!music.isNullOrBlank()) put("music", music)
-            putJsonArray("voices") { voices.forEach { v -> addJsonObject { put("path", v.source); put("start", v.start); put("duration", v.duration); put("volume", v.volume); put("from", v.from); put("fadeIn", v.fadeIn); put("fadeOut", v.fadeOut) } } }
-            putJsonArray("clips") { clips.forEach { c -> addJsonObject { put("path", c.path); put("start", c.start); put("speed", c.speed); put("duration", c.duration); put("volume", c.volume); put("fadeIn", c.fadeIn); put("fadeOut", c.fadeOut) } } }
+            putJsonArray("voices") { voices.forEach { v -> addJsonObject { put("path", v.source); put("start", v.start); put("duration", v.duration); put("volume", v.volume); put("from", v.from); put("fadeIn", v.fadeIn); put("fadeOut", v.fadeOut); put("fade", v.fade); if (v.sound.isNotEmpty()) put("soundMix", com.jugnuclip.app.model.soundMix(v.sound)) } } }
+            putJsonArray("clips") { clips.forEach { c -> addJsonObject { put("path", c.path); put("start", c.start); put("speed", c.speed); put("duration", c.duration); put("volume", c.volume); put("fadeIn", c.fadeIn); put("fadeOut", c.fadeOut); if (c.sound.isNotEmpty()) put("soundMix", com.jugnuclip.app.model.soundMix(c.sound)) } } }
         }
         client.preparePost("$base/preview-audio") {
             auth(); contentType(ContentType.Application.Json); setBody(body.toString())

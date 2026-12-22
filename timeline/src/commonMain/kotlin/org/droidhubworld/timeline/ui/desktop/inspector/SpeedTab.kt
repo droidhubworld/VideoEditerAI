@@ -45,7 +45,7 @@ internal fun ColumnScope.SpeedTab(it: Subject, edits: Edits, run: DeskCommands) 
             NumberBox(it.duration, it.span / SpeedCurve.FASTEST..it.span / SpeedCurve.SLOWEST, "s", Modifier.width(66.dp), 2, 0.1) { v -> if (v > 0) edits.once(it.speed((it.span / v).coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST))) }
         }
         Rule()
-        CheckRow(s.prop(Prop.PITCH), true, Ed.Accent) { run.soon() }
+        CheckRow(s.prop(Prop.PITCH), !SoundTune.parse(it.tune).tape, Ed.Accent) { keep -> edits.once(it.tape(!keep)) }
         CheckRow(s.prop(Prop.REVERSE), it.reversed, Ed.Accent) { run.reverse() }
         SoonRow(s.prop(Prop.SMOOTH), run.soon)
         SwitchRow(s.prop(Prop.RAMP), it.curve.isNotEmpty()) { on -> if (on) { tab = 1; edits.once(it.curve("montage")) } else edits.once(it.speed(1.0)) }

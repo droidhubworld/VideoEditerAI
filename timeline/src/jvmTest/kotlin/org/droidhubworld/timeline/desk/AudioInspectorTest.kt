@@ -44,8 +44,8 @@ class AudioInspectorTest {
         click(1466f, 201f); wait(300); check("shor", v.effects == "clean" && v.original == "dhol.mp3", v.effects to v.source)
         save("p6-noise"); click(1466f, 321f); wait(300); check("media me asli naam", mediaItems(now, emptyList()).none { "_fx" in it.source }, mediaItems(now, emptyList()).map { it.source }); check("do badlav asli file se", v.effects == "clean,enhance" && host.made.last().startsWith("dhol.mp3 "), host.made)
         DeskLayout.soundTab = 3; settle(); click(1294f, 215f); wait(300); check("awaaz", v.effects == "clean,alien,enhance", v.effects)
-        DeskLayout.soundTab = 0; settle(); val before = v.duration
-        drag(1284f, 525f, 1412f, 525f); wait(300); check("raftaar", v.effects.endsWith("tempo:2.0") && v.duration == before / 2, v.effects to v.duration); save("p6-speed")
+        DeskLayout.soundTab = 0; settle(); val before = v.duration; wheel(1300f, 400f, 0f, 900f); save("p6-scrolled")
+        drag(1285f, 460f, 1412f, 460f); wait(300); check("raftaar", v.effects.endsWith("tempo:2.0") && v.duration == before / 2, v.effects to v.duration); save("p6-speed")
     }
 
     @Test fun beats() = open {

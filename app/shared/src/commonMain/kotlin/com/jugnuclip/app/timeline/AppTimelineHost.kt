@@ -41,7 +41,7 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
     override suspend fun exactFrame(path: String, seconds: Double) = engine.frameAt(path, seconds)
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) =
         engine.previewFrames(path, from, seconds, speed, onFrame)
-    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, onSound: suspend (ByteArray) -> Unit) = engine.previewAudio(clips, music, from, voices, onSound)
+    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, limiter: Boolean, onSound: suspend (ByteArray) -> Unit) = engine.previewAudio(clips, music, from, voices, limiter, onSound)
 
     override suspend fun mediaLibrary(timeline: Timeline): List<String> {
         val raw = timeline.toReel().raw ?: return emptyList()
@@ -59,6 +59,8 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
         val dest = mediaFolder(folder) ?: return null
         return engine.reverseClip(dest, path, start, seconds, onProgress)
     }
+
+    override suspend fun still(path: String, seconds: Double) = mediaFolder(folder)?.let { engine.still(it, path, seconds) }
 
     override suspend fun cutoutDownload() = engine.cutoutDownload()
     override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit) = engine.cutout(path, from, seconds, onProgress)

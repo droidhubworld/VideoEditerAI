@@ -71,7 +71,6 @@ internal fun CaptionsSheet(host: TimelineHost, timeline: Timeline, onChange: (Ti
 
     Box(modifier.clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(BACK).pointerInput(Unit) { detectTapGestures { } }) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            org.droidhubworld.timeline.ui.mobile.SoonRow(s.soonCaption.split(','))
             Box(Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onClose).padding(horizontal = 30.dp, vertical = 10.dp)) {
                 Box(Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF777777)))
             }

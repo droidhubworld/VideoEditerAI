@@ -48,7 +48,7 @@ internal class StorageCleaner(private val home: File, private val cache: File, p
         val CACHE = listOf("timeline-preview", "share", "gif", "reverse")
         val REVERSED = Regex("(.+)_rev_\\d{10,}\\.mp4")
         val GIF = Regex("(.+)_gif\\.mp4")
-        private const val FX = "(?:clean|alien|ghost|helium|monster|deep|high|echo|robot|phone|cave)"
+        private const val FX = "(?:clean|alien|ghost|helium|monster|deep|high|echo|robot|phone|cave|megaphone)"
         val CLEANED = Regex("(.+)_$FX(?:-$FX)*_(\\d+)\\.(?:m4a|mp4)")
     }
 }

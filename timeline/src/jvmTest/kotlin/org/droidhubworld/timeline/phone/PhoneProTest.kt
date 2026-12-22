@@ -25,6 +25,22 @@ class PhoneProTest {
         strip(5, 6); save("m8-delete-empty")
     }
 
+    @Test fun captionMoves() = desk(lines, w = 390, h = 844) {
+        tool(4); strip(2, 6)
+        click(56f, 585f); check("pop in", Captions.anim(now.captionStyle, Captions.IN) == "pop", now.captionStyle)
+        click(134f, 453f); wait(200); click(148f, 511f); save("m11-caption-loop")
+        check("loop, aana wahi", Captions.anim(now.captionStyle, Captions.LOOP) == "pulse" && Captions.anim(now.captionStyle, Captions.IN) == "pop", now.captionStyle)
+        click(29f, 453f); wait(200); click(148f, 511f)
+        check("shabd-shabd: aane ki chaal hati, loop raha", Captions.mode(now.captionStyle) == "word" && Captions.anim(now.captionStyle, Captions.IN) == "" && "loop.pulse" in now.captionStyle, now.captionStyle)
+    }
+
+    @Test fun captionOwn() = desk(lines.copy(captionStyle = Captions.withOwn("yellow") { it.copy(size = 1.4, font = "serif", active = "#FF3B30", bg = "#111111", shadow = true) }), w = 390, h = 844) {
+        tool(4); strip(1, 6); click(60f, 453f); wait(200); save("m12-caption-own")
+    }
+
+    /** Caption ke roop: preview aur Tools ke `rendercaptions.js` ko milane ke liye. */
+    @Test fun captionShadow() = desk(lines.copy(captionStyle = Captions.withOwn("yellow") { it.copy(size = 1.4, font = "serif", color = "#FFD60A", outline = CaptionOwn.NONE, shadow = true) }), w = 500, h = 1000) { save("m12-caption-shadow") }
+
     @Test fun captionEdit() = desk(lines, w = 390, h = 844) {
         tool(4); strip(3, 6); save("m8-edit")
         strip(5, 6); save("m8-deleted")
@@ -97,6 +113,13 @@ class PhoneProTest {
         click(195f, 547f); check("wapas", now.canvas == "tex:bokeh", now.canvas)
         strip(0, 5); click(29f, 508f); wait(300); save("m9-picker")
         click(340f, 436f); check("ek hi undo", history.past.size == 1, history.past.size)
+    }
+
+    /** Preview se rang: beech ka rang turant, khinchne par badalta hai. */
+    @Test fun dropper() = desk(one, w = 390, h = 844) {
+        tool(6); click(29f, 508f); wait(300); click(120f, 490f); wait(400)
+        val first = now.canvas; check("beech ka rang", first.startsWith("#"), first)
+        drag(195f, 200f, 280f, 250f, "m11-dropper"); check("sarakne par naya rang", now.canvas.startsWith("#") && now.canvas != first, now.canvas)
     }
 
     @Test fun ratioWorks() = desk(one, w = 390, h = 844) {

@@ -36,14 +36,14 @@ class InspectorTest {
         click(1407f, 298f); check("90 aur", Place.parse(clip.place).turn > 110, clip.place)
         click(1438f, 298f); check("palat", Place.parse(clip.place).flipX && !Place.parse(clip.place).flipY, clip.place)
         save("p4-placed")
-        drag(1316f, 554f, 1380f, 554f); check("volume 100% se upar", clip.volume > 1.3, clip.volume)
+        drag(1316f, 522f, 1380f, 522f); check("volume 100% se upar", clip.volume > 1.3, clip.volume)
         val before = steps
         drag(775f, 900f, 815f, 940f); check("preview par khinchna = place", clip.panX == 0.5 && Place.parse(clip.place).y > 0.02, clip.place); check("wo bhi ek undo", steps == before + 1, steps - before)
         click(1138f, 1270f); check("reset", clip.zoom == 1.0 && clip.place.isEmpty() && clip.volume == 1.0, clip)
     }
 
     @Test fun keyframes() = open {
-        click(1164f, 473f); check("keyframe juda", Keys.parse(clip.keys).size == 1, clip.keys)
+        click(1164f, 441f); check("keyframe juda", Keys.parse(clip.keys).size == 1, clip.keys)
         click(480f, 1352f)   // playhead 4s par
         drag(1300f, 203f, 1350f, 203f)
         val k = Keys.parse(clip.keys)
@@ -97,6 +97,7 @@ class InspectorTest {
         click(400f, 1407f); settle(10); val o = { now.overlays[0] }
         drag(1300f, 203f, 1270f, 203f); check("overlay ka naap", o().width != 0.5, o().width)
         click(1438f, 298f); check("overlay palta", Place.parse(o().place).flipX, o().place); save("p4-overlay")
+        click(1380f, 442f); wait(200); save("p11-blend-list")
         DeskLayout.inspect = Inspect.SPEED; settle(); save("p4-overlay-speed"); check("tasveer par Speed tab nahi (Basic dikhta hai)", o().speed == 1.0, o().speed)
     }
 

@@ -1,5 +1,8 @@
 package org.droidhubworld.timeline.model
 
+import kotlin.math.abs
+import kotlin.math.ln
+
 /**
  * Export ki chuni hui settings (Timeline.export me "1080:30:8:h264:9_16:1" ki tarah; khali = default).
  * `height` chhoti taraf ke pixel (1080P = 1080 x 1920 ya 1920 x 1080), `ratio` "" = timeline jaisa.
@@ -30,6 +33,10 @@ data class ExportSettings(
     companion object {
         val HEIGHTS = listOf(480, 720, 1080, 2160, 4320)
         val FPS = listOf(24, 25, 30, 50, 60)
+        /** "Original": pehle video jaisa; lagate waqt `nearest` se badal jata hai. */
+        const val ORIGINAL = "original"
+        /** Video ki chaudai / unchai (`shape`) ke sabse paas wala ratio. */
+        fun nearest(shape: Float) = RATIOS.drop(1).minBy { r -> r.split(':').let { abs(ln(it[0].toDouble() / it[1].toDouble() / shape)) } }
         val RATIOS = listOf("", "16:9", "9:16", "1:1", "4:5", "5:4", "4:3", "21:9")
         /** Har resolution ke liye theek bitrate (Mbps). */
         fun recommended(height: Int, fps: Int = 30): Int {

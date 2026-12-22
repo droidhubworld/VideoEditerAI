@@ -63,7 +63,7 @@ internal class FakeHost : TimelineHost {
         s.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG)!!.bytes
     }
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {}
-    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, onSound: suspend (ByteArray) -> Unit) { auditioned += voices; repeat(3) { onSound(ByteArray(4410 * 4)) } }
+    override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, limiter: Boolean, onSound: suspend (ByteArray) -> Unit) { auditioned += voices; repeat(3) { onSound(ByteArray(4410 * 4)) } }
     override suspend fun pcm(path: String, from: Double, seconds: Double) = ByteArray((8000 * minOf(seconds, 9.0)).toInt() * 2).also { b ->
         for (i in 0 until b.size / 2) { val v = (sin(i * .3) * 14000 * (.3 + .7 * abs(sin(i * PI / 1700)))).toInt(); b[i * 2] = v.toByte(); b[i * 2 + 1] = (v shr 8).toByte() }
     }
@@ -75,6 +75,7 @@ internal class FakeHost : TimelineHost {
     var makes = false; val made = mutableListOf<String>(); var found = emptyList<Double>()
     override val canMakeFiles: Boolean get() = makes
     override suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? { made += "$path $effects"; return path.substringBeforeLast('.').substringBefore("_fx") + "_fx${made.size}.m4a" }
+    override suspend fun still(path: String, seconds: Double): String? = if (makes) { made += "still $path $seconds"; "/v/a_still_1.jpg" } else null
     override suspend fun beats(path: String) = found
     override fun recall(key: String) = memory[key]
     override fun keep(key: String, value: String) { memory[key] = value }
@@ -120,9 +121,9 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         event(PointerEventType.Release, toX, toY); settle()
     }
     /** Aadi patti ko pahiye se khiskao; `by` > 0 = aage ke tool. */
-    fun wheel(x: Float, y: Float, by: Float) {
+    fun wheel(x: Float, y: Float, by: Float, down: Float = 0f) {
         move(x, y)
-        repeat(10) { scene.sendPointerEvent(PointerEventType.Scroll, position = Offset(x, y), scrollDelta = Offset(by / 10, 0f), timeMillis = ns / 1_000_000, type = PointerType.Mouse); ns += 30_000_000L; frame() }
+        repeat(10) { scene.sendPointerEvent(PointerEventType.Scroll, position = Offset(x, y), scrollDelta = Offset(by / 10, down / 10), timeMillis = ns / 1_000_000, type = PointerType.Mouse); ns += 30_000_000L; frame() }
         settle(30)
     }
     fun press(k: Key, ctrl: Boolean = false, meta: Boolean = false, shift: Boolean = false, alt: Boolean = false) {

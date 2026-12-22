@@ -1,0 +1,84 @@
+package org.droidhubworld.timeline.ui.mobile
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import org.droidhubworld.timeline.host.*
+import org.droidhubworld.timeline.model.*
+import org.droidhubworld.timeline.ui.*
+import org.droidhubworld.timeline.ui.desktop.DeskBody
+import org.droidhubworld.timeline.ui.desktop.RenameDialog
+import org.droidhubworld.timeline.ui.desktop.inspector.*
+import org.droidhubworld.timeline.ui.desktop.library.PresetSample
+
+// "More tools" ke tab, `Prop.MO_TABS` ke kram me
+internal const val MORE_PRESETS = 0
+internal const val MORE_CURVES = 1
+internal const val MORE_MARKERS = 3
+internal const val MORE_DUCK = 4
+internal const val MORE_SCENES = 5
+private val TOOLS = listOf(null, null, null, ProTool.MARKERS, ProTool.DUCKING, ProTool.SCENES, ProTool.MIXER, ProTool.SCOPES, ProTool.TEXT_EDIT)
+
+/** Desktop ke panne phone par: ungli ke liye thode bade. */
+private const val FINGER = 1.2f
+
+/** Phone ke Presets, rang ke curves / pahiye aur Pro tools ek sheet me; andar ke panne desktop wale hi hain. */
+@Composable
+internal fun PhoneMoreSheet(desk: ProDesk, link: ProLink) {
+    val s = LocalEditorLabels.current
+    val now by rememberUpdatedState(link)
+    val edits = remember(desk.base) { Edits({ now.history }, { now.commit(desk, it.present) }) }
+    val timeline = link.history.present
+    val clip = link.aim?.takeIf { it.first == 0 }?.second ?: -1
+    ToolSheet(s.prop(Prop.MO_TITLE), { now.cancel(desk) }, { desk.close() }) {
+        SheetChips(s.prop(Prop.MO_TABS).split(','), desk.tab) { desk.tab = it }
+        if (desk.tab == MORE_PRESETS) PresetPane(desk, link)
+        else CompositionLocalProvider(LocalDensity provides LocalDensity.current.let { Density(it.density * FINGER, it.fontScale) }) {
+            key(desk.tab) {
+                DeskBody {
+                    val tool = TOOLS[desk.tab]
+                    if (tool != null) ProBody(tool, ProSeat(link.host, timeline, link.time, clip, { now.history.present }, { now.host.message(it) }, { now.soon() }, { now.onSeek(it) }, null), edits)
+                    else if (clip !in timeline.clips.indices) Note(s.prop(Prop.MAIN_ONLY))
+                    else Subject(timeline, clip, -1, link.time, null).let { if (desk.tab == MORE_CURVES) CurveEditor(it, edits, 2.2f) else Wheels(it, edits) }
+                }
+            }
+        }
+    }
+}
+
+/** Apne aur app ke preset, chuni cheez ki tasveer par; neeche kitna lage. */
+@Composable
+private fun ColumnScope.PresetPane(desk: ProDesk, link: ProLink) {
+    val s = LocalEditorLabels.current
+    val host = link.host
+    val now by rememberUpdatedState(link)
+    val t = link.history.present
+    val over = link.aim?.takeIf { it.first == 1 }?.let { t.overlays.getOrNull(it.second) }
+    val clip = link.aim?.takeIf { it.first == 0 }?.let { t.clips.getOrNull(it.second) }
+    var mine by remember { mutableStateOf(Presets.decode(host.recall("presets").orEmpty())) }
+    var naming by remember { mutableStateOf(false) }
+    val picture = if (over != null) rememberOverlayPicture(host, t, over.source) else rememberFrame(host, clip?.let { host.resolve(t, it.source) }, clip?.start ?: 0.0)
+    fun put(clip: (Clip) -> Clip, over: (Overlay) -> Overlay) = now.history.present.let { was ->
+        val (kind, at) = now.aim ?: return@let was
+        if (kind == 1) was.copy(overlays = was.overlays.mapIndexed { i, o -> if (i == at) over(o) else o }) else was.clips.getOrNull(at)?.let { TimelineModel.update(was, at, clip(it)) } ?: was
+    }
+    val names = s.shelf(Shelf.P_CINEMATIC, 4) + s.shelf(Shelf.P_RETRO, 2)
+    val all = (Presets.COLOR + Presets.BUNDLES).mapIndexed { i, p -> p to names[i] } + mine.map { it to it.name }
+    val mark = over?.preset ?: clip?.preset.orEmpty()
+    val on = PresetMark.key(mark)
+    SheetGrid(listOf(null) + all, Modifier.weight(1f)) { one, cell ->
+        if (one == null) SheetTile(s.filterNames[0], on.isEmpty(), { now.step(desk, put(PresetMark::strip, PresetMark::strip)) }, cell) { NoneMark() }
+        else SheetTile(one.second, on == one.first.key, { now.step(desk, put({ PresetMark.put(it, one.first, one.first.key) }, { PresetMark.put(it, one.first, one.first.key) })) }, cell) { PresetSample(picture, one.first) }
+    }
+    val preset = PresetMark.find(on, mine)
+    val level = PresetMark.level(mark)
+    SheetAmount(s.intensity, "${(level * 100).toInt()}%", level.toFloat(), { v -> if (preset != null) now.commit(desk, put({ PresetMark.level(it, preset, v.toDouble()) }, { PresetMark.level(it, preset, v.toDouble()) })) }, enabled = preset != null)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp)) { SheetPill("＋ " + s.shelf(Shelf.SAVE_PRESET), { naming = true }) }
+    if (naming) RenameDialog("", { name ->
+        val made = over?.let { Presets.of(name, it) } ?: clip?.let { Presets.of(name, it) }
+        if (name.isNotBlank() && made != null) { mine = mine.filter { it.name != name } + made; host.keep("presets", Presets.encode(mine)); host.message(s.shelf(Shelf.PRESET_SAVED)) }
+    }, title = s.shelf(Shelf.PRESET_NAME)) { naming = false }
+}

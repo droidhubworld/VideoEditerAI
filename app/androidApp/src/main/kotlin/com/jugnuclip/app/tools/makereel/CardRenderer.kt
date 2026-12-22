@@ -91,20 +91,48 @@ class CardRenderer(private val width: Int, private val height: Int, private val 
         }
 
         private fun paint(shown: Float, since: Float) {
-            val left = -wide / 2; val top = -row * lines.size / 2
+            val sag = TextRich.sag(look.arc, wide)
+            val left = -wide / 2; val top = -(row * lines.size + sag) / 2
             look.plate?.let {
                 val d = it.pad.toFloat()
-                canvas.drawRoundRect(left - d, top - d, left + wide + d, -top + d, it.round.toFloat(), it.round.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint(it.color, it.alpha) })
+                val box = RectF(left - d, top - d, left + wide + d, -top + d); val round = minOf(it.round.toFloat(), box.width() / 2, box.height() / 2)
+                val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint(it.color, it.alpha) }
+                val dots = PlateShape.dots(it.kind, box.width(), box.height())
+                if (it.kind == "neon") {
+                    fill.color = tint(it.color, it.alpha * .25); canvas.drawRoundRect(box, round, round, fill)
+                    fill.style = Paint.Style.STROKE
+                    PlateShape.NEON.forEach { (thick, seen) -> fill.strokeWidth = thick; fill.color = tint(it.color, seen.toDouble()); canvas.drawRoundRect(box, round, round, fill) }
+                } else if (dots.isEmpty()) canvas.drawRoundRect(box, round, round, fill)
+                else canvas.drawPath(Path().apply {
+                    if (it.kind == "speech") addRoundRect(box, round, round, Path.Direction.CW)
+                    dots.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) }
+                    close()
+                }, fill)
             }
             val typed = TextRich.typed(lines, shown)
-            fun each(draw: (String, Int, Float, Float) -> Unit) = lines.forEachIndexed { i, s ->
-                val x = left + (wide - widths[i]) * (look.align + 1) / 2f; val mid = top + row * (i + .5f)
+            var shift = 0f   // glitch ki parchhai
+            // draw: matn, baayan x, beech ka y, chaudai
+            fun each(draw: (String, Float, Float, Float) -> Unit) = lines.forEachIndexed { i, s ->
+                val x = left + (wide - widths[i]) * (look.align + 1) / 2f + shift
+                if (look.arc != 0.0) {
+                    val radius = TextRich.radius(look.arc, wide); val y = top + (if (look.arc < 0) sag else 0f) + row * (i + .5f)
+                    var from = 0
+                    for (end in TextRich.steps(s)) {
+                        if (typed[i] in 0 until end) break
+                        val bit = s.substring(from, end); val w = pen.measureText(bit)
+                        val (dx, dy, turn) = TextRich.bend(radius, x + pen.measureText(s, 0, from) + w / 2)
+                        canvas.save(); canvas.translate(dx, y + dy); canvas.rotate(turn); draw(bit, -w / 2, 0f, w); canvas.restore()
+                        from = end
+                    }
+                    return@forEachIndexed
+                }
+                val mid = top + row * (i + .5f)
                 val stop = typed[i]
-                if (stop < 0) draw(s, i, x, mid)
-                else if (stop > 0) { canvas.save(); canvas.clipRect(-9999f, -9999f, x + pen.measureText(s, 0, stop), 9999f); draw(s, i, x, mid); canvas.restore() }
+                if (stop < 0) draw(s, x, mid, widths[i])
+                else if (stop > 0) { canvas.save(); canvas.clipRect(-9999f, -9999f, x + pen.measureText(s, 0, stop), 9999f); draw(s, x, mid, widths[i]); canvas.restore() }
             }
             val edge = look.stroke?.let { 2 * it.width.toFloat() } ?: 0f
-            fun coat(color: Int, brush: List<Pair<Float, Long>>?, outline: Boolean) = each { s, i, x, mid ->
+            fun coat(color: Int, brush: List<Pair<Float, Long>>?, outline: Boolean) = each { s, x, mid, w ->
                 pen.color = color; pen.style = if (outline) Paint.Style.STROKE else Paint.Style.FILL; pen.strokeWidth = edge
                 pen.shader = brush?.let { b -> LinearGradient(0f, mid - .6f * size, 0f, mid + .6f * size, b.map { it.second.toInt() }.toIntArray(), b.map { it.first }.toFloatArray(), Shader.TileMode.CLAMP) }
                 canvas.drawText(s, x, mid + lift, pen)
@@ -112,18 +140,20 @@ class CardRenderer(private val width: Int, private val height: Int, private val 
                     val grow = if (outline) edge / 2 else 0f
                     pen.shader = null; pen.style = Paint.Style.FILL; if (brush != null) pen.color = brush.last().second.toInt()
                     val y = mid + lift + .12f * size
-                    canvas.drawRect(x - grow, y - grow, x + widths[i] + grow, y + .06f * size + grow, pen)
+                    canvas.drawRect(x - grow, y - grow, x + w + grow, y + .06f * size + grow, pen)
                 }
             }
             look.glow?.let { g -> repeat(2) { pen.setShadowLayer(soft(g.size), 0f, 0f, tint(g.color, 1.0)); coat(tint(g.color, 1.0), null, edge > 0) } }
+            if (look.glitch) for ((side, color) in listOf(-1 to TextRich.GLITCH_LEFT, 1 to TextRich.GLITCH_RIGHT)) { shift = side * TextRich.GLITCH * size; pen.clearShadowLayer(); coat(tint(color, 1.0), null, false) }
+            shift = 0f
             val shade = look.shade
             if (shade != null) { val a = shade.angle * PI / 180; pen.setShadowLayer(soft(shade.blur), (cos(a) * shade.far).toFloat(), (sin(a) * shade.far).toFloat(), tint(shade.color, shade.alpha)) } else pen.clearShadowLayer()
             if (edge > 0) coat(tint(look.stroke!!.color, 1.0), null, true) else if (shade != null) coat(fade?.let { it[it.size / 2].second.toInt() } ?: ink, null, false)
             pen.clearShadowLayer()
             coat(ink, fade, false)
             val sweep = (since - .5f) / 1.2f
-            if (line.color == "gold" && look.second.isEmpty() && sweep > 0f && sweep < 1f) each { s, i, x, mid ->
-                val c = x + widths[i] * (-1.26f + 3.52f * CardAnim.bezier(.42f, 0f, .58f, 1f, sweep)); val half = widths[i] * .31f
+            if (line.color == "gold" && look.second.isEmpty() && sweep > 0f && sweep < 1f) each { s, x, mid, w ->
+                val c = x + w * (-1.26f + 3.52f * CardAnim.bezier(.42f, 0f, .58f, 1f, sweep)); val half = w * .31f
                 pen.shader = LinearGradient(c - half, 0f, c + half, 0f, intArrayOf(0x00FFFFFF, 0xF2FFFFFF.toInt(), 0x00FFFFFF), null, Shader.TileMode.CLAMP)
                 canvas.drawText(s, x, mid + lift, pen)
             }

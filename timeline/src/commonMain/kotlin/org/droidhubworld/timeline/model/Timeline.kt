@@ -54,6 +54,7 @@ data class Clip(
     val preset: String = "",   // `PresetMark`: kaunsa preset laga hai, kitna
     /** Sirf ek cheez band (yaad rehti hai): `Rest`. */
     val rest: String = "",
+    val sound: String = "",   // `SoundTune`
 )
 
 /**
@@ -90,6 +91,8 @@ data class Overlay(
     val place: String = "",   // `Place`: sirf ghumav aur palat (jagah `x`, `y`)
     val off: Boolean = false,   // `shown`: Inspector OFF
     val strength: Double = 1.0, val preset: String = "", val rest: String = "",   // `Clip` jaise hi
+    val blend: String = "",   // `Blend`: neeche ki tasveer se kaise mile
+    val sound: String = "",   // `SoundTune`
 ) {
     fun shows(t: Double) = t >= start - 1e-6 && t < start + duration - 1e-6
 }
@@ -104,9 +107,11 @@ data class Voice(
     val speed: Double = 1.0,     // sirf export: video overlay ki aawaz
     val lane: Int = 0,           // voiceover ki patti (0 = video ke sabse paas)
     val fadeIn: Double = 0.0, val fadeOut: Double = 0.0,
+    val fade: Int = 0,        // fade ki chaal: `Loudness.CURVES`
     val curve: String = "",   // `SpeedCurve` (Voice me sirf export: video overlay ki aawaz)
     val muted: Boolean = false,   // patti band: na preview me, na export me (volume jaisa ka taisa)
     val locked: Boolean = false,   // `Locks`
+    val sound: String = "",   // `SoundTune` (`tape` sirf export: video overlay ki aawaz)
 ) {
     val length get() = maxOf(total, from + duration)
     /** Jo file user ne jodi thi (`source` cleanup / effect wali copy ho sakti hai). */
@@ -133,6 +138,8 @@ data class Timeline(
     val names: Map<String, String> = emptyMap(),
     /** Library me rakhi awaazein jo timeline par ho ya na ho: `source` -> "audio" / "music" / "sfx" (kis tab me). */
     val shelf: Map<String, String> = emptyMap(),
+    /** Poore mix me achanak tez awaaz dabao. */
+    val limiter: Boolean = false,
 ) {
     val totalSeconds get() = clips.sumOf { it.duration }
 }

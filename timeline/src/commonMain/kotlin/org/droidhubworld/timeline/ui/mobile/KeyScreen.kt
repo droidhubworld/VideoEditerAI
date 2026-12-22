@@ -1,6 +1,9 @@
 package org.droidhubworld.timeline.ui.mobile
 
 import org.droidhubworld.timeline.ui.CloseCircle
+import org.droidhubworld.timeline.ui.colorAt
+import org.droidhubworld.timeline.ui.dropperIcon
+import org.droidhubworld.timeline.ui.dropperMark
 import androidx.compose.ui.draw.drawBehind
 import org.droidhubworld.timeline.host.Prop
 import org.droidhubworld.timeline.host.prop
@@ -25,7 +28,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -45,7 +47,7 @@ import kotlin.math.roundToInt
 
 /**
  * Remove background ka poora parda: Cut out (abhi nahi bana) / Chroma key / None.
- * Chroma key me pin ko tasveer par khiskakar rang chunte hain. `onDone("")` = hatao.
+ * Chroma key me dropper ko tasveer par khiskakar rang chunte hain. `onDone("")` = hatao.
  */
 @Composable
 internal fun KeyScreen(
@@ -85,9 +87,7 @@ internal fun KeyScreen(
     val frame = if (video) rememberFrame(host, path, from + pos, full = true) else rememberPicture(host, path)
     fun pick() {
         val image = frame ?: return
-        val buffer = IntArray(1)
-        image.readPixels(buffer, (pin.x * image.width).toInt().coerceIn(0, image.width - 1), (pin.y * image.height).toInt().coerceIn(0, image.height - 1), 1, 1)
-        rgb = buffer[0] and 0xffffff
+        rgb = image.colorAt((pin.x * image.width).toInt(), (pin.y * image.height).toInt()).toArgb() and 0xffffff
     }
     LaunchedEffect(chroma, frame != null) { if (chroma && rgb == null) pick() }
     val key = rgb?.takeIf { chroma }?.let { ChromaKey(it, intensity, sensitivity, reflection, edgeBlur, thickness) }
@@ -130,7 +130,7 @@ internal fun KeyScreen(
                             change = awaitPointerEvent().changes.firstOrNull { it.id == change.id } ?: break
                         }
                     }
-                }) { drawPin(Offset(pin.x * size.width, pin.y * size.height), Color(0xFF000000 or (rgb ?: 0).toLong())) }
+                }) { dropperMark(Color(0xFF000000 or (rgb ?: 0).toLong()), Offset(pin.x * size.width, pin.y * size.height)) }
             }
         }
         if (video) {
@@ -312,20 +312,6 @@ private fun Pill(name: String, light: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Boond jaisa nishan; neeche ki nok jis pixel par hai wahi rang chunta hai. */
-private fun DrawScope.drawPin(tip: Offset, colour: Color) {
-    val r = 22.dp.toPx(); val c = Offset(tip.x, tip.y - r * 1.35f)
-    val drop = Path().apply {
-        moveTo(tip.x, tip.y)
-        cubicTo(tip.x - r * .5f, tip.y - r * .35f, c.x - r, c.y + r * .7f, c.x - r, c.y)
-        cubicTo(c.x - r, c.y - r * 1.33f, c.x + r, c.y - r * 1.33f, c.x + r, c.y)
-        cubicTo(c.x + r, c.y + r * .7f, tip.x + r * .5f, tip.y - r * .35f, tip.x, tip.y)
-        close()
-    }
-    drawPath(drop, colour, style = Fill)
-    drawPath(drop, Color.White, style = Stroke(2.dp.toPx()))
-}
-
 private fun DrawScope.line(a: Float, b: Float, c: Float, d: Float) =
     drawLine(Color.White, Offset(a * size.width, b * size.height), Offset(c * size.width, d * size.height), 2.dp.toPx(), StrokeCap.Round)
 
@@ -334,12 +320,6 @@ private fun DrawScope.cutIcon() {
     line(0f, 1f, .25f, 1f); line(0f, 1f, 0f, .75f); line(1f, 1f, .75f, 1f); line(1f, 1f, 1f, .75f)
     drawCircle(Color.White, size.width * .14f, Offset(size.width / 2, size.height * .34f), style = Stroke(2.dp.toPx()))
     drawArc(Color.White, 180f, 180f, false, Offset(size.width * .24f, size.height * .58f), androidx.compose.ui.geometry.Size(size.width * .52f, size.height * .4f), style = Stroke(2.dp.toPx()))
-}
-
-internal fun DrawScope.dropperIcon() {
-    line(.12f, .88f, .2f, .68f); line(.2f, .68f, .56f, .32f); line(.32f, .8f, .68f, .44f); line(.12f, .88f, .32f, .8f)
-    line(.48f, .24f, .76f, .52f)
-    drawCircle(Color.White, size.width * .16f, Offset(size.width * .76f, size.height * .24f))
 }
 
 private fun DrawScope.noneIcon() {

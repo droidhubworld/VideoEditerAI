@@ -115,7 +115,7 @@ Desktop पर अब phone वाली sheet नहीं खुलती: too
 | जगह | चलता है | Coming soon |
 |---|---|---|
 | ऊपर | ON / OFF (बंद = clip वैसी दिखे जैसी जोड़ी थी; बदलाव बचे रहते हैं, export भी वही मानता है), ↶ और नीचे Reset (पूरी clip), Delete clip | — |
-| Basic (D26) | Scale, Position X / Y (px), Rotation (हर degree), 90°, Flip दोनों ओर, Opacity, Keyframe जोड़ो / हटाओ, Volume (200% तक), Fade in / out, और बाक़ी औज़ार (Crop, Remove background, Replace, Effects, Transitions, Extract audio) | Anchor point, Blend mode, Stabilize, Face retouch, Audio cleanup, Voice effects |
+| Basic (D26) | Scale, Position X / Y (px), Rotation (हर degree), 90°, Flip दोनों ओर, Opacity, Keyframe जोड़ो / हटाओ, Volume (200% तक), Fade in / out, और बाक़ी औज़ार (Crop, Remove background, Replace, Effects, Transitions, Extract audio) | Anchor point, Stabilize, Face retouch |
 | Animation (D45, D46) | पाँचों चीज़ों के keyframe (पिछला / अगला), graph editor: चाल के बटन, cyan handle से अपनी curve, preview पर motion path; clip animation In / Out / Combo | Motion blur |
 | Adjust (D27, D28) | Auto color enhance, Filter, 11 रंग-रोशनी की slider, Sharpen, Vignette; **Curves** (RGB, लाल, हरा, नीला; खींचो = नया बिंदु, दो click = हटाओ); **Wheels** (Shadows, Midtones, Highlights + Brightness), Apply to all | Color LUT (`.cube`) |
 | Speed (D27, D28, D45) | 0.1x–5x, नतीजे की लंबाई लिखकर, Reverse, ramp के 9 नमूने और अपना graph | Smooth slow motion, pitch बदलना (अभी हमेशा असली pitch) |
@@ -143,7 +143,7 @@ Desktop पर अब phone वाली sheet नहीं खुलती: too
 | Text: Basic (D15) | कई line का खाना, 4 font, size, B / I / U / TT, align (दो line हों तब), रंग (5 + अपना + hex), opacity, outline, shadow, box, जगह, घुमाव, कब से कब तक | Justify |
 | Text: Style (D14) | 6 तैयार रूप, एक रंग / gradient, outline, shadow, box और glow की अपनी slider | Curved text |
 | Text: Animation (D20) | In 9, Out और Loop (चलते नमूने), समय 0.1–3s | — |
-| Sticker (D21) | Scale 0–200%, opacity, जगह, घुमाव, flip, keyframe, animation | Blend mode, Anchor point |
+| Sticker (D21) | Scale 0–200%, opacity, जगह, घुमाव, flip, keyframe, animation | Anchor point |
 | Transition (D23) | समय 0.1–3s, 4 चाल, सब cut पर लगाओ, ON / OFF, चलाकर देखो; ख़ाली cut पर click = बाएँ से चुनो | Center / End at cut |
 | Effect (D13) | कितना (0–100%), warmth, vignette, color tint, ON / OFF | Softness, Glow radius, Film grain |
 | Preset (D25) | कितना (0–100%), exposure, contrast, saturation, Color wheels खोलो, ON / OFF | Color space, मूल रंग बचाना |
@@ -229,10 +229,10 @@ Unsaved changes वाला dialog पहले से था। **Coming soon:
 |---|---|
 | Lines | हर line का text, शुरू / आख़िर 0.1s से, बाँटना, जोड़ना, हटाना, playhead पर नई line, ढूँढो-बदलो, SRT निकालना (project folder में `captions.srt`) |
 | Style | बने हुए 14 style |
-| Animation | पूरी line / एक-एक शब्द / typing वाले style |
+| Animation | पूरी line / एक-एक शब्द / typing वाले style; आना, जाना और लगातार की चाल (23 दिसंबर) |
 
 पहले से था: auto captions, SRT / VTT import (Phase 3)।
-**Coming soon:** अपना font, size, रंग, outline, shadow, pop / bounce (इनके लिए preview और export दोनों का renderer बदलना होगा)।
+**Coming soon:** अपना font, size, रंग, outline, shadow (इनके लिए preview और export दोनों का renderer बदलना होगा)।
 
 ## Phase 11 — Pro tools ✅ सात बने, पाँच बाक़ी (22 दिसंबर 2026; user की जाँच बाक़ी)
 
@@ -325,3 +325,22 @@ Unsaved changes वाला dialog पहले से था। **Coming soon:
 | D59 | Beat और chapter markers | `watermarked_img_4086669115210961947.png` |
 | D60 | Auto ducking | `watermarked_img_16966816860223404484.png` |
 | D61 | Export queue | `watermarked_img_13877974867289661112.png` |
+
+## 23 दिसंबर — phase 11 के बाद जुड़ा (✅ code तैयार, user की जाँच बाक़ी)
+- **Freeze frame** (Shift+F, clip पर right-click)। Compound clip अभी Coming soon।
+- **Blend mode** overlay और sticker के Basic में (मुख्य clip के नीचे मिलाने को कुछ नहीं, इसलिए वहाँ नहीं)।
+- **Caption animation** In / Out / Loop: Caption editor > Animation।
+- **Dropper** का एक ही रूप (पीला गोला, अंदर से पारदर्शी; घेरा, लकीरें और बिंदु चुने हुए रंग के): `ui/Dropper.kt`।
+- जाँचने की guide: [testing/index.html](testing/index.html)।
+
+## 23 दिसंबर — "Coming soon" का पहला बड़ा हिस्सा
+- **Text Inspector → Style:** Curved text, Glitch RGB, Background box के चार आकार; Animation में Blur In।
+- **Caption editor → Style → Your own look:** font, size, रंग, highlight, outline, background box, shadow (preview, desktop export, Android export तीनों में)।
+- **Video scopes:** Vectorscope। **Audio mixer:** Solo। **Audio Basic:** fade Linear / Smooth / Fast। **Voice:** Megaphone।
+- **View → Aspect ratio → Original:** पहले video के सबसे पास वाला ratio।
+- **अब भी Coming soon** (ऊपर की तालिकाओं की जगह यही सूची मानें):
+  - बड़ा काम: Stabilize, Face retouch, Motion blur, Motion tracking, Smooth slow motion, compound clip, nested sequence, multi-cam, proxy, export queue, XML।
+  - ध्वनि: Voice isolation, Echo reduction, Formant, Auto-tune, Pan, Limiter, Level meters, Keep pitch off, volume keyframes।
+  - दृश्य: .cube LUT, Film grain, Softness, Glow radius, Anchor point, transition Center / End at cut, Color space।
+  - Export: MOV, GIF, ProRes, hardware acceleration, YouTube / Instagram।
+  - download या फ़ैसला चाहिए: और fonts, online music, हिंदी अनुवाद / Bilingual, filler words।

@@ -25,6 +25,12 @@ class PhoneLayerTest {
         strip(5); save("m7-ov-transform")
     }
 
+    @Test fun blend() = desk(two, w = 390, h = 844) {
+        overlay(); strip(1)
+        click(268f, 572f); save("m11-ov-multiply"); check("multiply", now.overlays[0].blend == "multiply", now.overlays[0].blend)
+        click(47f, 572f); check("wapas normal", now.overlays[0].blend == "", now.overlays[0].blend)
+    }
+
     @Test fun stickerLook() = desk(one, w = 390, h = 844) {
         sticker(); save("m7-st-add")
         strip(1); save("m7-st-need")

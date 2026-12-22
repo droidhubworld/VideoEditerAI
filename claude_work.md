@@ -1064,3 +1064,30 @@ User ने मंज़ूर किया। अब पूरी video एक 
 - Caption style की id में animation जुड़ सकती है (`yellow+word`); तुलना हमेशा `Captions.base(id)` से करें।
 - **`LayoutNode not found in RectList` की वजह मिली:** test का अपना thread और AWT का UI thread एक साथ layout छू रहे थे। App में दोनों एक ही thread हैं, इसलिए यह test की गड़बड़ी थी। अब सारे screen tests `timeline/src/testKit/.../TestScene.kt` के `onUi { }` में चलते हैं (`:app:shared` के tests भी यही लेते हैं)। नया screen test भी इसी से बनाएँ।
 - जाँच: 421 tests, 0 fail, 1 skip; phone verifier पर APK ठीक। M8 से पहले के bug और M8–M10, दोनों **23 Dec 00:23 को phone पर install हुए** (app खुला); user की जाँच बाक़ी।
+
+## 23 Dec: Freeze, Copy/Paste, Blend, caption animation, एक जैसा dropper, testing guide
+- **Freeze frame:** `model/Freeze.kt`; तस्वीर `TimelineHost.still()` से (desktop: server का `POST /still`, Android: `LocalEngine.still`)। 3 सेकंड, एक Undo।
+- **Copy / Paste** phone पर भी: `ui/editor/EditClipboard.kt` (desktop वाला ही), बटन `ClipboardTools`।
+- **Blend:** `model/Blend.kt`, `Overlay.blend`, reel.json में `blend`। Preview `FrameImage.kt` / `OverlayVideo.*`; export: desktop `Tools/makereel.py` (`BLENDS`, lut2), Android `BlendEffect.kt`। Desktop export के छह तरीक़ों के रंग नापकर मिलाए, सही निकले। **Android पर video वाले overlay का blend सिर्फ़ असली phone पर दिखेगा, जाँच बाक़ी।**
+- **Caption animation:** `model/CaptionAnim.kt`; style की id जैसे `yellow+word+in.pop+out.fade+loop.pulse`। Export को वही चाल table के रूप में जाती है, इसलिए नई चाल सिर्फ़ `CaptionAnim.kt` में जोड़ें।
+- **Voiceover** अब music नहीं हटाता; **Chroma + Mask** साथ चलते हैं।
+- **Dropper:** तीन अलग रूप हटाकर एक `ui/Dropper.kt` (`Dropper`, `dropperMark`, `dropperIcon`)। User ने कहा: कोने में icon नहीं, रंग का code नहीं, अंदर पारदर्शी; घेरा, लकीरें और बिंदु चुने हुए रंग के।
+- **Testing guide:** `docs/testing/index.html` (114 point: mobile 60, desktop 54; English / हिंदी / Hinglish)। `index.html` हाथ से न बदलें: `docs/testing/source/` बदलें और `python3 docs/testing/build.py` चलाएँ। नया feature बने तो उसका point यहाँ जोड़ें; UI बदले तो `scripts/check.sh` के बाद build फिर चलाएँ, तस्वीरें ताज़ा हो जाती हैं (cutout के अंक `at=` में हैं, जगह बदले तो देखें)। नया हिंदी शब्द आए तो build बताता है, उसे `source/hinglish.txt` में जोड़ें।
+- **बाक़ी:** `makereel.py` और `textanim/rendercaptions.js` cloud पर publish नहीं हुए (बिना उसके दूसरे computers पर Blend और caption animation export में नहीं आएँगे)।
+- जाँच: 440 tests, 0 fail, 1 skip; phone verifier पर APK ठीक। 23 Dec को phone पर install हुआ; user की जाँच बाक़ी।
+
+## 23 Dec: "Coming soon" का पहला बड़ा हिस्सा पूरा
+User: "ab baki coming soon wala work complete kro"। क्या बना और क्या बचा: `docs/desktop-ui-phases.md` और `docs/mobile-ui-phases.md` का आख़िरी भाग।
+- **`TextLook`** में नई कुंजियाँ: `x=…:kind` (डिब्बे का आकार), `k` = मुड़ाव, `h=1` = glitch। गणित एक जगह (`TextRich.bend`, `PlateShape`), तीन चित्रकार: `ui/TextPaint.kt`, `Tools/textanim/rich.js`, Android `CardRenderer`। कुछ बदलो तो **तीनों** में।
+- **Caption का अपना रूप** style की string में ही: `yellow+word+my.s=1.2,c=#FF0000` (`CaptionOwn`)। नया style चुनते ही हटता है। `size` और `shadow` के लिए तीनों चित्रकार बदले: `CaptionLayer`, `rendercaptions.js`, `CaptionPainter`।
+- **Fade की चाल:** `Voice.fade` 0/1/2 = ffmpeg `tri/hsin/qsin`; app में `Loudness.bend` वही सूत्र।
+- **Solo** बाक़ी track mute करता है; दोबारा दबाने पर **सब** unmute होते हैं (जो पहले से mute था वह भी)।
+- मिलाने का तरीक़ा: `PhoneTextTest.newLooks` से `build/shots/card-looks.txt` बनती है, उसी से `rendercard.js` चलाकर तस्वीरें मिलाईं।
+- **ध्यान:** `Tools/` (makereel.py, rich.js, rendercaptions.js) की नई copy cloud पर अभी नहीं भेजी; जिनके पास पुराने Tools हैं उनके desktop export में नया रूप नहीं दिखेगा।
+
+## आवाज़ वाला group (2026-12-23) — code बन गया, पूरी जाँच बाक़ी
+
+- **बना:** वॉल्यूम के बिंदु, Left / right balance, Limiter, Level meters, Keep pitch बंद, Echo reduction (desktop + phone)।
+- **कहाँ:** `model/SoundTune.kt` (`sound` field: clip, overlay, voice), `ui/SoundParts.kt` (patti की रेखा, meters), `desktop/inspector/TuneRows.kt`, `mobile/TunePane.kt`; Android `preview/GainProcessor.kt` (player और export दोनों इसी से), `LocalEngine.pcm` (फ़ोन पर असली लहर); server `PreviewAudio.kt`, core `AudioChain.kt`, `Tools/makereel.py`।
+- **जाँचा:** सब modules compile; चुने हुए tests (SoundTune, ReelAdapter, EditorStrings, AudioChain, PreviewTune, PhoneSound, AudioInspector)।
+- **बाक़ी:** `scripts/check.sh` पूरा + `verify_apk`; phone की नई sheets के screenshot देखना (Keyframe → Volume, Volume pane, Speed pill); phone `EnhancePane` में Echo reduction का toggle जोड़ना; `debug/EditorLog.kt` में `sound`; `docs/testing/source` से पुरानी "Coming soon" lines हटाकर नए points; APK install (पहले पूछना); फ़ोन पर असली export सुनना; Tools को cloud पर डालना (पहले पूछना)।

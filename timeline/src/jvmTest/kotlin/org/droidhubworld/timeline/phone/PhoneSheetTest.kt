@@ -114,6 +114,17 @@ class PhoneSheetTest {
         check("waisi hi", now == before, now.clips[1])
     }
 
+    /** Freeze frame, Copy, Paste (patti ke aakhir me). */
+    @Test fun freezeCopyPaste() = desk(two, w = 390, h = 844) {
+        host.makes = true
+        tool(319f, 150f); save("m11-bar")   // Copy
+        check("batata hai", host.said.last() == "Copied", host.said)
+        click(243f, 808f); wait(400)
+        check("ruki tasveer dono ke beech", now.clips.map { it.source.substringAfterLast('/') } == listOf("a.mp4", "a_still_1.jpg", "b.mp4"), now.clips.map { it.source })
+        check("3 second", now.clips[1].duration == 3.0, now.clips[1].duration)
+        wheel(200f, 808f, 200f); save("m11-photo-bar")
+    }
+
     @Test fun mask() = desk(two, w = 390, h = 844) {
         tool(272f, 125.5f)
         click(224f, 586f); check("gola, 25% naram", Mask.parse(now.clips[1].mask)?.let { it.shape == "circle" && it.feather == 0.25 } == true, now.clips[1].mask)

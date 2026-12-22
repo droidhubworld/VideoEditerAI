@@ -58,6 +58,7 @@ import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.host.prop
 import org.droidhubworld.timeline.model.Keys
 import org.droidhubworld.timeline.model.Overlay
+import org.droidhubworld.timeline.model.SoundTune
 import org.droidhubworld.timeline.model.Stickers
 import org.droidhubworld.timeline.model.Timeline
 import org.droidhubworld.timeline.model.Voice
@@ -369,7 +370,7 @@ internal fun MobileTimeline(
                 LEFT -> {
                     val first = if (o.isVideo) maxOf(0.0, o.start - o.from / o.speed) else 0.0   // file ke shuru se pehle nahi
                     val start = (beatNear(o.start + sec) ?: near(o.start + sec) ?: (o.start + sec)).coerceIn(first, maxOf(first, end - TimelineModel.MIN)); edge = start
-                    o.copy(start = start, duration = end - start, lane = own[d.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from, keys = Keys.shift(o.keys, start - o.start))
+                    o.copy(start = start, duration = end - start, lane = own[d.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from, keys = Keys.shift(o.keys, start - o.start), sound = SoundTune.shift(o.sound, start - o.start))
                 }
                 else -> { val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE; val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, r.totalSeconds, beatNear(end + sec) ?: near(end + sec) ?: (end + sec))); edge = stop; o.copy(duration = stop - o.start, lane = own[d.index]) }
             }
@@ -530,6 +531,7 @@ internal fun MobileTimeline(
                             for (b in BeatCache.of(song)) if (b >= v.from && b <= v.from + v.duration)
                                 drawCircle(Mo.Pick, 2.dp.toPx(), Offset(((b - v.from) * dpPerSec - part.cut).toFloat().dp.toPx(), size.height - 3.5.dp.toPx()))
                         }
+                        VolumeLine(v.sound, dpPerSec, v.duration, part.cut)
                         Row(Modifier.padding(start = if (picked) 16.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             EdIcon(if (v.muted) Icon.Mute else if (take) Icon.Mic else Icon.Note, 13.dp, Color.White)
                             Text(v.source.substringAfterLast('/').let { name -> if (name.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) "♪ ${s.extractedAudio}" else if (name.startsWith("voice-")) s.voiceover else name.substringBeforeLast('.').replace(Regex("^\\d{13}-"), "") }, color = Color.White, fontSize = 11.sp, maxLines = 1)
@@ -602,6 +604,7 @@ internal fun MobileTimeline(
                             color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
+                    VolumeLine(o.sound, dpPerSec, o.duration, part.cut)
                     if (on) KeyMarks(o.keys, dpPerSec, o.start, time, part.cut)
                 }
                 // video clip jaise hi kinare
@@ -676,6 +679,7 @@ internal fun MobileTimeline(
                     }
                 }
                 if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
+                VolumeLine(c.sound, dpPerSec, c.duration, part.cut)
                 if (on) KeyMarks(c.keys, dpPerSec, starts[i], time, part.cut)
                 if (on) Text("${TimelineModel.round1(c.duration)}s" + if (c.curve.isNotEmpty()) " · ∿ ${TimelineModel.round1(c.speed)}x" else if (c.speed != 1.0) " · ${c.speed}x" else "",
                     Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000)).padding(horizontal = 8.dp, vertical = 2.dp), color = Color.White, fontSize = 11.sp)

@@ -10,8 +10,8 @@ object Voices {
         if (!canSplit(t, i, at)) return t
         val v = t.voices[i]
         val cut = at - v.start
-        val left = v.copy(duration = cut, total = v.length, fadeOut = 0.0)
-        val right = v.copy(fadeIn = 0.0, start = at, from = v.from + cut, duration = v.duration - cut, total = v.length)
+        val left = v.copy(duration = cut, total = v.length, fadeOut = 0.0, sound = SoundTune.slice(v.sound, 0.0, cut))
+        val right = v.copy(fadeIn = 0.0, start = at, from = v.from + cut, duration = v.duration - cut, total = v.length, sound = SoundTune.slice(v.sound, cut, v.duration))
         return t.copy(voices = t.voices.toMutableList().also { it[i] = left; it.add(i + 1, right) })
     }
 
@@ -46,7 +46,7 @@ object Voices {
         val k = from / to
         val length = minOf(v.duration * k, maxOf(SHORTEST, t.totalSeconds - v.start))
         val lane = freeLane(t.voices, v.start, length, v.lane, i)
-        val next = v.copy(source = source, original = original, effects = effects, from = v.from * k, duration = length, total = if (v.total > 0) v.total * k else v.length * k, lane = lane)
+        val next = v.copy(source = source, original = original, effects = effects, from = v.from * k, duration = length, total = if (v.total > 0) v.total * k else v.length * k, lane = lane, sound = SoundTune.stretch(v.sound, k))
         return t.copy(voices = t.voices.mapIndexed { n, o -> if (n == i) next else o })
     }
 
@@ -75,7 +75,7 @@ object Voices {
         val before = t.voices.filterIndexed { k, o -> k != i && o.lane == v.lane && o.start < v.start }.maxOfOrNull { it.start + it.duration } ?: 0.0
         val low = minOf(0.0, maxOf(-v.from, before - v.start, -v.start))
         val d = by.coerceIn(low, maxOf(low, v.duration - SHORTEST))
-        return v.copy(start = v.start + d, from = v.from + d, duration = v.duration - d, total = v.length)
+        return v.copy(start = v.start + d, from = v.from + d, duration = v.duration - d, total = v.length, sound = SoundTune.shift(v.sound, d))
     }
 
     /** Daayan kinara `by` second (+ = lamba): recording, video aur agle record se aage nahi. */

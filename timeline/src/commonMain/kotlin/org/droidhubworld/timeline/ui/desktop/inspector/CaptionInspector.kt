@@ -17,7 +17,7 @@ import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.*
 import org.droidhubworld.timeline.ui.desktop.*
-import org.droidhubworld.timeline.ui.desktop.library.OutlineButton
+import org.droidhubworld.timeline.ui.desktop.library.*
 
 /** Captions ka bada editor (D44): saari lines, roop aur shabdon ki chaal. */
 @Composable
@@ -32,29 +32,66 @@ internal fun CaptionInspector(host: TimelineHost, state: DeskState, run: DeskCom
             when (tab) {
                 0 -> Lines(state, run, edits, ::lines)
                 1 -> {
-                    Looks(timeline, Captions.styles, edits)
+                    Looks(timeline, Captions.styles, edits, Captions::keepMode)
                     Rule()
-                    for (name in listOf(Prop.FONT, Prop.SIZE, Prop.TEXT_COLOR, Prop.CAP_HIGHLIGHT, Prop.CAP_OUTLINE, Prop.CAP_SHADOW)) SoonRow(s.prop(name), run.soon)
+                    OwnLook(timeline, edits)
                 }
                 else -> {
                     listOf(Prop.CAP_WHOLE to { c: CaptionStyle -> !c.word && !c.typing }, Prop.CAP_WORD to { c: CaptionStyle -> c.word }, Prop.CAP_TYPING to { c: CaptionStyle -> c.typing }).forEach { (name, kind) ->
                         Head(s.prop(name))
-                        Looks(timeline, Captions.styles.filter(kind), edits)
+                        Looks(timeline, Captions.styles.filter(kind), edits, Captions::keepAnims)
                     }
-                    SoonRow(s.prop(Prop.CAP_POP), run.soon)
+                    Rule()
+                    val none = s.prop(Prop.CP_OUTS).substringBefore(',')
+                    val slots = s.prop(Prop.LY_ANIM_TABS).split(',')
+                    Moves(slots[0], listOf(none) + s.prop(Prop.CP_ANIMS).split(',').drop(Captions.MODES.size), Captions.IN, CaptionAnim.IN, timeline, edits)
+                    Moves(slots[1], s.prop(Prop.CP_OUTS).split(','), Captions.OUT, CaptionAnim.OUT, timeline, edits)
+                    Moves(slots[2], s.prop(Prop.CP_LOOPS).split(','), Captions.LOOP, CaptionAnim.LOOP, timeline, edits)
                 }
             }
         }
     }
 }
 
+/** Aane, jaane ya chalte rehne ki chaal; pehla naam = koi nahi. */
+@Composable
+private fun Moves(title: String, names: List<String>, slot: String, ids: List<String>, timeline: Timeline, edits: Edits) {
+    Head(title)
+    val on = ids.indexOf(Captions.anim(timeline.captionStyle, slot)) + 1
+    Cards(names) { i, name, modifier ->
+        Pick(name, i == on, modifier) { edits.once { it.copy(captionStyle = Captions.withAnim(it.captionStyle.ifEmpty { Captions.styles.first().id }, slot, ids.getOrElse(i - 1) { "" })) } }
+    }
+}
+
+/** Apna font, size aur rang; chune hue style ke upar. */
+@Composable
+private fun OwnLook(timeline: Timeline, edits: Edits) {
+    val s = LocalEditorLabels.current
+    val style = timeline.captionStyle.ifEmpty { Captions.styles.first().id }
+    val look = Captions.style(style)
+    fun set(change: (CaptionOwn) -> CaptionOwn): (Timeline) -> Timeline = { it.copy(captionStyle = Captions.withOwn(it.captionStyle.ifEmpty { style }, change)) }
+    fun ink(c: Long) = "#" + (c and 0xFFFFFF).toString(16).padStart(6, '0').uppercase()
+    Head(s.prop(Prop.CP_OWN)) { if (Captions.own(style) != CaptionOwn()) Pick(s.reset, false) { edits.once(set { CaptionOwn() }) } }
+    SegmentTabs(s.prop(Prop.FONT_SANS, 3), CaptionOwn.FONTS.indexOf(look.font)) { i -> edits.once(set { it.copy(font = CaptionOwn.FONTS[i]) }) }
+    SlideRow(s.prop(Prop.SIZE), look.size * 100, CaptionOwn.SMALL * 100..CaptionOwn.BIG * 100, edits, "%", rest = 100.0) { v -> set { it.copy(size = v / 100) } }
+    ColorRow(s.prop(Prop.TEXT_COLOR), ink(look.color), TEXT_INKS, edits) { c -> set { it.copy(color = c) } }
+    @Composable fun part(name: Prop, now: Long?, first: String, put: CaptionOwn.(String) -> CaptionOwn) {
+        SwitchRow(s.prop(name), now != null) { on -> edits.once(set { it.put(if (on) first else CaptionOwn.NONE) }) }
+        if (now != null) ColorRow(s.prop(Prop.COLOR), ink(now), TEXT_INKS, edits) { c -> set { it.put(c) } }
+    }
+    part(Prop.CAP_HIGHLIGHT, look.activeBg ?: look.active, "#FFD60A") { copy(active = it) }
+    part(Prop.CAP_OUTLINE, look.outline, "#000000") { copy(outline = it) }
+    part(Prop.PLATE, look.bg, "#111111") { copy(bg = it) }
+    SwitchRow(s.prop(Prop.CAP_SHADOW), look.shadow) { on -> edits.once(set { it.copy(shadow = on) }) }
+}
+
 /** Bane hue roop, naam ke bajaye jhalak. */
 @Composable
-private fun Looks(timeline: Timeline, looks: List<CaptionStyle>, edits: Edits) {
+private fun Looks(timeline: Timeline, looks: List<CaptionStyle>, edits: Edits, keep: (String, String) -> String) {
     val s = LocalEditorLabels.current
     Cards(looks) { _, look, modifier ->
         val on = Captions.base(timeline.captionStyle) == look.id
-        Box(modifier.height(40.dp).clip(BOX).background(Ed.Deep).border(if (on) 1.5.dp else 1.dp, if (on) Ed.Accent else EDGE, BOX).clickable { edits.once { it.copy(captionStyle = look.id) } }) {
+        Box(modifier.height(40.dp).clip(BOX).background(Ed.Deep).border(if (on) 1.5.dp else 1.dp, if (on) Ed.Accent else EDGE, BOX).clickable { edits.once { it.copy(captionStyle = keep(look.id, it.captionStyle)) } }) {
             CaptionLayer(Captions.frame(listOf(Caption(0.0, 2.0, s.captions)), look, 1.0), look, Modifier.fillMaxSize(), size = with(LocalDensity.current) { 11.dp.toPx() }, center = 0.5f)
         }
     }

@@ -96,6 +96,9 @@ interface Engine {
 
     suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = null
 
+    /** `seconds` wale pal ki poore naap ki tasveer `dest` folder me; nayi file ka path, na bane to null. */
+    suspend fun still(dest: String, path: String, seconds: Double): String? = null
+
     suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? = null
 
     /** Ek halka vibration; sirf phone par. */
@@ -117,7 +120,7 @@ interface Engine {
     /** Saaf karo; khali hue bytes, ya null agar koi kaam chal raha hai. */
     suspend fun cleanStorage(): Long? = null
 
-    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList(), onSound: suspend (ByteArray) -> Unit) {}
+    suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice> = emptyList(), limiter: Boolean = false, onSound: suspend (ByteArray) -> Unit) {}
 
     // --- setup, settings, keywords ---
     /** Phone: smart clip-matching ke file utre hue hain? (desktop par nahi poochha jata) */

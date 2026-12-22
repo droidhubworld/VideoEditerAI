@@ -1,7 +1,9 @@
 package org.droidhubworld.timeline.model
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -12,7 +14,8 @@ import kotlin.math.sin
 data class TextStroke(val color: String = "#000000", val width: Double = 8.0)
 /** `angle` 0 = daayen, 90 = neeche. */
 data class TextShade(val color: String = "#000000", val blur: Double = 18.0, val far: Double = 6.0, val angle: Double = 90.0, val alpha: Double = 0.8)
-data class TextPlate(val color: String = "#000000", val alpha: Double = 0.6, val round: Double = 16.0, val pad: Double = 24.0)
+/** `kind`: "" = saada dabba, warna `PlateShape.KINDS` me se. */
+data class TextPlate(val color: String = "#000000", val alpha: Double = 0.6, val round: Double = 16.0, val pad: Double = 24.0, val kind: String = "")
 data class TextGlow(val color: String = "#35E6FF", val size: Double = 40.0)
 
 /**
@@ -32,6 +35,10 @@ data class TextLook(
     val inSeconds: Double = 0.0, val out: String = "", val outSeconds: Double = 0.0, val loop: String = "",
     /** Clip ke andar kab se kab tak; 0 = shuru / ant. */
     val from: Double = 0.0, val till: Double = 0.0,
+    /** Mudav, degree: + = beech upar, - = beech neeche. */
+    val arc: Double = 0.0,
+    /** Peechhe laal aur neeli khiski parchhai. */
+    val glitch: Boolean = false,
 ) {
     val placed get() = x != null && y != null
 
@@ -43,11 +50,12 @@ data class TextLook(
         put("g", second, second.isNotEmpty()); put("o", r(opacity), opacity != 1.0)
         put("s", stroke?.let { "${it.color}:${r(it.width)}" }.orEmpty(), stroke != null)
         put("d", shade?.let { "${it.color}:${r(it.blur)}:${r(it.far)}:${r(it.angle)}:${r(it.alpha)}" } ?: "0", shade != d.shade)
-        put("x", plate?.let { "${it.color}:${r(it.alpha)}:${r(it.round)}:${r(it.pad)}" }.orEmpty(), plate != null)
+        put("x", plate?.let { "${it.color}:${r(it.alpha)}:${r(it.round)}:${r(it.pad)}${if (it.kind.isEmpty()) "" else ":" + it.kind}" }.orEmpty(), plate != null)
         put("w", glow?.let { "${it.color}:${r(it.size)}" }.orEmpty(), glow != null)
         put("p", "${r(x ?: 0.5)}:${r(y ?: 0.5)}", placed); put("r", r(turn), turn != 0.0)
         put("n", r(inSeconds), inSeconds > 0); put("e", out, out.isNotEmpty()); put("m", r(outSeconds), outSeconds > 0); put("l", loop, loop.isNotEmpty())
         put("t", "${r(from)}:${r(till)}", from > 0 || till > 0)
+        put("k", r(arc), arc != 0.0); put("h", "1", glitch)
         return out_.joinToString(";")
     }
 
@@ -65,9 +73,10 @@ data class TextLook(
                 c("g").orEmpty(), (n("o") ?: 1.0).coerceIn(0.0, 1.0),
                 c("s")?.let { TextStroke(it, n("s", 1) ?: 8.0) },
                 if (m["d"] == "0") null else c("d")?.let { TextShade(it, n("d", 1) ?: 18.0, n("d", 2) ?: 6.0, n("d", 3) ?: 90.0, n("d", 4) ?: 0.8) } ?: TextShade(),
-                c("x")?.let { TextPlate(it, n("x", 1) ?: 0.6, n("x", 2) ?: 16.0, n("x", 3) ?: 24.0) },
+                c("x")?.let { TextPlate(it, n("x", 1) ?: 0.6, n("x", 2) ?: 16.0, n("x", 3) ?: 24.0, m["x"]?.split(':')?.getOrNull(4)?.takeIf { k -> k in PlateShape.KINDS }.orEmpty()) },
                 c("w")?.let { TextGlow(it, n("w", 1) ?: 40.0) },
-                n("p"), n("p", 1), n("r") ?: 0.0, n("n") ?: 0.0, m["e"].orEmpty(), n("m") ?: 0.0, m["l"].orEmpty(), n("t") ?: 0.0, n("t", 1) ?: 0.0)
+                n("p"), n("p", 1), n("r") ?: 0.0, n("n") ?: 0.0, m["e"].orEmpty(), n("m") ?: 0.0, m["l"].orEmpty(), n("t") ?: 0.0, n("t", 1) ?: 0.0,
+                (n("k") ?: 0.0).coerceIn(-TextRich.MAX_ARC, TextRich.MAX_ARC), m["h"] == "1")
         }
     }
 }
@@ -80,12 +89,17 @@ val TextItem.rich get() = rich(text, color, anim, look)
 
 object TextRich {
     /** Aane ki harkat: pehle design ke chhe, phir purani do, phir seedha. */
-    val INS = listOf("fade", "zout", "up", "type", "zin", "bounce", "fl", "fr", "none")
+    val INS = listOf("fade", "zout", "up", "type", "zin", "bounce", "fl", "fr", "none", "blur")
     val OUTS = listOf("", "fade", "down", "type", "small", "none")
     val LOOPS = listOf("", "pulse", "shake", "wave", "swing", "blink")
     const val MIN_SECONDS = 0.1
     const val MAX_SECONDS = 3.0
     const val LINE = 1.28
+    const val MAX_ARC = 180.0
+    /** Glitch ki parchhai kitni khiski: akshar ki unchai ka hissa. */
+    const val GLITCH = .045f
+    const val GLITCH_LEFT = "#00F0FF"
+    const val GLITCH_RIGHT = "#FF2D55"
     private const val RULE = 41.0
 
     fun inSeconds(anim: String) = when (anim) { "zin" -> 0.6; "zout", "fl", "fr" -> 0.55; "type" -> 1.2; "bounce" -> 0.8; else -> 0.5 }
@@ -110,6 +124,16 @@ object TextRich {
 
     /** Peechhe ka halka andhera tabhi jab koi text beech ki kataar me ho. */
     fun scrim(texts: List<TextItem>) = texts.any { it.text.isNotEmpty() && !it.style.placed }
+
+    /** Mude text ka ghera (`wide` = sabse chaudi line); sirf `arc` != 0 par. */
+    fun radius(arc: Double, wide: Float) = (wide / (arc * PI / 180)).toFloat()
+    /** Mudne se unchai kitni badhi. */
+    fun sag(arc: Double, wide: Float) = if (arc == 0.0) 0f else abs(radius(arc, wide)) * (1 - cos(abs(arc) * PI / 360)).toFloat()
+    /** Line ke beech se `s` door wala akshar: x, y (beech se) aur ghumav degree. */
+    fun bend(radius: Float, s: Float): Triple<Float, Float, Float> {
+        val a = (s / radius).toDouble()
+        return Triple((radius * sin(a)).toFloat(), (radius * (1 - cos(a))).toFloat(), (a * 180 / PI).toFloat())
+    }
 
     /** Typewriter ke kadam: har akshar (matra, halant aur jude akshar saath) ka aakhri index. */
     fun steps(text: String): List<Int> {
@@ -153,6 +177,7 @@ object TextRich {
         return when (anim) {
             "none" -> TextPose(1f)
             "fade" -> TextPose(p)
+            "blur" -> TextPose(soft, blur = 36 * (1 - soft))
             "up" -> TextPose(soft, dy = 160 * (1 - soft))
             "type" -> TextPose(1f, shown = p)
             "bounce" -> TextPose(min(1f, p * 5), dy = -320 * (1 - Ease.at("bounce", p.toDouble()).toFloat()))
@@ -188,7 +213,7 @@ object TextRich {
     // ---- design ke chhe taiyar roop ----
     val STYLES = listOf("viral", "neon", "outline", "gold", "comic", "box")
     fun dress(id: String, t: TextItem): TextItem {
-        val l = t.style.copy(second = "", stroke = null, shade = TextShade(), plate = null, glow = null)
+        val l = t.style.copy(second = "", stroke = null, shade = TextShade(), plate = null, glow = null, glitch = false)
         return when (id) {
             "viral" -> t.copy(color = "#FFD60A", look = l.copy(stroke = TextStroke(width = 8.0)).write())
             "neon" -> t.copy(color = "#35E6FF", look = l.copy(shade = null, glow = TextGlow()).write())
@@ -198,6 +223,24 @@ object TextRich {
             "box" -> t.copy(color = "#111111", look = l.copy(shade = null, plate = TextPlate("#FFFFFF", 1.0, 12.0, 20.0)).write())
             else -> t
         }
+    }
+}
+
+/** Text ke peechhe ke khaas dabbe. Bindu beech se naape; preview, card (rich.js) aur phone ka export teeno yahi. */
+object PlateShape {
+    val KINDS = listOf("speech", "comic", "banner", "neon")
+    /** Neon ki lakeer: (motai render px, kitni dikhe), neeche se upar. */
+    val NEON = listOf(22f to .12f, 15f to .18f, 9f to .3f, 4f to 1f)
+
+    /** "speech" = sirf neeche ki poonchh (dabbe ke saath judti hai); baaki = poora aakar; khali = saada dabba. */
+    fun dots(kind: String, w: Float, h: Float): List<Pair<Float, Float>> = when (kind) {
+        "speech" -> listOf(-.12f * w to h / 2 - 1, -.34f * w to h / 2 + min(h * .4f, 70f), -.28f * w to h / 2 - 1)
+        "comic" -> List(40) { i ->
+            val a = 2 * PI * i / 40; val k = if (i % 2 == 0) 1f else .84f
+            (cos(a) * .66 * w * k).toFloat() to (sin(a) * .85 * h * k).toFloat()
+        }
+        "banner" -> (h * .35f).let { e -> listOf(-w / 2 - e to -h / 2, w / 2 + e to -h / 2, w / 2 + e * .4f to 0f, w / 2 + e to h / 2, -w / 2 - e to h / 2, -w / 2 - e * .4f to 0f) }
+        else -> emptyList()
     }
 }
 

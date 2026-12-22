@@ -89,6 +89,11 @@ private fun DrawScope.art(id: String) {
             back(0xFFF08C2B); box(Ink, 30f, 14f, 40f, 72f, 10f); box(Color(0xFFDDEBFF), 35f, 22f, 30f, 50f, 4f); dot(Color.White, 3f, 50f, 79f)
             listOf(10f, 22f, 16f, 26f, 8f).forEachIndexed { i, h -> line(Color(0xFF4A78F0), 40f + i * 5f, 47f - h / 2, 40f + i * 5f, 47f + h / 2, 3f) }
         }
+        "megaphone" -> {
+            back(0xFFF08A24); val red = Color(0xFFE5343D)
+            shape(Color.White) { moveTo(26f, 42f); lineTo(66f, 20f); lineTo(66f, 76f); lineTo(26f, 58f); close() }
+            box(red, 16f, 40f, 14f, 20f, 5f); box(red, 63f, 16f, 7f, 64f, 3f); box(Ink, 32f, 58f, 11f, 24f, 4f); talk(80f, 46f)
+        }
         else -> {   // cave
             back(0xFF6B5B4E)
             shape(Color(0xFF9C8A78)) { moveTo(6f, 86f); lineTo(24f, 42f); lineTo(40f, 50f); lineTo(56f, 18f); lineTo(78f, 48f); lineTo(94f, 86f); close() }

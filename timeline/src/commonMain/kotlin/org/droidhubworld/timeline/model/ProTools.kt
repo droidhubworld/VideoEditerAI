@@ -55,7 +55,7 @@ object Ducking {
         for (v in music.sortedWith(compareBy({ it.lane }, { it.start }))) {
             val a = out.lastOrNull()
             if (a != null && a.lane == v.lane && a.source == v.source && abs(a.start + a.duration - v.start) < 0.05 && abs(a.from + a.duration - v.from) < 0.05)
-                out[out.lastIndex] = a.copy(duration = tenth(v.start + v.duration - a.start), volume = maxOf(a.volume, v.volume), fadeOut = v.fadeOut)
+                out[out.lastIndex] = a.copy(duration = tenth(v.start + v.duration - a.start), volume = maxOf(a.volume, v.volume), fadeOut = v.fadeOut, sound = SoundTune.join(a.sound, v.sound, v.start - a.start))
             else out += v
         }
         return t.copy(voices = other + out)
@@ -73,7 +73,7 @@ object Ducking {
             val parts = cuts.zipWithNext()
             parts.mapIndexed { i, (a, b) ->
                 val talking = speech.any { (a + b) / 2 in it.first..it.second }
-                v.copy(start = a, duration = tenth(b - a), from = tenth(v.from + (a - v.start)), total = v.length, volume = if (talking) v.volume * level else v.volume,
+                v.copy(start = a, duration = tenth(b - a), from = tenth(v.from + (a - v.start)), total = v.length, sound = SoundTune.slice(v.sound, a - v.start, b - v.start), volume = if (talking) v.volume * level else v.volume,
                     fadeIn = if (i == 0) v.fadeIn else minOf(FADE, (b - a) / 2), fadeOut = if (i == parts.lastIndex) v.fadeOut else minOf(FADE, (b - a) / 2))
             }
         }
@@ -121,6 +121,15 @@ object SceneCuts {
     fun threshold(sensitivity: Float) = 0.65f - 0.55f * sensitivity.coerceIn(0f, 1f)
 }
 
+/** Rang ka kon aur gehrai (vectorscope): x = neela, y = laal, dono -0.5..0.5 (Rec. 709). */
+object Chroma {
+    fun of(rgb: Int): Pair<Float, Float> {
+        val r = (rgb shr 16 and 255) / 255f; val g = (rgb shr 8 and 255) / 255f; val b = (rgb and 255) / 255f
+        val y = .2126f * r + .7152f * g + .0722f * b
+        return (b - y) / 1.8556f to (r - y) / 1.5748f
+    }
+}
+
 /** Mixer ki pattiyan. */
 object Mix {
     enum class Track { VIDEO, VOICE, MUSIC, SFX, OVERLAY }
@@ -137,6 +146,30 @@ object Mix {
         else -> t.voices.filter { track(t, it) == track }.maxOfOrNull { it.volume }
     } ?: 0.0
 
+    private fun hush(volume: Double, before: Double, quiet: Boolean) = when {
+        quiet && volume > 0.0 -> 0.0 to volume
+        !quiet && volume <= 0.0 -> (before.takeIf { it > 0.0 } ?: 1.0) to 0.0
+        else -> volume to before
+    }
+    private fun quiet(t: Timeline, track: Track) = when (track) {
+        Track.VIDEO -> t.clips.all { it.volume <= 0.0 }; Track.OVERLAY -> t.overlays.all { it.volume <= 0.0 }
+        else -> t.voices.filter { track(t, it) == track }.all { it.muted }
+    }
+    private fun mute(t: Timeline, track: Track, on: Boolean) = when (track) {
+        Track.VIDEO -> t.copy(clips = t.clips.map { c -> hush(c.volume, c.preMute, on).let { c.copy(volume = it.first, preMute = it.second) } })
+        Track.OVERLAY -> t.copy(overlays = t.overlays.map { o -> hush(o.volume, o.preMute, on).let { o.copy(volume = it.first, preMute = it.second) } })
+        else -> t.copy(voices = t.voices.map { if (track(t, it) == track) it.copy(muted = on) else it })
+    }
+
+    /** Sirf yahi patti sunai de rahi hai? */
+    fun alone(t: Timeline, track: Track): Boolean {
+        val rest = Track.entries.filter { it != track && used(t, it) }
+        return rest.isNotEmpty() && !quiet(t, track) && rest.all { quiet(t, it) }
+    }
+
+    /** Baaki pattiyan band (`on`), ya sab wapas chalu. */
+    fun solo(t: Timeline, track: Track, on: Boolean) = Track.entries.filter { used(t, it) }.fold(t) { now, k -> mute(now, k, on && k != track) }
+
     /** Poori patti ki awaaz; tukdon ka aapsi anupaat bana rehta hai. */
     fun set(t: Timeline, track: Track, to: Double): Timeline {
         val top = volume(t, track)
@@ -145,6 +178,39 @@ object Mix {
             Track.VIDEO -> t.copy(clips = t.clips.map { it.copy(volume = next(it.volume)) })
             Track.OVERLAY -> t.copy(overlays = t.overlays.map { it.copy(volume = next(it.volume)) })
             else -> t.copy(voices = t.voices.map { if (track(t, it) == track) it.copy(volume = next(it.volume)) else it })
+        }
+    }
+
+    private fun items(t: Timeline, track: Track): List<String> = when (track) {
+        Track.VIDEO -> t.clips.map { it.sound }; Track.OVERLAY -> t.overlays.map { it.sound }; else -> t.voices.filter { track(t, it) == track }.map { it.sound }
+    }
+
+    /** Patti kis taraf (-100..100): uski pehli cheez jaisi. */
+    fun pan(t: Timeline, track: Track) = items(t, track).firstOrNull()?.let { SoundTune.parse(it).pan } ?: 0
+    fun setPan(t: Timeline, track: Track, to: Int): Timeline {
+        fun next(sound: String) = SoundTune.edit(sound) { it.copy(pan = to.coerceIn(-100, 100)) }
+        return when (track) {
+            Track.VIDEO -> t.copy(clips = t.clips.map { it.copy(sound = next(it.sound)) })
+            Track.OVERLAY -> t.copy(overlays = t.overlays.map { it.copy(sound = next(it.sound)) })
+            else -> t.copy(voices = t.voices.map { if (track(t, it) == track) it.copy(sound = next(it.sound)) else it })
+        }
+    }
+
+    /** Is pal bajne wala tukda: file ka kaun sa second aur (baayin, daayin) awaaz kitni guni. */
+    class Playing(val source: String, val at: Double, val left: Double, val right: Double)
+    fun playing(t: Timeline, track: Track, time: Double): List<Playing> {
+        fun one(source: String, at: Double, gain: Double, sound: String, local: Double) =
+            SoundTune.parse(sound).let { val g = gain * it.level(local); Playing(source, at, g * it.left, g * it.right) }
+        return when (track) {
+            Track.VIDEO -> TimelineModel.sceneAt(t, time).let { i -> t.clips.getOrNull(i)?.let { c ->
+                val local = time - TimelineModel.starts(t)[i]
+                if (local > c.duration) return emptyList()   // video khatam
+                listOf(one(c.source, TimelineModel.sourceTime(c, local), Loudness.gain(c.volume, c.fadeIn, c.fadeOut, local, c.duration), c.sound, local))
+            } }.orEmpty()
+            Track.OVERLAY -> t.overlays.filter { it.isVideo && !it.hidden && it.shows(time) }.map { o ->
+                one(o.source, o.sourceAt(time), Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration), o.sound, time - o.start) }
+            else -> t.voices.filter { track(t, it) == track && !it.muted && time >= it.start && time < it.start + it.duration }.map { v ->
+                val local = time - v.start; one(v.source, v.from + local, Loudness.gain(v.volume, v.fadeIn, v.fadeOut, local, v.duration, v.fade), v.sound, local) }
         }
     }
 }

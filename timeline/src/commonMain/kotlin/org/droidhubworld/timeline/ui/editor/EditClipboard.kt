@@ -1,4 +1,4 @@
-package org.droidhubworld.timeline.ui.desktop
+package org.droidhubworld.timeline.ui.editor
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import org.droidhubworld.timeline.model.Pieces
 
 /** Cut / copy ki cheezein; project badalne par bhi rehti hain, isliye har file ka poora path bhi yaad. */
-internal object DeskClipboard {
+internal object EditClipboard {
     private var pieces by mutableStateOf(Pieces())
     private var paths = emptyMap<String, String>()
     val isEmpty get() = pieces.isEmpty

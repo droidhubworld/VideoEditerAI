@@ -52,8 +52,6 @@ internal class VoiceSession {
 internal fun rememberVoiceSession(
     host: TimelineHost, timeline: Timeline, time: Double, playing: Boolean, onPlay: () -> Unit, onSeek: (Double) -> Unit,
     onRecording: (Boolean) -> Unit, onChange: (Timeline) -> Unit,
-    /** true (desktop): sirf purani recording ki jagah lo; wahan ka music apni jagah rahe, record alag patti par. */
-    apart: Boolean = false,
 ): VoiceSession {
     val s = LocalEditorLabels.current
     val scope = rememberCoroutineScope()
@@ -81,8 +79,8 @@ internal fun rememberVoiceSession(
         val room = latest.totalSeconds - start
         if (path != null && length >= 0.3 && room > 0.1) {
             val take = Voice(path, start, minOf(length, room))
-            change(if (apart) Voices.add(latest.copy(voices = latest.voices.covered(start, take.duration) { Locks.sound(it) == Sound.VOICE && !it.locked }), take)
-                else latest.copy(voices = latest.voices.covered(start, take.duration) + take))
+            // sirf purani recording ki jagah lo; wahan ka music apni jagah rahe, record alag patti par
+            change(Voices.add(latest.copy(voices = latest.voices.covered(start, take.duration)), take))
         }
         seek(start)
     }
@@ -153,9 +151,9 @@ internal fun VoicePanel(
 }
 
 /** Naya record purane ki jagah leta hai: beech me shuru hone wale hatte hain, pehle se chal raha wahin kat jata hai (undo se wapas). */
-private fun List<Voice>.covered(start: Double, length: Double, may: (Voice) -> Boolean = { it.lane == 0 }) = mapNotNull { v ->
+private fun List<Voice>.covered(start: Double, length: Double) = mapNotNull { v ->
     when {
-        !may(v) -> v   // phone: record pehli patti par hota hai; baaki pattiyan waisi hi
+        Locks.sound(v) != Sound.VOICE || v.locked -> v   // music, effect aur tala lagi recording waisi hi
         v.start >= start && v.start < start + length -> null
         v.start < start && v.start + v.duration > start -> v.copy(duration = start - v.start, total = v.length)
         else -> v

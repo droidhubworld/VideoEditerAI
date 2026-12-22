@@ -1,0 +1,545 @@
+# mobile start 🚀 #22c55e | Start and main screen | शुरुआत और main screen
+## empty | Empty project | ख़ाली project | at=m1-empty:55,167,281,130 | open=m1-empty
+W Open the app, then start a new project. The box is in the middle of the preview. || App खोलें और नया project शुरू करें। यह डिब्बा preview के बीच में है।
+S Look at the empty editor. || ख़ाली editor देखें।
+S Tap the box "Add a video or photo here", or the yellow "Add media" on the timeline. || "Add a video or photo here" वाला डिब्बा या timeline का पीला "Add media" दबाएँ।
+S Choose two videos and one photo. || दो video और एक photo चुनें।
+P The first picture appears and the dotted box goes away. || पहली तस्वीर दिखती है और टूटी लकीर वाला डिब्बा हट जाता है।
+T Three clips stand one after the other in the video row. || Video की पंक्ति में तीन clip एक के बाद एक लगती हैं।
+B Text, Overlay, Sticker, Captions, Voiceover, BG and Ratio become bright. Before that only Sound is bright. || Text, Overlay, Sticker, Captions, Voiceover, BG और Ratio चमकने लगते हैं। उससे पहले सिर्फ़ Sound चमकता है।
+## menu | Menu ⋮: Auto save, Home, New | Menu ⋮: Auto save, Home, New | at=m1-menu:342,12,36,36 | open=m1-menu:250,0,140,215
+W Top right corner. || ऊपर दाएँ कोने में।
+S Tap ⋮. || ⋮ दबाएँ।
+S Turn Auto save off, change something, and look for the Save button on top. || Auto save बंद करें, कुछ बदलें, और ऊपर Save बटन देखें।
+S Tap Home, then open the same project again. || Home दबाएँ, फिर वही project दोबारा खोलें।
+P The project opens again just as you left it. || Project वैसा ही खुलता है जैसा छोड़ा था।
+O Auto save, Home, New
+## play | Play, Undo, Redo, Split | Play, Undo, Redo, Split | at=m2-picked:8,480,132,36
+W Left side of the bar between the preview and the timeline. || Preview और timeline के बीच की पट्टी में बाईं ओर।
+S Tap Play. Tap again to stop. || Play दबाएँ। रोकने के लिए फिर दबाएँ।
+S Move the timeline so the blue line is in the middle of a clip and tap Split. || Timeline खिसकाकर नीली रेखा clip के बीच लाएँ और Split दबाएँ।
+S Tap Undo, then Redo. || Undo दबाएँ, फिर Redo।
+P Video and sound play together and do not stop where one clip ends. || Video और आवाज़ साथ चलते हैं और जहाँ clip ख़त्म होती है वहाँ रुकते नहीं।
+T The timeline moves under the blue line. Split makes two clips, Undo makes them one again. || Timeline नीली रेखा के नीचे चलती है। Split से दो clip बनती हैं, Undo से फिर एक।
+O Play, Undo, Redo, Split
+## link | Link and full screen | Link और full screen | at=m2-picked:238,480,62,36
+W Right side of the same bar. Link appears when a clip is selected. || उसी पट्टी में दाईं ओर। Link तब दिखता है जब clip चुनी हो।
+S Add a sticker over the second clip. || दूसरी clip के ऊपर sticker लगाएँ।
+S With Link on (yellow), delete the first clip. || Link चालू (पीला) रखकर पहली clip हटाएँ।
+S Undo, turn Link off and delete the first clip again. || Undo करें, Link बंद करें और पहली clip फिर हटाएँ।
+S Tap the full screen icon, then go back. || Full screen का निशान दबाएँ, फिर वापस आएँ।
+T Link on: the sticker moves with its clip. Link off: the sticker stays at its time. || Link चालू: sticker अपनी clip के साथ खिसकता है। Link बंद: sticker अपने समय पर रहता है।
+P Full screen shows only the video. The editor comes back unchanged. || Full screen में सिर्फ़ video दिखता है। Editor वैसा ही वापस आता है।
+## previewzoom | Zoom on the preview | Preview पर zoom | at=m2-picked:64,0,263,465
+W The picture on top, after selecting a clip. || Clip चुनने के बाद ऊपर की तस्वीर।
+S Tap a clip on the timeline. A yellow frame appears. || Timeline पर clip दबाएँ। पीला चौखटा दिखता है।
+S Pinch with two fingers to make it bigger and smaller. || दो उँगलियों से बड़ा और छोटा करें।
+S Drag it slowly to the middle. || धीरे से खींचकर बीच में लाएँ।
+P "Zoom: %" shows while pinching. Lines appear at the middle and at the edges. || Pinch करते समय "Zoom: %" दिखता है। बीच में और किनारों पर रेखाएँ दिखती हैं।
+X The phone vibrates lightly when it sticks to a line. || रेखा पर चिपकते समय phone हल्का काँपता है।
+## rotatephone | Notification bar and phone rotation | Notification bar और phone घुमाना | at=m2-picked:0,0,390,60
+W The whole screen. || पूरी screen।
+S Pull down the notification bar and let it close. || Notification bar नीचे खींचें और बंद होने दें।
+S Turn the phone sideways and back. || Phone को आड़ा करें और फिर सीधा।
+P The editor does not jump and does not go to Home. || Editor हिलता नहीं और Home पर नहीं जाता।
+T The clip and the time stay the same. || Clip और समय वही रहते हैं।
+
+# mobile timeline 🎞️ #0ea5e9 | Timeline | Timeline
+## rows | Rows, eye and sound icons | पंक्तियाँ, आँख और आवाज़ के निशान | at=m2-rows:0,574,72,196 | open=m2-rows:0,520,390,250
+W The left edge of the timeline. || Timeline का बायाँ किनारा।
+S Add a text, an overlay, a song and a voiceover. || Text, overlay, गाना और voiceover जोड़ें।
+S Tap the eye in the overlay row. || Overlay की पंक्ति में आँख दबाएँ।
+S Tap the speaker in the video, sound and voiceover rows, one by one. || Video, sound और voiceover की पंक्ति में speaker एक-एक करके दबाएँ।
+P Eye off: the overlay disappears. Speaker off: that sound stops. || आँख बंद: overlay ग़ायब। Speaker बंद: वह आवाज़ बंद।
+T Text is golden, overlay purple, sound green, voiceover blue. || Text सुनहरा, overlay बैंगनी, sound हरा, voiceover नीला।
+L Icons stay in place while the timeline moves. || Timeline खिसकने पर भी निशान अपनी जगह रहते हैं।
+C Eye for Text, Captions and Video
+## trim | Trim with the left and right handles | बाएँ और दाएँ handle से trim | at=m2-picked:176,716,214,54
+W Yellow edges of the selected clip. || चुनी हुई clip के पीले किनारे।
+S Select a clip and drag the left handle to the right. || Clip चुनें और बायाँ handle दाईं ओर खींचें।
+S Drag the right handle to the left. || दायाँ handle बाईं ओर खींचें।
+S Do the same with a sound that has beat dots. || यही उस गाने पर करें जिस पर beat के बिंदु हों।
+P The picture at the edge you are dragging is shown. || जिस किनारे को खींच रहे हैं वहाँ की तस्वीर दिखती है।
+T The clip gets shorter. The blue line goes to that edge when you let go. || Clip छोटी होती है। छोड़ने पर नीली रेखा उसी किनारे पर जाती है।
+X The phone vibrates lightly when an edge reaches a beat dot. || किनारा beat के बिंदु पर आते ही phone हल्का काँपता है।
+## tzoom | Zoom the timeline | Timeline का zoom | at=m2-picked:0,520,390,252
+W Anywhere on the timeline. || Timeline पर कहीं भी।
+S Pinch out with two fingers until it stops. || दो उँगलियों से पूरा फैलाएँ।
+S Pinch in until it stops. || पूरा सिकोड़ें।
+S Scroll from the first clip to the last. || पहली clip से आख़िरी तक खिसकाएँ।
+T Time marks go down to single frames. Scrolling is smooth from video to photo and back. || समय के निशान एक-एक frame तक आते हैं। Video से photo और वापस खिसकाना रुकता नहीं।
+## add | Add at the end, photo and video | अंत में जोड़ना, photo और video | at=m2-picked:342,718,44,50
+W The "+ Add" box at the right end of the video row. || Video की पंक्ति में दाईं ओर "+ Add" का डिब्बा।
+S Tap "+ Add" and choose one more video. || "+ Add" दबाएँ और एक और video चुनें।
+S Play from the first clip to the last. || पहली clip से आख़िरी तक चलाएँ।
+T The new clip is at the end. || नई clip अंत में लगती है।
+P Playing does not stop between the clips. || Clip के बीच में चलना नहीं रुकता।
+## startend | Go to start / end | शुरू / अंत पर जाना | at=m2-picked:0,522,390,20
+W Small icons at both ends of the time ruler. || समय की पट्टी के दोनों सिरों पर छोटे निशान।
+S Tap the right icon, then the left one. || दायाँ निशान दबाएँ, फिर बायाँ।
+P The last picture, then the first picture. || आख़िरी तस्वीर, फिर पहली तस्वीर।
+T The blue line goes to the end, then to the start. || नीली रेखा अंत पर, फिर शुरू पर जाती है।
+
+# mobile look 🎨 #ec4899 | Clip look | Clip का रूप
+## split | Split and Delete | Split और Delete | at=m2-picked:52,776,136,56
+W Select a clip. These are the first tools at the bottom. || Clip चुनें। नीचे की पट्टी के पहले tool।
+S Put the blue line in the middle of the clip and tap Split. || नीली रेखा clip के बीच रखें और Split दबाएँ।
+S Select the second part and tap Delete. || दूसरा हिस्सा चुनें और Delete दबाएँ।
+T Split makes two parts. Delete closes the gap. || Split से दो हिस्से बनते हैं। Delete के बाद ख़ाली जगह भर जाती है।
+P The rest plays without a black picture. || बाक़ी video काली तस्वीर के बिना चलता है।
+## filters | Filters | Filters | at=m2-picked:192,776,66,56 | open=m3-filters:0,440,390,404
+W Select a clip → bottom bar → Filters. || Clip चुनें → नीचे की पट्टी → Filters।
+S Tap each filter one by one. || हर filter एक-एक करके दबाएँ।
+S Move Intensity from 0 to 100. || Intensity 0 से 100 तक चलाएँ।
+S Turn on "Apply to all" and tap Done. Then open again and tap ✕. || "Apply to all" चालू करके Done दबाएँ। फिर दोबारा खोलकर ✕ दबाएँ।
+P Colours change at once. At 0 the picture is the original. || रंग तुरंत बदलते हैं। 0 पर तस्वीर असली रहती है।
+B The chosen filter has a yellow border and ✓. ✕ brings back what was there before. || चुने हुए filter पर पीला किनारा और ✓ रहता है। ✕ पहले जैसा कर देता है।
+X The exported video has the same colours. || Export किए video में वही रंग हैं।
+O None, Warm, Cool, B&W, Sepia, Vivid, Bright, Dark, Intensity, Apply to all, Done, ✕
+## effects | Effects | Effects | at=m2-picked:262,776,66,56 | open=m3-effects:0,440,390,404
+W Select a clip → bottom bar → Effects. || Clip चुनें → नीचे की पट्टी → Effects।
+S Open each tab and tap the effects one by one. || हर tab खोलें और effects एक-एक करके दबाएँ।
+S Move Speed / Intensity. || Speed / Intensity चलाएँ।
+S Tap Done and play the clip. || Done दबाएँ और clip चलाएँ।
+P The effect plays at once and gets stronger or weaker with the slider. || Effect तुरंत चलता है और slider से कम-ज़्यादा होता है।
+X The exported video shows the same effect. || Export किए video में वही effect दिखता है।
+O Slow zoom in, Slow zoom out, Slow pan L, Slow pan R, Slow pan U, Slow pan D, Camera shake, Night vision, X-ray, Vivid, Teal & orange, Nostalgia, Infrared film, Flashes, Blurred, Aura, Edge blur, Fisheye, Glass, Prism, Mirror, Ghost image, Light leak, Lens flare, Old film, Film cuts, Torn paper, Crumpled paper, Tiles, Magnify, Spin, Stretch blur, Thermal, Retro TV, 1994, 3D glasses
+C Body Effects
+## adjust | Adjust: 13 controls | Adjust: 13 control | at=m2-picked:328,776,62,56 | open=m3-adjust:0,480,390,364
+W Select a clip → bottom bar → Adjust. || Clip चुनें → नीचे की पट्टी → Adjust।
+S Choose each control and move it to both ends. || हर control चुनें और दोनों सिरों तक चलाएँ।
+S Tap Reset, then Done. || Reset दबाएँ, फिर Done।
+P Each control changes only its own thing. Reset brings back the original. || हर control सिर्फ़ अपनी चीज़ बदलता है। Reset से असली तस्वीर लौटती है।
+X The exported video has the same light and colour. || Export किए video में वही रोशनी और रंग हैं।
+O Brightness, Contrast, Highlights, Shadows, White point, Black point, Saturation, Warmth, Tint, Skin tone, Blue tone, Sharpen, Vignette, Reset, Apply to all
+## opacity | Opacity | Opacity | at=m7-ov-picked:270,776,66,56 | open=m3-opacity:0,480,390,364
+W Select a clip → bottom bar → Opacity (after Adjust). || Clip चुनें → नीचे की पट्टी → Opacity (Adjust के बाद)।
+S Move the ruler from 100% to 50% and 0%. || Ruler को 100% से 50% और 0% तक चलाएँ।
+S Tap Reset. || Reset दबाएँ।
+P The clip fades and the background shows behind it. || Clip हल्की होती है और पीछे background दिखता है।
+B The ruler sticks at 50%. || Ruler 50% पर चिपकता है।
+## removebg | Remove background: Cutout and Chroma key | Background हटाना: Cutout और Chroma key | at=m4-bar-40:72,776,70,66 | open=m3-background:0,390,390,454
+W Select a clip → bottom bar → Remove background. || Clip चुनें → नीचे की पट्टी → Remove background।
+S Tap Cutout on a clip with a person. The first time 26 MB is downloaded. || किसी इंसान वाली clip पर Cutout दबाएँ। पहली बार 26 MB download होता है।
+S Do it again on another clip. || दूसरी clip पर फिर करें।
+S Tap Chroma key on a green screen clip and put the picker on the green. || हरे परदे वाली clip पर Chroma key दबाएँ और picker हरे रंग पर रखें।
+S Move Intensity, Sensitivity, Edge Blur and Edge Thickness. || Intensity, Sensitivity, Edge Blur और Edge Thickness चलाएँ।
+P Only the person stays. The background (colour or picture) shows behind. || सिर्फ़ इंसान रहता है। पीछे background (रंग या तस्वीर) दिखता है।
+B The 26 MB download must not come a second time. || 26 MB का download दूसरी बार नहीं आना चाहिए।
+X The exported video also has no old background. || Export किए video में भी पुराना background नहीं है।
+O None, Cutout, Chroma key, Color Picker, Intensity, Sensitivity, Edge Blur, Edge Thickness, Spill Suppression, Reset
+C Apply to all for Cutout
+## transitions | Transitions | Transitions | at=m4-bar-40:146,776,68,56 | open=m3-transition:0,435,390,409
+W Tap the round icon between two clips, or select the second clip → Transitions. || दो clip के बीच का गोल निशान दबाएँ, या दूसरी clip चुनें → Transitions।
+S Open each tab and tap the transitions one by one. || हर tab खोलें और transition एक-एक करके दबाएँ।
+S Change Duration from 0.2s to 2.0s. || Duration 0.2s से 2.0s तक बदलें।
+S Turn on "Apply to all" and tap Done. || "Apply to all" चालू करके Done दबाएँ।
+P The transition plays by itself as soon as you choose it. || चुनते ही transition अपने आप चलकर दिखता है।
+T The icon between the clips changes. || Clip के बीच का निशान बदलता है।
+X The exported video has the same transition and length. || Export किए video में वही transition और वही लंबाई है।
+O Basic, Slide, Zoom, Glitch, Wipe, Light, Duration, Reset, Apply to all
+## crop | Crop | Crop | at=m5-bar-130:125,776,66,56 | open=m3-crop
+W Select a clip → bottom bar → Crop. || Clip चुनें → नीचे की पट्टी → Crop।
+S Tap each ratio. || हर ratio दबाएँ।
+S Pinch on the picture and move Zoom from 1.0x to 3.0x. || तस्वीर पर pinch करें और Zoom को 1.0x से 3.0x तक चलाएँ।
+S Drag a yellow corner in and out. || पीला कोना अंदर और बाहर खींचें।
+S Turn Fill Frame on, tap Done. || Fill Frame चालू करें, Done दबाएँ।
+P The zoom is smooth and does not jump back. After Done only the chosen part shows. || Zoom smooth है और उछलकर वापस नहीं जाता। Done के बाद सिर्फ़ चुना हुआ हिस्सा दिखता है।
+X The exported video has the same crop. || Export किए video में वही crop है।
+O Original, Free, 9:16, 16:9, 1:1, 4:5, Zoom, Fill Frame, Reset, Apply to all
+## rotate | Rotate and flip | घुमाना और पलटना | at=m4-bar-89:167,776,66,56 | open=m3-rotate:0,560,390,284
+W Select a clip → bottom bar → Rotate. || Clip चुनें → नीचे की पट्टी → Rotate।
+S Tap 90° Left, 90° Right, Flip H, Flip V. || 90° Left, 90° Right, Flip H, Flip V दबाएँ।
+S Move the Angle dial from −45° to +45°. || Angle को −45° से +45° तक चलाएँ।
+P The picture turns at once and no black corner shows. || तस्वीर तुरंत घूमती है और काला कोना नहीं दिखता।
+X The exported video is turned the same way. || Export किया video भी वैसा ही घूमा हुआ है।
+O 90° Left, 90° Right, Flip H, Flip V, Angle, Reset, Apply to all
+C Auto-Level
+## mask | Mask | Mask | at=m5-bar-130:195,776,66,56 | open=m3-mask
+W Select a clip → bottom bar → Mask. || Clip चुनें → नीचे की पट्टी → Mask।
+S Tap each shape. || हर आकार दबाएँ।
+S Drag the yellow dots on the preview. || Preview पर पीले बिंदु खींचें।
+S Move Feather and turn Invert on. || Feather चलाएँ और Invert चालू करें।
+P Only the part inside the shape shows. Invert shows the part outside. || सिर्फ़ आकार के अंदर का हिस्सा दिखता है। Invert से बाहर का हिस्सा दिखता है।
+X The exported video has the same shape and soft edge. || Export किए video में वही आकार और नरम किनारा है।
+O None, Liner, Mirror, Circle, Rectangle, Rounded, Heart, Star, Diamond, Triangle, Hexagon, Cross, Flower, Feather, Invert Mask, Reset
+## animation | Clip animation | Clip का animation | at=m5-bar-130:55,776,66,56 | open=m5-titles-motion
+W Select a clip → bottom bar → Animation. || Clip चुनें → नीचे की पट्टी → Animation।
+S Choose one from In, one from Out, then one from Combo. || In से एक, Out से एक, फिर Combo से एक चुनें।
+S Play the clip from the start. || Clip को शुरू से चलाएँ।
+P The clip comes in and goes out with that movement. || Clip उसी चाल से आती और जाती है।
+X The exported video has the same movement. || Export किए video में वही चाल है।
+O In, Out, Combo, Apply to all
+
+# mobile time ⏱️ #f97316 | Clip sound and time | Clip की आवाज़ और समय
+## volume | Volume | Volume | at=m4-bar-40:229,776,66,56 | open=m4-volume:0,480,390,364
+W Select a video clip → bottom bar → Volume. || Video clip चुनें → नीचे की पट्टी → Volume।
+S Move Volume to 0%, 100% and 200%. || Volume को 0%, 100% और 200% पर ले जाएँ।
+S Set Fade In and Fade Out to 2s and play. || Fade In और Fade Out 2s करें और चलाएँ।
+S Turn Mute on and off. || Mute चालू और बंद करें।
+P The sound gets louder or softer at once. The app must not close. || आवाज़ तुरंत कम-ज़्यादा होती है। App बंद नहीं होना चाहिए।
+X The exported video has the same volume and fade. || Export किए video में वही volume और fade है।
+O Volume, Fade In, Fade Out, Mute, Reset, Apply to all
+## cleanup | Audio cleanup | Audio cleanup | at=m4-bar-40:299,776,70,66 | open=m4-cleanup:0,460,390,384
+W Select a video clip → bottom bar → Audio cleanup. || Video clip चुनें → नीचे की पट्टी → Audio cleanup।
+S Use a clip with a fan or road noise and open the tool. || पंखे या सड़क के शोर वाली clip लें और tool खोलें।
+S Change Strength and Low-noise cut. || Strength और Low-noise cut बदलें।
+S Turn Compare on and off while playing. || चलाते समय Compare चालू और बंद करें।
+P The noise is lower and the voice is clear. Compare plays the original sound. || शोर कम है और आवाज़ साफ़ है। Compare से असली आवाज़ चलती है।
+O Strength, Low-noise cut, Compare, Voice clarity, Reset, Apply to all
+## voicefx | Voice effects | Voice effects | at=m4-bar-60:167,776,70,66 | open=m4-voice:0,450,390,394
+W Select a video clip → bottom bar → Voice effects. || Video clip चुनें → नीचे की पट्टी → Voice effects।
+S Tap each voice one by one and listen. || हर आवाज़ एक-एक करके दबाएँ और सुनें।
+S Move Pitch shift to −12 and +12. || Pitch shift को −12 और +12 तक चलाएँ।
+P The voice changes and stays in time with the lips. || आवाज़ बदलती है और होंठों के साथ चलती है।
+O None, Alien, Chipmunk, Ghost, Helium, Monster, Robot, Deep, Echo, Phone, Cave, Megaphone, Pitch shift, Reset
+## extract | Extract audio | Extract audio | at=m4-bar-60:237,776,70,66 | open=m4-extract:0,500,390,344
+W Select a video clip → bottom bar → Extract audio. || Video clip चुनें → नीचे की पट्टी → Extract audio।
+S Open the tool and tap Done. || Tool खोलें और Done दबाएँ।
+S Play, then move the new sound on the timeline. || चलाएँ, फिर नई आवाज़ को timeline पर खिसकाएँ।
+P The sound is heard once, not twice. || आवाज़ एक बार सुनाई देती है, दो बार नहीं।
+T A new green strip appears in the sound row. || Sound की पंक्ति में नई हरी पट्टी आती है।
+O Mute original, Keep video audio, Undo extract, AAC
+C MP3, WAV
+## speed | Speed: Normal and Curve | Speed: Normal और Curve | at=m4-bar-60:322,776,66,56 | open=m4-speed:0,460,390,384
+W Select a video clip → bottom bar → Speed. || Video clip चुनें → नीचे की पट्टी → Speed।
+S Normal: tap 0.5x, 1x, 2x, 5x and drag the ruler. || Normal: 0.5x, 1x, 2x, 5x दबाएँ और ruler खींचें।
+S Curve: choose each ready curve, then drag a point up and down. || Curve: हर तैयार curve चुनें, फिर बिंदु ऊपर-नीचे खींचें।
+S Add a point and remove it. || एक बिंदु जोड़ें और हटाएँ।
+P The video plays faster or slower and the voice keeps its pitch. || Video तेज़ या धीमा चलता है और आवाज़ का सुर वही रहता है।
+T The clip gets shorter or longer. "Duration" shows the new length. || Clip छोटी या लंबी होती है। "Duration" में नई लंबाई दिखती है।
+O Normal, 0.5x, 1x, 2x, 5x, Curve, Customize, Highlight, Montage, Jump cut, Flash in, Flash out, Hero, Bullet, Pulse, Slow end, Add point, Remove
+C 10x and faster, Keep pitch off
+## reverse | Reverse | Reverse | at=m4-bar-89:97,776,66,56 | open=m4-reverse:0,490,390,354
+W Select a video clip → bottom bar → Reverse. || Video clip चुनें → नीचे की पट्टी → Reverse।
+S Open the tool and wait for the progress to finish. || Tool खोलें और progress पूरा होने दें।
+S Tap Preview, then turn on Original order and Mute audio. || Preview दबाएँ, फिर Original order और Mute audio चालू करें।
+P The clip plays from the end to the start. || Clip अंत से शुरू की ओर चलती है।
+T The clip has the same length. || Clip की लंबाई वही रहती है।
+O Preview, Mute audio, Original order, Reset, Apply to all
+## replace | Replace | Replace | at=m4-bar-89:237,776,66,56 | open=m4-replace:0,510,390,334
+W Select a clip → bottom bar → Replace. || Clip चुनें → नीचे की पट्टी → Replace।
+S Put a filter on the clip, then open Replace. || Clip पर filter लगाएँ, फिर Replace खोलें।
+S Choose another video from the row or from Browse gallery. || पंक्ति से या Browse gallery से दूसरा video चुनें।
+P The new video shows with the same filter. || नया video उसी filter के साथ दिखता है।
+T The clip stays at the same place and length. || Clip उसी जगह और उसी लंबाई में रहती है।
+O Keep effects, Browse gallery, Keep audio
+## rearrange | Rearrange clips | Clip का क्रम बदलना | at=m4-bar-89:305,776,72,56 | open=m4-order:0,530,390,314
+W Select a clip → bottom bar → Rearrange. || Clip चुनें → नीचे की पट्टी → Rearrange।
+S Press and hold a clip and drag it to another place. || Clip को दबाकर रखें और दूसरी जगह खींचें।
+S Tap Sort by name, then Reset order. || Sort by name दबाएँ, फिर Reset order।
+T The clips on the timeline follow the new order. || Timeline पर clip नए क्रम में लगती हैं।
+P The video plays in the new order. || Video नए क्रम में चलता है।
+O Show numbers, Sort by name, Reset order
+## duplicate | Duplicate, Copy, Paste | Duplicate, Copy, Paste | at=m11-bar:286,776,66,56 | new
+W Select any clip, overlay, sticker or sound → bottom bar → scroll to the end. || कोई भी clip, overlay, sticker या आवाज़ चुनें → नीचे की पट्टी → अंत तक खिसकाएँ।
+S Tap Copy. The message "Copied" appears. || Copy दबाएँ। "Copied" संदेश आता है।
+S Move the blue line to another place and tap Paste. || नीली रेखा दूसरी जगह ले जाएँ और Paste दबाएँ।
+S Do the same with an overlay and with a sound. || यही overlay और आवाज़ के साथ करें।
+S Tap Duplicate on a clip. || Clip पर Duplicate दबाएँ।
+T A copy with all its settings appears. One Undo removes it. || सारी settings के साथ copy लगती है। एक Undo से हट जाती है।
+B Paste is dim until you copy something. || जब तक कुछ copy न करें Paste हल्का रहता है।
+O Duplicate, Copy, Paste
+## freeze | Freeze frame | Freeze frame | at=m11-bar:203,776,80,56 | new
+W Select a video clip → bottom bar → scroll to the end → Freeze frame. || Video clip चुनें → नीचे की पट्टी → अंत तक खिसकाएँ → Freeze frame।
+S Put the blue line on the picture you want to hold. || नीली रेखा उस तस्वीर पर रखें जिसे रोकना है।
+S Tap Freeze frame and play. || Freeze frame दबाएँ और चलाएँ।
+P The picture stands still for 3 seconds, then the video goes on from there. || तस्वीर 3 सेकंड रुकती है, फिर video वहीं से आगे चलता है।
+T The clip is cut at the blue line and a 3 second photo clip sits between. One Undo removes all. || Clip नीली रेखा पर कटती है और बीच में 3 सेकंड की photo clip आती है। एक Undo से सब वापस।
+
+# mobile text ✍️ #eab308 | Text and titles | Text और titles
+## addtext | Add Text | Text जोड़ना | at=m2-rows:1,776,49,52 | open=m5-add:0,325,390,519
+W Bottom bar → Text. || नीचे की पट्टी → Text।
+S Write Hindi and English words. || हिंदी और अंग्रेज़ी शब्द लिखें।
+S Move the blue box, pull a corner, turn it with the round handle. || नीला डिब्बा खिसकाएँ, कोना खींचें, गोल handle से घुमाएँ।
+S Tap ✓. || ✓ दबाएँ।
+P The words change while you write. Hindi letters join correctly. || लिखते समय शब्द बदलते हैं। हिंदी के अक्षर सही जुड़ते हैं।
+T A golden strip appears in the text row. || Text की पंक्ति में सुनहरी पट्टी आती है।
+X The exported video has the text at the same place and size. || Export किए video में text उसी जगह और उसी size में है।
+## textstyle | Font, Style, Color | Font, Style, Color | at=m5-add:0,450,165,26 | open=m5-font:0,325,390,519
+W Add Text → tabs Font, Style, Color. || Add Text → Font, Style, Color tab।
+S Font: tap Sans, Serif, Mono, Script. || Font: Sans, Serif, Mono, Script दबाएँ।
+S Style: tap B, I, U, aA, the three alignments and each preset. || Style: B, I, U, aA, तीनों alignment और हर preset दबाएँ।
+S Color: tap Solid, Gradient, Custom and move Opacity and Brightness. || Color: Solid, Gradient, Custom दबाएँ और Opacity, Brightness चलाएँ।
+P Each tap changes the text on the picture at once. || हर बार दबाते ही तस्वीर पर text बदलता है।
+O Sans, Serif, Mono, Script, Bold, Italic, Underline, aA, Left, Center, Right, Presets, Font size, Background opacity, Stroke / Outline, Solid, Gradient, Custom, Opacity, Brightness
+C More fonts
+## textfx | Animation, Bubble, Effects, Shadow | Animation, Bubble, Effects, Shadow | at=m5-animation:155,450,235,26 | open=m12-bubble:0,325,390,519 | new
+W Add Text → the other tabs. || Add Text → बाक़ी tab।
+S Animation: choose one In, one Out and one Loop, change Duration. || Animation: एक In, एक Out और एक Loop चुनें, Duration बदलें।
+S Bubble: tap Speech, Comic, Banner, Neon and the others, change the colour and Padding. || Bubble: Speech, Comic, Banner, Neon और बाक़ी दबाएँ, रंग और Padding बदलें।
+S Effects: tap each one, also Glitch RGB, and move Glow intensity. || Effects: हर एक दबाएँ, Glitch RGB भी, और Glow intensity चलाएँ।
+S Effects: move Curved text to the right and to the left. Try a Hindi word too. || Effects: Curved text को दाएँ और बाएँ चलाएँ। हिंदी शब्द भी आज़माएँ।
+S Shadow: turn it on and move the sliders. || Shadow: चालू करें और slider चलाएँ।
+P The text comes, moves and goes as chosen. Box, glow and shadow show around it. || Text चुनी हुई चाल से आता, हिलता और जाता है। उसके चारों ओर डिब्बा, चमक और छाया दिखती है।
+X The exported video shows the same. || Export किए video में भी वही दिखता है।
+O Fade In, Pop Up, Slide Up, Typewriter, Bounce, Zoom In, Blur In, Slide from left, Slide from right, Out, Loop, Speech, Pill Box, Comic, Banner, Neon, Box, Label, Neon Glow, Gold Metallic, Outline Thick, Retro Comic, Glitch RGB, Curved text, Shadow
+## titles | Titles on a clip | Clip पर titles | at=m11-bar:65,776,66,56 | open=m5-titles-style
+W Select a clip → bottom bar → Titles. || Clip चुनें → नीचे की पट्टी → Titles।
+S Choose a template and write your words. || Template चुनें और अपने शब्द लिखें।
+S Change Fonts, Style and Animation. || Fonts, Style और Animation बदलें।
+S Tap "+ Add Text", then Reset. || "+ Add Text" दबाएँ, फिर Reset।
+P The title shows only on this clip. || Title सिर्फ़ इसी clip पर दिखता है।
+T The title strip is as long as the clip. || Title की पट्टी clip जितनी लंबी है।
+O Templates, Fonts, Style, Animation, Apply to all, + Add Text, Reset
+
+# mobile sound 🎵 #10b981 | Sound and voiceover | Sound और voiceover
+## music | Music and My files | Music और My files | at=m2-rows:49,776,49,52 | open=m6-music:0,360,390,484
+W Bottom bar → Sound → Music or My files. || नीचे की पट्टी → Sound → Music या My files।
+S Choose a song from this phone. || Phone से गाना चुनें।
+S Add a second song at another time. || दूसरा गाना दूसरे समय पर जोड़ें।
+S Trim both and play. || दोनों को trim करें और चलाएँ।
+P The song plays with the video. || गाना video के साथ चलता है।
+T A green strip with a real wave appears. "Add audio" goes away. || असली लहर वाली हरी पट्टी आती है। "Add audio" हट जाता है।
+O Choose a song from this phone, Device audio, Search, Add
+C Online music library, Downloads, Favorites, Import folder
+## sfx | Sound effects | Sound effects | at=m6-sfx:60,412,110,24 | open=m6-sfx:0,360,390,484
+W Bottom bar → Sound → Sound effects. || नीचे की पट्टी → Sound → Sound effects।
+S Tap ▶ on some sounds to listen. || कुछ आवाज़ों पर ▶ दबाकर सुनें।
+S Open each chip: Whoosh, Click, Transition, Pop, Impact. || हर chip खोलें: Whoosh, Click, Transition, Pop, Impact।
+S Tap Add. || Add दबाएँ।
+P ▶ only plays the sound. It is not added. || ▶ सिर्फ़ आवाज़ सुनाता है। वह जुड़ती नहीं।
+T Add puts the sound at the blue line. || Add से आवाज़ नीली रेखा पर लगती है।
+O Search, All, Whoosh, Click, Transition, Pop, Impact, Add
+## fromvideo | Extract from video and Record | Extract from video और Record | at=m6-extract:170,412,125,24 | open=m6-sound-record:0,360,390,484
+W Bottom bar → Sound → Extract from video, and Record. || नीचे की पट्टी → Sound → Extract from video, और Record।
+S Extract from video: choose a video from the phone. || Extract from video: phone से video चुनें।
+S Record: tap the red button, speak, tap again. || Record: लाल बटन दबाएँ, बोलें, फिर दबाएँ।
+T Only the sound of that video is added. The recording is added too. || उस video की सिर्फ़ आवाज़ जुड़ती है। Recording भी जुड़ती है।
+O Choose video, Record, Undo, Countdown, Mute video while recording, Script reader
+## soundtools | Volume, Fade, Beat sync, Voice changer | Volume, Fade, Beat sync, Voice changer | at=m6-music:0,790,390,54
+W Bottom row of the Sound sheet. Or select a sound on the timeline. || Sound sheet की सबसे नीचे की पंक्ति। या timeline पर आवाज़ चुनें।
+S Change Volume and Fade in/out. || Volume और Fade in/out बदलें।
+S Tap Beat sync. || Beat sync दबाएँ।
+S Choose a voice in Voice changer. || Voice changer में आवाज़ चुनें।
+P Only this sound changes. The app must not close. || सिर्फ़ यही आवाज़ बदलती है। App बंद नहीं होना चाहिए।
+T Beat sync puts yellow dots on the strip. || Beat sync से पट्टी पर पीले बिंदु आते हैं।
+O Volume, Fade in/out, Beat sync, Voice changer, Split, Delete
+## vorecord | Voiceover: Record | Voiceover: Record | at=m2-rows:246,776,49,52 | open=m6-vo-record:0,360,390,484
+W Bottom bar → Voiceover → Record. || नीचे की पट्टी → Voiceover → Record।
+S Turn Script reader on and write your script. || Script reader चालू करें और अपनी script लिखें।
+S Tap the red button. After 3-2-1 speak, then tap again. || लाल बटन दबाएँ। 3-2-1 के बाद बोलें, फिर दबाएँ।
+S Tap Undo and record again. || Undo दबाएँ और फिर record करें।
+P The video plays silently while you record. The script moves up. || Record करते समय video चुप चलता है। Script ऊपर खिसकती है।
+T A blue strip appears where you spoke. || जहाँ बोला वहाँ नीली पट्टी आती है।
+O Script reader, Scroll speed, Text size, Countdown, Undo, Mute video while recording
+## vokeep | Voiceover does not delete music | Voiceover से music नहीं हटता | at=m2-rows:195,645,195,70 | new
+W The sound row, with a song on it. || Sound की पंक्ति, जिस पर गाना लगा हो।
+S Add a song over the whole video. || पूरे video पर गाना लगाएँ।
+S Record a voiceover in the middle. || बीच में voiceover record करें।
+S Record once more at the same place. || उसी जगह एक बार और record करें।
+T The song stays whole. Only the old voiceover at that place is replaced. || गाना पूरा रहता है। सिर्फ़ उस जगह का पुराना voiceover बदलता है।
+P Song and voice are heard together. || गाना और आवाज़ साथ सुनाई देते हैं।
+## votools | Enhance, Volume, Speed, Fade, Delete | Enhance, Volume, Speed, Fade, Delete | at=m6-vo-volume:0,790,390,54 | open=m6-vo-enhance:0,360,390,484
+W Bottom bar → Voiceover → tools at the very bottom. || नीचे की पट्टी → Voiceover → सबसे नीचे के tool।
+S Enhance: turn on and try Studio, Warm, Podcast, Crisp. || Enhance: चालू करें और Studio, Warm, Podcast, Crisp आज़माएँ।
+S Volume: 0 to 200%, then turn on "Lower music while you speak". || Volume: 0 से 200%, फिर "Lower music while you speak" चालू करें।
+S Speed: 0.8x, 1.2x, 1.5x. Fade: 2s in and out, then Linear, Smooth and Fast one by one. || Speed: 0.8x, 1.2x, 1.5x। Fade: आने और जाने में 2s, फिर Linear, Smooth और Fast एक-एक करके।
+S Delete the voiceover, then Undo. || Voiceover हटाएँ, फिर Undo करें।
+P The music goes down while you speak and comes back after. || बोलते समय music धीमा होता है और बाद में वापस आता है।
+O Voice enhance, Noise reduction, Voice clarity, Studio, Warm, Podcast, Crisp, Volume, Lower music while you speak, Voiceover speed, Fade In, Fade Out, Linear, Smooth, Fast, Delete
+
+# mobile overlay 🖼️ #a855f7 | Overlay and stickers | Overlay और stickers
+## ovadd | Add an overlay | Overlay जोड़ना | at=m2-rows:97,776,49,52 | open=m7-ov-main:0,450,390,394
+W Bottom bar → Overlay. || नीचे की पट्टी → Overlay।
+S Tap "+ Add" and choose a video or photo. || "+ Add" दबाएँ और video या photo चुनें।
+S Drag it on the preview, pinch it, turn it. || Preview पर खींचें, pinch करें, घुमाएँ।
+S Try the icons for mute, delete and replace. || Mute, हटाने और बदलने के निशान आज़माएँ।
+P The second picture stands over the video. || दूसरी तस्वीर video के ऊपर रहती है।
+T A purple strip with a small picture and name appears. || छोटी तस्वीर और नाम वाली बैंगनी पट्टी आती है।
+X The exported video has it at the same place, size and time. || Export किए video में वह उसी जगह, size और समय पर है।
+O + Add, Mute, Delete, Replace, Videos and photos in this project
+## ovblend | Blend mode | Blend mode | at=m7-ov-main:66,790,65,54 | open=m7-ov-blend:0,450,390,394 | new
+W Bottom bar → Overlay → Blend mode. || नीचे की पट्टी → Overlay → Blend mode।
+S Choose a photo overlay and tap each mode. || Photo वाला overlay चुनें और हर तरीक़ा दबाएँ।
+S Do the same with a video overlay. || यही video वाले overlay पर करें।
+S Move Opacity to 50%. || Opacity 50% करें।
+S Export and compare. || Export करके मिलाएँ।
+P Multiply and Darken make it darker, Screen and Lighten brighter, Overlay stronger. || Multiply और Darken से गहरा, Screen और Lighten से उजला, Overlay से रंग तेज़ होते हैं।
+B Each tile already shows how your picture will look. || हर tile पहले से दिखाता है कि आपकी तस्वीर कैसी लगेगी।
+X The exported video looks the same as the preview. || Export किया video preview जैसा ही दिखता है।
+O Normal, Overlay, Screen, Multiply, Lighten, Darken, Opacity
+## ovchroma | Overlay: Chroma key and Mask together | Overlay: Chroma key और Mask साथ | at=m7-ov-main:0,790,195,54 | open=m7-ov-mask-on | new
+W Bottom bar → Overlay → Chroma key, Mask. || नीचे की पट्टी → Overlay → Chroma key, Mask।
+S Add a green screen photo and tap the green colour in Chroma key. || हरे परदे वाली photo जोड़ें और Chroma key में हरा रंग दबाएँ।
+S Now open Mask and choose Circle. || अब Mask खोलें और Circle चुनें।
+S Change Strength, Soft edge and Feather. || Strength, Soft edge और Feather बदलें।
+P Both work together: the green is gone and the picture is round. || दोनों साथ काम करते हैं: हरा रंग हट गया और तस्वीर गोल है।
+X The same in the exported video. || Export किए video में भी वही।
+O Auto remove background, Pick a colour, Strength, Soft edge, More settings, Mask shape, Feather, Invert Mask
+## ovtools | Overlay: Opacity, Replace, Transform and more | Overlay: Opacity, Replace, Transform और बाक़ी | at=m7-ov-main:195,790,195,54 | open=m7-ov-transform:0,450,390,394
+W Bottom bar → Overlay, or select an overlay on the timeline. || नीचे की पट्टी → Overlay, या timeline पर overlay चुनें।
+S Change Opacity, Replace the picture, use Transform. || Opacity बदलें, Replace से तस्वीर बदलें, Transform चलाएँ।
+S Select the overlay on the timeline and scroll the bottom bar to the other tools. || Timeline पर overlay चुनें और नीचे की पट्टी में बाक़ी tool तक खिसकाएँ।
+S Trim it, move it to another time, split it. || Trim करें, दूसरे समय पर खिसकाएँ, split करें।
+P Every change is only on the overlay, not on the main video. || हर बदलाव सिर्फ़ overlay पर होता है, मुख्य video पर नहीं।
+T The purple strip follows the new time and length. || बैंगनी पट्टी नए समय और लंबाई के हिसाब से बदलती है।
+O Opacity, Replace, Transform, Split, Filters, Effects, Adjust, Crop, Volume, Speed, Duplicate, Delete
+## sticker | Stickers, GIFs, Emoji | Stickers, GIFs, Emoji | at=m2-rows:147,776,49,52 | open=m7-st-add:0,450,390,394
+W Bottom bar → Sticker. || नीचे की पट्टी → Sticker।
+S Search a word, then open Stickers, GIFs and Emoji. || कोई शब्द खोजें, फिर Stickers, GIFs और Emoji खोलें।
+S Tap one of each kind. || हर तरह का एक दबाएँ।
+S Move and pinch it on the preview. || Preview पर खिसकाएँ और pinch करें।
+P The sticker appears in the middle. GIFs move. || Sticker बीच में आता है। GIF हिलते हैं।
+T A purple strip of 3 seconds appears. || 3 सेकंड की बैंगनी पट्टी आती है।
+X The exported video has the sticker, and GIFs move there too. || Export किए video में sticker है और GIF वहाँ भी हिलते हैं।
+O Search, All, Stickers, GIFs, Emoji
+## stickertools | Sticker: Animation, Opacity, Transform, Duplicate, Delete | Sticker: Animation, Opacity, Transform, Duplicate, Delete | at=m7-st-add:65,790,325,54 | open=m7-st-animation:0,450,390,394
+W Bottom bar → Sticker → tools at the very bottom. || नीचे की पट्टी → Sticker → सबसे नीचे के tool।
+S Animation: choose one In, one Out, one Loop. || Animation: एक In, एक Out, एक Loop चुनें।
+S Change Opacity and Transform. || Opacity और Transform बदलें।
+S Tap Duplicate, then Delete. || Duplicate दबाएँ, फिर Delete।
+P The sticker comes, moves and goes as chosen. || Sticker चुनी हुई चाल से आता, हिलता और जाता है।
+T Duplicate adds one more strip. Delete removes it. || Duplicate से एक और पट्टी आती है। Delete से हटती है।
+O None, Fade, Pop, Slide up, Bounce, Spin, Zoom, Wiggle, Out, Loop, More animations, Opacity, Transform, Duplicate, Delete
+C Animation length
+
+# mobile captions 💬 #06b6d4 | Captions | Captions
+## capauto | Auto captions, manual, subtitle file | Auto captions, manual, subtitle file | at=m2-rows:196,776,49,52 | open=m8-auto:0,370,390,474
+W Bottom bar → Captions → Auto. || नीचे की पट्टी → Captions → Auto।
+S Choose the language and tap Generate captions. || भाषा चुनें और Generate captions दबाएँ।
+S Tap Manual captions and write a line yourself. || Manual captions दबाएँ और एक line ख़ुद लिखें।
+S Tap Upload subtitles and choose an .srt or .vtt file. || Upload subtitles दबाएँ और .srt या .vtt file चुनें।
+P Words show at the time they are spoken. || शब्द उसी समय दिखते हैं जब बोले जाते हैं।
+T Caption strips appear in the text row. || Text की पंक्ति में caption की पट्टियाँ आती हैं।
+O Language, Source, Translate, Generate captions, Manual captions, Upload subtitles, Quick style
+C Translate to Hindi
+## capstyle | Caption style | Caption का style | at=m8-style:65,790,65,54 | open=m8-style:0,370,390,474
+W Captions → Style. || Captions → Style।
+S Open each chip and tap each style. || हर chip खोलें और हर style दबाएँ।
+S Play and look at the highlighted word. || चलाएँ और रंगीन शब्द को देखें।
+P The caption changes at once. The spoken word is highlighted. || Caption तुरंत बदलता है। बोला जा रहा शब्द अलग रंग में है।
+X The exported video has the same style. || Export किए video में वही style है।
+O All, Trending, Minimal, Neon, Karaoke, Bold
+## capown | Captions: your own look | Captions: अपना रूप | at=m12-caption-own:14,440,110,28 | open=m12-caption-own:0,370,390,474 | new
+W Captions → Style → Your own look (the first button). || Captions → Style → Your own look (पहला बटन)।
+S Choose Sans, Serif or Mono and move Size. || Sans, Serif या Mono चुनें और Size चलाएँ।
+S Tap Text color, Highlight color, Outline and Background box and choose a colour in each. || Text color, Highlight color, Outline और Background box दबाएँ और हर एक में रंग चुनें।
+S Tap None in Outline and in Background box. Turn Shadow on. || Outline और Background box में None दबाएँ। Shadow चालू करें।
+S Tap Reset. || Reset दबाएँ।
+P The caption changes at once. The word being spoken has the highlight colour. Reset brings the ready style back. || Caption तुरंत बदलता है। बोला जा रहा शब्द Highlight color में दिखता है। Reset से तैयार style वापस आता है।
+X The exported video has the same colours and size. || Export किए video में वही रंग और size है।
+O Sans, Serif, Mono, Size, Text color, Highlight color, Outline, Background box, None, Shadow, Reset
+## capanim | Caption animation: In, Out, Loop | Caption का animation: In, Out, Loop | at=m8-animation:130,790,65,54 | open=m11-caption-loop:0,370,390,474 | new
+W Captions → Animation. || Captions → Animation।
+S In: tap each tile and play. || In: हर tile दबाएँ और चलाएँ।
+S Choose "Word by word" and then "Pop in". || "Word by word" चुनें और फिर "Pop in"।
+S Out: tap each tile. Loop: tap each tile. || Out: हर tile दबाएँ। Loop: हर tile दबाएँ।
+S Change the style and check that the animation is still there. || Style बदलें और देखें कि animation अब भी है।
+S Export and compare. || Export करके मिलाएँ।
+P The line comes, moves and goes as chosen. With "Word by word" every word comes that way. || Line चुनी हुई चाल से आती, हिलती और जाती है। "Word by word" में हर शब्द वैसे आता है।
+X The exported video has the same movement. || Export किए video में वही चाल है।
+O Whole line, Word by word, Typewriter, Fade in, Pop in, Slide up, Bounce, Zoom in, Fade out, Pop out, Slide down, Zoom out, Pulse, Shake, Wave, Glow
+## capedit | Edit text and Delete | Edit text और Delete | at=m8-edit:195,790,65,54 | open=m8-edit:0,370,390,474
+W Captions → Edit text, Delete. Or tap a caption on the timeline. || Captions → Edit text, Delete। या timeline पर caption दबाएँ।
+S Correct a word. || एक शब्द ठीक करें।
+S Tap Split, then Merge, then turn Timing on and move it. || Split दबाएँ, फिर Merge, फिर Timing चालू करके खिसकाएँ।
+S Tap "Add a line here". || "Add a line here" दबाएँ।
+S Open Delete, then use Undo. || Delete खोलें, फिर Undo करें।
+P The corrected word shows at once. || ठीक किया शब्द तुरंत दिखता है।
+T Split makes two strips, Merge makes one. || Split से दो पट्टियाँ, Merge से एक।
+O Split, Merge, Timing, Add a line here, Delete
+C Bilingual
+
+# mobile back 🌈 #f43f5e | Background and ratio | Background और ratio
+## back | Background: Color, Blur, Pattern, Image, Reset | Background: Color, Blur, Pattern, Image, Reset | at=m2-rows:295,776,49,52 | open=m9-color:0,410,390,434
+W Bottom bar → BG. || नीचे की पट्टी → BG।
+S First make the video smaller, or tap "Fit" if the sheet asks. || पहले video को छोटा करें, या sheet पूछे तो "Fit" दबाएँ।
+S Color: tap colours, gradients and your own colour. || Color: रंग, gradient और अपना रंग दबाएँ।
+S Blur: try 25, 50, 75 and 100%. || Blur: 25, 50, 75 और 100% आज़माएँ।
+S Pattern: tap each. Image: upload a photo. || Pattern: हर एक दबाएँ। Image: photo upload करें।
+S Reset, then bring the last one back. || Reset करें, फिर पिछला वापस लाएँ।
+P The empty place behind the video fills with your choice. || Video के पीछे की ख़ाली जगह आपकी पसंद से भरती है।
+X The exported video has the same background. || Export किए video में वही background है।
+O Solid colors, Gradient presets, Blur, Studio dark, Street bokeh, Paper grain, Abstract wave, Wood desk, Minimal grid, Upload image, Reset
+C Different background for each clip
+## mdrop | Dropper: pick a colour from the picture | Dropper: तस्वीर से रंग उठाना | at=m11-dropper:52,525,182,32 | open=m11-dropper | new
+W BG → Color → colour wheel → Dropper. Also in Remove background → Chroma key → Color Picker. || BG → Color → रंगीन गोला → Dropper। Remove background → Chroma key → Color Picker में भी।
+S Tap Dropper. || Dropper दबाएँ।
+S Put your finger anywhere and move it. The ring moves with it. || उँगली कहीं भी रखें और खिसकाएँ। गोला साथ चलता है।
+S Stop on a colour, then tap Done. || किसी रंग पर रोकें, फिर Done दबाएँ।
+P The picture shows through the yellow ring. The dot in the middle, the lines and the ring take the colour under the dot. || पीले गोले के अंदर से तस्वीर दिखती है। बीच का बिंदु, लकीरें और घेरा बिंदु के नीचे वाले रंग के हो जाते हैं।
+B The colour box and the code change while you move. || खिसकाते समय रंग का खाना और code बदलते हैं।
+## ratio | Aspect ratio, Fit and Fill | Aspect ratio, Fit और Fill | at=m2-rows:343,776,47,52 | open=m9-ratio:0,470,390,374
+W Bottom bar → Ratio. Or the small 9:16 button on the preview. || नीचे की पट्टी → Ratio। या preview पर छोटा 9:16 बटन।
+S Tap each ratio. || हर ratio दबाएँ।
+S Change between Fit and Fill. || Fit और Fill के बीच बदलें।
+P The frame changes shape. Fit shows the whole video, Fill leaves no empty place. || चौखटे का आकार बदलता है। Fit में पूरा video दिखता है, Fill में ख़ाली जगह नहीं बचती।
+X The exported video has the chosen shape. || Export किया video चुने हुए आकार का है।
+O Original, 9:16, 1:1, 16:9, 4:5, 4:3, 21:9, Fit, Fill
+
+# mobile pro ⚡ #6366f1 | Keyframe, tracks and beats | Keyframe, tracks और beats
+## keyframe | Keyframe | Keyframe | at=m11-bar:134,776,68,56 | open=m10-keys
+W Select a clip → bottom bar → Keyframe. The ◇ icon above the timeline adds one quickly. || Clip चुनें → नीचे की पट्टी → Keyframe। Timeline के ऊपर ◇ निशान से जल्दी लगता है।
+S Add a keyframe at the start. || शुरू में keyframe लगाएँ।
+S Go 2 seconds ahead and change Position or Scale. || 2 सेकंड आगे जाएँ और Position या Scale बदलें।
+S Tap each easing and play. || हर easing दबाएँ और चलाएँ।
+S Use Prev, Next, Remove and Reset. || Prev, Next, Remove और Reset चलाएँ।
+P The clip moves smoothly from the first keyframe to the second. || Clip पहले keyframe से दूसरे तक smooth चलती है।
+T White ◆ marks appear on the clip. || Clip पर सफ़ेद ◆ निशान आते हैं।
+X The exported video has the same movement. || Export किए video में वही चाल है।
+O Position, Scale, Rotation, Opacity, Linear, Ease in, Ease out, Ease in-out, Bounce, Prev, Next, Remove, Reset
+C Volume keyframes
+## tracks | Multi-track and PiP | Multi-track और PiP | at=m10-bar:229,776,49,52 | open=m10-tracks
+W Bottom bar → scroll right → Tracks. || नीचे की पट्टी → दाईं ओर खिसकाएँ → Tracks।
+S Add two overlays at the same time, then open Tracks. || एक ही समय पर दो overlay जोड़ें, फिर Tracks खोलें।
+S Tap each layer. Change blend and Opacity. || हर layer दबाएँ। Blend और Opacity बदलें।
+S Tap "+ Add layer". || "+ Add layer" दबाएँ।
+P The chosen layer gets the yellow frame. Changes are only on that layer. || चुनी हुई layer पर पीला चौखटा आता है। बदलाव सिर्फ़ उसी पर होता है।
+B For the main video the blend buttons are not shown. || मुख्य video के लिए blend के बटन नहीं दिखते।
+## beats | Timeline and beats | Timeline और beats | at=m10-bar:278,776,49,52 | open=m10-beats:0,470,390,374
+W Bottom bar → scroll right → Beats. || नीचे की पट्टी → दाईं ओर खिसकाएँ → Beats।
+S Add a song, then tap Auto beat sync. || गाना जोड़ें, फिर Auto beat sync दबाएँ।
+S Tap Add marker at two places. || दो जगह Add marker दबाएँ।
+S Turn Auto-snap and Haptics on, close, and trim a clip near a dot. || Auto-snap और Haptics चालू करें, बंद करें, और बिंदु के पास clip trim करें।
+T Yellow ◆ marks and dots show. The clip edge sticks to them. || पीले ◆ निशान और बिंदु दिखते हैं। Clip का किनारा उन पर चिपकता है।
+X The phone vibrates at each dot when Haptics is on. || Haptics चालू हो तो हर बिंदु पर phone काँपता है।
+O Auto beat sync, Add marker, Haptics, Auto-snap
+
+# mobile export 📤 #84cc16 | Export | Export
+## export | Export settings and finished video | Export की settings और तैयार video | at=m2-picked:243,12,91,36 | open=m3-export:0,260,390,584
+W Export button at the top. || ऊपर Export बटन।
+S Choose Resolution, Frame rate, Bitrate and Aspect ratio. || Resolution, Frame rate, Bitrate और Aspect ratio चुनें।
+S Tap Export Video. || Export Video दबाएँ।
+S Leave the app for a minute and come back. || एक मिनट के लिए app से बाहर जाएँ और वापस आएँ।
+S Open the finished video in the gallery. || तैयार video को gallery में खोलें।
+P The progress moves on and does not stop when you leave the app. || Progress चलता रहता है और app से बाहर जाने पर नहीं रुकता।
+X Picture, text, stickers, sound and length are the same as in the preview. || तस्वीर, text, stickers, आवाज़ और लंबाई preview जैसी ही हैं।
+O 480P, 720P, 1080P, 4K, 8K, 24, 25, 30, 50, 60, Bitrate, Aspect Ratio, Remove watermark
+
+# mobile more ⚡ #6366f1 | More tools | More tools
+## mpresets | Presets | Presets | at=m12-menu:341,776,49,52 | open=m12-presets:0,449,390,395 | new
+W Swipe the bottom bar to the end → More tools → Presets. || नीचे की पट्टी को अंत तक खिसकाएँ → More tools → Presets।
+S Tap each preset and move Intensity. || हर preset दबाएँ और Intensity चलाएँ।
+S Change colours in Adjust, then tap "Save current as preset" and give it a name. || Adjust में रंग बदलें, फिर "Save current as preset" दबाएँ और नाम दें।
+S Close with the round ✕, open again and close with Done. || गोल ✕ से बंद करें, फिर खोलें और Done से बंद करें।
+P The picture changes at once. ✕ brings the old picture back, Done keeps the new one. || तस्वीर तुरंत बदलती है। ✕ से पुरानी तस्वीर वापस आती है, Done से नई रहती है।
+O None, Cinematic Vlog, Warm Teal & Orange, Crisp 4K Sharp, Moody Dark Story, Retro Film, Travel Pop, Intensity, Save current as preset
+## mcurves | Curves and Color wheels | Curves और Color wheels | at=m12-curves:86,518,158,28 | open=m12-wheels:0,449,390,395 | new
+W More tools → Curves, Color wheels. || More tools → Curves, Color wheels।
+S Curves: drag the line up in RGB, Red, Green and Blue. || Curves: RGB, Red, Green और Blue में लकीर को ऊपर खींचें।
+S Color wheels: drag the dot in Shadows, Midtones and Highlights. || Color wheels: Shadows, Midtones और Highlights में बिंदु खींचें।
+P Line up = brighter. The wheel dot gives its colour to the dark, middle or bright part. || लकीर ऊपर = ज़्यादा चमक। गोले का बिंदु गहरे, बीच के या चमकीले हिस्से को अपना रंग देता है।
+X The exported video has the same colours. || Export किए video में वही रंग है।
+O RGB, Red, Green, Blue, Reset curve, Intensity, Shadows, Midtones, Highlights, Brightness, Overall saturation
+## mmarkers | Markers and chapters | Markers और chapters | at=m12-curves:260,518,75,28 | open=m12-markers:0,449,390,395 | new
+W More tools → Markers. || More tools → Markers।
+S Tap Marker at playhead and give it a name. || Marker at playhead दबाएँ और नाम दें।
+S Tap Copy chapters for YouTube, then paste in Notes. || Copy chapters for YouTube दबाएँ, फिर Notes में paste करें।
+P "Copied" shows. The pasted text has the time and the name of each marker. || "Copied" दिखता है। Paste किए text में हर marker का समय और नाम है।
+O Marker at playhead, Markers on the beat, Rename, Delete, Copy chapters for YouTube
+## mduck | Auto ducking, Scene cuts, Audio mixer | Auto ducking, Scene cuts, Audio mixer | at=m12-mixer:82,518,94,28 | open=m12-mixer:0,449,390,395 | new
+W More tools → swipe the buttons at the top. || More tools → ऊपर के बटन खिसकाएँ।
+S Auto ducking: with a song and a voiceover, choose 30% and tap Apply. || Auto ducking: गाना और voiceover हो, तो 30% चुनें और Apply दबाएँ।
+S Scene cuts: select a video with several shots, tap Find scene cuts, then cut. || Scene cuts: कई shot वाला video चुनें, Find scene cuts दबाएँ, फिर काटें।
+S Audio mixer: change Video and Music, then tap Solo next to Music and tap it again. || Audio mixer: Video और Music बदलें, फिर Music के पास Solo दबाएँ और दोबारा दबाएँ।
+P With Solo only the music is heard. The second tap brings every sound back. || Solo से सिर्फ़ music सुनाई देता है। दोबारा दबाने से हर आवाज़ वापस आती है।
+O Auto ducking, Scene cuts, Audio mixer, Solo
+C Left / right balance, Limiter, Level meters
+## mscopes | Video scopes and Edit by text | Video scopes और Edit by text | at=m12-text:184,518,198,28 | open=m12-scopes:0,449,390,395 | new
+W More tools → Video scopes, Edit by text. || More tools → Video scopes, Edit by text।
+S Video scopes: move the playhead and look at the graphs. || Video scopes: playhead चलाएँ और graph देखें।
+S Edit by text: make captions first, then tap the scissors on a line. || Edit by text: पहले captions बनाएँ, फिर किसी line पर कैंची दबाएँ।
+T That part of the video is cut out and the rest joins. || Video का वह हिस्सा कट जाता है और बाक़ी जुड़ जाता है।
+O Histogram, RGB waveform, Vectorscope, Edit by text
+C Remove filler words

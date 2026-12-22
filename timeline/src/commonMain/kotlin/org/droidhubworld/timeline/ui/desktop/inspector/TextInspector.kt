@@ -38,7 +38,7 @@ import org.droidhubworld.timeline.ui.desktop.*
 import org.droidhubworld.timeline.ui.desktop.library.*
 import kotlin.math.round
 
-private val INKS = listOf("#FFFFFF", "#FFD60A", "#FF3B30", "#00E5FF", "#000000")
+internal val TEXT_INKS = listOf("#FFFFFF", "#FFD60A", "#FF3B30", "#00E5FF", "#000000")
 
 /** Clip ka ek text, aur use badalne wale `(Timeline) -> Timeline`. */
 internal class TextPick(val timeline: Timeline, val clip: Int, val line: Int) {
@@ -68,7 +68,7 @@ internal fun TextInspector(state: DeskState, run: DeskCommands, at: Picked) {
     val reset = {
         edits.once(when (tab) {
             0 -> p.item { t -> t.copy(color = "white", size = TextItem().size, look = t.style.let { l -> TextLook(second = "", stroke = l.stroke, shade = l.shade, plate = l.plate, glow = l.glow, inSeconds = l.inSeconds, out = l.out, outSeconds = l.outSeconds, loop = l.loop) }.write()) }
-            1 -> p.item { t -> t.copy(color = "white", look = t.style.copy(second = "", stroke = null, shade = TextShade(), plate = null, glow = null).write()) }
+            1 -> p.item { t -> t.copy(color = "white", look = t.style.copy(second = "", stroke = null, shade = TextShade(), plate = null, glow = null, glitch = false).write()) }
             else -> p.item { t -> t.copy(anim = TextItem().anim, look = t.style.copy(inSeconds = 0.0, out = "", outSeconds = 0.0, loop = "").write()) }
         })
     }
@@ -116,7 +116,7 @@ private fun ColumnScope.Basic(p: TextPick, state: DeskState, edits: Edits, run: 
         s.prop(Prop.LEFT, 3).forEachIndexed { i, name -> Glyph(name, many && l.align == i - 1, many, { edits.once(p.look { it.copy(align = i - 1) }) }) { c -> lines(c, i - 1) } }
         Glyph(s.prop(Prop.JUSTIFY), onClick = run.soon) { c -> lines(c.copy(alpha = .5f), 2) }
     }
-    ColorRow(s.prop(Prop.TEXT_COLOR), if (p.item.color == "white") "#FFFFFF" else p.item.color, INKS, edits) { c -> p.item { it.copy(color = c, look = it.style.copy(second = "").write()) } }
+    ColorRow(s.prop(Prop.TEXT_COLOR), if (p.item.color == "white") "#FFFFFF" else p.item.color, TEXT_INKS, edits) { c -> p.item { it.copy(color = c, look = it.style.copy(second = "").write()) } }
     SlideRow(s.opacity.replace('\n', ' '), p.look.opacity * 100, 0.0..100.0, edits, "%", rest = 100.0, color = Ed.Accent) { v -> p.look { it.copy(opacity = v / 100) } }
     Rule()
     Extras(p, edits, details = false)
@@ -173,13 +173,13 @@ private fun ColumnScope.Extras(p: TextPick, edits: Edits, details: Boolean) {
     val l = p.look
     SwitchRow(s.prop(Prop.OUTLINE), l.stroke != null) { on -> edits.once(p.look { it.copy(stroke = if (on) TextStroke() else null) }) }
     if (details) l.stroke?.let { v ->
-        ColorRow(s.prop(Prop.COLOR), v.color, INKS, edits) { c -> p.look { it.copy(stroke = it.stroke?.copy(color = c)) } }
+        ColorRow(s.prop(Prop.COLOR), v.color, TEXT_INKS, edits) { c -> p.look { it.copy(stroke = it.stroke?.copy(color = c)) } }
         SlideRow(s.prop(Prop.MASK_WIDTH), v.width, 1.0..30.0, edits, "px", rest = 8.0) { n -> p.look { it.copy(stroke = it.stroke?.copy(width = n)) } }
         Rule()
     }
     SwitchRow(s.prop(Prop.SHADOW), l.shade != null) { on -> edits.once(p.look { it.copy(shade = if (on) TextShade() else null) }) }
     if (details) l.shade?.let { v ->
-        ColorRow(s.prop(Prop.COLOR), v.color, INKS, edits) { c -> p.look { it.copy(shade = it.shade?.copy(color = c)) } }
+        ColorRow(s.prop(Prop.COLOR), v.color, TEXT_INKS, edits) { c -> p.look { it.copy(shade = it.shade?.copy(color = c)) } }
         SlideRow(s.prop(Prop.BLUR), v.blur, 0.0..60.0, edits, "px", rest = 18.0) { n -> p.look { it.copy(shade = it.shade?.copy(blur = n)) } }
         SlideRow(s.prop(Prop.DISTANCE), v.far, 0.0..60.0, edits, "px", rest = 6.0) { n -> p.look { it.copy(shade = it.shade?.copy(far = n)) } }
         SlideRow(s.prop(Prop.ANGLE), v.angle, 0.0..360.0, edits, "°", rest = 90.0) { n -> p.look { it.copy(shade = it.shade?.copy(angle = n)) } }
@@ -188,7 +188,9 @@ private fun ColumnScope.Extras(p: TextPick, edits: Edits, details: Boolean) {
     }
     SwitchRow(s.prop(Prop.PLATE), l.plate != null) { on -> edits.once(p.look { it.copy(plate = if (on) TextPlate() else null) }) }
     if (details) l.plate?.let { v ->
-        ColorRow(s.prop(Prop.COLOR), v.color, INKS, edits) { c -> p.look { it.copy(plate = it.plate?.copy(color = c)) } }
+        val names = s.prop(Prop.TX_BUBBLES).split(',')
+        Cards(listOf("") + PlateShape.KINDS) { i, kind, m -> Pick(names[listOf(6, 1, 3, 4, 5)[i]], v.kind == kind, m) { edits.once(p.look { it.copy(plate = it.plate?.copy(kind = kind)) }) } }
+        ColorRow(s.prop(Prop.COLOR), v.color, TEXT_INKS, edits) { c -> p.look { it.copy(plate = it.plate?.copy(color = c)) } }
         SlideRow(s.opacity.replace('\n', ' '), v.alpha * 100, 0.0..100.0, edits, "%", rest = 60.0) { n -> p.look { it.copy(plate = it.plate?.copy(alpha = n / 100)) } }
         SlideRow(s.prop(Prop.CORNERS), v.round, 0.0..80.0, edits, "px", rest = 16.0) { n -> p.look { it.copy(plate = it.plate?.copy(round = n)) } }
         SlideRow(s.prop(Prop.PADDING), v.pad, 0.0..80.0, edits, "px", rest = 24.0) { n -> p.look { it.copy(plate = it.plate?.copy(pad = n)) } }
@@ -197,7 +199,7 @@ private fun ColumnScope.Extras(p: TextPick, edits: Edits, details: Boolean) {
     if (details) {
         SwitchRow(s.prop(Prop.GLOW), l.glow != null) { on -> edits.once(p.look { it.copy(glow = if (on) TextGlow() else null) }) }
         l.glow?.let { v ->
-            ColorRow(s.prop(Prop.COLOR), v.color, INKS, edits) { c -> p.look { it.copy(glow = it.glow?.copy(color = c)) } }
+            ColorRow(s.prop(Prop.COLOR), v.color, TEXT_INKS, edits) { c -> p.look { it.copy(glow = it.glow?.copy(color = c)) } }
             SlideRow(s.prop(Prop.SIZE), v.size, 4.0..100.0, edits, "px", rest = 40.0) { n -> p.look { it.copy(glow = it.glow?.copy(size = n)) } }
         }
     }
@@ -223,12 +225,13 @@ private fun ColumnScope.Style(p: TextPick, edits: Edits, run: DeskCommands) {
         }
     }
     // sunehra bhi gradient hai: pehla rang badalte hi neeche wala apna
-    ColorRow(s.prop(Prop.COLOR), flat(p.item.color), INKS, edits) { c -> p.item { it.copy(color = c, look = it.style.let { l -> if (it.color == "gold" && l.second.isEmpty()) l.copy(second = "#B47A17") else l }.write()) } }
-    if (fade != null) ColorRow(s.prop(Prop.SECOND_COLOR), p.look.second.ifEmpty { "#B47A17" }, INKS, edits) { c -> p.item { it.copy(color = flat(it.color), look = it.style.copy(second = c).write()) } }
+    ColorRow(s.prop(Prop.COLOR), flat(p.item.color), TEXT_INKS, edits) { c -> p.item { it.copy(color = c, look = it.style.let { l -> if (it.color == "gold" && l.second.isEmpty()) l.copy(second = "#B47A17") else l }.write()) } }
+    if (fade != null) ColorRow(s.prop(Prop.SECOND_COLOR), p.look.second.ifEmpty { "#B47A17" }, TEXT_INKS, edits) { c -> p.item { it.copy(color = flat(it.color), look = it.style.copy(second = c).write()) } }
     Rule()
     Extras(p, edits, details = true)
     Rule()
-    SoonRow(s.prop(Prop.CURVED), run.soon)
+    SlideRow(s.prop(Prop.CURVED), p.look.arc, -TextRich.MAX_ARC..TextRich.MAX_ARC, edits, "°", rest = 0.0) { n -> p.look { it.copy(arc = n) } }
+    SwitchRow(s.prop(Prop.TX_FX).split(',').last(), p.look.glitch) { on -> edits.once(p.look { it.copy(glitch = on) }) }
 }
 
 /** Do-do (chaudai ho to teen-teen) card. */
@@ -253,7 +256,7 @@ private fun ColumnScope.Motion(p: TextPick, edits: Edits, run: DeskCommands) {
     var part by remember { mutableStateOf(0) }
     SegmentTabs(listOf(s.tabIn, s.tabOut, s.prop(Prop.LOOP)), part) { k -> part = k }
     val ids = listOf(TextRich.INS, TextRich.OUTS, TextRich.LOOPS)[part]
-    val names = s.prop(listOf(Prop.A_FADE, Prop.O_ZOOM, Prop.L_NONE)[part], ids.size)
+    val names = s.textMoves(part)
     val on = listOf(p.item.anim, p.look.out, p.look.loop)[part]
     val clock = rememberInfiniteTransition().animateFloat(0f, 2f, infiniteRepeatable(tween(2000, easing = LinearEasing)))
     val from = p.start + p.look.from; val end = p.start + if (p.look.till > 0) minOf(p.look.till, p.duration) else p.duration
@@ -268,7 +271,7 @@ private fun ColumnScope.Motion(p: TextPick, edits: Edits, run: DeskCommands) {
                 Text(if (id == "type") "Abc" else "Aa", Modifier.graphicsLayer {
                     val t = clock.value
                     val q = when (part) { 0 -> TextRich.enter(id, t / .8f); 1 -> TextRich.leave(id, ((t - .8f) / .8f).coerceIn(0f, 1f)); else -> TextRich.repeat(id, t) }
-                    alpha = q.alpha; scaleX = q.scale; scaleY = q.scale; translationX = q.dx * density / 14; translationY = q.dy * density / 14; rotationZ = q.turn
+                    alpha = q.alpha; scaleX = q.scale; scaleY = q.scale; renderEffect = if (q.blur > .5f) BlurEffect(q.blur / 3, q.blur / 3) else null; translationX = q.dx * density / 14; translationY = q.dy * density / 14; rotationZ = q.turn
                     if (q.shown < 1f) { clip = true; shape = object : androidx.compose.ui.graphics.Shape { override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density) = Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, size.width * kotlin.math.ceil(q.shown * 3) / 3, size.height)) } }
                 }, color = if (lit) Ed.Accent else Ed.Text, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }

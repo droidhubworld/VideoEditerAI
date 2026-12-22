@@ -45,7 +45,7 @@ internal object ClipReverse {
         }
     }
 
-    private fun ffmpeg(vararg args: String): Boolean {
+    internal fun ffmpeg(vararg args: String): Boolean {
         val p = ProcessBuilder(listOf(Config.ffmpegCmd(), "-y", "-nostdin", "-v", "error") + args).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
         try { return p.waitFor() == 0 } finally { p.destroyForcibly() }
     }

@@ -36,14 +36,14 @@ object TimelineModel {
         if (s.curve.isEmpty()) (source - s.start) / s.speed else s.duration * SpeedCurve.time(s.curve, (source - s.start) / (s.duration * s.speed))
 
     /** Video overlay ke liye wahi do kaam. */
-    fun withSpeed(o: Overlay, speed: Double) = withSpeed(Clip(speed = o.speed, duration = o.duration), speed).let { o.copy(speed = it.speed, duration = it.duration, curve = "", keys = Keys.stretch(o.keys, it.duration / o.duration)) }
-    fun withCurve(o: Overlay, curve: String) = withCurve(Clip(speed = o.speed, duration = o.duration), curve).let { o.copy(speed = it.speed, duration = it.duration, curve = it.curve, keys = Keys.stretch(o.keys, it.duration / o.duration)) }
+    fun withSpeed(o: Overlay, speed: Double) = withSpeed(Clip(speed = o.speed, duration = o.duration), speed).let { o.copy(speed = it.speed, duration = it.duration, curve = "", keys = Keys.stretch(o.keys, it.duration / o.duration), sound = SoundTune.stretch(o.sound, it.duration / o.duration)) }
+    fun withCurve(o: Overlay, curve: String) = withCurve(Clip(speed = o.speed, duration = o.duration), curve).let { o.copy(speed = it.speed, duration = it.duration, curve = it.curve, keys = Keys.stretch(o.keys, it.duration / o.duration), sound = SoundTune.stretch(o.sound, it.duration / o.duration)) }
 
     /** Ek hi speed (curve hat jata hai): video ka hissa wahi, lambai badalti hai. */
     fun withSpeed(s: Clip, speed: Double): Clip {
         val v = speed.coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST)
         val length = maxOf(MIN, floor(s.duration * s.speed / v * 1000 + 1e-6) / 1000)
-        return s.copy(speed = v, curve = "", duration = length, keys = Keys.stretch(s.keys, length / s.duration))
+        return s.copy(speed = v, curve = "", duration = length, keys = Keys.stretch(s.keys, length / s.duration), sound = SoundTune.stretch(s.sound, length / s.duration))
     }
 
     /** Curve lagao ("" = hatao, 1x): video ka hissa wahi. */
@@ -51,7 +51,7 @@ object TimelineModel {
         if (!SpeedCurve.exists(curve)) return withSpeed(s, 1.0)
         val average = SpeedCurve.average(curve)
         val length = maxOf(MIN, floor(s.duration * s.speed / average * 1000 + 1e-6) / 1000)
-        return s.copy(curve = curve, speed = average, duration = length, keys = Keys.stretch(s.keys, length / s.duration))
+        return s.copy(curve = curve, speed = average, duration = length, keys = Keys.stretch(s.keys, length / s.duration), sound = SoundTune.stretch(s.sound, length / s.duration))
     }
 
     fun update(r: Timeline, i: Int, s: Clip) = if (i !in r.clips.indices) r else r.copy(clips = r.clips.toMutableList().also { it[i] = s })
@@ -89,7 +89,7 @@ object TimelineModel {
         val s = r.clips.getOrNull(i) ?: return r
         val d = delta.coerceIn(maxOf(-s.start / s.speed, s.duration - MAX), s.duration - MIN)
         return follow(r, update(r, i, s.copy(start = round1(maxOf(0.0, s.start + d * s.speed)), duration = round1(s.duration - d),
-            keys = Keys.shift(s.keys, d))), r.clips.indices.toList(), cut = i to maxOf(0.0, d))
+            keys = Keys.shift(s.keys, d), sound = SoundTune.shift(s.sound, d))), r.clips.indices.toList(), cut = i to maxOf(0.0, d))
     }
 
     // ---- overlay ----
@@ -183,8 +183,8 @@ object TimelineModel {
         val o = r.overlays[i]
         val first = round1(t - o.start)
         var left = o.copy(duration = first, fadeOut = 0.0)
-        left = left.copy(keys = Keys.slice(o.keys, 0.0, first))
-        var right = o.copy(keys = Keys.slice(o.keys, first, o.duration), fadeIn = 0.0, start = round1(o.start + first), duration = round1(o.duration - first), from = if (o.isVideo) o.sourceAt(o.start + first) else o.from)
+        left = left.copy(keys = Keys.slice(o.keys, 0.0, first), sound = SoundTune.slice(o.sound, 0.0, first))
+        var right = o.copy(keys = Keys.slice(o.keys, first, o.duration), sound = SoundTune.slice(o.sound, first, o.duration), fadeIn = 0.0, start = round1(o.start + first), duration = round1(o.duration - first), from = if (o.isVideo) o.sourceAt(o.start + first) else o.from)
         if (o.curve.isNotEmpty()) {   // curve bhi do hisson me
             val span = o.duration * o.speed
             val u = SpeedCurve.source(o.curve, first / o.duration)
@@ -234,9 +234,9 @@ object TimelineModel {
         if (!canSplit(r, t)) return r
         val i = sceneAt(r, t); val s = r.clips[i]
         val local = round1(t - starts(r)[i])
-        var a = s.copy(duration = local, fadeOut = 0.0, keys = Keys.slice(s.keys, 0.0, local))
+        var a = s.copy(duration = local, fadeOut = 0.0, keys = Keys.slice(s.keys, 0.0, local), sound = SoundTune.slice(s.sound, 0.0, local))
         var b = s.copy(start = round1(sourceTime(s, local)), duration = round1(s.duration - local), texts = emptyList(), transition = "", fadeIn = 0.0,
-            keys = Keys.slice(s.keys, local, s.duration))
+            keys = Keys.slice(s.keys, local, s.duration), sound = SoundTune.slice(s.sound, local, s.duration))
         if (s.curve.isNotEmpty()) {   // curve bhi do hisson me
             val span = s.duration * s.speed
             val u = SpeedCurve.source(s.curve, local / s.duration)

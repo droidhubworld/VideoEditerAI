@@ -38,6 +38,7 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
     val speed = this.over?.speed ?: this.clip?.speed ?: 1.0
     val curve = this.over?.curve ?: this.clip?.curve.orEmpty()
     val volume = this.over?.volume ?: this.clip?.volume ?: 1.0
+    val tune = this.over?.sound ?: this.clip?.sound.orEmpty()
     val fadeIn = this.over?.fadeIn ?: this.clip?.fadeIn ?: 0.0
     val fadeOut = this.over?.fadeOut ?: this.clip?.fadeOut ?: 0.0
     val grade = Grade.parse(this.clip?.grade.orEmpty())
@@ -92,6 +93,7 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
     fun opacity(v: Double): (Timeline) -> Timeline =
         if (moving) key { it.copy(alpha = (v / maxOf(0.01, restAlpha)).coerceIn(0.0, 1.0)) } else put({ it.copy(opacity = v.coerceIn(0.0, 1.0)) }, { it.copy(opacity = v.coerceIn(0.0, 1.0)) })
 
+    fun blend(id: String) = put(over = { it.copy(blend = id) })
     fun flip(across: Boolean) = place { if (across) it.copy(flipX = !it.flipX) else it.copy(flipY = !it.flipY) }
     fun toggleKey() = keys { Keys.toggle(it, local) }
 
@@ -112,6 +114,7 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
         else t.clips.getOrNull(index)?.let { TimelineModel.update(t, index, change(it)) } ?: t
     }
     fun speed(v: Double) = pace({ TimelineModel.withSpeed(it, v) }, { TimelineModel.withSpeed(it, v) })
+    fun tape(on: Boolean) = put({ it.tape(on) }, { it.tape(on) })
     fun curve(v: String) = pace({ TimelineModel.withCurve(it, v) }, { TimelineModel.withCurve(it, v) })
 
     /** Is clip ka rang (filter, Adjust, Curves, Wheels) usi tarah ki baaki sab par. */

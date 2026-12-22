@@ -119,8 +119,11 @@ internal fun PhoneTracksSheet(desk: ProDesk, link: ProLink) {
             Track("V1", rows[2], Icon.Film, aim?.first == 0) { m -> Lane(0.0, total, 34.dp, clipBlocks(link, 0.0, total), m, link.time) { x -> now.onSeek(x) } }
             if (aim == null) PaneHead(s.prop(Prop.TK_NONE))
             else {
-                // baaki blend export me abhi nahi bante
-                SheetChips(s.prop(Prop.LY_BLENDS).split(','), 0) { if (it > 0) now.soon() }
+                // blend sirf upar rakhi cheez par: mukhya clip ke neeche kuch nahi hota
+                if (aim.first == 1) SheetChips(s.prop(Prop.LY_BLENDS).split(','), maxOf(0, Blend.IDS.indexOf(t.overlays[aim.second].blend))) { i ->
+                    val at = now.history.present
+                    now.step(desk, at.copy(overlays = at.overlays.mapIndexed { k, o -> if (k == aim.second) o.copy(blend = Blend.IDS[i]) else o }))
+                }
                 val local = t.span(aim)?.let { (from, length) -> (link.time - from).coerceIn(0.0, length) } ?: 0.0
                 val (keys, plain) = if (aim.first == 1) t.overlays[aim.second].let { it.keys to it.opacity } else t.clips[aim.second].let { it.keys to it.opacity }
                 val value = plain * Keys.value(Keys.parse(keys), local).alpha

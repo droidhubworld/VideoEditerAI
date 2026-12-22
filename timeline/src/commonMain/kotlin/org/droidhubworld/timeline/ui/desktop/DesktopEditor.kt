@@ -60,7 +60,7 @@ internal class DeskCommands(
     val play: () -> Unit, val full: () -> Unit, val now: () -> Timeline, val push: (History) -> Unit, val edit: (Timeline) -> Unit, val soon: () -> Unit,
     val tracks: DeskTrackActions,
     val cut: () -> Unit, val copy: () -> Unit, val paste: () -> Unit, val selectAll: () -> Unit, val ripple: () -> Unit,
-    val detach: () -> Unit, val replace: () -> Unit, val setRatio: (String) -> Unit,
+    val detach: () -> Unit, val freeze: () -> Unit, val replace: () -> Unit, val setRatio: (String) -> Unit,
     /** `from`..`to` second chala kar dikhao. */
     val replay: (Double, Double) -> Unit,
     /** Bada parda ya tools jo Inspector se khulte hain. */

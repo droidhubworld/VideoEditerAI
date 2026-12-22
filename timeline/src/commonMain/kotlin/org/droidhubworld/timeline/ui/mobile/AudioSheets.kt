@@ -53,7 +53,7 @@ internal class SoundDesk : SheetDesk() {
     var duckDb by mutableStateOf(-12)
     var stop: () -> Unit = {}
 
-    fun show(kind: Int, history: History, picked: Int) { target = picked; begin(kind, history, 0) }
+    fun show(kind: Int, history: History, picked: Int, tab: Int = 0) { target = picked; begin(kind, history, tab) }
     /** Sheet band; record chal raha ho to pehle use timeline par rakho. */
     override fun close() { if (recording) stop(); super.close() }
     val prompting get() = open == AUDIO_VOICEOVER && tab == 0 || open == AUDIO_SOUND && tab == 4
@@ -308,6 +308,11 @@ private fun VolumePane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice) 
         SheetSlider((voice.volume / Loudness.MAX).toFloat(), { volume((it * Loudness.MAX * 100).roundToInt() / 100.0) }, Modifier.fillMaxWidth(), ticks = 20)
         SheetMarks(listOf(0f to "0%", 0.5f to "100%", 1f to "200%"))
     }
+    TunePane(voice.sound, (link.time - voice.start).coerceIn(0.0, voice.duration), { link.onSeek(voice.start + it.coerceIn(0.0, maxOf(0.0, voice.duration - 0.02))) }) { step, edit ->
+        val next = now.history.present.withTune(2, at, edit)
+        if (step) now.step(desk, next) else now.commit(desk, next)
+        desk.target = at
+    }
     PaneCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(s.prop(Prop.AU_DUCK), Modifier.weight(1f).padding(end = 6.dp), color = Mo.Text, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2)
@@ -343,7 +348,8 @@ private fun SpeedPane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice) {
     PaneCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(s.prop(Prop.AU_PITCH), Modifier.weight(1f).padding(end = 6.dp), color = Mo.Text, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2)
-            SheetPill("ON", { link.host.message(s.prop(Prop.AU_PITCH_ALWAYS)) }, on = true)
+            val tape = AudioFx.parse(voice.original, voice.effects).tape
+            SheetPill(if (tape) s.prop(Prop.AU_OFF) else "ON", { if (tempo == 1.0) link.host.message(s.prop(Prop.TN_TAPE_FIRST)) else apply { it.copy(tape = !it.tape) } }, on = !tape)
         }
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -370,14 +376,15 @@ private fun FadePane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice) {
             val into = (voice.fadeIn / length).toFloat().coerceIn(0f, 1f) * size.width
             val out = (voice.fadeOut / length).toFloat().coerceIn(0f, 1f) * size.width
             val top = 4.dp.toPx(); val bottom = size.height - 4.dp.toPx()
-            drawPath(Path().apply { moveTo(0f, bottom); lineTo(into, top); lineTo(size.width - out, top); lineTo(size.width, bottom) },
+            fun y(x: Float) = bottom + (top - bottom) * Loudness.bend(x.toDouble(), voice.fade).toFloat()
+            drawPath(Path().apply { moveTo(0f, bottom); (0..16).forEach { lineTo(into * it / 16, y(it / 16f)) }; (16 downTo 0).forEach { lineTo(size.width - out * it / 16, y(it / 16f)) } },
                 Mo.Pick, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         }
     }
     RulerRow(s.fadeIn, "${TimelineModel.round1(voice.fadeIn)}s", (voice.fadeIn / 3).toFloat(), "0s", "3s") { k -> fade { it.copy(fadeIn = TimelineModel.round1(k * 3.0)) } }
     RulerRow(s.fadeOut, "${TimelineModel.round1(voice.fadeOut)}s", (voice.fadeOut / 3).toFloat(), "0s", "3s") { k -> fade { it.copy(fadeOut = TimelineModel.round1(k * 3.0)) } }
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        s.prop(Prop.AU_CURVES).split(',').forEachIndexed { i, name -> PaneChip(name, i == 0) { if (i > 0) now.host.message(s.comingSoon) } }
+        s.prop(Prop.AU_CURVES).split(',').forEachIndexed { i, name -> PaneChip(name, i == voice.fade) { fade { it.copy(fade = i) } } }
     }
 }
 

@@ -7,7 +7,7 @@ package org.droidhubworld.timeline.model
 object AudioFx {
     const val CLEAN = "clean"
     const val STRENGTH = 65   // noise reduction ka aam star ("clean")
-    val VOICES = listOf("alien", "high", "ghost", "helium", "monster", "robot", "deep", "echo", "phone", "cave")
+    val VOICES = listOf("alien", "high", "ghost", "helium", "monster", "robot", "deep", "echo", "phone", "cave", "megaphone")
 
     data class Fx(
         val clean: Int? = null,   // null = band, warna 0..100
@@ -18,11 +18,13 @@ object AudioFx {
         val eq: List<Int> = FLAT, // 60, 250, 1k, 4k, 16k Hz, dB
         val tempo: Double = 1.0,
         val highpass: Int = HIGHPASS,   // safai ke saath itne Hz se neeche ka shor kate (40..200)
+        val dereverb: Boolean = false,   // goonj kam
+        val tape: Boolean = false,       // raftaar ke saath sur bhi badle
     ) {
         fun write() = listOfNotNull(
             clean?.let { if (it == STRENGTH) CLEAN else "$CLEAN:$it" }, voice.takeIf { it in VOICES },
             "pitch:$pitch".takeIf { pitch != 0 }, "mix:$mix".takeIf { mix < 100 && (voice in VOICES || pitch != 0) },
-            "dehum".takeIf { dehum }, "enhance".takeIf { enhance }, "lowcut".takeIf { lowcut },
+            "dehum".takeIf { dehum }, "enhance".takeIf { enhance }, "lowcut".takeIf { lowcut }, "dereverb".takeIf { dereverb }, "tape".takeIf { tape && tempo != 1.0 },
             ("eq:" + eq.joinToString(":")).takeIf { eq != FLAT }, "tempo:$tempo".takeIf { tempo != 1.0 },
             "hp:$highpass".takeIf { clean != null && highpass != HIGHPASS },
         ).joinToString(",")
@@ -42,7 +44,7 @@ object AudioFx {
         return Fx(
             clean = arg(CLEAN)?.let { it.toIntOrNull()?.coerceIn(0, 100) ?: STRENGTH }, voice = tokens.firstOrNull { it in VOICES }.orEmpty(),
             pitch = arg("pitch")?.toIntOrNull()?.coerceIn(-12, 12) ?: 0, mix = arg("mix")?.toIntOrNull()?.coerceIn(0, 100) ?: 100,
-            dehum = arg("dehum") != null, enhance = arg("enhance") != null, lowcut = arg("lowcut") != null,
+            dehum = arg("dehum") != null, enhance = arg("enhance") != null, lowcut = arg("lowcut") != null, dereverb = arg("dereverb") != null, tape = arg("tape") != null,
             eq = arg("eq")?.split(':')?.mapNotNull { it.toIntOrNull()?.coerceIn(-12, 12) }?.takeIf { it.size == FLAT.size } ?: FLAT,
             tempo = arg("tempo")?.toDoubleOrNull()?.coerceIn(0.5, 2.0) ?: 1.0,
             highpass = arg("hp")?.toIntOrNull()?.coerceIn(40, 200) ?: HIGHPASS,

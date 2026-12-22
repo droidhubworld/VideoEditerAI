@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.ui.*
+import org.droidhubworld.timeline.ui.editor.EditClipboard
 
 /** Preview ke upar daayen tairti hui: save (agar baaki), export, ⋮. Alag patti nahi: preview poori screen ke upar tak. */
 @Composable
@@ -112,6 +113,29 @@ internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, soon
         EdIcon(icon, 22.dp, color)
         Text(label, color = color, fontSize = if (width <= 0.dp) 11.sp else if (width < 47.dp) 9.sp else 10.sp, lineHeight = 13.sp, maxLines = if (soon) 3 else 2, textAlign = TextAlign.Center)
     }
+}
+
+/** Freeze frame, Copy, Paste: chuni cheez ke har toolbar me ek jaise. `freeze` null = us cheez me rukne wala kuch nahi. */
+@Composable
+internal fun RowScope.ClipboardTools(freeze: (() -> Unit)?, copy: () -> Unit, paste: () -> Unit) {
+    val s = LocalEditorLabels.current
+    val n = s.menuItems.split(',')
+    if (freeze != null) MobileTool(Icon.Camera, s.word(Word.FREEZE), onClick = freeze)
+    MobileTool(Icon.Copy, n[11], onClick = copy)
+    MobileTool(Icon.Folder, n[12], !EditClipboard.isEmpty, onClick = paste)
+}
+
+/** Chuni clip / overlay ke "aur" tool: `open` ko `PhoneMoreSheet` ka tab milta hai. */
+@Composable
+internal fun RowScope.MoreTools(main: Boolean, video: Boolean, open: (Int) -> Unit, reframe: () -> Unit) {
+    val s = LocalEditorLabels.current
+    val names = s.prop(Prop.MO_TABS).split(',')
+    ToolDivider()
+    MobileTool(Icon.Palette, names[MORE_PRESETS]) { open(MORE_PRESETS) }
+    if (main) MobileTool(Icon.Curve, s.prop(Prop.MO_CURVES)) { open(MORE_CURVES) }
+    MobileTool(Icon.Flag, names[MORE_MARKERS]) { open(MORE_MARKERS) }
+    if (main && video) MobileTool(Icon.Film, names[MORE_SCENES]) { open(MORE_SCENES) }
+    MobileTool(Icon.Crop, s.prop(Prop.MO_REFRAME), onClick = reframe)
 }
 
 /** Jo abhi bane nahi: dhundhle, dabane par "jald aayega". */

@@ -39,9 +39,9 @@ internal fun AudioInspector(host: TimelineHost, state: DeskState, run: DeskComma
     fun resetBeats() { BeatCache.every = 1; DeskLayout.dot = 0; DeskLayout.beats = true; DeskLayout.snap = true }
     val reset = {
         when (tab) {
-            0 -> { edits.once(put { it.copy(volume = 1.0, fadeIn = 0.0, fadeOut = 0.0) }); if (fx.tempo != 1.0) sound { it.copy(tempo = 1.0) } }
+            0 -> { edits.once(put { it.copy(volume = 1.0, fadeIn = 0.0, fadeOut = 0.0, sound = "") }); if (fx.tempo != 1.0) sound { it.copy(tempo = 1.0) } }
             1 -> resetBeats()
-            2 -> sound { AudioFx.Fx(voice = it.voice, pitch = it.pitch, mix = it.mix, tempo = it.tempo) }
+            2 -> sound { AudioFx.Fx(voice = it.voice, pitch = it.pitch, mix = it.mix, tempo = it.tempo, tape = it.tape) }
             else -> sound { it.copy(voice = "", pitch = 0, mix = 100) }
         }
     }
@@ -51,7 +51,7 @@ internal fun AudioInspector(host: TimelineHost, state: DeskState, run: DeskComma
             DeskBody {
                 if (v.muted) Text(s.prop(Prop.SOUND_OFF), Modifier.fillMaxWidth().clip(BOX).background(Ed.Accent.copy(alpha = 0.10f)).padding(8.dp), color = Ed.Text, fontSize = 11.sp, lineHeight = 15.sp)
                 when (tab) {
-                    0 -> SoundBasic(v, fx, edits, ::put, ::sound, run)
+                    0 -> SoundBasic(v, fx, edits, ::put, ::sound, run) { TuneRows(v.sound, 2, i, (state.time - v.start).coerceIn(0.0, v.duration), state.time >= v.start && state.time <= v.start + v.duration, edits) }
                     1 -> BeatTab(host, state, run, v)
                     2 -> CleanTab(fx, run, ::sound)
                     else -> VoiceTab(fx, run, ::sound)
@@ -86,13 +86,15 @@ private fun ApplySlider(name: String, value: Double, range: ClosedFloatingPointR
 private fun decibels(volume: Double) = if (volume <= 0.001) "−∞ dB" else (20 * log10(volume)).let { d -> (if (d >= 0.05) "+" else "") + plain(d, 1) + " dB" }
 
 @Composable
-private fun ColumnScope.SoundBasic(v: Voice, fx: AudioFx.Fx, edits: Edits, put: ((Voice) -> Voice) -> (Timeline) -> Timeline, sound: ((AudioFx.Fx) -> AudioFx.Fx) -> Unit, run: DeskCommands) {
+private fun ColumnScope.SoundBasic(v: Voice, fx: AudioFx.Fx, edits: Edits, put: ((Voice) -> Voice) -> (Timeline) -> Timeline, sound: ((AudioFx.Fx) -> AudioFx.Fx) -> Unit, run: DeskCommands, tune: @Composable ColumnScope.() -> Unit) {
     val s = LocalEditorLabels.current
     Head(s.prop(Prop.VOL_FADE)) { Text(decibels(v.volume), color = Ed.Dim, fontSize = 11.sp) }
     SlideRow(s.prop(Prop.VOLUME), v.volume * 100, 0.0..Loudness.MAX * 100, edits, "%", rest = 100.0, color = Ed.Accent) { x -> put { it.copy(volume = x / 100) } }
     val fade = minOf(MAX_FADE, v.duration / 2)
     SlideRow(s.prop(Prop.FADE_IN), v.fadeIn, 0.0..fade, edits, "s", 1, rest = 0.0, color = Ed.Accent) { x -> put { it.copy(fadeIn = x) } }
     SlideRow(s.prop(Prop.FADE_OUT), v.fadeOut, 0.0..fade, edits, "s", 1, rest = 0.0, color = Ed.Accent) { x -> put { it.copy(fadeOut = x) } }
+    if (v.fadeIn > 0 || v.fadeOut > 0) SegmentTabs(s.prop(Prop.AU_CURVES).split(','), v.fade) { k -> edits.once(put { it.copy(fade = k) }) }
+    tune()
     Rule()
     Head(s.prop(Prop.ENHANCEMENT))
     Noise(fx, sound)
@@ -101,6 +103,7 @@ private fun ColumnScope.SoundBasic(v: Voice, fx: AudioFx.Fx, edits: Edits, put: 
     Rule()
     Head(s.prop(Prop.SPEED))
     ApplySlider(s.prop(Prop.SPEED), fx.tempo, 0.5..2.0, "x", 1, 1.0) { x -> sound { it.copy(tempo = x) } }
+    CheckRow(s.prop(Prop.PITCH), !fx.tape, Ed.Accent) { if (fx.tempo == 1.0) run.say(s.prop(Prop.TN_TAPE_FIRST)) else sound { it.copy(tape = !it.tape) } }
     Note(s.prop(Prop.SPEED_NOTE))
 }
 
@@ -165,7 +168,7 @@ private fun ColumnScope.CleanTab(fx: AudioFx.Fx, run: DeskCommands, sound: ((Aud
     Head(s.prop(Prop.ENHANCEMENT))
     Noise(fx, sound)
     SwitchRow(s.prop(Prop.DEHUM), fx.dehum) { on -> sound { it.copy(dehum = on) } }
-    SoonRow(s.prop(Prop.DEECHO), run.soon)
+    SwitchRow(s.prop(Prop.DEECHO), fx.dereverb) { on -> sound { it.copy(dereverb = on) } }
     SwitchRow(s.prop(Prop.ENHANCE), fx.enhance) { on -> sound { it.copy(enhance = on) } }
     Rule()
     Head(s.prop(Prop.EQUALIZER))

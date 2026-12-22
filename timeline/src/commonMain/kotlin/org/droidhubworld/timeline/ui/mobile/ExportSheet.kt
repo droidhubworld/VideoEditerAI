@@ -80,7 +80,6 @@ internal fun ExportSheet(
             if (!ratioOnly) Section(n(3, "Bitrate (Mbps)"), if (now.bitrate == ExportSettings.recommended(now.height, now.fps)) "${now.bitrate} · ${n(10, "Recommend")}" else "${now.bitrate}") {
                 Bar((now.bitrate - 1) / 99f) { set(now.copy(bitrate = 1 + (it * 99).roundToInt())) }
             }
-            if (ratioOnly) SoonRow(s.soonRatio.split(','))
             Section(if (ratioOnly) "" else n(4, "Aspect Ratio"), null) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
                     ExportSettings.RATIOS.forEach { r ->

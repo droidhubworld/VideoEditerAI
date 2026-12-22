@@ -60,7 +60,7 @@ private val CHIPS = listOf("montage", "hero", "bullet", "jumpcut", "flashin", "h
 @Composable
 internal fun PhoneSpeedSheet(
     speed: Double, curve: String, seconds: Double, now: Double, all: Boolean, onAll: (Boolean) -> Unit,
-    onSpeed: (Double) -> Unit, onCurve: (String) -> Unit, onSoon: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
+    tape: Boolean, onTape: (Boolean) -> Unit, onSpeed: (Double) -> Unit, onCurve: (String) -> Unit, onSoon: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
 ) {
     val s = LocalEditorLabels.current
     var tab by remember { mutableStateOf(if (curve.isEmpty()) 0 else 1) }
@@ -107,8 +107,7 @@ internal fun PhoneSpeedSheet(
             }
             Text("${s.durationShort}: ${(seconds * 10).roundToInt() / 10.0}s  →  ${(now * 10).roundToInt() / 10.0}s", Modifier.fillMaxWidth().padding(top = 6.dp), color = Mo.Sub, fontSize = 11.sp, textAlign = TextAlign.Center)
             BottomRow {
-                // sur hamesha wahi rehta hai; band karne wala abhi nahi bana
-                SheetPill(s.prop(Prop.PHONE_KEEP_PITCH), onSoon, on = true)
+                SheetPill(s.prop(Prop.PHONE_KEEP_PITCH), { onTape(!tape) }, on = !tape)
                 Spacer(Modifier.weight(1f))
                 SheetPill("↺  " + s.reset, { if (tab == 0) onSpeed(1.0) else onCurve("") })
             }

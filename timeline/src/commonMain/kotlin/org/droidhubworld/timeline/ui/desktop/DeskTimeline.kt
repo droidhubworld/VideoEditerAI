@@ -163,7 +163,7 @@ internal fun DeskTimeline(
         val next = if (e.left) {
             val first = if (o.isVideo) maxOf(0.0, o.start - o.from / o.speed) else 0.0
             val start = (beatNear(o.start + by) ?: near(r, o.start + by, e.index) ?: (o.start + by)).coerceIn(first, maxOf(first, end - TimelineModel.MIN))
-            o.copy(start = start, duration = end - start, lane = lanes[e.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from, keys = Keys.shift(o.keys, start - o.start))
+            o.copy(start = start, duration = end - start, lane = lanes[e.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from, keys = Keys.shift(o.keys, start - o.start), sound = SoundTune.shift(o.sound, start - o.start))
         } else {
             val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE
             val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, r.totalSeconds, beatNear(end + by) ?: near(r, end + by, e.index) ?: (end + by)))
@@ -328,6 +328,7 @@ internal fun DeskTimeline(
                         if (v.fadeIn > 0) { val x = begin + (v.fadeIn * pps).toFloat().dp.toPx(); drawPath(wedge(begin, x), Color(0x88000000)); drawLine(Ed.Accent, Offset(begin, size.height), Offset(x, 0f), 1.5.dp.toPx()) }
                         if (v.fadeOut > 0) { val x = end - (v.fadeOut * pps).toFloat().dp.toPx(); drawPath(wedge(end, x), Color(0x88000000)); drawLine(Ed.Accent, Offset(x, 0f), Offset(end, size.height), 1.5.dp.toPx()) }
                     }
+                    VolumeLine(v.sound, pps, v.duration, part.skip)
                     Text(soundName(shown, v, s),
                         stick(part).padding(start = 6.dp, top = 1.dp), color = Color.White, fontSize = 10.sp, maxLines = 1)
                 }
@@ -468,6 +469,7 @@ internal fun DeskTimeline(
                                     if (picture != null) Image(picture, null, Modifier.width(34.dp).fillMaxHeight(), contentScale = ContentScale.Crop)
                                     Text(shown.names[o.source]?.ifEmpty { null } ?: o.source.substringAfterLast('/').removePrefix(Stickers.PREFIX), Modifier.padding(start = if (picture == null) 6.dp else 0.dp), color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                VolumeLine(o.sound, pps, o.duration, part.skip)
                                 if (on && lift == null) Box(Modifier.matchParentSize().offset(x = -part.skip.dp)) { KeyMarks(o.keys, pps, o.start, time) }
                             }
                             if (i == overlay) for (onLeft in listOf(true, false)) handle(if (onLeft) x else x + w, onLeft, listOf(i, onLeft, timeline.overlays, pps),
@@ -557,6 +559,7 @@ internal fun DeskTimeline(
                                         Text(tag, color = if (lit) Ed.Deep else Color.White, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
+                                VolumeLine(c.sound, pps, c.duration, area.skip)
                                 if (on) Box(Modifier.matchParentSize().offset(x = -area.skip.dp)) { KeyMarks(c.keys, pps, starts[i], time) }
                                 // effect / title / preset isi clip par girega
                                 if (drag.card?.aim == Aim.CLIP && drag.target(current) == i) Box(Modifier.matchParentSize().background(Ed.Accent.copy(alpha = .28f)).border(3.dp, Ed.Accent, shape))

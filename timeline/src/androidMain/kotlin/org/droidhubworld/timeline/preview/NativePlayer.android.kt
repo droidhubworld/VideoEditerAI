@@ -3,6 +3,7 @@ package org.droidhubworld.timeline.preview
 import kotlin.math.roundToInt
 import org.droidhubworld.timeline.model.SpeedCurve
 import org.droidhubworld.timeline.model.Loudness
+import org.droidhubworld.timeline.model.SoundTune
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import org.droidhubworld.timeline.model.ChromaKey
@@ -37,6 +38,17 @@ actual val hasNativePlayer = true
 private const val TAG = "TimelinePlayer"
 private const val SETTLE = 1.0   // cut ke itne second baad tak player ka bataya samay bharose ka nahi
 
+/** Speed; `tape` ho to sur bhi usi ke saath. */
+private fun ExoPlayer.pace(speed: Float, tune: SoundTune?) { playbackParameters = androidx.media3.common.PlaybackParameters(speed, if (tune?.tape == true) speed else 1f) }
+
+/** Aam player, bas awaaz `side` se hokar jaati hai. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+private class SideRenderers(context: android.content.Context, private val side: SideProcessor) : DefaultRenderersFactory(context) {
+    override fun buildAudioSink(context: android.content.Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): androidx.media3.exoplayer.audio.AudioSink =
+        androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput)
+            .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams).setAudioProcessors(arrayOf(side)).build()
+}
+
 /**
  * Ek hi ExoPlayer: saari video clips uski playlist me (katne ke liye clipping), isliye agli clip pehle se buffer hoti hai.
  * Music alag halka `MediaPlayer` (sirf aawaz). Photo wali jagah par player ruka rehta hai aur ghadi samay badhati hai.
@@ -51,12 +63,14 @@ actual fun NativePlayer(
     colorMatrix: FloatArray?, voices: List<Voice>, chroma: ChromaKey?, matte: ImageBitmap?,) {
     val context = LocalContext.current
     // ek hi player; bas agli clip ka video decoder pehle se tayyar rehta hai (beech se shuru hone wali clip par cut na atke)
+    val side = remember { SideProcessor() }
     val player = remember {
-        ExoPlayer.Builder(context, DefaultRenderersFactory(context).experimentalSetEnableMediaCodecVideoRendererPrewarming(true)).build()
+        ExoPlayer.Builder(context, SideRenderers(context, side).experimentalSetEnableMediaCodecVideoRendererPrewarming(true)).build()
     }
     val speeds = remember { mutableListOf<Float>() }   // playlist ke har item ki speed
     val volumes = remember { mutableListOf<Float>() }  // aur aawaz (music ka dabav mila kar)
     val booster = remember { Booster({ player.audioSessionId }) { player.volume = it } }
+    val tunes = remember { mutableListOf<SoundTune>() }   // har item ka baayan-daayan, sur
     val opening = remember { mutableListOf<Float>() }   // har item ki shuruaati aawaz (fade in ho to chup se)
     DisposableEffect(booster) { onDispose { booster.release() } }
     var aspect by remember { mutableStateOf(0f) }
@@ -70,7 +84,8 @@ actual fun NativePlayer(
         // speed cut ke usi pal badle (ghadi ke chakkar ka intezaar nahi)
         val speed = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                speeds.getOrNull(player.currentMediaItemIndex)?.let(player::setPlaybackSpeed)
+                speeds.getOrNull(player.currentMediaItemIndex)?.let { player.pace(it, tunes.getOrNull(player.currentMediaItemIndex)) }
+                tunes.getOrNull(player.currentMediaItemIndex)?.let { side.tune = it }
                 opening.getOrNull(player.currentMediaItemIndex)?.let(booster::set)
             }
         }
@@ -111,16 +126,17 @@ actual fun NativePlayer(
             else runCatching { v to MediaPlayer().apply { setDataSource(v.source); prepare() } }.getOrNull()
         }
     }
-    val spokenLoud = remember(spoken) { spoken.map { (_, p) -> Booster({ p.audioSessionId }) { p.setVolume(it, it) } } }
+    val spokenLoud = remember(spoken) { spoken.map { (v, p) -> val x = SoundTune.parse(v.sound); Booster({ p.audioSessionId }) { p.setVolume(it * x.left.toFloat(), it * x.right.toFloat()) } } }
     DisposableEffect(spoken) { onDispose { spokenLoud.forEach { it.release() }; spoken.forEach { it.second.release() } } }
     val clock by rememberUpdatedState(time)
     LaunchedEffect(spoken, playing) {
         // list badalne (mute / trim) par purane player release ho jate hain: unhe chhuna crash na kare
         if (!playing) { spoken.forEach { runCatching { if (it.second.isPlaying) it.second.pause() } }; return@LaunchedEffect }
+        val sound = spoken.map { SoundTune.parse(it.first.sound) }
         while (spoken.isNotEmpty()) {
             spoken.forEachIndexed { n, (v, p) -> runCatching {
                 val at = clock - v.start
-                spokenLoud[n].set(Loudness.gain(v.volume, v.fadeIn, v.fadeOut, at, v.duration).toFloat())
+                spokenLoud[n].set(Loudness.gain(v.volume, v.fadeIn, v.fadeOut, at, v.duration, v.fade).times(sound[n].level(at)).toFloat())
                 val on = at >= 0 && at < v.duration && (v.from + at) * 1000 < p.duration - 100
                 if (on && !p.isPlaying) { p.seekTo(((v.from + at) * 1000).toInt()); p.start() } else if (!on && p.isPlaying) p.pause()
             } }
@@ -165,7 +181,9 @@ actual fun NativePlayer(
     LaunchedEffect(clips, song, sources) {
         speeds.clear(); speeds.addAll(videos.map { speedAt(it, starts[it]) })
         volumes.clear(); volumes.addAll(videos.map { clips[it].volume.toFloat() * if (song != null) 0.35f else 1f })
-        opening.clear(); opening.addAll(videos.mapIndexed { n, it -> if (clips[it].fadeIn > 0) 0f else volumes[n] })
+        tunes.clear(); tunes.addAll(videos.map { SoundTune.parse(clips[it].sound) })
+        opening.clear(); opening.addAll(videos.mapIndexed { n, it -> if (clips[it].fadeIn > 0) 0f else volumes[n] * tunes[n].level(0.0).toFloat() })
+        tunes.getOrNull(player.currentMediaItemIndex)?.let { side.tune = it }
         volumes.getOrNull(player.currentMediaItemIndex)?.let(booster::set)
     }
     LaunchedEffect(sources) {
@@ -201,7 +219,8 @@ actual fun NativePlayer(
                 var item = videos.indexOf(i)
                 if (item >= 0) {
                     var rate = speedAt(i, t)
-                    player.setPlaybackSpeed(rate)
+                    player.pace(rate, tunes.getOrNull(item))
+                    tunes.getOrNull(item)?.let { side.tune = it }
                     opening.getOrNull(item)?.let(booster::set)
                     // agli timeline-clip video na ho to is clip ke ant par ruko
                     player.pauseAtEndOfMediaItems = videos.getOrNull(item + 1) != i + 1
@@ -246,9 +265,9 @@ actual fun NativePlayer(
                             }
                             t = maxOf(t, minOf(end, next))
                         }
-                        speedAt(i, t).let { if (clips[i].curve.isNotEmpty() && it != rate) { rate = it; player.setPlaybackSpeed(it) } }
+                        speedAt(i, t).let { if (clips[i].curve.isNotEmpty() && it != rate) { rate = it; player.pace(it, tunes.getOrNull(item)) } }
                         // fade in / out: is pal ki aawaz
-                        volumes.getOrNull(item)?.let { base -> booster.set(Loudness.gain(base.toDouble(), clips[i].fadeIn, clips[i].fadeOut, t - starts[i], clips[i].duration).toFloat()) }
+                        volumes.getOrNull(item)?.let { base -> booster.set(Loudness.gain(base.toDouble(), clips[i].fadeIn, clips[i].fadeOut, t - starts[i], clips[i].duration).times(tunes.getOrNull(item)?.level(t - starts[i]) ?: 1.0).toFloat()) }
                         onTime(t)
                     }
                 }

@@ -82,7 +82,7 @@ class LongClipTest {
         }
         val line = Line(); PreviewSound.create = { line }
         val host = object : Reel1() {
-            override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, onSound: suspend (ByteArray) -> Unit) { while (true) { onSound(ByteArray(32768)); given += 32768; yield() } }
+            override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, limiter: Boolean, onSound: suspend (ByteArray) -> Unit) { while (true) { onSound(ByteArray(32768)); given += 32768; yield() } }
         }
         val play = Class.forName("org.droidhubworld.timeline.preview.PreviewPlayerKt").declaredMethods.first { it.name == "playReel" }
         var last = 0.0

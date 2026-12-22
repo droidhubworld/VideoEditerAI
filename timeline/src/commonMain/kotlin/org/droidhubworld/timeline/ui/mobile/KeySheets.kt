@@ -30,6 +30,7 @@ import kotlin.math.roundToInt
 /** `KF_EASES` ke kram me: pehle design ke paanch. */
 private val EASES = listOf("", "cubein", "cubeout", "cubeinout", "bounce", "quadin", "quadout", "quadinout", "back", "overshoot", "elastic", "sinein", "sineout", "sineinout", "expoin", "expoout")
 private const val KEY_VOLUME = 4
+private val KEY_PHOTOS = setOf("jpg", "jpeg", "png", "webp", "heic", "bmp", "gif")
 
 /** Phone ka Keyframe (design M158, M161): jagah, naap, ghumav, opacity; keyframe ki patti, chaal. Slider hilate hi is pal ka keyframe ban jata hai. */
 @Composable
@@ -48,11 +49,18 @@ internal fun PhoneKeySheet(desk: ProDesk, link: ProLink) {
     }
     fun go(at: Double) = now.onSeek(start + at.coerceIn(0.0, maxOf(0.0, length - 0.02)))
     ToolSheet(s.prop(Prop.KF_TITLE), { now.cancel(desk) }, { desk.close() }, extra = {
-        if (aim != null) PaneChip(if (here >= 0) "− " + s.prop(Prop.KF_REMOVE) + " ◆" else "＋ " + s.prop(Prop.AU_ADD) + " ◇", true, Modifier.widthIn(min = 76.dp)) { change(true) { Keys.toggle(it, local) } }
+        if (aim != null && desk.tab != KEY_VOLUME) PaneChip(if (here >= 0) "− " + s.prop(Prop.KF_REMOVE) + " ◆" else "＋ " + s.prop(Prop.AU_ADD) + " ◇", true, Modifier.widthIn(min = 76.dp)) { change(true) { Keys.toggle(it, local) } }
     }) {
-        PaneTabs(s.prop(Prop.KF_TABS).split(','), desk.tab, spread = false) { if (it == KEY_VOLUME) now.soon() else desk.tab = it }
+        PaneTabs(s.prop(Prop.KF_TABS).split(','), desk.tab, spread = false) { desk.tab = it }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
             if (aim == null) return@Column PaneMessage(s.keySelect)
+            if (desk.tab == KEY_VOLUME) {
+                val (source, sound) = link.history.present.let { t -> if (aim.first == 1) t.overlays[aim.second].let { it.source to it.sound } else t.clips[aim.second].let { it.source to it.sound } }
+                if (source.substringAfterLast('.').lowercase() in KEY_PHOTOS || aim.first == 1 && !link.history.present.overlays[aim.second].isVideo) return@Column PaneMessage(s.onlyVideo)
+                PaneCard { KeyRail(SoundTune.parse(sound).points.map { Key(it.first) }, length, local, ::go) }
+                TunePane(sound, local, ::go) { step, edit -> now.history.present.withTune(aim.first, aim.second, edit).let { if (step) now.step(desk, it) else now.commit(desk, it) } }
+                return@Column
+            }
             val segment = Keys.between(keys, local).let { if (it >= 0) it else if (list.size < 2) -1 else if (local < list[0].t) 0 else list.lastIndex - 1 }
             PaneCard {
                 KeyRail(list, length, local) { at -> go(list.minByOrNull { abs(it.t - at) }?.t?.takeIf { abs(it - at) < length * .04 } ?: at) }

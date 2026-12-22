@@ -150,18 +150,18 @@ internal fun PhoneCleanupSheet(
     }
 }
 
-/** Kaun-se effect kis tab me (`Prop.PHONE_VOICE_TABS` ke kram me); "soon" = abhi bana nahi. */
+/** Kaun-se effect kis tab me (`Prop.PHONE_VOICE_TABS` ke kram me). */
 internal val VOICE_TABS = listOf(
-    listOf("", "deep", "high", "robot", "echo", "soon", "phone", "helium"),
+    listOf("", "deep", "high", "robot", "echo", "megaphone", "phone", "helium"),
     listOf("", "high", "helium", "monster", "deep"),
     listOf("", "robot", "alien"),
     listOf("", "alien", "robot", "ghost"),
-    listOf("", "echo", "cave", "phone"),
+    listOf("", "echo", "cave", "phone", "megaphone"),
 )
 
 @Composable
 internal fun PhoneVoiceSheet(
-    fx: AudioFx.Fx, all: Boolean, onAll: (Boolean) -> Unit, onPick: (String) -> Unit, onPitch: (Int) -> Unit, onSoon: () -> Unit,
+    fx: AudioFx.Fx, all: Boolean, onAll: (Boolean) -> Unit, onPick: (String) -> Unit, onPitch: (Int) -> Unit,
     onCancel: () -> Unit, onDone: () -> Unit,
 ) {
     val s = LocalEditorLabels.current
@@ -173,8 +173,7 @@ internal fun PhoneVoiceSheet(
     ToolSheet(s.voiceEffects, onCancel, onDone, toggle = s.applyAll, on = all, onToggle = onAll) {
         SheetChips(s.prop(Prop.PHONE_VOICE_TABS).split(','), tab) { tab = it }
         SheetGrid(VOICE_TABS[tab], Modifier.weight(1f)) { id, cell ->
-            if (id == "soon") SheetTile(s.prop(Prop.PHONE_MEGAPHONE), false, onSoon, cell, inside = false, dim = true) { EdIcon(Icon.Speaker, 28.dp, Mo.Text) }
-            else SheetTile(name(id), fx.voice == id, { onPick(id) }, cell, inside = false) {
+            SheetTile(name(id), fx.voice == id, { onPick(id) }, cell, inside = false) {
                 if (id.isEmpty()) NoneMark() else VoiceFxArt(id, Modifier.fillMaxSize())
             }
         }

@@ -9,14 +9,16 @@ import java.io.File
 
 /** Video ki awaaz ko MediaCodec se kholkar mono float (-1..1) tukdon me deta hai. Poora PCM kabhi ek saath yaad me nahi. */
 object AudioDecoder {
-    /** Awaaz mili to true; video me audio track hi na ho to false. `onChunk(mono, count, sampleRate)`. */
-    suspend fun decode(video: File, onChunk: (FloatArray, Int, Int) -> Unit): Boolean {
+    /** Awaaz mili to true; video me audio track hi na ho to false. `onChunk(mono, count, sampleRate)`. `from`..`to` second hi (0, null = poora). */
+    suspend fun decode(video: File, from: Double = 0.0, to: Double? = null, onChunk: (FloatArray, Int, Int) -> Unit): Boolean {
         val ex = MediaExtractor()
         var codec: MediaCodec? = null
         try {
             ex.setDataSource(video.path)
             val track = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true } ?: return false
             ex.selectTrack(track)
+            if (from > 0) ex.seekTo((from * 1_000_000).toLong(), MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+            val endUs = to?.let { (it * 1_000_000).toLong() } ?: Long.MAX_VALUE
             val fmt = ex.getTrackFormat(track)
             codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!).apply { configure(fmt, null, null, 0); start() }
             var rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE); var ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
@@ -28,7 +30,7 @@ object AudioDecoder {
                     val i = codec.dequeueInputBuffer(5_000)
                     if (i >= 0) {
                         val size = ex.readSampleData(codec.getInputBuffer(i)!!, 0)
-                        if (size < 0) { codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
+                        if (size < 0 || ex.sampleTime > endUs) { codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
                         else { codec.queueInputBuffer(i, 0, size, ex.sampleTime, 0); ex.advance() }
                     }
                 }

@@ -68,7 +68,7 @@ internal fun ColumnScope.PresetLibrary(host: TimelineHost, state: DeskState, run
             val preset = choice.preset
             val art: @Composable BoxScope.() -> Unit = {
                 Box(Modifier.matchParentSize().calm(Color(0xFF26262E), Color(0xFF18181E)))
-                if (preset != null) Sample(picture, if (filter) Preset("", filter = id) else preset)
+                if (preset != null) PresetSample(picture, if (filter) Preset("", filter = id) else preset)
             }
             val card = DragCard(choice.name, Aim.CLIP, picture = art) { at -> use(Target(clipAt(run.now(), at), -1)) }
             val look = if (filter) (over?.filter ?: clip?.filter) == id
@@ -94,7 +94,7 @@ internal fun ColumnScope.PresetLibrary(host: TimelineHost, state: DeskState, run
 
 /** Card par chuni clip ki tasveer us rang me. */
 @Composable
-private fun BoxScope.Sample(picture: ImageBitmap?, preset: Preset) {
+internal fun BoxScope.PresetSample(picture: ImageBitmap?, preset: Preset) {
     if (picture == null) return
     Image(picture, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alpha = .5f, colorFilter = colorOf(Filters.look(preset.filter, preset.adjust)))
 }

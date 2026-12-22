@@ -83,7 +83,7 @@ private fun sample(picture: ImageBitmap): FloatArray {
 }
 
 @Composable
-private fun ColumnScope.CurveEditor(it: Subject, edits: Edits) {
+internal fun ColumnScope.CurveEditor(it: Subject, edits: Edits, shape: Float = 1.25f) {
     val s = LocalEditorLabels.current
     var line by remember { mutableStateOf(0) }   // 0 = sab, 1..3 = laal, hara, neela
     var picked by remember(line) { mutableStateOf(-1) }
@@ -91,7 +91,7 @@ private fun ColumnScope.CurveEditor(it: Subject, edits: Edits) {
     val dots = it.grade.curves[line].ifEmpty { Grade.ENDS }
     val live = rememberLive(dots)
     fun put(list: List<Dot>) { live.now = list; edits.slide(it.grade { g -> g.withCurve(line, if (list == Grade.ENDS) emptyList() else list) }) }
-    DotPad(dots.map { d -> Offset(d.x.toFloat(), 1 - d.y.toFloat()) }, Modifier.fillMaxWidth().aspectRatio(1.25f).clip(BOX).background(Ed.Deep).border(1.dp, EDGE, BOX), onBegin = edits::begin,
+    DotPad(dots.map { d -> Offset(d.x.toFloat(), 1 - d.y.toFloat()) }, Modifier.fillMaxWidth().aspectRatio(shape).clip(BOX).background(Ed.Deep).border(1.dp, EDGE, BOX), onBegin = edits::begin,
         onAdd = { at ->
             val list = live.now
             val k = list.indexOfFirst { d -> d.x > at.x }.coerceIn(1, list.lastIndex)
@@ -134,7 +134,7 @@ private fun DrawScope.trace(line: Grade.Line, color: Color) {
 }
 
 @Composable
-private fun ColumnScope.Wheels(it: Subject, edits: Edits) {
+internal fun ColumnScope.Wheels(it: Subject, edits: Edits) {
     val s = LocalEditorLabels.current
     val names = s.prop(Prop.DARKS, 3)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

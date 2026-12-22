@@ -15,4 +15,11 @@ class CaptionDeskTest {
         DeskLayout.captions = false; settle(); DeskLayout.captionTab = 2; DeskLayout.captions = true; settle(); save("p10-anim")
         check("kuchh nahi badla", now.captions == base.captions, now.captions)
     }
+
+    @Test fun animations() = desk(base, w = 1500, h = 1700) {
+        DeskLayout.captionTab = 2; DeskLayout.captions = true; settle(); save("p10-anim-moves")
+        click(1420f, 599f); check("pop", now.captionStyle == "box+in.pop", now.captionStyle)
+        click(1294f, 787f); check("pulse", now.captionStyle == "box+in.pop+loop.pulse", now.captionStyle)
+        click(1294f, 214f); check("naya roop, animation wahi", now.captionStyle == "pill+in.pop+loop.pulse", now.captionStyle)
+    }
 }

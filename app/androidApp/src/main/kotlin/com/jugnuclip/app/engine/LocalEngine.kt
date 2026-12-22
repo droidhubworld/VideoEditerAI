@@ -8,6 +8,7 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.os.StatFs
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.*
 import com.jugnuclip.app.cloud.CloudApi
@@ -134,7 +135,15 @@ class LocalEngine(
     }
     override suspend fun thumbnail(path: String, seconds: Double) = frame(path, seconds, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
     override suspend fun frameAt(path: String, seconds: Double) = frame(path, seconds, MediaMetadataRetriever.OPTION_CLOSEST)
-    private suspend fun frame(path: String, seconds: Double, option: Int): ByteArray = withContext(Dispatchers.IO) {
+    override suspend fun still(dest: String, path: String, seconds: Double): String? = withContext(Dispatchers.IO) {
+        val folder = paths.safe(dest) ?: return@withContext null
+        val out = File(folder.apply { mkdirs() }, "${File(path).nameWithoutExtension}_still_${System.currentTimeMillis()}.jpg")
+        // aakhri pal par frame na mile to zara pehle wala
+        runCatching { frame(path, seconds, MediaMetadataRetriever.OPTION_CLOSEST, 95) }.recoverCatching { frame(path, maxOf(0.0, seconds - 0.1), MediaMetadataRetriever.OPTION_CLOSEST, 95) }
+            .getOrNull()?.let { out.writeBytes(it); out.path }
+    }
+
+    private suspend fun frame(path: String, seconds: Double, option: Int, quality: Int = 80): ByteArray = withContext(Dispatchers.IO) {
         val f = paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")
         // tasveer wali clip: retriever isse frame nahi nikaalta (preview aur thumbnail khali rahte)
         if (f.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "gif")) {
@@ -145,7 +154,7 @@ class LocalEngine(
         try {
             r.setDataSource(f.path)
             val bmp = r.getFrameAtTime((seconds * 1_000_000).toLong(), option) ?: throw EngineException(tr("Frame not found", "फ़्रेम नहीं मिला", "Frame नहीं मिला"))
-            ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+            ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
         } finally { r.release() }
     }
     override suspend fun imageBytes(path: String): ByteArray = withContext(Dispatchers.IO) {
@@ -184,6 +193,29 @@ class LocalEngine(
             org.droidhubworld.timeline.host.LibrarySound(file.path, kind, seconds.toDoubleOrNull() ?: 0.0)
         }
     }
+
+    private val listening = kotlinx.coroutines.sync.Mutex()   // lehar ke liye ek waqt me ek hi decoder: player ko jagah mile
+
+    /** `from` se `seconds` tak: mono, 8000 Hz, s16le (timeline ki lehar aur level meter). */
+    override suspend fun pcm(path: String, from: Double, seconds: Double): ByteArray? = listening.withLock { withContext(Dispatchers.Default) {
+        val file = paths.safe(path) ?: return@withContext ByteArray(0)
+        val out = java.io.ByteArrayOutputStream((seconds * 16_000).toInt().coerceAtMost(1_000_000))
+        val rate = 8000; var passed = 0.0
+        com.jugnuclip.app.tools.autocut.AudioDecoder.decode(file, from, from + seconds) { mono, n, source ->
+            // har naye bindu par beech ke sabse tez pal: chhoti chot lehar se gayab na ho
+            val step = source.toDouble() / rate
+            while (passed < n) {
+                val a = passed.toInt(); val b = minOf(n, maxOf(a + 1, (passed + step).toInt()))
+                var top = 0f
+                for (k in a until b) if (kotlin.math.abs(mono[k]) > kotlin.math.abs(top)) top = mono[k]
+                val v = (top * 32767).toInt().coerceIn(-32768, 32767)
+                out.write(v and 255); out.write(v shr 8 and 255)
+                passed += step
+            }
+            passed -= n
+        }
+        out.toByteArray()
+    } }
 
     override suspend fun beats(path: String): List<Double> = withContext(Dispatchers.Default) {
         val file = paths.safe(path) ?: return@withContext emptyList()

@@ -55,7 +55,7 @@ internal fun PhoneBackSheet(desk: ProDesk, link: ProLink) {
                 if (desk.steps.isNotEmpty()) PaneYellow("↺  " + s.prop(Prop.BK_RESTORE)) { if (now.back(desk)) desk.tab = 0 }
             }
         }
-        if (desk.tab != BACK_RESET) PaneToggle(s.prop(Prop.BK_ALL), s.prop(Prop.BK_ALL_SUB), true) { link.soon() }
+        if (desk.tab != BACK_RESET) PaneHead(s.prop(Prop.BK_ALL_SUB))
     }
 }
 
@@ -116,7 +116,7 @@ private fun ColorPage(desk: ProDesk, link: ProLink, back: CanvasBack?, set: (Str
         PaneHex(hex) { set(CanvasBack.color(it, opacity)); rememberColor(link.host, it) }
         Spacer(Modifier.width(4.dp))
     }
-    if (desk.dropping) PaneHead(s.prop(Prop.DROPPER_HINT))
+    if (desk.dropping) PaneHead(s.prop(Prop.PHONE_PICK_HINT))
     ColorSquare(hsv, Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(88.dp).clip(RoundedCornerShape(10.dp)), {}) { a, v -> put(hsv.first, a, v) }
     Rail(hsv.first / 360, Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), rail = HUE_RAIL, onBegin = {}, onEnd = { rememberColor(link.host, hexOf(Color.hsv(hsv.first, hsv.second, hsv.third))) }) { v -> put(minOf(359.9f, v * 360), hsv.second, hsv.third) }
     Strength(s.prop(Prop.OPACITY_BACK), opacity, 100) { set(CanvasBack.color(hex, it)) }

@@ -18,8 +18,8 @@ class AudioChainTest {
         val dir = Files.createTempDirectory("chain").toFile()
         try {
             val f = sound(dir)
-            val voices = listOf("alien", "high", "ghost", "helium", "monster", "robot", "deep", "echo", "phone", "cave")
-            val all = listOf("clean", "clean:0", "clean:100", "dehum", "enhance", "lowcut", "pitch:12", "pitch:-12", "eq:12:-12:5:0:3", "tempo:0.5", "tempo:2.0",
+            val voices = listOf("alien", "high", "ghost", "helium", "monster", "robot", "deep", "echo", "phone", "cave", "megaphone")
+            val all = listOf("clean", "clean:0", "clean:100", "dehum", "enhance", "lowcut", "pitch:12", "pitch:-12", "eq:12:-12:5:0:3", "tempo:0.5", "tempo:2.0", "dereverb", "tape,tempo:1.5", "clean:40,dereverb,tape,tempo:0.8",
                 "robot,mix:40", "pitch:4,deep,mix:75", "clean:65,dehum,lowcut,echo,mix:50,eq:1:2:3:4:5,enhance,tempo:1.5") + voices
             all.forEach { spec ->
                 val made = AudioProcess.run(f, spec, File(dir, "out")) {}

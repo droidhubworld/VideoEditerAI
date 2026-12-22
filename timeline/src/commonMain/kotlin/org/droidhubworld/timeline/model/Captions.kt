@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.model
 
+import kotlin.math.roundToInt
+
 /** Ek caption line: samay timeline ke second me. */
 data class Caption(val start: Double, val end: Double, val text: String)
 
@@ -11,10 +13,39 @@ data class CaptionStyle(
     val id: String, val word: Boolean = false, val color: Long = 0xFFFFFFFF, val active: Long? = null, val activeBg: Long? = null,
     val bg: Long? = null, val outline: Long? = null, val font: String = "sans", val italic: Boolean = false, val upper: Boolean = false,
     val typing: Boolean = false,
-)
+    val enter: String = "", val exit: String = "", val loop: String = "",   // `CaptionAnim`
+    val size: Double = 1.0, val shadow: Boolean = false,
+) {
+    /** `glow` ka rang. */
+    val shine get() = active ?: activeBg ?: color
+}
+
+/** Apna roop, bane hue style ke upar. Rang: "" = style ka apna, `NONE` = bilkul nahi, warna "#RRGGBB". */
+data class CaptionOwn(val size: Double = 1.0, val font: String = "", val color: String = "", val active: String = "", val outline: String = "", val bg: String = "", val shadow: Boolean = false) {
+    fun write() = listOfNotNull("s=${(size * 100).roundToInt() / 100.0}".takeIf { size != 1.0 }, "f=$font".takeIf { font.isNotEmpty() }, "c=$color".takeIf { color.isNotEmpty() }, "a=$active".takeIf { active.isNotEmpty() },
+        "o=$outline".takeIf { outline.isNotEmpty() }, "b=$bg".takeIf { bg.isNotEmpty() }, "d=1".takeIf { shadow }).joinToString(",")
+
+    fun on(look: CaptionStyle): CaptionStyle {
+        fun ink(own: String, was: Long?) = if (own.isEmpty()) was else if (own == NONE) null else textInk(own)
+        return look.copy(size = size, font = font.ifEmpty { look.font }, color = ink(color, look.color) ?: look.color, outline = ink(outline, look.outline), bg = ink(bg, look.bg), shadow = shadow,
+            // jis style me shabd ke peechhe patti hai usme wahi rang badle
+            active = if (look.activeBg == null) ink(active, look.active) else look.active, activeBg = if (look.activeBg == null) null else ink(active, look.activeBg))
+    }
+
+    companion object {
+        const val NONE = "-"
+        const val SMALL = 0.6
+        const val BIG = 1.8
+        val FONTS = listOf("sans", "serif", "mono")
+        fun parse(text: String): CaptionOwn {
+            val m = text.split(',').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+            return CaptionOwn((m["s"]?.toDoubleOrNull() ?: 1.0).coerceIn(SMALL, BIG), m["f"].orEmpty(), m["c"].orEmpty(), m["a"].orEmpty(), m["o"].orEmpty(), m["b"].orEmpty(), m["d"] == "1")
+        }
+    }
+}
 
 /** Kisi pal par kya dikhana hai: saare shabd, abhi wala, aur kitne dikhane hain. */
-data class CaptionFrame(val words: List<String>, val active: Int, val shown: Int)
+data class CaptionFrame(val words: List<String>, val active: Int, val shown: Int, val pose: CaptionPose = CaptionPose.REST)
 
 /**
  * Captions ka saara hisaab yahin: preview aur phone export ise hi use karte hain; makereel.py me yahi sutra dohraya hai.
@@ -40,14 +71,29 @@ object Captions {
     /** Chaal alag se chuni ho to id ke baad: "yellow+word" (ek shabd), "+type" (likhta hua), "+line" (poori line). */
     val MODES = listOf("line", "word", "type")
     fun base(id: String) = id.substringBefore('+')
-    fun mode(id: String) = id.substringAfter('+', "").takeIf { it in MODES } ?: style(id).let { if (it.word) "word" else if (it.typing) "type" else "line" }
-    fun withMode(id: String, mode: String) = "${base(id)}+$mode"
-    /** Naya roop `id`; `old` me chaal khud chuni thi to wahi rahe. */
-    fun keepMode(id: String, old: String) = if ('+' in old) withMode(id, mode(old)) else id
+    /** Animation bhi isi me: "yellow+word+in.pop+out.fade+loop.pulse" (`CaptionAnim`). */
+    const val IN = "in."
+    const val OUT = "out."
+    const val LOOP = "loop."
+    private fun parts(id: String) = id.split('+').drop(1)
+    fun mode(id: String) = parts(id).firstOrNull { it in MODES } ?: style(id).let { if (it.word) "word" else if (it.typing) "type" else "line" }
+    fun withMode(id: String, mode: String) = (listOf(base(id), mode) + parts(id).filter { it !in MODES }).joinToString("+")
+    /** `slot` = `IN` / `OUT` / `LOOP`; khali = koi nahi. */
+    fun anim(id: String, slot: String) = parts(id).firstOrNull { it.startsWith(slot) }?.removePrefix(slot).orEmpty()
+    fun withAnim(id: String, slot: String, anim: String) =
+        (listOf(base(id)) + parts(id).filter { !it.startsWith(slot) } + listOfNotNull(anim.takeIf { it.isNotEmpty() }?.let { slot + it })).joinToString("+")
+    /** Apna rang / size ("my.s=1.2,c=#FF0000"); naya style chunne par hat jata hai. */
+    private const val MY = "my."
+    fun own(id: String) = CaptionOwn.parse(anim(id, MY))
+    fun withOwn(id: String, change: (CaptionOwn) -> CaptionOwn) = withAnim(id, MY, change(own(id)).write())
+    /** Naya roop `id`; `old` me chaal aur animation khud chune the to wahi rahein. */
+    fun keepMode(id: String, old: String) = (listOf(id) + parts(old).filter { !it.startsWith(MY) }).joinToString("+")
+    /** Naya roop apni chaal ke saath, animation wahi. */
+    fun keepAnims(id: String, old: String) = (listOf(id) + parts(old).filter { it !in MODES && !it.startsWith(MY) }).joinToString("+")
 
     fun style(id: String): CaptionStyle {
-        val look = styles.firstOrNull { it.id == base(id) } ?: styles.first()
-        return when (id.substringAfter('+', "")) {
+        val look = own(id).on(styles.firstOrNull { it.id == base(id) } ?: styles.first()).copy(enter = anim(id, IN), exit = anim(id, OUT), loop = anim(id, LOOP))
+        return when (parts(id).firstOrNull { it in MODES }) {
             "line" -> look.copy(word = false, typing = false)
             "word" -> look.copy(word = true, typing = false)
             "type" -> look.copy(word = false, typing = true)
@@ -72,8 +118,11 @@ object Captions {
         val line = lines.lastOrNull { t >= it.start && t < it.end } ?: return null
         var w = words(line.text).ifEmpty { return null }
         if (style.upper) w = w.map { it.uppercase() }
-        val at = timed(line).indexOfLast { t >= it.first }.coerceIn(0, w.lastIndex)
-        return if (style.word) CaptionFrame(listOf(w[at]), 0, 1) else CaptionFrame(w, at, if (style.typing) at + 1 else w.size)
+        val times = timed(line)
+        val at = times.indexOfLast { t >= it.first }.coerceIn(0, w.lastIndex)
+        val whole = line.start to line.end
+        val pose = CaptionAnim.pose(style, if (style.word) times[at] else whole, whole, t)
+        return if (style.word) CaptionFrame(listOf(w[at]), 0, 1, pose) else CaptionFrame(w, at, if (style.typing) at + 1 else w.size, pose)
     }
 
     /** Lambi baat ko chhoti lines me (6 shabd / 32 akshar tak). */

@@ -98,7 +98,8 @@ internal fun OverlayLayer(
         }
         if (matte != null) mattes[i] = matte else mattes.remove(i)
         Triple(i, now, remember(raw, now.chroma, matte) { raw?.let { image ->
-            ChromaKey.parse(now.chroma)?.let { keyedCopy(image, it) } ?: if (matte != null && !(hasNativePlayer && now.isVideo)) cutImage(image, matte) else image
+            val cutOut = if (matte != null && !(hasNativePlayer && now.isVideo)) cutImage(image, matte) else image
+            ChromaKey.parse(now.chroma)?.let { keyedCopy(cutOut, it) } ?: cutOut
         } })
     }.filter { !it.second.hidden && it.second.shows(time) && it.third != null }.sortedBy { it.second.lane }
     val latest by rememberUpdatedState(shown)
@@ -117,8 +118,8 @@ internal fun OverlayLayer(
             with(density) {
                 OverlayVideo(path, o.sourceAt(time), playing,
                     // curve ho to is pal ki speed (thode-thode kadam me)
-                    if (o.curve.isEmpty()) o.speed else (SpeedCurve.speedAt(o.curve, (time - o.start) / o.duration) * 10).roundToInt() / 10.0, Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration), o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength),
-                    Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn; val set = Place.parse(o.place); if (set.flipX) scaleX = -1f; if (set.flipY) scaleY = -1f }, ChromaKey.parse(o.chroma), mattes[i])
+                    if (o.curve.isEmpty()) o.speed else (SpeedCurve.speedAt(o.curve, (time - o.start) / o.duration) * 10).roundToInt() / 10.0, Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration) * SoundTune.parse(o.sound).level(time - o.start), o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength),
+                    Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn; val set = Place.parse(o.place); if (set.flipX) scaleX = -1f; if (set.flipY) scaleY = -1f }, ChromaKey.parse(o.chroma), mattes[i], blend = o.blend)
             }
         }
     }
@@ -177,11 +178,12 @@ internal fun OverlayLayer(
                 withTransform({ rotate(turn, box.center); if (set.flipX || set.flipY) scale(if (set.flipX) -1f else 1f, if (set.flipY) -1f else 1f, box.center) }) {
                 val part = keyLayers[i]
                 if (part == null) drawPicture(picture, Stickers.isSticker(o.source), Stickers.frameAt(time - o.start), box.left.roundToInt(), box.top.roundToInt(), box.width.roundToInt(), box.height.roundToInt(),
-                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength)))
+                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength)), blendOf(o.blend))
                 else {
                     part.first.record(IntSize(size.width.toInt(), size.height.toInt())) { drawPicture(picture, Stickers.isSticker(o.source), Stickers.frameAt(time - o.start), box.left.roundToInt(), box.top.roundToInt(), box.width.roundToInt(), box.height.roundToInt(),
                     alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength))) }
                     part.first.renderEffect = part.second
+                    part.first.blendMode = blendOf(o.blend)
                     drawLayer(part.first)
                 }
                 }

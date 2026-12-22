@@ -5,10 +5,13 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import org.droidhubworld.timeline.model.CaptionFrame
 import org.droidhubworld.timeline.model.CaptionStyle
+import org.droidhubworld.timeline.ui.SHADE
+import org.droidhubworld.timeline.ui.SHADE_BLUR
+import org.droidhubworld.timeline.ui.SHADE_FAR
 
 /** Caption ko frame par banao; hisaab preview ke CaptionLayer jaisa. */
 class CaptionPainter(private val w: Int, private val h: Int, private val look: CaptionStyle) {
-    private val px = w * if (h >= w) 0.062f else 0.038f
+    private val px = w * (if (h >= w) 0.062f else 0.038f) * look.size.toFloat()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = px
         val face = when (look.font) { "serif" -> Typeface.SERIF; "mono" -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF }
@@ -18,6 +21,18 @@ class CaptionPainter(private val w: Int, private val h: Int, private val look: C
     }
 
     fun draw(canvas: Canvas, frame: CaptionFrame) {
+        val pose = frame.pose
+        if (pose.still) return words(canvas, frame)
+        val x = w / 2f; val y = h * 0.76f
+        val at = if (pose.alpha < 1f) canvas.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), (pose.alpha * 255).toInt()) else canvas.save()
+        canvas.translate(pose.dx * px, pose.dy * px)
+        canvas.rotate(pose.turn, x, y)
+        canvas.scale(pose.scale, pose.scale, x, y)
+        words(canvas, frame)
+        canvas.restoreToCount(at)
+    }
+
+    private fun words(canvas: Canvas, frame: CaptionFrame) {
         val widths = frame.words.map { paint.measureText(it) }
         val gap = px * 0.28f
         val lines = mutableListOf(mutableListOf<Int>())
@@ -43,9 +58,18 @@ class CaptionPainter(private val w: Int, private val h: Int, private val look: C
                     val on = i == frame.active
                     if (on) look.activeBg?.let { box(it, x - px * 0.14f, top + row * lineH + px * 0.04f, widths[i] + px * 0.28f, lineH - px * 0.08f, px * 0.2f) }
                     val baseline = top + row * lineH + lineH / 2 - (metrics.ascent + metrics.descent) / 2
-                    look.outline?.let { paint.style = Paint.Style.STROKE; paint.color = it.toInt(); canvas.drawText(frame.words[i], x, baseline, paint) }
+                    if (frame.pose.glow > 0f) {
+                        val shine = look.shine.toInt()
+                        paint.style = Paint.Style.FILL; paint.color = shine
+                        paint.setShadowLayer(px * 0.45f, 0f, 0f, (shine and 0xFFFFFF) or ((frame.pose.glow * 255).toInt() shl 24))
+                        canvas.drawText(frame.words[i], x, baseline, paint)
+                        paint.clearShadowLayer()
+                    }
+                    if (look.shadow) paint.setShadowLayer(px * SHADE_BLUR * .866f, 0f, px * SHADE_FAR, (SHADE * 255).toInt() shl 24)
+                    look.outline?.let { paint.style = Paint.Style.STROKE; paint.color = it.toInt(); canvas.drawText(frame.words[i], x, baseline, paint); paint.clearShadowLayer() }
                     paint.style = Paint.Style.FILL; paint.color = ((if (on) look.active else null) ?: look.color).toInt()
                     canvas.drawText(frame.words[i], x, baseline, paint)
+                    paint.clearShadowLayer()
                 }
                 x += widths[i] + gap
             }

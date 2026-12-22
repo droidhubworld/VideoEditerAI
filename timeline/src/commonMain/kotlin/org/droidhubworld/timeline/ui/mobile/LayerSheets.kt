@@ -253,7 +253,7 @@ private fun ChromaPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Ov
     }
     PaneHead(s.prop(Prop.LY_COLOR))
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(34.dp).clip(CircleShape).background(PaneFill).clickable { link.eyedropper() }, contentAlignment = Alignment.Center) { EdIcon(Icon.Pencil, 16.dp, Mo.Text) }
+        Box(Modifier.size(34.dp).clip(CircleShape).background(PaneFill).clickable { link.eyedropper() }, contentAlignment = Alignment.Center) { androidx.compose.foundation.Canvas(Modifier.size(17.dp)) { dropperIcon() } }
         ColorDot(null, key == null && !cut) { latest { it.copy(chroma = "") } }
         listOf(0x00b140, 0x00ff00, 0x0047bb, 0xff0000).forEach { rgb ->
             ColorDot(rgb, key?.rgb == rgb) { latest { it.copy(chroma = (ChromaKey.parse(it.chroma)?.copy(rgb = rgb) ?: ChromaKey(rgb, 45, edgeBlur = 20)).encode()) } }
@@ -274,7 +274,9 @@ private fun ColorDot(rgb: Int?, on: Boolean, onClick: () -> Unit) =
         }
     }
 
-/** Blend abhi sirf "Normal" (export me baaki nahi bante); opacity chalti hai. */
+/** Neeche ki tasveer se kaise mile, aur kitna. */
+private val BLEND_BACK = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1B3A6B), Color(0xFFE0A84A)))
+
 @Composable
 private fun BlendPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Overlay) -> Unit) {
     val s = LocalEditorLabels.current
@@ -282,8 +284,13 @@ private fun BlendPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Ove
     PaneHead(s.prop(Prop.LY_BLEND_SUB))
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         s.prop(Prop.LY_BLENDS).split(',').forEachIndexed { i, name ->
-            SheetTile(name, i == 0, { if (i > 0) link.soon() }, Modifier.width(66.dp), inside = false, dim = i > 0) {
-                if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            SheetTile(name, i == maxOf(0, Blend.IDS.indexOf(layer.blend)), { change { it.copy(blend = Blend.IDS[i]) } }, Modifier.width(66.dp), inside = false) {
+                // namoona: rangeen parde par wahi tasveer, wahi blend
+                if (picture != null) Canvas(Modifier.fillMaxSize().background(BLEND_BACK)) {
+                    val k = maxOf(size.width / picture.width, size.height / picture.height)
+                    val w = (picture.width * k).toInt(); val h = (picture.height * k).toInt()
+                    drawPicture(picture, Stickers.isSticker(layer.source), 0, ((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt(), w, h, blend = blendOf(Blend.IDS[i]))
+                }
             }
         }
     }

@@ -16,7 +16,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 
-private const val VERTEX = """
+internal const val VERTEX = """
 attribute vec4 aFramePosition;
 varying vec2 vUv;
 void main() { gl_Position = aFramePosition; vUv = aFramePosition.xy * 0.5 + 0.5; }

@@ -62,7 +62,7 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
     LaunchedEffect(i, playing, sc) { if (sc != null) org.droidhubworld.timeline.debug.EditorLog.clipShown(i, sc, time, playing) }
     // Tasveer wali clip: har pal wahi tasveer. Samay badalne se har 0.1s par dobara decode hota tha (bada PNG) aur chalte waqt kabhi dikhta hi nahi tha.
     val photo = sc?.source?.substringAfterLast('.')?.lowercase() in PHOTO_TYPES
-    val playClips = if (hasNativePlayer) timeline.clips.map { PlayClip(host.resolve(timeline, it.source), it.start, it.speed, it.duration, if (muted) 0.0 else it.volume, it.fadeIn, it.fadeOut, it.curve) } else emptyList()
+    val playClips = if (hasNativePlayer) timeline.clips.map { PlayClip(host.resolve(timeline, it.source), it.start, it.speed, it.duration, if (muted) 0.0 else it.volume, it.fadeIn, it.fadeOut, it.sound, it.curve) } else emptyList()
     val native = playClips.getOrNull(i)?.isVideo() == true
     // chalte waqt (`live`) har pal ka thumbnail na mangao: scene ki shuruaat wala kaafi hai
     val still = rememberFrame(host, sc?.takeIf { !native }?.let { host.resolve(timeline, it.source) }, sc?.let { TimelineModel.sourceTime(it, if (live != null || photo) 0.0 else local) } ?: 0.0, full = true)

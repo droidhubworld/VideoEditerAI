@@ -6,10 +6,12 @@ import org.droidhubworld.timeline.model.Timeline
 import org.droidhubworld.timeline.model.Stickers
 import org.droidhubworld.timeline.model.Overlay
 import org.droidhubworld.timeline.model.CropRect
+import org.droidhubworld.timeline.model.ExportSettings
 import org.droidhubworld.timeline.model.isVideo
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.droidhubworld.timeline.host.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -73,9 +75,19 @@ private object FrameCache {
 
 private fun rounded(seconds: Double, exact: Boolean) = if (exact) (seconds * 30).roundToInt() / 30.0 else (seconds * 2).roundToInt() / 2.0
 
+/** `Blend.IDS` -> Compose; anjaan = seedha upar. */
+internal fun blendOf(id: String) = when (id) {
+    "overlay" -> BlendMode.Overlay; "screen" -> BlendMode.Screen; "multiply" -> BlendMode.Multiply
+    "lighten" -> BlendMode.Lighten; "darken" -> BlendMode.Darken; else -> BlendMode.SrcOver
+}
+
 /** Video / photo ki chaudai / unchai; na khule to null. */
 internal suspend fun frameShape(host: TimelineHost, path: String, seconds: Double): Float? =
     FrameCache.load(host, path, rounded(seconds, false), exact = false, full = false)?.let { it.width.toFloat() / it.height }
+
+/** Chuna hua ratio; "Original" ho to pehle video ke sabse paas wala. */
+internal suspend fun ratioFor(host: TimelineHost, t: Timeline, ratio: String): String? =
+    if (ratio != ExportSettings.ORIGINAL) ratio else t.clips.firstOrNull()?.let { c -> host.resolve(t, c.source)?.let { frameShape(host, it, c.start) } }?.let(ExportSettings::nearest)
 
 /** Dikhne se pehle hi tasveer bana kar rakh lo. */
 internal suspend fun preloadFrame(host: TimelineHost, path: String, seconds: Double) {
@@ -118,11 +130,11 @@ internal fun rememberOverlayPicture(host: TimelineHost, timeline: Timeline, sour
 
 /** Sticker ho to sheet ka `frame` wala dabba, warna poori tasveer. */
 internal fun DrawScope.drawPicture(picture: ImageBitmap, sticker: Boolean, frame: Int, left: Int, top: Int, width: Int, height: Int, alpha: Float = 1f,
-    window: CropRect = CropRect(), color: ColorFilter? = null) {
+    window: CropRect = CropRect(), color: ColorFilter? = null, blend: BlendMode = BlendMode.SrcOver) {
     val w = if (sticker) picture.width / Stickers.COLUMNS else picture.width
     val h = if (sticker) picture.height / Stickers.COLUMNS else picture.height
     val src = if (sticker) IntOffset(frame % Stickers.COLUMNS * w, frame / Stickers.COLUMNS * h) else IntOffset.Zero
     val cw = (w * window.w).toInt().coerceAtLeast(1); val ch = (h * window.h).toInt().coerceAtLeast(1)
     val cut = IntOffset(src.x + (w * window.x).toInt(), src.y + (h * window.y).toInt())
-    drawImage(picture, srcOffset = cut, srcSize = IntSize(cw, ch), dstOffset = IntOffset(left, top), dstSize = IntSize(width.coerceAtLeast(1), height.coerceAtLeast(1)), alpha = alpha, colorFilter = color)
+    drawImage(picture, srcOffset = cut, srcSize = IntSize(cw, ch), dstOffset = IntOffset(left, top), dstSize = IntSize(width.coerceAtLeast(1), height.coerceAtLeast(1)), alpha = alpha, colorFilter = color, blendMode = blend)
 }

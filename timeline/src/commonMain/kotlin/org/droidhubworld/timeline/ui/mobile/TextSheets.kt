@@ -46,7 +46,7 @@ private val Cyan = Color(0xFF38BDF8)
 
 private val SWATCHES = listOf("#FFFFFF", "#FFF1C9", "#FFD60A", "#FF8A00", "#FF3B30", "#FF6F61", "#FF75A0", "#FF2D87", "#D426D9", "#8332D9", "#4F46C8",
     "#00B8E6", "#009999", "#30C45A", "#A0D020", "#8A8A1A", "#7A4A30", "#3A3A3A", "#000000")
-private val FEW = listOf("#FFFFFF", "#FFD60A", "#FF8A00", "#FF3B30", "#D426D9", "#00D4F0", "#4CD030", "#000000")
+internal val FEW = listOf("#FFFFFF", "#FFD60A", "#FF8A00", "#FF3B30", "#D426D9", "#00D4F0", "#4CD030", "#000000")
 private val SHADES = listOf("#000000", "#2A2A2A", "#1B2A4A", "#7A4A20", "#6A1A2A", "#0F4A4A", "#FFFFFF")
 private val GRADIENTS = listOf("#FF8A5C" to "#FF2D87", "#6FD3FF" to "#2D5BFF", "#FF4DB8" to "#35E6FF", "#B6F36A" to "#0F8A4A", "#FF3B30" to "#35E6FF")
 /** Download wale font (abhi nahi aaye). */
@@ -63,7 +63,7 @@ private fun lit(hex: String, amount: Float): String {
 }
 
 /** Sirf akshar: rekha, dabba, chamak sab hata kar halki chhaya. */
-private fun TextItem.bare(color: String) = copy(color = color, look = style.copy(second = "", stroke = null, shade = TextShade(), plate = null, glow = null).write())
+private fun TextItem.bare(color: String) = copy(color = color, look = style.copy(second = "", stroke = null, shade = TextShade(), plate = null, glow = null, glitch = false).write())
 
 /** Design ke chhe tayyar roop (kram `TX_PRESET_NAMES` jaisa), phir app ke apne do. */
 private fun preset(i: Int, t: TextItem): TextItem = when (i) {
@@ -179,27 +179,27 @@ private fun ColorTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit) {
     PaneAmount(s.prop(Prop.TX_BRIGHTNESS), bright * 100.0, 0.0..200.0, "${(bright * 100).roundToInt()}%") { v -> bright = (v / 100).toFloat(); change { it.copy(color = lit(base, bright)) } }
 }
 
-private val IN_IDS = listOf("none", "fade", "zout", "up", "type", "bounce", "zin", "soon", "fl", "fr")
+private val IN_IDS = listOf("none", "fade", "zout", "up", "type", "bounce", "zin", "blur", "fl", "fr")
 
 /** Aane / jaane / baar-baar ki harkat. */
 @Composable
-private fun MotionTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit, soon: () -> Unit) {
+private fun MotionTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit) {
     val s = LocalEditorLabels.current
     var part by remember { mutableStateOf(0) }
     val look = item.style
     SheetChips(listOf(s.tabIn, s.tabOut, s.prop(Prop.LOOP)), part) { part = it }
     val ids = when (part) { 0 -> IN_IDS; 1 -> TextRich.OUTS; else -> TextRich.LOOPS }
-    val names = s.prop(listOf(Prop.A_FADE, Prop.O_ZOOM, Prop.L_NONE)[part], listOf(TextRich.INS, TextRich.OUTS, TextRich.LOOPS)[part].size)
+    val names = s.textMoves(part)
     val on = listOf(item.anim, look.out, look.loop)[part]
     PaneTiles(ids.size, 4) { i, m ->
         val id = ids[i]
-        val name = if (id == "soon") s.prop(Prop.TX_BLUR_IN) else names[(if (part == 0) TextRich.INS else ids).indexOf(id)]
+        val name = names[(if (part == 0) TextRich.INS else ids).indexOf(id)]
         PaneTile(name, id == on, {
-            if (id == "soon") soon() else change { t -> when (part) { 0 -> t.copy(anim = id); 1 -> t.styled { it.copy(out = id) }; else -> t.styled { it.copy(loop = id) } } }
-        }, m, dim = id == "soon") {
+            change { t -> when (part) { 0 -> t.copy(anim = id); 1 -> t.styled { it.copy(out = id) }; else -> t.styled { it.copy(loop = id) } } }
+        }, m) {
             val art = when (id) { "none", "" -> "⊘"; "fade" -> "◐"; "zout" -> "⤢"; "up" -> "↑"; "down" -> "↓"; "type" -> "T|"; "bounce" -> "∿"; "zin" -> "⊕"; "small" -> "⊖"
-                "fl" -> "→"; "fr" -> "←"; "pulse" -> "◉"; "shake" -> "≋"; "wave" -> "∼"; "swing" -> "↺"; "blink" -> "✦"; else -> "◌" }
-            Text(art, color = if (id == on) Mo.Pick else if (id == "soon") Mo.Dim else Mo.Text, fontSize = 20.sp)
+                "fl" -> "→"; "fr" -> "←"; "pulse" -> "◉"; "shake" -> "≋"; "wave" -> "∼"; "swing" -> "↺"; "blink" -> "✦"; "blur" -> "◍"; else -> "◌" }
+            Text(art, color = if (id == on) Mo.Pick else Mo.Text, fontSize = 20.sp)
         }
     }
     if (part < 2 && on != "none" && !(part == 1 && on == "")) {
@@ -212,16 +212,17 @@ private fun MotionTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit, 
     }
 }
 
-/** Design ke chhe (kram `TX_BUBBLES` jaisa) aur app ke do; null = abhi bana nahi. */
-private val BUBBLES: List<((TextPlate?) -> TextPlate?)?> = listOf(
-    { null }, null, { (it ?: TextPlate()).copy(round = 80.0) }, null, null, null,
-    { (it ?: TextPlate()).copy(round = 16.0) }, { TextPlate("#FFFFFF", 1.0, 6.0, 22.0) },
+/** Design ke chhe (kram `TX_BUBBLES` jaisa) aur app ke do. */
+private val BUBBLES: List<(TextPlate?) -> TextPlate?> = listOf(
+    { null }, { (it ?: TextPlate("#FFFFFF", 1.0)).copy(round = 40.0, kind = "speech") }, { (it ?: TextPlate()).copy(round = 80.0, kind = "") },
+    { (it ?: TextPlate("#E5392E", 1.0)).copy(round = 16.0, kind = "comic") }, { (it ?: TextPlate("#E5392E", 1.0)).copy(round = 0.0, kind = "banner") }, { (it ?: TextPlate("#FF2D87")).copy(round = 24.0, kind = "neon") },
+    { (it ?: TextPlate()).copy(round = 16.0, kind = "") }, { TextPlate("#FFFFFF", 1.0, 6.0, 22.0) },
 )
 /** Upar ke chips me kaunse dikhein: Sab, Saade, Comic, Cute, Retro, Labels. */
 private val BUBBLE_SETS = listOf((0..7).toList(), listOf(0, 2, 6), listOf(0, 1, 3), listOf(0, 1), listOf(0, 4), listOf(0, 4, 7))
 
 @Composable
-private fun BubbleTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit, soon: () -> Unit) {
+private fun BubbleTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit) {
     val s = LocalEditorLabels.current
     var group by remember { mutableStateOf(0) }
     val plate = item.style.plate
@@ -231,10 +232,13 @@ private fun BubbleTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit, 
     PaneTiles(shown.size, 3) { k, m ->
         val i = shown[k]
         val make = BUBBLES[i]
-        val on = if (i == 0) plate == null else make != null && plate != null && plate == make(plate)
-        PaneTile(names[i], on, { if (make == null) soon() else change { t -> t.styled { it.copy(plate = make(it.plate)) } } }, m, dim = make == null) {
-            val ink = if (make == null) Mo.Dim else Mo.Text
+        val on = if (i == 0) plate == null else plate != null && plate == make(plate)
+        PaneTile(names[i], on, {
+            change { t -> t.styled { it.copy(plate = make(it.plate)) }.let { n -> if (n.style.plate?.color == "#FFFFFF" && textInk(n.color) == 0xFFFFFFFF) n.copy(color = "#111111") else n } }
+        }, m) {
+            val ink = Mo.Text
             if (i == 0) Text("⬚", color = ink, fontSize = 20.sp)
+            else if (i in listOf(1, 3, 4, 5)) Sample(TextItem("Aa", "white", size = 150, look = TextLook(shade = null, plate = make(null)?.copy(pad = 30.0)).write()).let { if (i == 1) it.copy(color = "#111111") else it }, Modifier.fillMaxSize())
             else Box(Modifier.size(46.dp, 20.dp).clip(RoundedCornerShape(if (i == 2) 10.dp else 4.dp)).background(ink.copy(alpha = if (i == 7) .9f else .35f)))
         }
     }
@@ -247,19 +251,19 @@ private fun BubbleTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit, 
     PaneAmount(s.opacity.replace('\n', ' '), now.alpha * 100, 0.0..100.0, "${(now.alpha * 100).roundToInt()}%") { v -> set { it.copy(alpha = v.roundToInt() / 100.0) } }
 }
 
-/** Kram `TX_FX` jaisa; null = abhi bana nahi. */
-private val EFFECTS: List<((TextItem) -> TextItem)?> = listOf(
+/** Kram `TX_FX` jaisa. */
+private val EFFECTS: List<(TextItem) -> TextItem> = listOf(
     { it.bare(if (it.color == "gold") "#FFFFFF" else it.color) },
     { it.bare("#35E6FF").styled { l -> l.copy(shade = null, glow = TextGlow()) } },
     { TextRich.dress("gold", it) },
     { it.bare("#FFFFFF").styled { l -> l.copy(stroke = TextStroke(width = 14.0)) } },
     { TextRich.dress("comic", it) },
-    null,
+    { it.bare("#FFFFFF").styled { l -> l.copy(shade = null, glitch = true) } },
 )
 private val EFFECT_SETS = listOf((0..5).toList(), listOf(0, 1, 2), listOf(0, 3), listOf(0, 4, 5), listOf(0), listOf(0, 4))
 
 @Composable
-private fun EffectsTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit, soon: () -> Unit) {
+private fun EffectsTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit) {
     val s = LocalEditorLabels.current
     var group by remember { mutableStateOf(0) }
     val look = item.style
@@ -269,18 +273,18 @@ private fun EffectsTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit,
     PaneTiles(shown.size, 3) { k, m ->
         val i = shown[k]
         val make = EFFECTS[i]
-        val dressed = make?.invoke(item)
-        val on = i != 0 && dressed != null && dressed.color == item.color && dressed.style.write() == look.write()
-        PaneTile(names[i], on, { if (make == null) soon() else change { make(it) } }, m, dim = make == null) {
+        val dressed = make(item)
+        val on = i != 0 && dressed.color == item.color && dressed.style.write() == look.write()
+        PaneTile(names[i], on, { change { make(it) } }, m) {
             if (i == 0) Text("⬚", color = Mo.Text, fontSize = 20.sp)
-            else Sample((dressed ?: item.bare("#8A8A96")).copy(text = "Aa", size = 200), Modifier.fillMaxSize())
+            else Sample(dressed.copy(text = "Aa", size = 200), Modifier.fillMaxSize())
         }
     }
     val glow = look.glow?.size ?: 0.0
     PaneAmount(s.prop(Prop.TX_GLOW_POWER), glow, 0.0..100.0, "${glow.roundToInt()}%") { v -> change { t -> t.styled { it.copy(glow = if (v < 1) null else (it.glow ?: TextGlow()).copy(size = v.roundToInt().toDouble())) } } }
     val edge = look.stroke?.width ?: 0.0
     PaneAmount(s.prop(Prop.TX_OUTLINE), edge, 0.0..30.0, "${edge.roundToInt()} px") { v -> change { t -> t.styled { it.copy(stroke = if (v < .5) null else (it.stroke ?: TextStroke()).copy(width = v.roundToInt().toDouble())) } } }
-    SheetAmount(s.prop(Prop.TX_ARC), "0°", .5f, { soon() })
+    PaneAmount(s.prop(Prop.TX_ARC), look.arc, -TextRich.MAX_ARC..TextRich.MAX_ARC, "${look.arc.roundToInt()}°") { v -> change { t -> t.styled { it.copy(arc = if (kotlin.math.abs(v) < 6) 0.0 else v.roundToInt().toDouble()) } } }
     Text(s.prop(Prop.TX_FX_COLOR), Modifier.padding(horizontal = 14.dp, vertical = 2.dp), color = Mo.Sub, fontSize = 11.sp)
     PaneSwatches(FEW, look.glow?.color ?: look.stroke?.color.orEmpty()) { c ->
         change { t -> t.styled { l -> if (l.glow != null) l.copy(glow = l.glow.copy(color = c)) else l.copy(stroke = (l.stroke ?: TextStroke()).copy(color = c)) } }
@@ -353,9 +357,9 @@ internal fun PhoneAddTextSheet(line: Int, item: TextItem, fresh: Boolean, change
                     0 -> FontTab(item, change, soon)
                     1 -> StyleTab(item, change)
                     2 -> ColorTab(item, change)
-                    3 -> MotionTab(item, change, soon)
-                    4 -> BubbleTab(item, change, soon)
-                    5 -> EffectsTab(item, change, soon)
+                    3 -> MotionTab(item, change)
+                    4 -> BubbleTab(item, change)
+                    5 -> EffectsTab(item, change)
                     else -> ShadowTab(item, change)
                 }
             }
@@ -411,7 +415,7 @@ internal fun PhoneTitlesSheet(
                         val dark = look.shade?.alpha ?: 0.0
                         PaneAmount(s.prop(Prop.SHADOW), dark * 100, 0.0..100.0, "${(dark * 100).roundToInt()}%") { v -> change { t -> t.styled { it.copy(shade = if (v < 1) null else (it.shade ?: TextShade()).copy(alpha = v.roundToInt() / 100.0)) } } }
                     }
-                    else -> MotionTab(item, change, soon)
+                    else -> MotionTab(item, change)
                 }
             }
         }

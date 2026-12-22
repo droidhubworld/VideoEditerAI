@@ -70,7 +70,7 @@ internal fun ColumnScope.StickerTab(it: Subject, picture: ImageBitmap?, edits: E
                 Glyph(s.prop(Prop.FLIP_Y), it.place.flipY, onClick = { edits.once(it.flip(false)) }) { c -> arrows(c, false) }
             }
         }
-        SoonRow(s.prop(Prop.BLEND), run.soon, s.prop(Prop.NORMAL))
+        BlendRow(it, edits)
         SoonRow(s.prop(Prop.ANCHOR), run.soon)
     }
 }

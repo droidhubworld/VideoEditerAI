@@ -7,6 +7,8 @@ import com.jugnuclip.app.model.Reel
 import com.jugnuclip.app.timeline.clipFor
 import com.jugnuclip.app.timeline.toReel
 import com.jugnuclip.app.timeline.toTimeline
+import kotlinx.serialization.json.*
+import org.droidhubworld.timeline.model.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -26,6 +28,16 @@ class ReelAdapterTest {
             overlays = listOf(org.droidhubworld.timeline.model.Overlay("/v/o.png", 0.0, 2.0, motion = "vhs", strength = .3, preset = "preset:retro", rest = "e")))
         val back = Reel.parse(t.toReel().toJson()).toTimeline()
         assertEquals(t.clips, back.clips); assertEquals(t.overlays, back.overlays.map { it.copy(extra = null) })   // khali extra {} ban jaata hai
+    }
+
+    /** Volume ke bindu, balance, sur aur limiter file me jaakar waapas. */
+    @Test fun soundSurvivesRoundTrip() {
+        val sound = org.droidhubworld.timeline.model.SoundTune(listOf(0.0 to 1.0, 2.0 to 0.3), -40, true).write()
+        val first = Reel.parse(json).toTimeline()
+        val t = first.copy(limiter = true, clips = first.clips.map { it.copy(sound = sound) }, voices = listOf(org.droidhubworld.timeline.model.Voice("/v/a.m4a", 0.0, 2.0, sound = sound)),
+            overlays = listOf(org.droidhubworld.timeline.model.Overlay("/v/o.mp4", 0.0, 2.0, sound = sound)))
+        val back = Reel.parse(t.toReel().toJson()).toTimeline()
+        assertEquals(listOf(sound, sound, sound), listOf(back.clips[0].sound, back.voices[0].sound, back.overlays[0].sound)); assertEquals(true, back.limiter)
     }
 
     @Test fun mutedVoiceSurvivesRoundTrip() {
@@ -111,5 +123,16 @@ class ReelAdapterTest {
         val text = muted.toReel().toJson()
         assertEquals(listOf(0.6), Reel.parse(text).toTimeline().clips.map { it.preMute }.distinct())
         assertEquals(1, Regex("\"preMute\"").findAll(text).count() / muted.clips.size.coerceAtLeast(1))   // har clip par ek hi baar
+    }
+
+    @Test fun blendAndCaptionMovesReachTheExport() {
+        val t = Timeline(clips = listOf(Clip("a.mp4")), overlays = listOf(Overlay("b.png", blend = "multiply")), captions = listOf(Caption(0.0, 1.0, "hi")), captionStyle = "yellow+word+in.pop+loop.glow")
+        val text = t.toReel().toJson()
+        val json = Json.parseToJsonElement(text).jsonObject
+        assertEquals("multiply", json["overlays"]!!.jsonArray[0].jsonObject["blend"]!!.jsonPrimitive.content)
+        val look = json["captions"]!!.jsonObject["look"]!!.jsonObject
+        assertEquals(41, look["enter"]!!.jsonArray.size); assertEquals(1.2, look["loopSeconds"]!!.jsonPrimitive.double); assertFalse("exit" in look)
+        val back = Reel.parse(text).toTimeline()
+        assertEquals("multiply", back.overlays[0].blend); assertEquals(t.captionStyle, back.captionStyle)
     }
 }

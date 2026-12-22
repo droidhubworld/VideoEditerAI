@@ -8,6 +8,7 @@
 | **यह file** | हाल, नियम, image से मिलाने का तरीका, code का नक़्शा, जाँच |
 | [desktop-ui-phases.md](desktop-ui-phases.md) | हर phase में क्या बना, क्या बाक़ी, और 61 images की सूची (D1–D61 → file) |
 | [../claude_work.md](../claude_work.md) | पूरे project का रिकॉर्ड (phone, server, cloud, export) |
+| [testing/index.html](testing/index.html) | हर option कैसे जाँचें (mobile + desktop), bug का note और तस्वीर |
 | [RUN.md](RUN.md) | app, server, phone चलाने के command |
 | [editor-ui-plan.md](editor-ui-plan.md) | phone और desktop design की शुरुआती तुलना |
 

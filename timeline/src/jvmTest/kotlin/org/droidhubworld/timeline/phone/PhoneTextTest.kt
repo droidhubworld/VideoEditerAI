@@ -72,4 +72,25 @@ class PhoneTextTest {
         click(96f, 460f); click(39f, 460f); click(72f, 518f); click(340f, 419f)
         check("rakha, ek undo", Desk_().size == 1 && history.past.size == 1, "${Desk_().size} ${history.past.size}")
     }
+
+    private fun looks(vararg texts: TextItem) = two.copy(clips = two.clips.mapIndexed { i, c -> if (i == 0) c.copy(texts = texts.toList()) else c })
+    private fun word(text: String, y: Double, size: Int = 90, change: TextLook.() -> TextLook) = TextItem(text, size = size, color = "white", anim = "none", look = TextLook(x = .5, y = y).change().write())
+
+    /** Khaas dabbe, glitch aur mudav preview me; `Tools/textanim` ka card isi se milaya jata hai (scripts me `card-looks.json`). */
+    @Test fun newLooks() {
+        val plates = PlateShape.KINDS.mapIndexed { i, k -> word(k, .14 + i * .24) { copy(plate = TextPlate(if (k == "neon") "#FF2D87" else "#E5392E", 1.0, 30.0, 24.0, k)) } }.toTypedArray()
+        val bent = arrayOf(
+            word("नमस्ते दोस्तों", .2, 120) { copy(arc = 120.0) }, word("Smile please", .42, 120) { copy(arc = -90.0, stroke = TextStroke("#000000", 6.0)) },
+            word("GLITCH", .62, 190) { copy(shade = null, glitch = true) }, word("ek line\ndoosri lambi line", .84, 80) { copy(arc = 60.0, plate = TextPlate("#000000", .7)) })
+        desk(looks(*plates), w = 500, h = 1000) { save("m12-plates") }
+        desk(looks(*bent), w = 500, h = 1000) { save("m12-bent") }
+        for (t in plates + bent) kotlin.test.assertEquals(t.look, TextLook.parse(t.look).write())
+        java.io.File("build/shots/card-looks.txt").writeText((plates + bent).joinToString("\n") { it.text.replace("\n", "\\n") + "\t" + it.size + "\t" + it.look })
+    }
+
+    @Test fun newTools() = desk(two, w = 390, h = 844) {
+        add(); tab(267f); click(195f, 560f); check("speech", first.plate?.kind == "speech", words); save("m12-bubble")
+        tab(328f); save("m12-effects")
+        tab(196f); save("m12-animation")
+    }
 }

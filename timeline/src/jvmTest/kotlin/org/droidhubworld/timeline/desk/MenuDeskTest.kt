@@ -45,6 +45,14 @@ class MenuDeskTest {
         press(Key.Q, meta = true); check("mac: quit", did.last() == "quit", did)
     }
 
+    @Test fun freeze() = desk(base, DeskOs.LINUX) {
+        host.makes = true
+        click(300f, 640f); press(Key.F, shift = true); wait(300)
+        check("tasveer judi", now.clips.size == base.clips.size + 2 && now.clips.any { it.source == "/v/a_still_1.jpg" }, now.clips.map { it.source })
+        press(Key.Z, ctrl = true); check("ek hi undo", now.clips == base.clips, now.clips.size)
+        host.makes = false; press(Key.F, shift = true); wait(300); check("na bane to batao", "freeze" in host.said.last(), host.said)
+    }
+
     @Test fun clipMenu() = desk(base, DeskOs.LINUX) {
         click(560f, 640f, right = true); save("p2-clip")
         press(Key.Escape); press(Key.Delete, shift = true); check("right click picks b, shift del", now.clips.map { it.source } == listOf("a.mp4"), now.clips.map { it.source })

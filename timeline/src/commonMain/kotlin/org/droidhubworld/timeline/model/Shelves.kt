@@ -38,7 +38,7 @@ object Shelves {
     fun stickerGroups(kind: StickerKind) = STICKERS.indices.filter { g -> Stickers.all.any { it.kind == kind && it.id in STICKERS[g] } }
 
     /** Voice Change, Acoustic, Sci-Fi. */
-    val VOICES: List<Set<String>> = listOf(setOf("high", "helium", "monster", "deep", "ghost"), setOf("echo", "cave", "phone"), setOf("alien", "robot"))
+    val VOICES: List<Set<String>> = listOf(setOf("high", "helium", "monster", "deep", "ghost"), setOf("echo", "cave", "phone", "megaphone"), setOf("alien", "robot"))
 
     /** App ke sound effect: Whoosh, Click, Transition, Pop, Impact. */
     val SOUNDS = listOf("whoosh", "click", "transition", "pop", "impact")

@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.*
+import org.droidhubworld.timeline.model.Blend
 import org.droidhubworld.timeline.model.Timeline
+import org.droidhubworld.timeline.ui.desktop.library.PickBox
 import org.droidhubworld.timeline.ui.*
 import org.droidhubworld.timeline.ui.desktop.Tip
 import kotlin.math.abs
@@ -241,4 +243,16 @@ internal fun DotPad(dots: List<Offset>, modifier: Modifier, inset: Dp = 8.dp, re
             end()
         }
     }.padding(inset)) { draw(picked) }
+}
+
+/** Overlay / sticker neeche ki tasveer se kaise mile. */
+@Composable
+internal fun BlendRow(it: Subject, edits: Edits) {
+    val s = LocalEditorLabels.current
+    val names = s.prop(Prop.LY_BLENDS).split(',')
+    val on = maxOf(0, Blend.IDS.indexOf(it.over?.blend.orEmpty()))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Name(s.prop(Prop.BLEND))
+        PickBox(names[on], names.mapIndexed { i, name -> MenuEntry(name, checked = i == on) { edits.once(it.blend(Blend.IDS[i])) } }, Modifier.weight(0.66f))
+    }
 }
