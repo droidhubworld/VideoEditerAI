@@ -105,6 +105,9 @@ interface TimelineHost {
 
     /** Cut out ke mask banao (`Cutout`). true = ban gaye, false = nakam, null = yahan pehle se nahi bante (export me bante hain). */
     suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
+
+    /** Cut out ka saaman abhi download hona baaki hai? (tabhi dialog me download wali baat dikhe) */
+    suspend fun cutoutDownload(): Boolean = false
     /** Us pal ka mask (PNG); null = nahi hai. */
     suspend fun matte(path: String, seconds: Double): ByteArray? = null
 

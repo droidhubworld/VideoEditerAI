@@ -24,7 +24,7 @@ class SoundLibraryTest {
         save("p3-record0"); check("mic is not open before recording", !host.mic.going, host.mic.going)
         click(640f, 683f); check("countdown first", !host.mic.going, host.mic.going); save("p3-countdown"); wait(3500); check("then records", host.mic.going, host.mic.going)
         wait(700); save("p3-recording")
-        click(765f, 747f); check("cancel throws the take away", host.mic.thrown == 1 && now.voices.size == 1 && !host.mic.going, "${host.mic.thrown} ${now.voices.size}")
+        click(418f, 570f); check("✕ throws the take away", host.mic.thrown == 1 && now.voices.size == 1 && !host.mic.going, "${host.mic.thrown} ${now.voices.size}")
         save("p3-record-closed")
         press(Key.R); settle(10); save("p3-record-again"); click(652f, 611f); click(640f, 683f); check("no countdown", host.mic.going && host.memory["countdown"] == "0", host.memory["countdown"])
         wait(900); click(640f, 683f); check("stop keeps the take, music stays", now.voices.size == 2 && now.voices[0].duration == 6.0 && now.voices[1].lane != now.voices[0].lane && now.voices.last().source == "/v/voice-300.wav" && now.voices.last().duration in .5..2.5, now.voices)

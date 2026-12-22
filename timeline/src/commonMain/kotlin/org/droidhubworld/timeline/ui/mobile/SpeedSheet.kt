@@ -1,6 +1,7 @@
 package org.droidhubworld.timeline.ui.mobile
 
 import kotlin.math.abs
+import org.droidhubworld.timeline.model.TimelineModel
 import org.droidhubworld.timeline.preview.PanelBackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -77,7 +78,7 @@ internal fun SpeedSheet(
             Ruler((speed * 10).roundToInt().coerceIn(1, 50), 1, 50, 7.5f, { "${it / 10.0}x".replace(".0x", "x") }, { it % 10 == 0 || it == 1 }) { onSpeed(it / 10.0) }
         } else if (drawing) {
             Spacer(Modifier.height(8.dp))
-            Editor(curve, onCurve)
+            CurveEditor(curve, onCurve)
         } else {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(s.keyNone, curve.isEmpty(), { onCurve("") }) {
@@ -98,7 +99,7 @@ internal fun SpeedSheet(
                 }
             }
         }
-        Text("${s.durationShort}: ${one(seconds)}s  →  ${one(now)}s", Modifier.fillMaxWidth().padding(vertical = 8.dp), color = Color(0xFFB4BABF), fontSize = 12.sp,
+        Text("${s.durationShort}: ${TimelineModel.round1(seconds)}s  →  ${TimelineModel.round1(now)}s", Modifier.fillMaxWidth().padding(vertical = 8.dp), color = Color(0xFFB4BABF), fontSize = 12.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         val shape = RoundedCornerShape(10.dp)
         Row(Modifier.padding(bottom = 10.dp).clip(shape).border(1.dp, Color(0xFF454B50), shape).clickable(interactionSource = null, indication = null) { onAll(!all) }
@@ -112,12 +113,11 @@ internal fun SpeedSheet(
     }
 }
 
-private fun one(v: Double) = (v * 10).roundToInt() / 10.0
 
 /** Speed ki oonchai (0 = sabse dheema), log scale par: 1x beech ke aas-paas. */
 private fun height(speed: Double) = (ln(speed / SpeedCurve.SLOWEST) / ln(SpeedCurve.FASTEST / SpeedCurve.SLOWEST)).toFloat()
 
-private fun DrawScope.graph(curve: String) {
+private fun DrawScope.graph(curve: String, ink: Color = LINE) {
     listOf(.25f, .5f, .75f).forEach { drawLine(Color(0x22FFFFFF), Offset(0f, size.height * it), Offset(size.width, size.height * it), 1.dp.toPx()) }
     val path = Path()
     for (i in 0..48) {
@@ -125,7 +125,7 @@ private fun DrawScope.graph(curve: String) {
         val x = size.width * u.toFloat(); val y = size.height * (.9f - .8f * height(SpeedCurve.at(curve, u)))
         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
     }
-    drawPath(path, LINE, style = Stroke(2.dp.toPx()))
+    drawPath(path, ink, style = Stroke(2.dp.toPx()))
 }
 
 @Composable
@@ -141,7 +141,7 @@ private fun Tile(name: String, picked: Boolean, onClick: () -> Unit, draw: DrawS
 
 /** Apni curve: bindu khincho; khali jagah dabao ya "+" se naya bindu, chune hue ko "−" se hatao. */
 @Composable
-private fun Editor(curve: String, onCurve: (String) -> Unit) {
+internal fun CurveEditor(curve: String, onCurve: (String) -> Unit, ink: Color = LINE, back: Color = TILE, over: @Composable BoxScope.() -> Unit = {}) {
     val s = LocalEditorLabels.current
     val points = remember(curve) { SpeedCurve.points(curve) }
     val latest by rememberUpdatedState(points)
@@ -160,7 +160,7 @@ private fun Editor(curve: String, onCurve: (String) -> Unit) {
         put(list.toMutableList().also { it.add(at, SpeedCurve.Point(u, speed)) })
         return at
     }
-    Canvas(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)).background(TILE).padding(horizontal = 12.dp).pointerInput(Unit) {
+    Box { Canvas(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)).background(back).padding(horizontal = 12.dp).pointerInput(Unit) {
         fun near(at: Offset) = latest.indices.minByOrNull { abs(latest[it].u.toFloat() * size.width - at.x) }
             ?.takeIf { abs(latest[it].u.toFloat() * size.width - at.x) < 18.dp.toPx() } ?: -1
         awaitEachGesture {
@@ -183,11 +183,13 @@ private fun Editor(curve: String, onCurve: (String) -> Unit) {
             }
         }
     }) {
-        graph(curve)
+        graph(curve, ink)
         points.forEachIndexed { i, p ->
             val at = Offset(size.width * p.u.toFloat(), size.height * (.9f - .8f * height(p.speed)))
-            drawCircle(if (i == picked) Color.White else TILE, 6.dp.toPx(), at); drawCircle(Color.White, 6.dp.toPx(), at, style = Stroke(2.dp.toPx()))
+            drawCircle(if (i == picked) Color.White else back, 6.dp.toPx(), at); drawCircle(Color.White, 6.dp.toPx(), at, style = Stroke(2.dp.toPx()))
         }
+    }
+    over()
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         val removable = picked > 0 && picked < points.lastIndex

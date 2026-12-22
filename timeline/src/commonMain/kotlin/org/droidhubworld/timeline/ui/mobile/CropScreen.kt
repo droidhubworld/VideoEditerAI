@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.host.Prop
+import org.droidhubworld.timeline.host.prop
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -48,6 +50,18 @@ private val SHAPES = listOf<Pair<String, Double?>>("original" to null, "free" to
 
 private fun clock(t: Double) = "${(t.toInt() / 60).toString().padStart(2, '0')}:${(t.toInt() % 60).toString().padStart(2, '0')}"
 
+/** Phone ke anupaat (design M144). "Original" sabse pehle: bina kate clip me wahi chuna hota hai, dikhna chahiye. */
+private val PHONE_SHAPES = listOf<Pair<String, Double?>>("original" to null, "free" to 0.0, "9:16" to 9.0 / 16, "16:9" to 16.0 / 9, "1:1" to 1.0, "4:5" to 0.8, "4:3" to 4.0 / 3, "5:4" to 1.25)
+
+/**
+ * Phone ki sheet. `fill` = abhi "frame bharein" laga hai; `canFill` = sirf mukhya clip par; `turn` = clip ka ghumav.
+ * `onDone(dabba, naya zoom ya null = jo hai wahi, sab par)`.
+ */
+internal class PhoneCrop(val fill: Boolean, val canFill: Boolean, val turn: Int, val format: String, val onDone: (CropRect?, Double?, Boolean) -> Unit)
+
+/** `r` ke anupaat wala sabse bada dabba (hisse me): 1x. */
+private fun widest(r: CropRect): Pair<Double, Double> = (r.w / r.h).let { if (it >= 1) 1.0 to 1 / it else it to 1.0 }
+
 /**
  * Poori screen par Crop: 3x3 jaali wala dabba hamesha screen par fit, peechhe tasveer / video. Kone-kinare khincho
  * (chhodte hi dabba phir fit, video zoom); do ungli se video zoom aur move, ek ungli andar se move. `from`..`from + length` = file ka wo hissa jo timeline par hai.
@@ -55,9 +69,12 @@ private fun clock(t: Double) = "${(t.toInt() / 60).toString().padStart(2, '0')}:
 @Composable
 internal fun CropScreen(
     host: TimelineHost, path: String?, video: Boolean, from: Double, length: Double, speed: Double, initial: CropRect?,
-    onCancel: () -> Unit, onDone: (CropRect?) -> Unit,
+    onCancel: () -> Unit, onDone: (CropRect?) -> Unit, phone: PhoneCrop? = null,
 ) {
     val s = LocalEditorLabels.current
+    val shapes = if (phone != null) PHONE_SHAPES else SHAPES
+    var fill by remember { mutableStateOf(phone?.fill ?: false) }
+    var everyClip by remember { mutableStateOf(false) }
     var rect by remember { mutableStateOf(initial ?: CropRect()) }
     var picked by remember { mutableStateOf(if (initial == null) "original" else "free") }
     var pos by remember { mutableStateOf(0.0) }   // file ke andar, `from` se
@@ -74,7 +91,7 @@ internal fun CropScreen(
     val shown = if (video && !hasNativePlayer) rememberFrame(host, path, from + pos, full = true) ?: still else still
     val media = still?.let { it.width.toDouble() / it.height } ?: (9.0 / 16)
     // w/h fraction me (pixel anupaat / tasveer ka anupaat)
-    val lock: Double? = SHAPES.first { it.first == picked }.second.let { if (it == null) 1.0 else if (it == 0.0) null else it / media }
+    val lock: Double? = shapes.first { it.first == picked }.second.let { if (it == null) 1.0 else if (it == 0.0) null else it / media }
     var seen by remember { mutableStateOf(rect) }   // screen is dabbe par fit hai
     var settle by remember { mutableStateOf(0) }    // ungli uthi / anupaat chuna: dabbe par dobara fit
     var touching by remember { mutableStateOf(false) }
@@ -92,9 +109,16 @@ internal fun CropScreen(
     val current by rememberUpdatedState(rect)
     val locked by rememberUpdatedState(lock)
 
+    fun choose(id: String, ratio: Double?) {
+        picked = id
+        if (ratio == null) rect = CropRect() else if (ratio > 0) rect = CropRect.centred(ratio, media)
+        settle++
+    }
+    val edge = if (phone != null) Mo.Pick else Color.White   // phone par peela dabba
+
     Column(Modifier.fillMaxSize().background(Color(0xFF0E0F11))) {
-        Box(Modifier.fillMaxWidth().padding(14.dp)) {
-            CornerButton(Modifier.align(Alignment.CenterStart), cross = true, onClick = onCancel)
+        if (phone == null) Box(Modifier.fillMaxWidth().padding(14.dp)) {
+            CloseCircle(onCancel, Modifier.align(Alignment.CenterStart))
             Text(s.crop, Modifier.align(Alignment.Center), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             CornerButton(Modifier.align(Alignment.CenterEnd), cross = false) { onDone(rect.takeIf { !it.isFull }) }
         }
@@ -155,10 +179,12 @@ internal fun CropScreen(
                                     if (hx == 0 && hy == 0) {   // andar se: ek ungli se bhi video khisake
                                         rect = current.zoomed(1.0, 0.0, 0.0, by.x / view.w, by.y / view.h); seen = rect
                                     } else {
-                                        rect = current.drag(hx, hy, by.x / view.w, by.y / view.h, locked)
-                                        // bahar ki taraf khincha aur screen se nikalne laga: saath-saath chhota dikhao
-                                        val out = view.left + rect.x * view.w < pad / 2 || view.top + rect.y * view.h < pad / 2 ||
-                                            view.left + (rect.x + rect.w) * view.w > areaW - pad / 2 || view.top + (rect.y + rect.h) * view.h > areaH - pad / 2
+                                        rect = current.drag(hx, hy, by.x / view.w, by.y / view.h, locked, slide = phone != null)
+                                        // bahar ki taraf khincha aur screen se nikalne laga: saath-saath chhota dikhao.
+                                        // phone par pehle hi kadam se (dabba fit rahe, video chhota ho): beech me chhalang nahi
+                                        val out = if (phone != null) rect.w > seen.w + 1e-6 || rect.h > seen.h + 1e-6 else
+                                            view.left + rect.x * view.w < pad / 2 || view.top + rect.y * view.h < pad / 2 ||
+                                                view.left + (rect.x + rect.w) * view.w > areaW - pad / 2 || view.top + (rect.y + rect.h) * view.h > areaH - pad / 2
                                         if (out) seen = rect
                                     }
                                 }
@@ -179,9 +205,9 @@ internal fun CropScreen(
                     drawLine(Color.White.copy(alpha = 0.6f), Offset(l + bw * k / 3, t), Offset(l + bw * k / 3, t + bh), 1.dp.toPx())
                     drawLine(Color.White.copy(alpha = 0.6f), Offset(l, t + bh * k / 3), Offset(l + bw, t + bh * k / 3), 1.dp.toPx())
                 }
-                drawRect(Color.White, Offset(l, t), Size(bw, bh), style = Stroke(1.5.dp.toPx()))
+                drawRect(edge, Offset(l, t), Size(bw, bh), style = Stroke(1.5.dp.toPx()))
                 val arm = minOf(20.dp.toPx(), bw / 3, bh / 3); val thick = 4.dp.toPx()
-                fun bar(a: Offset, b: Offset) = drawLine(Color.White, a, b, thick, StrokeCap.Square)
+                fun bar(a: Offset, b: Offset) = drawLine(edge, a, b, thick, StrokeCap.Square)
                 for (cx in listOf(l, l + bw)) for (cy in listOf(t, t + bh)) {
                     bar(Offset(cx, cy), Offset(cx + if (cx == l) arm else -arm, cy))
                     bar(Offset(cx, cy), Offset(cx, cy + if (cy == t) arm else -arm))
@@ -197,6 +223,53 @@ internal fun CropScreen(
             ThinSlider(pos.toFloat(), { playing = false; pos = it.toDouble() }, 0f..maxOf(0.1f, length.toFloat()), Modifier.weight(1f), color = Color.White)
             Text("${clock(pos / speed)} | ${clock(length / speed)}", color = Mo.Dim, fontSize = 12.sp)
         }
+        if (phone != null) {
+            val zoom = (widest(rect).first / rect.w).coerceIn(1.0, 3.0)
+            ToolSheet(s.crop, onCancel, onDone = {
+                // bharne ke liye kitna bada: kate hisse aur frame ke anupaat ka farq
+                val cut = rect.takeIf { !it.isFull }
+                val filled = cut?.takeIf { fill }?.let { r ->
+                    val shape = (media * r.w / r.h).let { if (abs(phone.turn % 180) in 46..134) 1 / it else it }
+                    val frame = if (phone.format == "16:9") 16.0 / 9 else 9.0 / 16
+                    maxOf(shape / frame, frame / shape)
+                }
+                // kuchh chheda hi nahi to zoom bhi wahi (preview par haath se kiya hua na badle)
+                phone.onDone(cut, if (cut == initial && fill == phone.fill) null else filled ?: 1.0, everyClip)
+            }, toggle = s.applyAll, on = everyClip, onToggle = { everyClip = it }) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    shapes.forEach { (id, ratio) ->
+                        val on = picked == id
+                        val name = when (id) { "original" -> s.cropOriginal; "free" -> s.cropFree; else -> id }
+                        val shape = RoundedCornerShape(10.dp)
+                        Column(Modifier.widthIn(min = 52.dp).clip(shape).background(if (on) Mo.Pick.copy(alpha = .14f) else Color(0xFF26262E)).border(1.5.dp, if (on) Mo.Pick else Color.Transparent, shape)
+                            .clickable { choose(id, ratio) }.padding(horizontal = 8.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Canvas(Modifier.size(18.dp)) {
+                                val r = (ratio ?: media).let { if (it <= 0) 1.0 else it }.toFloat()
+                                val iw = if (r >= 1) size.width else size.width * r; val ih = if (r >= 1) size.height / r else size.height
+                                drawRoundRect(if (on) Mo.Pick else Color.White, Offset((size.width - iw) / 2, (size.height - ih) / 2), Size(iw, ih), CornerRadius(3.dp.toPx()), style = Stroke(1.5.dp.toPx()))
+                            }
+                            Text(name, color = if (on) Mo.Pick else Color.White, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+                    SheetLabel(s.prop(Prop.PHONE_ZOOM), "${(zoom * 10).roundToInt() / 10.0}x")
+                    SheetSlider(((zoom - 1) / 2).toFloat(), { part ->
+                        val z = 1 + 2.0 * part
+                        val (fw, fh) = widest(rect)
+                        val w = fw / z; val h = fh / z
+                        rect = CropRect((rect.x + rect.w / 2 - w / 2).coerceIn(0.0, maxOf(0.0, 1 - w)), (rect.y + rect.h / 2 - h / 2).coerceIn(0.0, maxOf(0.0, 1 - h)), w, h)
+                        seen = rect
+                    }, Modifier.fillMaxWidth())
+                    SheetMarks(listOf(0f to "1.0x", 1f to "3.0x"))
+                }
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (phone.canFill) SheetPill(s.prop(Prop.PHONE_FILL), { fill = !fill }, on = fill)
+                    Spacer(Modifier.weight(1f))
+                    SheetPill("↺  " + s.reset, { rect = CropRect(); picked = "original"; fill = false; settle++ })
+                }
+            }
+        } else {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SHAPES.forEach { (id, ratio) ->
                 val on = picked == id
@@ -230,6 +303,7 @@ internal fun CropScreen(
         }
         Text("↺  " + s.reset, Modifier.padding(start = 14.dp, bottom = 12.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Color(0xFF3A3B3E), RoundedCornerShape(10.dp))
             .clickable { rect = CropRect(); picked = "original"; settle++ }.padding(horizontal = 14.dp, vertical = 8.dp), color = Color.White, fontSize = 13.sp)
+        }
     }
 }
 

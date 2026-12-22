@@ -57,10 +57,13 @@ internal fun StickerSheet(host: TimelineHost, onPick: (Sticker) -> Unit, onClose
         Box(Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onClose).padding(horizontal = 30.dp, vertical = 10.dp)) {
             Box(Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF777777)))
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF383838)).padding(horizontal = 18.dp, vertical = 13.dp)) {
-            if (query.isEmpty()) Text(s.search, color = Color(0xFFAAAAAA), fontSize = 15.sp)
-            BasicTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 15.sp), cursorBrush = SolidColor(Color.White))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CloseCircle(onClose)
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Color(0xFF383838)).padding(horizontal = 18.dp, vertical = 13.dp)) {
+                if (query.isEmpty()) Text(s.search, color = Color(0xFFAAAAAA), fontSize = 15.sp)
+                BasicTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    textStyle = TextStyle(color = Color.White, fontSize = 15.sp), cursorBrush = SolidColor(Color.White))
+            }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             listOf(StickerKind.STICKER to s.stickers, StickerKind.GIF to s.gifs, StickerKind.EMOJI to s.emoji).forEach { (kind, name) ->

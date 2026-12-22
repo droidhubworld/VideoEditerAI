@@ -2,6 +2,7 @@ package org.droidhubworld.timeline.model
 
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** Gaane ke beat (dhamak) dhoondhna: bass ki aawaz me achanak aane wala uchhaal. Samay file ke second me. */
@@ -54,4 +55,7 @@ object Beats {
 
     /** `at` ke paas koi beat ho to wahi, warna `at`. */
     fun snap(at: Double, beats: List<Double>) = beats.minByOrNull { abs(it - at) }?.takeIf { abs(it - at) <= SNAP } ?: at
+
+    /** Beat ke beech ke aam gap se BPM; do se kam beat ho to null. */
+    fun perMinute(beats: List<Double>): Int? = beats.zipWithNext { a, b -> b - a }.sorted().let { it.getOrNull(it.size / 2) }?.takeIf { it > 0 }?.let { (60 / it).roundToInt() }
 }

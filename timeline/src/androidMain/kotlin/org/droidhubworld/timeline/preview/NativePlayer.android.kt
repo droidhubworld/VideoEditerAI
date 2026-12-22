@@ -144,7 +144,8 @@ actual fun NativePlayer(
             else Triple(c.path!!, (c.start * 1000).toLong(), ((c.start + c.duration * c.speed) * 1000).toLong())
         }
     }
-    if (!playing && sources != wanted) SideEffect { sources = wanted }
+    // chalte waqt list nahi badalti; par naya bana player (khali list) chalte waqt bhi le, warna preview ruka rahta hai
+    if ((!playing || sources.isEmpty()) && sources != wanted) SideEffect { sources = wanted }
 
     val videos = remember(clips) { clips.indices.filter { clips[it].isVideo() } }   // timeline ke index
     val starts = remember(clips) { clips.runningFold(0.0) { t, c -> t + c.duration }.dropLast(1) }
@@ -187,7 +188,7 @@ actual fun NativePlayer(
     }
 
     val now by rememberUpdatedState(time)
-    LaunchedEffect(playing, clips, song) {
+    LaunchedEffect(playing, clips, song, sources.size) {
         if (!playing || clips.isEmpty() || sources.size != videos.size) return@LaunchedEffect
         var t = now.coerceIn(0.0, total)
         try {

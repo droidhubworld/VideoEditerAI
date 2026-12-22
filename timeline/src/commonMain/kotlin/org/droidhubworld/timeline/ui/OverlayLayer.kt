@@ -157,7 +157,7 @@ internal fun OverlayLayer(
                     moving = held
                     // beech / poori chaudai par tika, ya kinara preview se bahar gaya: halka vibration
                     val on = flags(held)
-                    if (on and felt.inv() != 0) host.buzz()
+                    if (on and felt.inv() != 0) org.droidhubworld.timeline.ui.mobile.PhoneFeel.buzz(host)
                     felt = on
                     event.changes.forEach { it.consume() }
                 }

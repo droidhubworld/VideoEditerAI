@@ -18,13 +18,19 @@ data class ExportSettings(
         return if (a <= b) even(short.toDouble()) to even(short * b / a) else even(short * a / b) to even(short.toDouble())
     }
 
+    /** Bahar ka frame: chaudai / unchai. */
+    fun shape(format: String): Float = ratio.ifEmpty { format }.split(':').map { it.toFloatOrNull() ?: 1f }.let { it[0] / it.getOrElse(1) { 1f } }
+
+    /** Is ratio par timeline ka roop: lete hue ratio lete timeline par, khada khade par; baaki me jaisa tha. */
+    fun format(now: String) = when (ratio) { "9:16", "16:9" -> ratio; "4:3", "21:9" -> "16:9"; else -> now }
+
     /** Andaza MB me: video bitrate + 128 kbps aawaz. */
     fun megabytes(seconds: Double) = (bitrate * 1_000_000.0 + 128_000.0) / 8.0 * seconds / 1_000_000.0
 
     companion object {
         val HEIGHTS = listOf(480, 720, 1080, 2160, 4320)
         val FPS = listOf(24, 25, 30, 50, 60)
-        val RATIOS = listOf("", "16:9", "9:16", "1:1", "4:5", "5:4")
+        val RATIOS = listOf("", "16:9", "9:16", "1:1", "4:5", "5:4", "4:3", "21:9")
         /** Har resolution ke liye theek bitrate (Mbps). */
         fun recommended(height: Int, fps: Int = 30): Int {
             val base = when { height <= 480 -> 2; height <= 720 -> 5; height <= 1080 -> 8; height <= 2160 -> 35; else -> 100 }

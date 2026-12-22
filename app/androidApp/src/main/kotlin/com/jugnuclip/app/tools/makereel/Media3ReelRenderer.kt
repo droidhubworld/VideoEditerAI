@@ -82,10 +82,10 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             val media = MediaItem.Builder().setUri(Uri.fromFile(File(v.source)))
                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs((v.from * 1000).toLong()).setEndPositionMs(((v.from + if (v.curve.isEmpty()) length * v.speed else SpeedCurve.source(v.curve, length / v.duration) * v.duration * v.speed) * 1000).toLong()).build()).build()
             val said = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(listOf(GainProcessor(v.volume, v.fadeIn, v.fadeOut, length)), emptyList()))
-                .apply { if (v.curve.isNotEmpty()) setSpeed(curveSpeed(v.curve, v.duration * v.speed)) else if (v.speed != 1.0) setSpeed(object : SpeedProvider {
+                .apply { if (v.curve.isNotEmpty()) setSpeed(pitched(curveSpeed(v.curve, v.duration * v.speed))) else if (v.speed != 1.0) setSpeed(pitched(object : SpeedProvider {
                     override fun getSpeed(timeUs: Long) = v.speed.toFloat()
                     override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
-                }) }.build()
+                })) }.build()
             sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
                 .apply { if (v.start > 0.01) addGap((v.start * 1_000_000).toLong()) }.addItem(said).build()
         }
@@ -190,15 +190,18 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         val audio = if (gain != 1.0 || s.fadeIn > 0 || s.fadeOut > 0) listOf<AudioProcessor>(GainProcessor(gain, s.fadeIn, s.fadeOut, s.duration)) else emptyList()
         val b = EditedMediaItem.Builder(media.build()).setEffects(Effects(audio, video))
         if (c.isImage) b.setFrameRate(30).setDurationUs(durUs.toLong())
-        else if (SpeedCurve.exists(c.curve)) b.setSpeed(curveSpeed(c.curve, s.duration * c.speed))
-        else if (c.speed != 1.0) b.setSpeed(object : SpeedProvider {
+        else if (SpeedCurve.exists(c.curve)) b.setSpeed(pitched(curveSpeed(c.curve, s.duration * c.speed)))
+        else if (c.speed != 1.0) b.setSpeed(pitched(object : SpeedProvider {
             override fun getSpeed(timeUs: Long) = c.speed.toFloat()
             override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
-        })
+        }))
         return b.build()
     }
 
     /** Video ke (bina speed wale) samay ke hisaab se har tukde ki speed. */
+    /** Tez / dheemi clip me aawaz ka sur wahi rahe (preview aur desktop jaisa). */
+    private fun pitched(speed: SpeedProvider) = androidx.media3.common.SpeedParameters(speed, true)
+
     private fun curveSpeed(curve: String, span: Double) = object : SpeedProvider {
         private val speeds = SpeedCurve.speeds(curve)
         private val partUs = maxOf(1L, (span * 1_000_000 / speeds.size).toLong())

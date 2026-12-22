@@ -184,16 +184,17 @@ private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = nul
             rotationZ = pose.turn
             this.clip = placed   // export me frame ke bahar ka hissa kat chuka hota hai
         }, contentAlignment = Alignment.Center) {
-            val cut = clip?.crop
-            if (cut == null || shape == null) Box(Modifier.requiredSize(bw.dp, bh.dp).then(set), contentAlignment = Alignment.Center, content = content)
-            else {
-                // kata hissa frame me poora baithe (`rotate` ke baad wale naap se)
-                val (cw, ch) = Framing.fit(w.value, h.value, (shape * cut.w / cut.h).toFloat(), rotate.toDouble())
+            // Dhancha har clip me ek sa rahe (crop ho ya na ho): badla to `content` (native video player) naya ban jata hai,
+            // aur chalte waqt naya player apni list hi nahi leta: preview cut par ruk jata tha
+            val cut = clip?.crop?.takeIf { shape != null }
+            // kata hissa frame me poora baithe (`rotate` ke baad wale naap se)
+            val (cw, ch) = if (cut == null) bw to bh else Framing.fit(w.value, h.value, (shape!! * cut.w / cut.h).toFloat(), rotate.toDouble())
+            val inner = if (cut == null) Modifier.fillMaxSize() else {
                 val mw = (cw / cut.w).toFloat(); val mh = (ch / cut.h).toFloat()
-                Box(Modifier.requiredSize(cw.dp, ch.dp).then(set).clipToBounds(), contentAlignment = Alignment.Center) {
-                    Box(Modifier.offset(((0.5 - cut.x - cut.w / 2) * mw).toFloat().dp, ((0.5 - cut.y - cut.h / 2) * mh).toFloat().dp).requiredSize(mw.dp, mh.dp),
-                        contentAlignment = Alignment.Center, content = content)
-                }
+                Modifier.offset(((0.5 - cut.x - cut.w / 2) * mw).toFloat().dp, ((0.5 - cut.y - cut.h / 2) * mh).toFloat().dp).requiredSize(mw.dp, mh.dp)
+            }
+            Box(Modifier.requiredSize(cw.dp, ch.dp).then(set).then(if (cut == null) Modifier else Modifier.clipToBounds()), contentAlignment = Alignment.Center) {
+                Box(inner, contentAlignment = Alignment.Center, content = content)
             }
         }
         val dark = v("vignette") * Adjust.VIGNETTE_DARK

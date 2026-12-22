@@ -9,6 +9,9 @@ application {
     mainClass = "com.jugnuclip.app.ApplicationKt"
 }
 
+// Sound effects root ke `assets/` me hain: yahi folder Android app bhi leta hai
+sourceSets.main { resources.srcDir(rootProject.file("assets")) }
+
 dependencies {
     api(project(":core"))
     implementation(libs.logback)

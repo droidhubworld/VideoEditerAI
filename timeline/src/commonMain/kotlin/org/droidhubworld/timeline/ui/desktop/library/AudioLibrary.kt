@@ -207,5 +207,3 @@ internal fun rename(run: DeskCommands, source: String, name: String) {
     run.edit(if (name.isEmpty() || name == file.nameOf(source)) file else now.copy(names = now.names + (source to name)))
 }
 
-/** App ki apni recording? */
-internal fun isTake(source: String) = source.substringAfterLast('/').startsWith("voice-")

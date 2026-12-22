@@ -53,7 +53,7 @@ internal fun CaptionInspector(host: TimelineHost, state: DeskState, run: DeskCom
 private fun Looks(timeline: Timeline, looks: List<CaptionStyle>, edits: Edits) {
     val s = LocalEditorLabels.current
     Cards(looks) { _, look, modifier ->
-        val on = timeline.captionStyle == look.id
+        val on = Captions.base(timeline.captionStyle) == look.id
         Box(modifier.height(40.dp).clip(BOX).background(Ed.Deep).border(if (on) 1.5.dp else 1.dp, if (on) Ed.Accent else EDGE, BOX).clickable { edits.once { it.copy(captionStyle = look.id) } }) {
             CaptionLayer(Captions.frame(listOf(Caption(0.0, 2.0, s.captions)), look, 1.0), look, Modifier.fillMaxSize(), size = with(LocalDensity.current) { 11.dp.toPx() }, center = 0.5f)
         }
@@ -110,12 +110,6 @@ private fun ColumnScope.Lines(state: DeskState, run: DeskCommands, edits: Edits,
             DarkInput(line.text, { text -> edits.type { t -> t.copy(captions = t.captions.mapIndexed { k, c -> if (k == i) c.copy(text = text) else c }) } }, Modifier.fillMaxWidth())
         }
     }
-}
-
-/** 0:02.5 — nishaan 0.1s se sarakta hai, wahi dikhe. */
-private fun tenths(t: Double): String {
-    val d = kotlin.math.round(t * 10).toInt()
-    return "${d / 600}:${(d / 10 % 60).toString().padStart(2, '0')}.${d % 10}"
 }
 
 @Composable

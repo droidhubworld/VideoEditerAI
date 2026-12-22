@@ -1,5 +1,6 @@
 package com.jugnuclip.app.ui.components
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -22,7 +23,7 @@ fun PlayerScreen(path: String, onClose: () -> Unit) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             VideoPlayer(path, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
             Box(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
-                PillButton("✕", onClose, filled = true)
+                CloseCircle(onClose)
             }
         }
     }

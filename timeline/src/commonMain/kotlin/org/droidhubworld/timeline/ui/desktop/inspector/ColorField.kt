@@ -60,6 +60,18 @@ internal fun ColorRow(name: String, value: String, colors: List<String>, edits: 
     if (open) ColorPad(value, edits, change)
 }
 
+/** Rang ka chaukor: baayen se daayen gehrai, upar se neeche andhera. */
+@Composable
+internal fun ColorSquare(hsv: Triple<Float, Float, Float>, modifier: Modifier, onBegin: () -> Unit, onPick: (Float, Float) -> Unit) =
+    DotPad(listOf(Offset(hsv.second, 1 - hsv.third)), modifier, inset = 0.dp, onBegin = onBegin, onAdd = { at -> onPick(at.x, 1 - at.y); 0 }, onMove = { _, at -> onPick(at.x, 1 - at.y) }) { _ ->
+        drawRect(Brush.horizontalGradient(listOf(Color.White, Color.hsv(hsv.first, 1f, 1f)))); drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+        val at = Offset(hsv.second * size.width, (1 - hsv.third) * size.height)
+        drawCircle(Color.Black, 6.dp.toPx(), at, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx())); drawCircle(Color.White, 6.dp.toPx(), at, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+    }
+
+/** Rang ki patti ke saaton rang. */
+internal val HUE_RAIL = List(7) { k -> Color.hsv(minOf(359.9f, k * 60f), 1f, 1f) }
+
 /** Rang chunne ka chaukor (gehrai aur chamak), rang ki patti aur hex. */
 @Composable
 private fun ColorPad(value: String, edits: Edits, change: (String) -> (Timeline) -> Timeline) {
@@ -70,13 +82,9 @@ private fun ColorPad(value: String, edits: Edits, change: (String) -> (Timeline)
     val now = rememberLive(hsv)
     fun put(h: Float = now.now.first, a: Float = now.now.second, v: Float = now.now.third) { now.now = Triple(h, a, v); hsv = now.now; edits.slide(change(hexOf(Color.hsv(h, a, v)))) }
     Column(Modifier.fillMaxWidth().clip(BOX).background(Ed.Deep).border(1.dp, EDGE, BOX).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        DotPad(listOf(Offset(hsv.second, 1 - hsv.third)), Modifier.fillMaxWidth().height(110.dp), inset = 0.dp, onBegin = edits::begin, onAdd = { at -> put(a = at.x, v = 1 - at.y); 0 }, onMove = { _, at -> put(a = at.x, v = 1 - at.y) }) { _ ->
-            drawRect(Brush.horizontalGradient(listOf(Color.White, Color.hsv(hsv.first, 1f, 1f)))); drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-            val at = Offset(hsv.second * size.width, (1 - hsv.third) * size.height)
-            drawCircle(Color.Black, 6.dp.toPx(), at, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx())); drawCircle(Color.White, 6.dp.toPx(), at, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
-        }
+        ColorSquare(hsv, Modifier.fillMaxWidth().height(110.dp), edits::begin) { a, v -> put(a = a, v = v) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Rail(hsv.first / 360, Modifier.weight(1f), rail = List(7) { k -> Color.hsv(minOf(359.9f, k * 60f), 1f, 1f) }, onBegin = edits::begin) { v -> put(h = minOf(359.9f, v * 360)) }
+            Rail(hsv.first / 360, Modifier.weight(1f), rail = HUE_RAIL, onBegin = edits::begin) { v -> put(h = minOf(359.9f, v * 360)) }
             HexBox(hex) { c -> edits.once(change(c)) }
         }
     }

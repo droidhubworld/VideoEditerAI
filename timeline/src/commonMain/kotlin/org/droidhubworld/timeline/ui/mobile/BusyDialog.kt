@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ internal fun BusyDialog(title: String, note: String, percent: Int, onCancel: () 
     Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .85f)).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
+            CloseCircle(onCancel, Modifier.align(Alignment.Start).padding(16.dp))
             Spacer(Modifier.weight(1f))
             Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text(note, Modifier.padding(top = 14.dp), color = Color.White, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
@@ -46,8 +48,6 @@ internal fun BusyDialog(title: String, note: String, percent: Int, onCancel: () 
             }
             Box(Modifier.fillMaxWidth()) { ad() }
             Spacer(Modifier.weight(1f))
-            Text(s.cancel, Modifier.clip(RoundedCornerShape(24.dp)).clickable(onClick = onCancel).padding(horizontal = 28.dp, vertical = 12.dp),
-                color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
         }
     }
 }

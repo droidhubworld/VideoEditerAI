@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 package com.jugnuclip.app.desk
 
+import org.droidhubworld.timeline.testkit.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
@@ -61,20 +62,16 @@ class LanguageLookTest {
 
     private class Screen(val click: (Float, Float) -> Unit, val save: (String) -> Unit)
 
-    private fun run(lang: Lang, height: Int, voices: List<Voice> = emptyList(), body: Screen.() -> Unit) {
+    private fun run(lang: Lang, height: Int, voices: List<Voice> = emptyList(), body: Screen.() -> Unit) = onUi {
         DeskSystem.os = DeskOs.MAC
         var reel by mutableStateOf(History(Timeline(format = "16:9", clips = listOf(Clip(source = "a.mp4", duration = 5.0), Clip(source = "b.mp4", duration = 4.0)), voices = voices)))
-        val scene = ImageComposeScene(1280, height, Density(1f)) {
+        val scene = TestScene(1280, height) {
             ProvideStrings(remember { LanguageState(lang) }) {
                 CompositionLocalProvider(LocalEditorLabels provides editorLabels(LocalStrings.current)) { TimelineEditor(reel, { reel = it }, Plain(), {}, project = DesktopProject("Diwali", {})) }
             }
         }
-        var ns = 0L
-        fun settle(n: Int = 15) = repeat(n) { scene.render(ns); ns += 60_000_000L; Thread.sleep(4) }
-        fun click(x: Float, y: Float) { for (t in listOf(PointerEventType.Move, PointerEventType.Press, PointerEventType.Release)) { scene.sendPointerEvent(t, Offset(x, y)); ns += 30_000_000L; scene.render(ns) }; settle() }
-        fun save(n: String) = File("build/shots").apply { mkdirs() }.resolve("lang-${lang.name.lowercase()}-$n.png").writeBytes(scene.render(ns).encodeToData(EncodedImageFormat.PNG)!!.bytes)
-        settle(25)
-        Screen(::click, ::save).body()
+        scene.settle(25)
+        Screen(scene::click) { scene.save("lang-${lang.name.lowercase()}-$it") }.body()
         scene.close()
     }
 }

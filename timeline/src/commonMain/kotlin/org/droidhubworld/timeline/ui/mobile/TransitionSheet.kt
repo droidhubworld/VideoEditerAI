@@ -41,6 +41,7 @@ internal fun TransitionSheet(
     Column(modifier.clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(Mo.Surface)) {
         Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Mo.Dim))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            CloseCircle(onCancel, Modifier.padding(end = 10.dp))
             Text(s.transitions, color = Mo.Text, fontSize = 17.sp)
             Spacer(Modifier.weight(1f))
             if (!first) Text(s.applyAll, Modifier.clickable(onClick = onApplyAll).padding(4.dp), color = Mo.Dim, fontSize = 13.sp)
@@ -60,8 +61,6 @@ internal fun TransitionSheet(
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Pill(s.cancel, Mo.Bg, Mo.Text, onCancel)
-            Spacer(Modifier.weight(1f))
             Text(s.reset, Modifier.clickable(onClick = onReset).padding(horizontal = 14.dp, vertical = 9.dp), color = Mo.Text, fontSize = 14.sp)
             Spacer(Modifier.weight(1f))
             Pill(s.done, Mo.Text, Mo.Bg, onDone)
@@ -95,7 +94,7 @@ private fun TransitionTile(id: String, label: String, on: Boolean, onClick: () -
 /** Har tile ek baar ek chhoti tasveer me banti hai aur scroll me bas wahi tasveer chipkai jati hai (sau-sau tukdon ka path har frame nahi kata jata). */
 private val tileImages = HashMap<String, androidx.compose.ui.graphics.ImageBitmap>()
 
-private fun Modifier.tileImage(id: String, pose: TransitionPose) = drawWithCache {
+internal fun Modifier.tileImage(id: String, pose: TransitionPose) = drawWithCache {
     val w = size.width.toInt().coerceAtLeast(1); val h = size.height.toInt().coerceAtLeast(1)
     val image = tileImages.getOrPut("$id@$w") {
         val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)

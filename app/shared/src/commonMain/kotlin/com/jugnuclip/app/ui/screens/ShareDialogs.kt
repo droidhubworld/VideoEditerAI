@@ -1,5 +1,8 @@
 package com.jugnuclip.app.ui.screens
 
+import com.jugnuclip.app.ui.components.sizeText
+import androidx.compose.ui.Alignment
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,8 +16,6 @@ import com.jugnuclip.app.share.SendSession
 import com.jugnuclip.app.showToast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-private fun mb(b: Long) = "${b / 1_000_000} MB"
 
 /** Is phone ke models doosre phone ko bhejna: Wi-Fi par code dikhata hai. Band karte hi server band. */
 @Composable
@@ -32,7 +33,7 @@ fun SendModelsDialog(onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("📤  " + tr("Send tools to another phone", "दूसरे फ़ोन को औज़ार भेजो", "दूसरे phone को tools भेजो"), style = MaterialTheme.typography.titleLarge)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose); Text("📤  " + tr("Send tools to another phone", "दूसरे फ़ोन को औज़ार भेजो", "दूसरे phone को tools भेजो"), style = MaterialTheme.typography.titleLarge) }
                 val s = session
                 when {
                     failed != null -> Text(failed!!)
@@ -43,7 +44,7 @@ fun SendModelsDialog(onClose: () -> Unit) {
                         Text(s.address, style = MaterialTheme.typography.headlineSmall)
                         Text(tr("Code", "कोड", "Code"), style = MaterialTheme.typography.labelMedium)
                         Text(s.code, style = MaterialTheme.typography.displaySmall)
-                        Text(tr("${s.files} files · ${mb(s.bytes)}. Keep this screen open until the other phone finishes. Both phones must be on the same Wi-Fi.", "${s.files} फ़ाइलें · ${mb(s.bytes)}। दूसरे फ़ोन के पूरा होने तक यह स्क्रीन खुली रखो। दोनों फ़ोन एक ही Wi-Fi पर हों।", "${s.files} files · ${mb(s.bytes)}। दूसरे phone के पूरा होने तक यह screen खुली रखो। दोनों phone एक ही Wi-Fi पर हों।"), style = MaterialTheme.typography.bodySmall)
+                        Text(tr("${s.files} files · ${sizeText(s.bytes)}. Keep this screen open until the other phone finishes. Both phones must be on the same Wi-Fi.", "${s.files} फ़ाइलें · ${sizeText(s.bytes)}। दूसरे फ़ोन के पूरा होने तक यह स्क्रीन खुली रखो। दोनों फ़ोन एक ही Wi-Fi पर हों।", "${s.files} files · ${sizeText(s.bytes)}। दूसरे phone के पूरा होने तक यह screen खुली रखो। दोनों phone एक ही Wi-Fi पर हों।"), style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 Button(onClick = onClose, Modifier.align(androidx.compose.ui.Alignment.End)) { Text(tr("Done", "हो गया", "Done")) }
@@ -65,17 +66,16 @@ fun ReceiveModelsDialog(onClose: () -> Unit) {
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("📥  " + tr("Receive tools from another phone", "दूसरे फ़ोन से औज़ार लो", "दूसरे phone से tools लो"), style = MaterialTheme.typography.titleLarge)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose, enabled = !busy); Text("📥  " + tr("Receive tools from another phone", "दूसरे फ़ोन से औज़ार लो", "दूसरे phone से tools लो"), style = MaterialTheme.typography.titleLarge) }
                 Text(tr("On the other phone open More → Send tools, then type what it shows. Both phones on the same Wi-Fi.", "दूसरे फ़ोन में और → औज़ार भेजो खोलो, फिर जो दिखे वह यहाँ भरो। दोनों फ़ोन एक ही Wi-Fi पर।", "दूसरे phone में More → Send tools खोलो, फिर जो दिखे वह यहाँ भरो। दोनों phone एक ही Wi-Fi पर।"), style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(address, { address = it.trim() }, label = { Text(tr("Address (like 192.168.1.5:40123)", "पता (जैसे 192.168.1.5:40123)", "Address (जैसे 192.168.1.5:40123)")) }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text(tr("6-digit code", "6 अंकों का कोड", "6 digit code")) }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 progress?.let { (d, t, n) ->
                     LinearProgressIndicator(progress = { if (t > 0) d.toFloat() / t else 0f }, Modifier.fillMaxWidth())
-                    Text("${mb(d)} / ${mb(t)}  ·  $n", style = MaterialTheme.typography.bodySmall)
+                    Text("${sizeText(d)} / ${sizeText(t)}  ·  $n", style = MaterialTheme.typography.bodySmall)
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(androidx.compose.ui.Alignment.End)) {
-                    TextButton(onClick = onClose, enabled = !busy) { Text(tr("Close", "बंद", "Close")) }
                     Button(enabled = !busy && address.isNotBlank() && code.length == 6, onClick = {
                         busy = true; error = null; progress = null
                         scope.launch {

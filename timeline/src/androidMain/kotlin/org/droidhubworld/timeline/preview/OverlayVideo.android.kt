@@ -43,7 +43,10 @@ actual fun OverlayVideo(
     var keyable by remember(path) { mutableStateOf(false) }
     if (chroma != null || matte != null) keyable = true
     key(keyable) {
-    AndroidView(factory = { videoView(it, player, keyable) }, modifier = modifier.clipToBounds(), update = { view ->
+    AndroidView(factory = { videoView(it, player, keyable).apply {
+        // dabba bada-chhota hua to usi frame me hissa dobara baithao
+        addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> (v as TextureView).showWindow() }
+    } }, modifier = modifier.clipToBounds(), update = { view ->
         view.alpha = alpha
         // peechhe ka dhundhla video (Canvas / Background): View par hi blur, taaki video chalta rahe
         if (android.os.Build.VERSION.SDK_INT >= 31) view.setRenderEffect(if (blur > 0f) android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP) else null)
@@ -54,10 +57,21 @@ actual fun OverlayVideo(
                     m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f)))
             }
         })
-        view.post { view.setTransform(Matrix().apply {
-            setScale((1 / window.w).toFloat(), (1 / window.h).toFloat())
-            postTranslate((-window.x / window.w * view.width).toFloat(), (-window.y / window.h * view.height).toFloat())
-        }) }
+        view.tag = window
+        view.showWindow()
     })
     }
+}
+
+/**
+ * `tag` me rakha hissa dikhao. Transform badalne ke baad `invalidate` zaroori hai: ruke video me naya frame nahi aata,
+ * to zoom / khiskav screen par dikhta hi nahi tha.
+ */
+private fun TextureView.showWindow() {
+    val window = tag as? CropRect ?: return
+    setTransform(Matrix().apply {
+        setScale((1 / window.w).toFloat(), (1 / window.h).toFloat())
+        postTranslate((-window.x / window.w * width).toFloat(), (-window.y / window.h * height).toFloat())
+    })
+    invalidate()
 }

@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.desktop
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,16 +27,16 @@ import androidx.compose.ui.window.DialogProperties
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.ui.*
 
-/** Desktop ka gehra dialog: upar naam aur ✕. */
+/** Desktop ka gehra dialog: upar ✕ aur naam. */
 @Composable
 internal fun DeskDialog(title: String, onClose: () -> Unit, width: Dp = 380.dp, focus: Boolean = true, content: @Composable ColumnScope.() -> Unit) =
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         val keys = remember { FocusRequester() }
         if (focus) LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }   // andar likhne ka khana ho to keyboard uske paas
         Column(Modifier.onPreviewKeyEvent { (it.key == Key.Escape).also { esc -> if (esc && it.type == KeyEventType.KeyDown) onClose() } }.focusRequester(keys).focusable().width(width).heightIn(max = 620.dp).clip(RoundedCornerShape(12.dp)).background(Ed.Bg).border(1.dp, Ed.Line, RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CloseCircle(onClose)
                 Text(title, Modifier.weight(1f), color = Ed.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Chip("✕", onClick = onClose)
             }
             content()
         }
@@ -88,7 +89,6 @@ internal fun RenameDialog(name: String, onName: (String) -> Unit, title: String?
         LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }   // dialog ke andar: bahar se khana abhi bana hi nahi hota
         DarkInput(value, { value = it }, Modifier.fillMaxWidth().focusRequester(focus).onPreviewKeyEvent { (it.key == Key.Enter || it.key == Key.NumPadEnter).also { hit -> if (hit && it.type == KeyEventType.KeyDown) done() } })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            Chip(s.cancel, border = true, onClick = onClose)
             Text(s.done, Modifier.clip(RoundedCornerShape(7.dp)).background(Ed.Accent).clickable(onClick = ::done).padding(horizontal = 16.dp, vertical = 6.dp), color = Ed.Deep, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }

@@ -1,5 +1,11 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -10,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 
@@ -21,9 +28,10 @@ import androidx.compose.ui.unit.dp
 internal fun BoxWithConstraintsScope.PhoneLayout(
     full: Boolean, voice: Boolean, recording: Boolean, cap: Float,
     stage: @Composable BoxScope.() -> Unit, quickBar: @Composable () -> Unit, tracks: @Composable (Modifier) -> Unit,
-    tools: @Composable () -> Unit, panels: @Composable () -> Unit, sheets: @Composable BoxWithConstraintsScope.() -> Unit,
+    tools: @Composable () -> Unit, panels: @Composable () -> Unit, tool: Int, toolSheet: @Composable (Int) -> Unit,
+    sheets: @Composable BoxWithConstraintsScope.() -> Unit,
 ) {
-    var share by remember { mutableStateOf(0.6f) }   // preview ko kitni jagah
+    var share by remember { mutableStateOf(0.56f) }   // preview ko kitni jagah
     val height = maxHeight
     Column(Modifier.fillMaxSize()) {
         val top = minOf(share, cap)
@@ -35,10 +43,13 @@ internal fun BoxWithConstraintsScope.PhoneLayout(
         }, contentAlignment = Alignment.Center) { Box(Modifier.width(48.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Mo.Dim)) }
 
         Box(Modifier.fillMaxWidth().weight(1f - top)) {
+            var bar by remember { mutableStateOf(0) }   // chalane wali patti ki unchai (pixel)
+            var shown by remember { mutableStateOf(0) }   // band hote waqt bhi wahi sheet dikhe
+            if (tool != 0) shown = tool
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     Column(Modifier.fillMaxSize()) {
-                        quickBar()
+                        Box(Modifier.onSizeChanged { bar = it.height }) { quickBar() }
                         tracks(Modifier.fillMaxWidth().weight(1f))
                     }
                     if (recording) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } })
@@ -46,6 +57,10 @@ internal fun BoxWithConstraintsScope.PhoneLayout(
                 tools()
             }
             panels()
+            // clip ke tool ki sheet: chalane wali patti ke neeche sab kuchh dhak leti hai
+            androidx.compose.animation.AnimatedVisibility(tool != 0, Modifier.fillMaxSize().padding(top = (bar / density).dp),
+                enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(180)),
+                exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(180))) { if (shown != 0) toolSheet(shown) }
         }
     }
     sheets()

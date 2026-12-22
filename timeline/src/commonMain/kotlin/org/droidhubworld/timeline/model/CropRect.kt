@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.model
 
+import kotlin.math.abs
+
 /** Media ka kata hua hissa, 0..1 (baayen-upar se). */
 data class CropRect(val x: Double = 0.0, val y: Double = 0.0, val w: Double = 1.0, val h: Double = 1.0) {
     val isFull get() = x < 0.001 && y < 0.001 && w > 0.999 && h > 0.999
@@ -14,18 +16,20 @@ data class CropRect(val x: Double = 0.0, val y: Double = 0.0, val w: Double = 1.
     /**
      * Kone / kinare (`hx`,`hy` = -1, 0, 1) ko `dx`,`dy` khincho; dono 0 = poora dabba khiskao.
      * `lock` = w/h (fraction me) barkarar rakho; null = azaad.
+     * `slide` = bada karte waqt saamne wale kinare par mat ruko: media ke kinare se takraye to dabba andar khisak jaye.
      */
-    fun drag(hx: Int, hy: Int, dx: Double, dy: Double, lock: Double?): CropRect {
+    fun drag(hx: Int, hy: Int, dx: Double, dy: Double, lock: Double?, slide: Boolean = false): CropRect {
         if (hx == 0 && hy == 0) return copy(x = (x + dx).coerceIn(0.0, 1.0 - w), y = (y + dy).coerceIn(0.0, 1.0 - h))
         // jo kinara nahi pakda wo jagah par; beech wala kinara ho to doosri disha beech se badhe
         val ax = if (hx < 0) x + w else if (hx > 0) x else x + w / 2
         val ay = if (hy < 0) y + h else if (hy > 0) y else y + h / 2
-        val roomW = if (hx < 0) ax else if (hx > 0) 1 - ax else 2 * minOf(ax, 1 - ax)
-        val roomH = if (hy < 0) ay else if (hy > 0) 1 - ay else 2 * minOf(ay, 1 - ay)
+        val roomW = if (slide) 1.0 else if (hx < 0) ax else if (hx > 0) 1 - ax else 2 * minOf(ax, 1 - ax)
+        val roomH = if (slide) 1.0 else if (hy < 0) ay else if (hy > 0) 1 - ay else 2 * minOf(ay, 1 - ay)
         var nw = if (hx != 0) w + hx * dx else w
         var nh = if (hy != 0) h + hy * dy else h
         if (lock != null) {
-            val wide = if (hx != 0) nw else nh * lock
+            // kone se: ungli khadi chale to bhi asar ho
+            val wide = if (slide && hx != 0 && hy != 0) (if (abs(nh * lock - w) > abs(nw - w)) nh * lock else nw) else if (hx != 0) nw else nh * lock
             nw = wide.coerceIn(minOf(MIN * maxOf(1.0, lock), minOf(roomW, roomH * lock)), minOf(roomW, roomH * lock))
             nh = nw / lock
         } else {

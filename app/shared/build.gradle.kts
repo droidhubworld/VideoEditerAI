@@ -84,6 +84,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        jvmTest { kotlin.srcDir(rootProject.file("timeline/src/testKit/kotlin")) }
         jsMain.dependencies {
             implementation(libs.ktor.clientJs)
             implementation(libs.wrappers.browser)

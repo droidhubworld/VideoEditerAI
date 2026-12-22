@@ -1,5 +1,6 @@
 package com.jugnuclip.app.routes
 
+import com.jugnuclip.app.projects.ProjectCaches
 import io.ktor.http.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
@@ -53,7 +54,10 @@ internal fun Routing.projectRoutes() {
 
     delete("/my-projects/{id}") {
         // ?cleanup=1: project hatane ke saath uski beech ki files bhi (final output chhodkar)
-        if (call.request.queryParameters["cleanup"] == "1") store.list().firstOrNull { it.id == call.parameters["id"] }?.let { p ->
+        val all = store.list()
+        // cache (thumbnail, mask) hamesha: cleanup se pehle, kyunki wo reel.json bhi hata deta hai
+        all.firstOrNull { it.id == call.parameters["id"] }?.let { p -> runCatching { ProjectCaches.forget(Config.appHome, p, all - p) } }
+        if (call.request.queryParameters["cleanup"] == "1") all.firstOrNull { it.id == call.parameters["id"] }?.let { p ->
             ProjectCleanup.run(File(p.path), p.raw.takeIf { it.isNotBlank() }?.let(::File))
         }
         if (store.delete(call.parameters["id"].orEmpty())) call.json(buildJsonObject { put("ok", true) })

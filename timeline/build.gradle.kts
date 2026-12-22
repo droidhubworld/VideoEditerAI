@@ -58,6 +58,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        jvmTest { kotlin.srcDir("src/testKit/kotlin") }   // screen tests ka saanjha saaman (:app:shared bhi yahi leta hai)
     }
 }
 

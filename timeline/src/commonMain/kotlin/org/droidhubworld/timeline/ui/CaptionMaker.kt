@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -87,7 +88,7 @@ internal fun rememberCaptionMaker(host: TimelineHost): CaptionMaker {
     return maker
 }
 
-/** Sunte waqt ka chhota dialog; band sirf "Cancel" se (galti se bahar chhune par nahi). */
+/** Sunte waqt ka chhota dialog; band sirf ✕ se (galti se bahar chhune par nahi). */
 @Composable
 internal fun CaptionProgress(maker: CaptionMaker) {
     if (maker.progress == null) return
@@ -96,14 +97,12 @@ internal fun CaptionProgress(maker: CaptionMaker) {
     Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
         Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF212121)).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
+            CloseCircle(maker::cancel, Modifier.align(Alignment.Start))
             Text("${s.listening} ${maker.done}%", color = Color.White, fontSize = 17.sp)
             // chhoti timeline par % der tak 0 rehta hai: beeta samay batata hai ki kaam chal raha hai
             Text("${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}", Modifier.padding(top = 6.dp), color = Color(0xFFBBBBBB), fontSize = 14.sp)
             Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF383838))) {
                 Box(Modifier.fillMaxWidth(maker.done / 100f).fillMaxHeight().background(Color.White))
-            }
-            Box(Modifier.width(160.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF383838)).clickable(onClick = maker::cancel).padding(vertical = 13.dp), contentAlignment = Alignment.Center) {
-                Text(s.cancel, color = Color.White, fontSize = 14.sp, maxLines = 1)
             }
         }
     }

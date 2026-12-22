@@ -1,5 +1,9 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.ui.CloseCircle
+import androidx.compose.ui.draw.drawBehind
+import org.droidhubworld.timeline.host.Prop
+import org.droidhubworld.timeline.host.prop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import org.droidhubworld.timeline.ui.cutImage
@@ -46,7 +50,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun KeyScreen(
     host: TimelineHost, path: String?, video: Boolean, from: Double, length: Double, speed: Double, initial: String,
-    onCancel: () -> Unit, onDone: (String) -> Unit,
+    onCancel: () -> Unit, onDone: (String) -> Unit, phone: Boolean = false, onDoneAll: (String) -> Unit = {},
 ) {
     BlockOutsideDismiss()   // dropper preview par
     RegisterDismiss(onCancel)
@@ -89,27 +93,30 @@ internal fun KeyScreen(
     val key = rgb?.takeIf { chroma }?.let { ChromaKey(it, intensity, sensitivity, reflection, edgeBlur, thickness) }
     val effect = remember(key) { key?.let(::keyEffect) }
     val matte = rememberMatte(host, path, from + pos, cut, made)
+    var first by remember { mutableStateOf(false) }
     fun cutOut() {
         val file = path ?: return
         if (percent >= 0) return
         playing = false; percent = 0
         job = scope.launch {
             try {
+                first = host.cutoutDownload()
                 val done = host.cutout(file, if (Cutout.isPhoto(file)) 0.0 else from, if (Cutout.isPhoto(file)) 0.0 else length) { percent = it }
                 if (done == false) host.message(s.cutFailed)
                 else { cut = true; chroma = false; made++; if (done == null) host.message(s.cutOnExport) }
             } finally { percent = -1 }
         }
     }
-    if (percent >= 0) BusyDialog(s.cuttingTitle, s.cuttingNote, percent) { job?.cancel() }
+    if (percent >= 0) BusyDialog(s.cuttingTitle, if (first) s.cuttingNote else "", percent) { job?.cancel() }
     val ratio = frame?.let { it.width.toFloat() / it.height } ?: (9f / 16)
+    var everyClip by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF0E0F11)).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF0E0F11)).padding(horizontal = if (phone) 0.dp else 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (phone) 16.dp else 0.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
             val w = minOf(maxWidth, maxHeight * ratio); val h = w / ratio
             val current by rememberUpdatedState(::pick)
             Box(Modifier.size(w, h)) {
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color.Black).clipToBounds()) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color.Black).drawBehind { if (phone && (chroma || cut)) checker(12.dp.toPx()) }.clipToBounds()) {
                     if (live) OverlayVideo(path!!, from + pos, playing, speed, 1.0, CropRect(), 1f, null, Modifier.fillMaxSize(), key, matte)
                     else frame?.let { raw -> remember(raw, key) { key?.let { keyedCopy(raw, it) } ?: raw } }?.let { image -> matte?.let { m -> remember(image, m) { cutImage(image, m) } } ?: image }?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayerEffect(effect), contentScale = ContentScale.FillBounds) }
                 }
@@ -127,13 +134,45 @@ internal fun KeyScreen(
             }
         }
         if (video) {
-            Bar((pos / length.coerceAtLeast(.1)).toFloat()) { playing = false; pos = it * length }
+            Box(Modifier.padding(horizontal = if (phone) 16.dp else 0.dp)) { Bar((pos / length.coerceAtLeast(.1)).toFloat()) { playing = false; pos = it * length } }
             Canvas(Modifier.size(34.dp).clickable(interactionSource = null, indication = null) { playing = !playing }.padding(8.dp)) {
                 if (playing) { drawRect(Color.White, Offset(0f, 0f), androidx.compose.ui.geometry.Size(size.width * .32f, size.height)); drawRect(Color.White, Offset(size.width * .68f, 0f), androidx.compose.ui.geometry.Size(size.width * .32f, size.height)) }
                 else drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, size.height / 2); lineTo(0f, size.height); close() }, Color.White)
             }
         }
-        if (panel) ChromaPanel(
+        if (phone) ToolSheet(s.removeBackground, onCancel, onDone = {
+            val made = if (cut) Cutout.MODE else key?.encode() ?: ""
+            if (everyClip) onDoneAll(made) else onDone(made)
+        }, modifier = Modifier.weight(1.4f), toggle = s.applyAll, on = everyClip, onToggle = { if (it && cut) host.message(s.comingSoon) else everyClip = it }) {
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Mode(s.keyNone, !chroma && !cut, Modifier.weight(1f), { noneIcon() }) { chroma = false; cut = false }
+                    // Cutout abhi ek-ek clip par: "sab par" hata do
+                    Mode(s.prop(Prop.PHONE_AI_CUTOUT), cut, Modifier.weight(1f), { cutIcon() }) { everyClip = false; cutOut() }
+                    Mode(s.chromaKey, chroma, Modifier.weight(1f), { dropperIcon() }) { chroma = true; cut = false; if (rgb == null) pick() }
+                }
+                if (chroma) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF26262E)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(14.dp).clip(RoundedCornerShape(50)).background(Color(0xFF000000 or (rgb ?: 0).toLong())).border(1.dp, Color.White, RoundedCornerShape(50)))
+                        Text("  ${s.prop(Prop.PHONE_PICKED)}: #${(rgb ?: 0).toString(16).padStart(6, '0').uppercase()}", Modifier.weight(1f), color = Mo.Text, fontSize = 12.sp, maxLines = 1)
+                        SheetPill(s.prop(Prop.PHONE_PICKER), { host.message(s.prop(Prop.PHONE_PICK_HINT)); pick() })
+                    }
+                    val names = s.chromaLabels.split(',')
+                    Ruled(s.intensity, "$intensity%", intensity / 100f) { intensity = (it * 100).roundToInt() }
+                    Ruled(names.getOrElse(0) { "" }, "$sensitivity%", sensitivity / 100f) { sensitivity = (it * 100).roundToInt() }
+                    Ruled(names.getOrElse(2) { "" }, "$edgeBlur%", edgeBlur / 100f) { edgeBlur = (it * 100).roundToInt() }
+                    Ruled(names.getOrElse(3) { "" }, "$thickness", (thickness + 10) / 20f) { thickness = (it * 20).roundToInt() - 10 }
+                    // spill: peechhe ke rang ki jhalak hatao; chalu ho to matra bhi
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SheetPill(s.prop(Prop.PHONE_SPILL), { reflection = if (reflection > 0) 0 else 50 }, on = reflection > 0)
+                        Spacer(Modifier.weight(1f))
+                        SheetPill("↺  " + s.reset, { intensity = 50; sensitivity = 30; edgeBlur = 0; thickness = 0; reflection = 0 })
+                    }
+                    if (reflection > 0) Ruled(s.prop(Prop.PHONE_SPILL), "$reflection%", reflection / 100f) { reflection = (it * 100).roundToInt() }
+                }
+            }
+        }
+        else if (panel) ChromaPanel(
             intensity, sensitivity, reflection, edgeBlur, thickness, rgb,
             { intensity = it }, { sensitivity = it }, { reflection = it }, { edgeBlur = it }, { thickness = it }, { pick() },
             onCancel = {   // X: Remove background wale parde par wapas, jo badla tha wo laut jaye
@@ -143,7 +182,10 @@ internal fun KeyScreen(
             },
             onDone = { onDone(key?.encode() ?: "") },
         ) else {
-        Text(s.removeBackground.replace('\n', ' '), Modifier.padding(vertical = 10.dp), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+            CloseCircle(onCancel, Modifier.align(Alignment.CenterStart))
+            Text(s.removeBackground.replace('\n', ' '), Modifier.align(Alignment.Center), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Choice(s.cutOut, cut, onClick = { cutOut() }) { cutIcon() }
             Choice(s.chromaKey, chroma, onClick = {
@@ -154,11 +196,33 @@ internal fun KeyScreen(
             Choice(s.keyNone, !chroma && !cut, onClick = { chroma = false; cut = false }) { noneIcon() }
         }
         Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Pill(s.cancel, false, onCancel)
+        Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.End) {
             Pill(s.keyDone, true) { onDone(if (cut) Cutout.MODE else key?.encode() ?: "") }
         }
         }
+    }
+}
+
+/** Upar teen me se ek (None / Cutout / Chroma Key). */
+@Composable
+private fun Mode(name: String, on: Boolean, modifier: Modifier, icon: DrawScope.() -> Unit, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(modifier.clip(shape).background(if (on) Mo.Pick.copy(alpha = .14f) else Color(0xFF26262E)).border(1.5.dp, if (on) Mo.Pick else Color.Transparent, shape)
+        .clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Canvas(Modifier.size(20.dp), icon)
+        Text(name, color = if (on) Mo.Pick else Color.White, fontSize = 11.sp, maxLines = 1)
+    }
+}
+
+/** Naam aur maan upar, lakeeron wali patti neeche. */
+@Composable
+private fun Ruled(name: String, shown: String, value: Float, onChange: (Float) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(name, Modifier.weight(1f), color = Mo.Sub, fontSize = 12.sp, maxLines = 1)
+            Text(shown, color = Mo.Text, fontSize = 12.sp)
+        }
+        SheetSlider(value, onChange, Modifier.fillMaxWidth(), ticks = 30)
     }
 }
 

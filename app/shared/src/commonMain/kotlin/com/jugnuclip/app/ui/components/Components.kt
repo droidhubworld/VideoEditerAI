@@ -1,5 +1,6 @@
 package com.jugnuclip.app.ui.components
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import com.jugnuclip.app.ui.components.*
 import com.jugnuclip.app.ui.state.*
 import com.jugnuclip.app.ui.screens.*
@@ -81,7 +82,7 @@ fun PickerDialog(engine: Engine, folderMode: Boolean, kinds: Set<String>?, start
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(listing?.path ?: s.connecting, style = MaterialTheme.typography.titleSmall) },
+        title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onDismiss); Text(listing?.path ?: s.connecting, style = MaterialTheme.typography.titleSmall) } },
         text = {
             Column(Modifier.heightIn(max = 420.dp)) {
                 err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -97,7 +98,6 @@ fun PickerDialog(engine: Engine, folderMode: Boolean, kinds: Set<String>?, start
             }
         },
         confirmButton = { if (folderMode) Button(onClick = { listing?.path?.let(onPick) }, enabled = listing != null) { Text(s.selectThis) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(s.cancel) } },
     )
 }
 
@@ -274,6 +274,13 @@ private fun ElapsedLine(runner: JobRunner) {
         Text("⏲ ${s.elapsedLabel}: ${clock(secs)}", style = MaterialTheme.typography.labelLarge, color = Brand.Violet, fontWeight = FontWeight.Bold)
         if (idle >= 60) Text(s.stalledWarn.replace("%s", idle.toString()), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB3261E))
     }
+}
+
+/** File ya jagah ka naap: 1.2 GB, 340 MB, 3.4 MB. Poore app me yahi ek. */
+internal fun sizeText(bytes: Long): String = when {
+    bytes >= 1_000_000_000 -> "${bytes / 100_000_000 / 10.0} GB"
+    bytes >= 10_000_000 -> "${bytes / 1_000_000} MB"
+    else -> "${bytes / 100_000 / 10.0} MB"
 }
 
 private fun clock(total: Long): String {

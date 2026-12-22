@@ -60,6 +60,7 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
         return engine.reverseClip(dest, path, start, seconds, onProgress)
     }
 
+    override suspend fun cutoutDownload() = engine.cutoutDownload()
     override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit) = engine.cutout(path, from, seconds, onProgress)
 
     override suspend fun matte(path: String, seconds: Double) = engine.matte(path, seconds)

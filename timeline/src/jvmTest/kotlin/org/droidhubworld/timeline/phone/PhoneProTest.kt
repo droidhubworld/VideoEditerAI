@@ -1,0 +1,133 @@
+package org.droidhubworld.timeline.phone
+
+import org.droidhubworld.timeline.desk.Desk
+import org.droidhubworld.timeline.desk.desk
+import org.droidhubworld.timeline.model.*
+import kotlin.test.Test
+
+/** Phone M8–M10: Captions, Background, Ratio, Keyframe, Multi-track, Beats; 390 x 844 (tasveer build/shots/m8-*.png, m9-*, m10-*). */
+class PhoneProTest {
+    private val one = Timeline(clips = listOf(Clip("a.mp4", duration = 6.0, motion = "none")))
+    private val lines = one.copy(captions = listOf(Caption(0.0, 2.0, "Hello friends"), Caption(2.0, 4.0, "Welcome to Mumbai"), Caption(4.0, 6.0, "Let us go")), captionStyle = "yellow")
+    private val layered = one.copy(overlays = listOf(Overlay("b.mp4", 0.0, 4.0, width = 0.5, y = 0.3), Overlay("sticker:fire", 1.0, 3.0, width = 0.3)))
+
+    /** Main menu ka i-wan tool (0 = Text). */
+    private fun Desk.tool(i: Int) { click(24.4f + 48.75f * i, 808f); wait(400) }
+    /** Sheet ke neeche ki patti: `of` me se i-wan. */
+    private fun Desk.strip(i: Int, of: Int) { click(390f / of * (i + .5f), 815f); wait(300) }
+
+    @Test fun captionLook() = desk(one, w = 390, h = 844) {
+        tool(4); save("m8-auto")
+        strip(1, 6); save("m8-style")
+        strip(2, 6); save("m8-animation")
+        strip(3, 6); save("m8-edit-empty")
+        strip(4, 6); save("m8-bilingual")
+        strip(5, 6); save("m8-delete-empty")
+    }
+
+    @Test fun captionEdit() = desk(lines, w = 390, h = 844) {
+        tool(4); strip(3, 6); save("m8-edit")
+        strip(5, 6); save("m8-deleted")
+        check("hat gaye", now.captions.isEmpty(), now.captions)
+    }
+
+    @Test fun backLook() = desk(one, w = 390, h = 844) {
+        tool(6); save("m9-color")
+        strip(1, 5); save("m9-blur")
+        strip(2, 5); save("m9-pattern")
+        strip(3, 5); save("m9-image")
+        strip(4, 5); save("m9-reset")
+    }
+
+    @Test fun ratioLook() = desk(one, w = 390, h = 844) { tool(7); save("m9-ratio") }
+
+    private fun Desk.done() = click(340f, 435f)
+
+    @Test fun keyLook() = desk(one.copy(clips = listOf(one.clips[0].copy(keys = "0,-0.2,0.2,1,0,1,cubeinout;3,0.2,-0.2,1.2,0,1,"))), w = 390, h = 844) {
+        click(232f, 743f); wait(400); save("m10-clip")
+        wheel(300f, 808f, 100f); save("m10-clip-end")
+    }
+
+    @Test fun trackLook() = desk(layered, w = 390, h = 844) {
+        wheel(300f, 808f, 100f); save("m10-bar")
+        click(244f, 808f); wait(400); save("m10-tracks")
+    }
+
+    @Test fun beatLook() = desk(layered.copy(markers = listOf(1.0, 2.5)), w = 390, h = 844) {
+        wheel(300f, 808f, 100f); click(293f, 808f); wait(400); save("m10-beats")
+    }
+
+    private val keyed = one.copy(clips = listOf(one.clips[0].copy(keys = "0,-0.2,0.2,1,0,1,cubeinout;3,0.2,-0.2,1.2,0,1,")))
+    private fun Desk.cross(y: Float) = click(26f, y)
+
+    @Test fun captionMake() = desk(one, w = 390, h = 844) {
+        tool(4)
+        click(195f, 548f); wait(900); save("m8-made")
+        check("ban gaye", now.captions.isNotEmpty() && now.captionStyle.startsWith("yellow"), now.captions)
+        strip(1, 6); click(195f, 510f); check("karaoke", now.captionStyle == "pill", now.captionStyle)
+        strip(2, 6); click(155f, 510f); check("ek ek shabd", now.captionStyle == "pill+word", now.captionStyle)
+        strip(1, 6); click(72f, 510f); check("chaal wahi rahi", now.captionStyle == "box+word", now.captionStyle)
+        click(340f, 403f); wait(300)
+        check("ek hi undo", history.past.size == 1, history.past.size)
+        save("m8-after")
+    }
+
+    @Test fun captionFile() = desk(one, w = 390, h = 844) {
+        host.picked = listOf("a.srt")
+        tool(4); click(288f, 606f); wait(300)
+        check("file se", now.captions.isNotEmpty() && now.captions[0].start == 0.5, now.captions)
+        cross(403f); check("cross = kuch nahi", now == one && history.past.isEmpty(), now.captions)
+    }
+
+    @Test fun captionLines() = desk(lines, w = 390, h = 844) {
+        tool(4); strip(3, 6)
+        click(100f, 650f); wait(300); save("m8-edit-second")
+        click(120f, 641f); type("!"); check("likha", now.captions[2].text.contains("!"), now.captions[2])
+        click(48f, 679f); check("toda", now.captions.size == 4, now.captions)
+        save("m8-edit-typed")
+    }
+
+    @Test fun backWorks() = desk(one, w = 390, h = 844) {
+        tool(6); click(66f, 508f); wait(300); save("m9-white")
+        check("safed", now.canvas == "#FFFFFF", now.canvas)
+        click(330f, 490f); wait(500); save("m9-fit"); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
+        strip(1, 5); click(121f, 505f); check("dhundhla", now.canvas == "blur:25", now.canvas); save("m9-blur-on")
+        strip(2, 5); click(143f, 545f); check("pattern", now.canvas == "tex:bokeh", now.canvas); save("m9-pattern-on")
+        strip(4, 5); save("m9-reset-on"); check("hata", now.canvas.isEmpty(), now.canvas)
+        click(195f, 547f); check("wapas", now.canvas == "tex:bokeh", now.canvas)
+        strip(0, 5); click(29f, 508f); wait(300); save("m9-picker")
+        click(340f, 436f); check("ek hi undo", history.past.size == 1, history.past.size)
+    }
+
+    @Test fun ratioWorks() = desk(one, w = 390, h = 844) {
+        tool(7); click(209f, 565f); save("m9-ratio-square")
+        check("1:1", ExportSettings.parse(now.export).ratio == "1:1" && now.format == "9:16", now.export)
+        click(100f, 671f); wait(500); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
+        click(289f, 565f); wait(300); save("m9-ratio-wide"); check("16:9", now.format == "16:9" && now.clips[0].zoom > .95, now.clips[0])
+        cross(502f); check("cross = kuch nahi", now == one && history.past.isEmpty(), now)
+    }
+
+    @Test fun keyWorks() = desk(keyed, w = 390, h = 844) {
+        click(232f, 743f); wait(300); click(252f, 498f); wait(400); save("m10-keys")
+        click(103f, 503f); save("m10-keys-scale")
+        click(195f, 652f); check("naap", Keys.parse(now.clips[0].keys)[0].scale in 1.2..1.8, now.clips[0].keys)
+        click(40f, 690f); check("ek jaisi chaal", Keys.parse(now.clips[0].keys)[0].ease == "", now.clips[0].keys)
+        click(139f, 729f); wait(200); click(262f, 461f); check("hata", Keys.parse(now.clips[0].keys).size == 1, now.clips[0].keys); save("m10-keys-one")
+        cross(462f); check("cross = kuch nahi", now == keyed && history.past.isEmpty(), now)
+    }
+
+    @Test fun trackWorks() = desk(layered, w = 390, h = 844) {
+        wheel(300f, 808f, 100f); click(244f, 808f); wait(400)
+        click(240f, 597f); wait(300); save("m10-tracks-main")
+    }
+
+    @Test fun beatWorks() {
+        desk(one.copy(voices = listOf(Voice("dhol.mp3", 0.0, 6.0))), w = 390, h = 844) {
+            host.found = List(12) { .25 + it * .5 }; org.droidhubworld.timeline.ui.BeatCache.forget("dhol.mp3")
+            wheel(300f, 808f, 100f); click(293f, 808f); wait(500); save("m10-beats-song")
+            click(80f, 658f); check("beat par nishaan", now.markers.size >= 11, now.markers); save("m10-beats-marked")
+            click(340f, 477f); wait(400); save("m10-timeline-marks")
+            check("ek hi undo", history.past.size == 1, history.past.size)
+        }
+    }
+}

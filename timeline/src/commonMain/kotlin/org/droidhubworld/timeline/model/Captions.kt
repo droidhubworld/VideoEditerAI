@@ -37,7 +37,23 @@ object Captions {
         CaptionStyle("plain", word = true, outline = 0x99000000),
         CaptionStyle("yellow", color = 0xFFFFFFFF, active = 0xFFFFD600, outline = 0xFF000000),
     )
-    fun style(id: String) = styles.firstOrNull { it.id == id } ?: styles.first()
+    /** Chaal alag se chuni ho to id ke baad: "yellow+word" (ek shabd), "+type" (likhta hua), "+line" (poori line). */
+    val MODES = listOf("line", "word", "type")
+    fun base(id: String) = id.substringBefore('+')
+    fun mode(id: String) = id.substringAfter('+', "").takeIf { it in MODES } ?: style(id).let { if (it.word) "word" else if (it.typing) "type" else "line" }
+    fun withMode(id: String, mode: String) = "${base(id)}+$mode"
+    /** Naya roop `id`; `old` me chaal khud chuni thi to wahi rahe. */
+    fun keepMode(id: String, old: String) = if ('+' in old) withMode(id, mode(old)) else id
+
+    fun style(id: String): CaptionStyle {
+        val look = styles.firstOrNull { it.id == base(id) } ?: styles.first()
+        return when (id.substringAfter('+', "")) {
+            "line" -> look.copy(word = false, typing = false)
+            "word" -> look.copy(word = true, typing = false)
+            "type" -> look.copy(word = false, typing = true)
+            else -> look
+        }
+    }
 
     private const val WORDS = 6
     private const val CHARS = 32

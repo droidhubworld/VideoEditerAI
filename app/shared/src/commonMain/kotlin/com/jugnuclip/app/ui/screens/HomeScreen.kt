@@ -1,5 +1,6 @@
 package com.jugnuclip.app.ui.screens
 
+import com.jugnuclip.app.ui.components.sizeText
 import com.jugnuclip.app.ui.components.OutlinedTextField
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -117,7 +118,7 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onQuickEdit: (String) -> Uni
         var clean by remember(p.id) { mutableStateOf(true) }
         LaunchedEffect(p.id) { info = runCatching { engine.projectCleanup(p.id) }.getOrNull() }
         AppDialog(
-            title = s.projDelTitle, icon = "🗑️", message = s.projDelText, confirmText = s.projDelete, cancelText = s.cancel, tone = DialogTone.Danger, busy = busy,
+            title = s.projDelTitle, icon = "🗑️", message = s.projDelText, confirmText = s.projDelete, tone = DialogTone.Danger, busy = busy,
             onConfirm = { busy = true; scope.launch { runCatching { engine.deleteProject(p.id, clean && (info?.count ?: 0) > 0) }; deleting = null; reload() } },
             onDismiss = { deleting = null },
         ) {
@@ -126,7 +127,7 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onQuickEdit: (String) -> Uni
                 if (i.count > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Switch(clean, { clean = it })
-                        Text("${s.projCleanup}: ${i.count} (${mb(i.bytes)}) ${s.projCleanupWill}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text("${s.projCleanup}: ${i.count} (${sizeText(i.bytes)}) ${s.projCleanupWill}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     }
                 } else Text(s.projCleanupNone, style = MaterialTheme.typography.bodySmall, color = Brand.Muted)
                 Text(if (i.keeps.isEmpty()) s.projKeepsNone else "${s.projKeeps}: " + i.keeps.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Brand.Muted)
@@ -310,7 +311,7 @@ private fun NewProjectDialog(engine: Engine, onClose: () -> Unit, onCreated: (Ap
         }
     }
     AppDialog(
-        title = s.projNameTitle, icon = "🎬", confirmText = s.projCreate, cancelText = s.cancel, confirmEnabled = name.isNotBlank() && (path.isNotBlank() || phone), busy = busy,
+        title = s.projNameTitle, icon = "🎬", confirmText = s.projCreate, confirmEnabled = name.isNotBlank() && (path.isNotBlank() || phone), busy = busy,
         onConfirm = ::submit, onDismiss = onClose,
     ) {
         val focus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -335,4 +336,3 @@ internal fun dateText(ms: Long): String {
     return "${y.toString().padStart(4, '0')}-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}"
 }
 
-private fun mb(bytes: Long): String = if (bytes >= 1_000_000_000) "${(bytes / 100_000_000) / 10.0} GB" else "${bytes / 1_000_000} MB"

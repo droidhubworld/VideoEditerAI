@@ -1,5 +1,6 @@
 package com.jugnuclip.app
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.graphicsLayer
@@ -139,7 +140,7 @@ private fun AppContent(engine: Engine, serverUrl: String) {
     if (plusAsk) androidx.compose.ui.window.Dialog(onDismissRequest = { plusAsk = false }) {
         val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
         Column(Modifier.fillMaxWidth().graphicsLayer { this.shape = shape; clip = true }.background(androidx.compose.ui.graphics.Color.White).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(s.homeNew, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = androidx.compose.ui.graphics.Color(0xFF241B4A))
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle({ plusAsk = false }); Text(s.homeNew, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = androidx.compose.ui.graphics.Color(0xFF241B4A)) }
             PlusChoice("✍️", s.navText2Reel, s.tl.homePlusText, listOf(androidx.compose.ui.graphics.Color(0xFF7C3AED), androidx.compose.ui.graphics.Color(0xFFEC4899))) {
                 plusAsk = false; com.jugnuclip.app.ui.state.RunGuard.leave { more = false; screen = Screen.Home; newRequest++ }
             }
@@ -147,7 +148,6 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                 plusAsk = false
                 com.jugnuclip.app.ui.state.RunGuard.leave { formScope.launch { com.jugnuclip.app.ui.screens.quickEdit(engine) { p -> current = null; project = p; timelineFromEditor = false; more = false; screen = Screen.Timeline } } }
             }
-            Text(s.cancel, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).graphicsLayer { this.shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp); clip = true }.clickable { plusAsk = false }.padding(horizontal = 18.dp, vertical = 8.dp), color = androidx.compose.ui.graphics.Color(0xFF6B6490), fontSize = 15.sp)
         }
     }
     LaunchedEffect(exitHint) { if (exitHint) { kotlinx.coroutines.delay(2000); exitHint = false } }

@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.desk
 
+import org.droidhubworld.timeline.testkit.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
@@ -34,11 +35,12 @@ class LongClipTest {
     private val hour = Timeline(format = "16:9", clips = listOf(Clip(source = "film.mp4", duration = 3600.0, texts = listOf(TextItem("Namaste"))), Clip(source = "b.mp4", duration = 5.0)),
         overlays = listOf(Overlay("logo.png", start = 0.0, duration = 3600.0)), voices = listOf(Voice("song.mp3", 0.0, 3600.0, total = 3600.0)))
 
-    @Test fun phone() {
+    @Test fun phone() = onUi {
         var h by mutableStateOf(History(hour)); val d = 3f
-        val scene = ImageComposeScene(1200, 2580, Density(d)) { TimelineEditor(h, { h = it }, Reel1(), {}) }
+        val ui = FrameThread()
+        val scene = ImageComposeScene(1200, 2580, Density(d), coroutineContext = ui) { TimelineEditor(h, { h = it }, Reel1(), {}) }
         var ns = 0L
-        fun settle(n: Int = 12) = repeat(n) { scene.render(ns); ns += 100_000_000L; Thread.sleep(8) }
+        fun settle(n: Int = 12) = repeat(n) { ui.run(); scene.render(ns); ns += 100_000_000L; Thread.sleep(8) }
         fun save(n: String) = File(out, "$n.png").writeBytes(scene.render(ns).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         fun two(type: PointerEventType, half: Float, down: Boolean) = scene.sendPointerEvent(type, listOf(
             ComposeScenePointer(PointerId(1), Offset((200 - half) * d, 597 * d), down, PointerType.Touch), ComposeScenePointer(PointerId(2), Offset((200 + half) * d, 597 * d), down, PointerType.Touch)))
@@ -55,11 +57,12 @@ class LongClipTest {
         scene.close(); println("RESULT phone hour ok")
     }
 
-    @Test fun desktop() {
+    @Test fun desktop() = onUi {
         var h by mutableStateOf(History(hour)); val d = 2f
-        val scene = ImageComposeScene(2940, 1790, Density(d)) { TimelineEditor(h, { h = it }, Reel1(), {}, project = DesktopProject("t", {}, autoSave = true, onAutoSave = {})) }
+        val ui = FrameThread()
+        val scene = ImageComposeScene(2940, 1790, Density(d), coroutineContext = ui) { TimelineEditor(h, { h = it }, Reel1(), {}, project = DesktopProject("t", {}, autoSave = true, onAutoSave = {})) }
         var ns = 0L
-        fun settle(n: Int = 10) = repeat(n) { scene.render(ns); ns += 100_000_000L; Thread.sleep(8) }
+        fun settle(n: Int = 10) = repeat(n) { ui.run(); scene.render(ns); ns += 100_000_000L; Thread.sleep(8) }
         fun save(n: String) = File(out, "$n.png").writeBytes(scene.render(ns).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         fun tap(x: Float, y: Float) { val o = Offset(x * d, y * d); scene.sendPointerEvent(PointerEventType.Move, o); scene.sendPointerEvent(PointerEventType.Press, o); settle(1); scene.sendPointerEvent(PointerEventType.Release, o); settle(3) }
         settle(50); save("lc-desk")

@@ -120,8 +120,7 @@ private fun ColumnScope.BeatTab(host: TimelineHost, state: DeskState, run: DeskC
     LaunchedEffect(song, again) { if (song != null) BeatCache.load(host, song) }
     Head(s.prop(Prop.BEAT_DETECT))
     val all = BeatCache.raw(song).filter { it >= v.from && it <= v.from + v.duration }
-    val gaps = all.zipWithNext { a, b -> b - a }.sorted()
-    val bpm = gaps.getOrNull(gaps.size / 2)?.takeIf { it > 0 }?.let { (60 / it).roundToInt() }
+    val bpm = Beats.perMinute(all)
     Column(Modifier.fillMaxWidth().clip(BOX).background(Ed.Field).border(1.dp, EDGE, BOX).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text("♪ " + soundName(timeline, v, s), color = Ed.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(when {

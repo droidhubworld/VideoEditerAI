@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 package org.droidhubworld.timeline.desk
 
+import org.droidhubworld.timeline.testkit.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
@@ -29,10 +30,6 @@ import kotlin.test.assertTrue
  * Click/drag/key bhejo, `now` me timeline dekho, `save` se tasveer lo -> timeline/build/shots/<naam>.png
  * Design se milane ka tarika: docs/desktop-ui-guide.md
  */
-
-/** Tasveeren yahan. */
-internal fun shot(scene: ImageComposeScene, ns: Long, name: String) =
-    File("build/shots").apply { mkdirs() }.resolve("$name.png").writeBytes(scene.render(ns).encodeToData(EncodedImageFormat.PNG)!!.bytes)
 
 internal class FakeMic : VoiceRecorder {
     var going = false; var thrown = 0
@@ -86,13 +83,6 @@ internal class FakeHost : TimelineHost {
     @Composable override fun Picker(kind: MediaKind, timeline: Timeline, onPick: (String) -> Unit, onClose: () -> Unit) {}
 }
 
-/** App ki tarah ek hi UI thread: peeche ke kaam lautkar agle frame me chalte hain (ImageComposeScene ka apna tareeqa unhe kisi bhi thread par chala deta hai). */
-internal class FrameThread : CoroutineDispatcher() {
-    private val waiting = ConcurrentLinkedQueue<Runnable>()
-    override fun dispatch(context: CoroutineContext, block: Runnable) { waiting += block }
-    fun run() { repeat(waiting.size) { waiting.poll()?.run() } }
-}
-
 /** Ek khula editor. Naap dp = pixel (density 1), isliye tasveer ke coordinate hi click ke coordinate hain. */
 internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     val host = FakeHost(); val did = mutableListOf<String>()
@@ -103,7 +93,9 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     private fun note(n: String): () -> Unit = { did += n }
     private val ui = FrameThread()
     val scene = ImageComposeScene(w, h, Density(1f), coroutineContext = ui) {
-        TimelineEditor(history, { history = it }, host, { did += "export" }, project = DesktopProject("Diwali", note("save"), note("back"), note("new"), true, {}, note("open"), note("saveAs"), note("quit"),
+        // tang naap = phone: wahan desktop ka project nahi, upar ke button seedhe editor ko milte hain
+        if (w < 600) TimelineEditor(history, { history = it }, host, { did += "export" }, onBack = note("back"), onSave = note("save"), onNew = note("new"), autoSave = true, onAutoSave = {})
+        else TimelineEditor(history, { history = it }, host, { did += "export" }, project = DesktopProject("Diwali", note("save"), note("back"), note("new"), true, {}, note("open"), note("saveAs"), note("quit"),
             listOf("Holi" to note("recent Holi"), "Chhath Puja" to note("recent Chhath")), note("autocut"), note("best")))
     }
     var ns = 0L
@@ -127,6 +119,12 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         if (shot != null) save(shot)
         event(PointerEventType.Release, toX, toY); settle()
     }
+    /** Aadi patti ko pahiye se khiskao; `by` > 0 = aage ke tool. */
+    fun wheel(x: Float, y: Float, by: Float) {
+        move(x, y)
+        repeat(10) { scene.sendPointerEvent(PointerEventType.Scroll, position = Offset(x, y), scrollDelta = Offset(by / 10, 0f), timeMillis = ns / 1_000_000, type = PointerType.Mouse); ns += 30_000_000L; frame() }
+        settle(30)
+    }
     fun press(k: Key, ctrl: Boolean = false, meta: Boolean = false, shift: Boolean = false, alt: Boolean = false) {
         for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) scene.sendKeyEvent(KeyEvent(k, type, codePoint = 0, isShiftPressed = shift, isMetaPressed = meta, isCtrlPressed = ctrl, isAltPressed = alt))
         settle(6)
@@ -144,4 +142,4 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
 }
 
 /** Editor kholo, kaam karo, band karke galtiyan batao. */
-internal fun desk(t: Timeline, os: DeskOs = DeskOs.WINDOWS, w: Int = 1280, h: Int = 800, body: Desk.() -> Unit) = Desk(t, os, w, h).run { settle(20); body(); close() }
+internal fun desk(t: Timeline, os: DeskOs = DeskOs.WINDOWS, w: Int = 1280, h: Int = 800, body: Desk.() -> Unit) = onUi { Desk(t, os, w, h).run { settle(20); body(); close() } }

@@ -46,6 +46,13 @@ private val TRACKS = mapOf(
 @Composable
 internal fun AdjustSheet(values: Map<String, Double>, all: Boolean, onValue: (String, Double) -> Unit, onAll: (Boolean) -> Unit, onDone: () -> Unit, ids: List<String> = Adjust.IDS) {
     val s = LocalEditorLabels.current
+    SheetCard(s.adjust, all, onAll, onDone) { AdjustBody(values, onValue, ids) }
+}
+
+/** Chizon ki qataar, patti aur maan (card ke andar ka hissa). */
+@Composable
+internal fun ColumnScope.AdjustBody(values: Map<String, Double>, onValue: (String, Double) -> Unit, ids: List<String>) {
+    val s = LocalEditorLabels.current
     // jo beech me ho wahi chuna hua
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -57,7 +64,6 @@ internal fun AdjustSheet(values: Map<String, Double>, all: Boolean, onValue: (St
     val picked = ids[centre.coerceIn(ids.indices)]
     val value = ((values[picked] ?: 0.0) * 100).roundToInt()
     fun set(v: Int) = onValue(picked, v.coerceIn(if (picked in Adjust.ONE_SIDED) 0 else -100, 100) / 100.0)
-    SheetCard(s.adjust, all, onAll, onDone) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp, end = 8.dp, bottom = 2.dp).offset(x = (-4).dp)) {
             val side = maxOf(0.dp, (maxWidth - ITEM) / 2)   // pehli aur aakhri bhi beech tak aa sake
             LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list), contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -86,7 +92,6 @@ internal fun AdjustSheet(values: Map<String, Double>, all: Boolean, onValue: (St
             if (track == null) Ruler(value, ::set) else Track(value, picked in Adjust.ONE_SIDED, track, ::set)
         }
         Text("$value", Modifier.align(Alignment.CenterHorizontally), color = Color.White, fontSize = 14.sp)
-    }
 }
 
 /** Beech ka nishan thehra rehta hai, patti khisakti hai; 0 se yahan tak ki lakeerein ujli. */

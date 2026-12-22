@@ -103,7 +103,13 @@ class LocalEngine(
         try { projectStore.create(name) } catch (e: IllegalArgumentException) { throw EngineException(e.message ?: "galat", "badRequest") }
     }
     override suspend fun setProjectRaw(id: String, raw: String): AppProject = withContext(Dispatchers.IO) { projectStore.setRaw(id, raw) }
-    override suspend fun deleteProject(id: String, cleanup: Boolean) = withContext(Dispatchers.IO) { projectStore.delete(id) }
+    override suspend fun deleteProject(id: String, cleanup: Boolean) = withContext(Dispatchers.IO) {
+        // folder poora hatta hai; uske bahar (cache) me bani preview files bhi
+        projectStore.list().firstOrNull { it.id == id }?.let { p ->
+            org.droidhubworld.timeline.preview.forgetPreviewCache(context, File(p.path).walkTopDown().filter { it.isFile }.map { it.path }.toList())
+        }
+        projectStore.delete(id)
+    }
     override suspend fun projectCleanup(id: String): CleanupInfo = withContext(Dispatchers.IO) {
         val p = projectStore.list().firstOrNull { it.id == id }
         val files = p?.let { File(it.path).walkTopDown().filter { f -> f.isFile } }?.toList().orEmpty()
@@ -163,6 +169,22 @@ class LocalEngine(
         else motor.vibrate(20, use)
     }
 
+    /** App ke sound effects `assets/sounds` me hain; timeline aur export ko asli file chahiye, isliye ek baar khol kar rakhte hain. */
+    override suspend fun sounds(): List<org.droidhubworld.timeline.host.LibrarySound> = withContext(Dispatchers.IO) {
+        val folder = File(context.filesDir, "sounds").apply { mkdirs() }
+        context.assets.open("sounds/index.txt").use { it.bufferedReader().readLines() }.mapNotNull { row ->
+            val (name, kind, seconds) = row.split('|').takeIf { it.size == 3 } ?: return@mapNotNull null
+            val file = File(folder, name)
+            if (file.length() == 0L) {
+                // aadhi copy kabhi asli naam se na bache
+                val part = File(folder, "$name.part")
+                context.assets.open("sounds/$name").use { from -> part.outputStream().use { from.copyTo(it) } }
+                if (!part.renameTo(file)) return@mapNotNull null
+            }
+            org.droidhubworld.timeline.host.LibrarySound(file.path, kind, seconds.toDoubleOrNull() ?: 0.0)
+        }
+    }
+
     override suspend fun beats(path: String): List<Double> = withContext(Dispatchers.Default) {
         val file = paths.safe(path) ?: return@withContext emptyList()
         var meter: org.droidhubworld.timeline.model.Beats.Meter? = null
@@ -196,6 +218,11 @@ class LocalEngine(
         val out = AudioCleaner.target(source, folder, effects)
         val seconds = mediaDuration(path) ?: 0.0
         return out.path.takeIf { AudioCleaner.run(ffmpeg, source, effects, seconds, out, onProgress) }
+    }
+
+    override suspend fun cutoutDownload(): Boolean = withContext(Dispatchers.IO) {
+        val spec = com.jugnuclip.app.cutout.cutoutModel(cloudUrl)
+        File(paths.models, "cutout/${spec.name}").length() != spec.sizeBytes
     }
 
     override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? {

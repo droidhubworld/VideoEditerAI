@@ -82,3 +82,12 @@ object Framing {
         return (.5 - c.panX) * sx / width to (.5 - c.panY) * sy / height
     }
 }
+
+/** Main clip `i`: `whole` = poori tasveer frame ke andar (khali jagah background), nahi to frame bhare. `shape` = tasveer ki chaudai / unchai. */
+fun fitted(t: Timeline, i: Int, whole: Boolean, shape: Float?): Timeline {
+    val c = t.clips.getOrNull(i) ?: return t
+    if (whole && shape == null) return t
+    val frame = if (t.format == "16:9") 16.0 / 9 else 9.0 / 16
+    val zoom = if (whole) minOf(shape!! / frame, frame / shape).coerceIn(0.3, 1.0) else 1.0
+    return TimelineModel.update(t, i, c.copy(zoom = zoom, panX = 0.5, panY = 0.5, place = ""))
+}

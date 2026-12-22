@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -46,7 +47,7 @@ internal fun AnimationSheet(
     Column(Modifier.fillMaxWidth().background(Color(0xFF14181A)).padding(horizontal = 12.dp)) {
         Box(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
             RegisterDismiss(onCancel)
-            Mark(true, Modifier.align(Alignment.CenterStart), onCancel)
+            CloseCircle(onCancel, Modifier.align(Alignment.CenterStart).padding(2.dp))
             Text(s.animation.replace('\n', ' '), Modifier.align(Alignment.Center), color = Color.White, fontSize = 15.sp)
             Mark(false, Modifier.align(Alignment.CenterEnd), onDone)
         }

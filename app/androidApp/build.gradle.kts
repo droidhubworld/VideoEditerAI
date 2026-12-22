@@ -71,6 +71,8 @@ android {
         keyAlias = p.getProperty("keyAlias")
         keyPassword = p.getProperty("keyPassword")
     }
+    // app ke sound effects (desktop server bhi yahi folder leta hai)
+    sourceSets.getByName("main").assets.directories.add(rootProject.file("assets").path)
     ndkVersion = "29.0.14206865"          // jo SDK me laga hai (nahi to Gradle dusra download karne lagta hai)
     externalNativeBuild {
         cmake {

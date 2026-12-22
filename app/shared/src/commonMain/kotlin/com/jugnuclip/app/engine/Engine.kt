@@ -108,6 +108,7 @@ interface Engine {
     suspend fun beats(path: String): List<Double> = emptyList()
 
     suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
+    suspend fun cutoutDownload(): Boolean = false
 
     suspend fun matte(path: String, seconds: Double): ByteArray? = null
 

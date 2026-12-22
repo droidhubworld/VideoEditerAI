@@ -187,10 +187,19 @@ class MainActivity : ComponentActivity() {
             micAsk.launch(permission)
             done.await()
         }
-        com.jugnuclip.app.timeline.MultiPick.handler = handler@{ dest, imagesOnly ->
+        suspend fun choose(kinds: Array<String>): List<android.net.Uri> {
             val d = kotlinx.coroutines.CompletableDeferred<List<android.net.Uri>>().also { mediaDone?.complete(emptyList()); mediaDone = it }
-            kotlinx.coroutines.withContext(Dispatchers.Main) { media.launch(if (imagesOnly) arrayOf("image/*") else arrayOf("video/*", "image/*")) }
-            val uris = d.await()
+            withContext(Dispatchers.Main) { media.launch(kinds) }
+            return d.await()
+        }
+        // Captions: subtitle file (phone .srt ka mime aksar nahi pehchanta, isliye sab dikhao). Baaki kism ke liye null = editor ka apna Picker.
+        com.jugnuclip.app.timeline.MultiPick.files = files@{ types ->
+            if (types != org.droidhubworld.timeline.model.Subtitles.TYPES) return@files null
+            val uris = choose(arrayOf("*/*")).take(1)
+            withContext(Dispatchers.IO) { ImportFile.copyFiles(applicationContext, uris, paths.inputs, paths) }
+        }
+        com.jugnuclip.app.timeline.MultiPick.handler = handler@{ dest, imagesOnly ->
+            val uris = choose(if (imagesOnly) arrayOf("image/*") else arrayOf("video/*", "image/*"))
             val dir = java.io.File(dest ?: paths.inputs.path)
             if (uris.isEmpty()) return@handler emptyList()
             var copied = emptyList<String>()

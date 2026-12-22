@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.desktop.library
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -67,9 +68,9 @@ internal fun RecordPopup(host: TimelineHost, voice: DeskVoice, modifier: Modifie
         } }
         .focusRequester(keys).focusable().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CloseCircle({ left = 0; session.cancel(); voice.leave() })   // chalti recording phenk do; rakhni ho to ✓ Done
             EdIcon(Icon.Mic, 18.dp, RED)
             Text(s.shelf(Shelf.RECORD_TITLE), Modifier.weight(1f), color = Ed.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Chip("✕") { left = 0; voice.leave() }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             fun use(name: String) { input = name; recorder?.input = name }
@@ -92,7 +93,6 @@ internal fun RecordPopup(host: TimelineHost, voice: DeskVoice, modifier: Modifie
             Text(s.shelf(Shelf.RECORD_HINT), Modifier.fillMaxWidth(), color = Ed.Dim, fontSize = 11.sp, lineHeight = 14.sp, textAlign = TextAlign.Center)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            Chip(s.cancel, border = true) { left = 0; session.cancel(); voice.leave() }
             Text("✓  ${s.done}", Modifier.clip(RoundedCornerShape(7.dp)).background(Color(0xFF45454F)).clickable { left = 0; voice.leave() }.padding(horizontal = 14.dp, vertical = 6.dp), color = Ed.Text, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }

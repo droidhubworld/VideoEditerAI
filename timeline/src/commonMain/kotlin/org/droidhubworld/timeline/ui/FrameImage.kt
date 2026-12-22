@@ -73,6 +73,10 @@ private object FrameCache {
 
 private fun rounded(seconds: Double, exact: Boolean) = if (exact) (seconds * 30).roundToInt() / 30.0 else (seconds * 2).roundToInt() / 2.0
 
+/** Video / photo ki chaudai / unchai; na khule to null. */
+internal suspend fun frameShape(host: TimelineHost, path: String, seconds: Double): Float? =
+    FrameCache.load(host, path, rounded(seconds, false), exact = false, full = false)?.let { it.width.toFloat() / it.height }
+
 /** Dikhne se pehle hi tasveer bana kar rakh lo. */
 internal suspend fun preloadFrame(host: TimelineHost, path: String, seconds: Double) {
     FrameCache.load(host, path, rounded(seconds, false), exact = false, full = false)

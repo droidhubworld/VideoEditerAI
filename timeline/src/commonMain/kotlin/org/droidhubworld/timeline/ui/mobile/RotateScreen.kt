@@ -1,5 +1,13 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.ui.CloseCircle
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import org.droidhubworld.timeline.host.Prop
+import org.droidhubworld.timeline.host.prop
+import org.droidhubworld.timeline.model.Place
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +43,12 @@ import kotlin.math.*
 /** -180..180; dono sire alag rehte hain (slider -180 par ruk sake). */
 private fun signed(degrees: Int) = (degrees % 360).let { if (it > 180) it - 360 else if (it < -180) it + 360 else it }
 
+/** Phone ki sheet: "sab par" ka haal, aur jo abhi nahi bana. */
+internal class PhoneRotate(val all: Boolean, val onAll: (Boolean) -> Unit, val onSoon: () -> Unit)
+
+/** Sabse paas ka 90° wala kadam. */
+private fun quarterOf(degrees: Int) = signed((degrees / 90.0).roundToInt() * 90)
+
 /**
  * [cropping] = Crop wala parda (bina ghumane ke).
  * Poore parde par ghumana aur kaatna: preview par do ungli se zoom / ghumao, ek se khiskao; neeche clip ka apna
@@ -42,7 +56,7 @@ private fun signed(degrees: Int) = (degrees % 360).let { if (it > 180) it - 360 
  */
 @Composable
 internal fun RotateScreen(cropping: Boolean, clip: Clip, shape: Float?, format: String, playing: Boolean, progress: Float, onPlay: () -> Unit, onSeek: (Float) -> Unit,
-                          onChange: (Clip) -> Unit, onMenu: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit, preview: @Composable (Modifier) -> Unit) {
+                          onChange: (Clip) -> Unit, onMenu: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit, phone: PhoneRotate? = null, preview: @Composable (Modifier) -> Unit) {
     val s = LocalEditorLabels.current
     val now by rememberUpdatedState(clip)
     val change by rememberUpdatedState(onChange)
@@ -61,14 +75,22 @@ internal fun RotateScreen(cropping: Boolean, clip: Clip, shape: Float?, format: 
         }
     }
 
+    // dial sirf -45..45: baaki 90° ke kadam `quarter` me (angle = quarter + dial)
+    var quarter by remember { mutableStateOf(quarterOf(clip.rotate)) }
+    val step = if (abs(signed(clip.rotate - quarter)) <= 45) quarter else quarterOf(clip.rotate)
+    SideEffect { quarter = step }
+    val fine = signed(clip.rotate - step)
+
     Column(Modifier.fillMaxSize().background(Mo.Bg)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+        if (phone == null) Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            CloseCircle(onCancel)
             Box(Modifier.size(40.dp).clickable(interactionSource = null, indication = null, onClick = onMenu), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(20.dp)) { for (i in 0..2) drawCircle(Color.White, 2.dp.toPx(), Offset(size.width / 2, size.height * (.18f + .32f * i))) }
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 16.dp)) {
             preview(Modifier.fillMaxSize())
+            if (phone != null) ToolFrame(if (format == "16:9") 16f / 9f else 9f / 16f)
             Canvas(Modifier.matchParentSize().watchTouch { pinching = it }.pointerInput(format, shape, cropping) {
                 var turn = 0f
                 var last = -1L
@@ -126,6 +148,35 @@ internal fun RotateScreen(cropping: Boolean, clip: Clip, shape: Float?, format: 
             Spacer(Modifier.width(14.dp))
             AngleBar(progress, from = 0f, label = null, Modifier.weight(1f)) { onSeek(it) }
         }
+        if (phone != null) {
+            val place = Place.parse(clip.place)
+            ToolSheet(s.rotate, onCancel, onDone, toggle = s.applyAll, on = phone.all, onToggle = phone.onAll) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fun turn(by: Int) { quarter = signed(step + by); change(now.copy(rotate = signed(now.rotate + by))) }
+                    Turn(s.prop(Prop.PHONE_ROT_LEFT), false, Modifier.weight(1f), { turnMark(left = true) }) { turn(-90) }
+                    Turn(s.prop(Prop.PHONE_ROT_RIGHT), false, Modifier.weight(1f), { turnMark(left = false) }) { turn(90) }
+                    Turn(s.prop(Prop.PHONE_FLIP_H), place.flipX, Modifier.weight(1f), { flipMark(across = true) }) { change(now.copy(place = Place.parse(now.place).let { it.copy(flipX = !it.flipX) }.write())) }
+                    Turn(s.prop(Prop.PHONE_FLIP_V), place.flipY, Modifier.weight(1f), { flipMark(across = false) }) { change(now.copy(place = Place.parse(now.place).let { it.copy(flipY = !it.flipY) }.write())) }
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+                    Text(s.prop(Prop.PHONE_ANGLE), color = Mo.Sub, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            SheetSlider((fine + 45) / 90f, { part -> val v = (part * 90 - 45).roundToInt().let { if (abs(it) <= 1) 0 else it }; change(now.copy(rotate = signed(step + v))) },
+                                Modifier.fillMaxWidth().watchTouch { sliding = it }, ticks = 30, from = .5f)
+                            SheetMarks(listOf(0f to "-45°", .5f to "0°", 1f to "+45°"))
+                        }
+                        Text("$fine°", Modifier.padding(start = 8.dp).widthIn(min = 48.dp).border(1.dp, Color(0xFF3A3A44), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
+                            color = Mo.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SheetPill(s.prop(Prop.PHONE_AUTO_LEVEL), phone.onSoon, on = false)
+                    Spacer(Modifier.weight(1f))
+                    SheetPill("↺  " + s.reset, { quarter = 0; change(now.copy(rotate = 0, zoom = 1.0, panX = 0.5, panY = 0.5, place = Place.parse(now.place).copy(flipX = false, flipY = false).write())) })
+                }
+            }
+        } else {
         Text(if (cropping) s.crop else s.rotate, Modifier.fillMaxWidth().padding(top = 8.dp), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         if (!cropping) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 32.dp).watchTouch { sliding = it }) {
@@ -148,10 +199,39 @@ internal fun RotateScreen(cropping: Boolean, clip: Clip, shape: Float?, format: 
         }
         } else Spacer(Modifier.height(24.dp))
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            FootButton(s.cancel, Color(0xFF222222), Color.White, onCancel)
             if (changed) FootButton(s.reset, Color.Transparent, Color.White) { onChange(clip.copy(rotate = if (cropping) clip.rotate else 0, zoom = 1.0, panX = 0.5, panY = 0.5)) }
+            else Spacer(Modifier)
             FootButton(s.done, Color.White, Color.Black, onDone)
         }
+        }
+    }
+}
+
+/** Sheet ka ek bada button: nishan upar, naam neeche. */
+@Composable
+private fun Turn(name: String, on: Boolean, modifier: Modifier, mark: DrawScope.() -> Unit, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(modifier.clip(shape).background(if (on) Mo.Pick.copy(alpha = .14f) else Color(0xFF26262E)).border(1.5.dp, if (on) Mo.Pick else Color.Transparent, shape)
+        .clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Canvas(Modifier.size(22.dp), mark)
+        Text(name, color = if (on) Mo.Pick else Color.White, fontSize = 10.sp, maxLines = 1)
+    }
+}
+
+private fun DrawScope.turnMark(left: Boolean) {
+    val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round); val w = size.width
+    scale(if (left) 1f else -1f, 1f, center) {
+        drawArc(Color.White, -90f, 300f, false, Offset(w * .14f, w * .18f), androidx.compose.ui.geometry.Size(w * .72f, w * .72f), style = line)
+        drawPath(Path().apply { moveTo(w * .66f, w * .02f); lineTo(w * .48f, w * .19f); lineTo(w * .66f, w * .36f) }, Color.White, style = line)
+    }
+}
+
+private fun DrawScope.flipMark(across: Boolean) {
+    val line = 2.dp.toPx(); val w = size.width
+    rotate(if (across) 0f else 90f, center) {
+        drawLine(Color.White, Offset(w / 2, 0f), Offset(w / 2, w), line, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
+        drawPath(Path().apply { moveTo(w * .36f, w * .2f); lineTo(w * .36f, w * .8f); lineTo(w * .04f, w * .8f); close() }, Color.White)
+        drawPath(Path().apply { moveTo(w * .64f, w * .2f); lineTo(w * .64f, w * .8f); lineTo(w * .96f, w * .8f); close() }, Color.White, style = Stroke(line))
     }
 }
 

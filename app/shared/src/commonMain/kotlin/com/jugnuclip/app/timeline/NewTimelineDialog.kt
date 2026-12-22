@@ -52,7 +52,7 @@ fun NewTimelineDialog(engine: Engine, onClose: () -> Unit, onCreated: (folder: S
     }
 
     AppDialog(
-        title = s.tl.newTitle, icon = "🎬", confirmText = s.tl.create, cancelText = s.cancel, busy = busy,
+        title = s.tl.newTitle, icon = "🎬", confirmText = s.tl.create, busy = busy,
         confirmEnabled = name.isNotBlank() && (phone || folder.isNotBlank() && files.isNotEmpty()), onConfirm = ::create, onDismiss = onClose,
     ) {
         OutlinedTextField(name, { if (it.length <= 60) name = it; error = null }, Modifier.fillMaxWidth(),
@@ -92,7 +92,7 @@ fun SaveAsDialog(engine: Engine, timeline: () -> String?, onClose: () -> Unit, o
             } catch (e: EngineException) { error = why(s, e) } finally { busy = false }
         }
     }
-    AppDialog(tr("Save as", "नए नाम से सहेजें", "Naye naam se save karo"), "💾", tr("Save", "सहेजें", "Save karo"), s.cancel, ::save, onClose, busy = busy, confirmEnabled = name.isNotBlank() && folder.isNotBlank()) {
+    AppDialog(tr("Save as", "नए नाम से सहेजें", "Naye naam se save karo"), "💾", tr("Save", "सहेजें", "Save karo"), ::save, onClose, busy = busy, confirmEnabled = name.isNotBlank() && folder.isNotBlank()) {
         OutlinedTextField(name, { if (it.length <= 60) name = it; error = null }, Modifier.fillMaxWidth(), label = { Text(s.projNameLabel) }, singleLine = true, shape = RoundedCornerShape(16.dp))
         PathField(engine, s.projPathLabel, folder, { folder = it; error = null }, folder = true)
         error?.let { Text(it, color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall) }

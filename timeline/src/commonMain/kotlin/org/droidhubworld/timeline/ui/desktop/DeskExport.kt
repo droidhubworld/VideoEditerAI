@@ -82,7 +82,6 @@ internal fun DeskExport(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-            Chip(s.cancel, border = true, onClick = onClose)
             AccentButton("↗  " + s.prop(Prop.EXP_NOW), onExport)
         }
     }

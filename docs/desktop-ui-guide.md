@@ -189,7 +189,7 @@ App की ओर: `app/shared/.../timeline/AppTimelineHost.kt` (host का अ
 
 - Android वाले ffmpeg में `equalizer`, `bandreject`, `acompressor`, `amix` filter नहीं हैं: EQ, Hum removal, Enhance voice और Mix सिर्फ़ desktop पर। Desktop पर बनी आवाज़ की file project के साथ जाती है, पर phone पर उसी आवाज़ पर दोबारा cleanup / effect लगाना fail होगा।
 - Project का पुराना `music` field (पट्टी वाली आवाज़ नहीं) चुनकर Inspector में नहीं खुलता।
-- पूरा test run करने पर कभी-कभी 1–4 desk tests Compose के अंदर की गड़बड़ी (`LayoutNode not found in RectList`, Compose 1.13) से गिरते हैं, हर बार अलग। वही class अकेली चलाओ तो पास।
+- `LayoutNode not found in RectList` (tests का कभी-कभी गिरना) ठीक हुआ: screen tests अब AWT के UI thread पर चलते हैं (`timeline/src/testKit/.../TestScene.kt`, `onUi { }`)। नया screen test भी इसी के अंदर लिखें।
 - Phone पर voiceover रिकॉर्ड करने से पहली audio पट्टी पर उसी जगह शुरू हुआ music हट जाता है (undo से वापस)। Desktop पर ठीक है; phone में भी `apart = true` से हो सकता है, user से पूछकर।
 - Hinglish में कुछ पुराने शब्द देवनागरी में हैं ("सभी", "जल्द आएगा", "ऊपर wipe"); ये phone से सांझे हैं।
 - `Tools/makereel.py` और `Tools/textanim/` (नई file `rich.js`) के बदलाव cloud पर publish नहीं हुए।

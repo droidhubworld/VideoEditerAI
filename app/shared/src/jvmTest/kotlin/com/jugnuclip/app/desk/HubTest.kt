@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 package com.jugnuclip.app.desk
 
+import org.droidhubworld.timeline.testkit.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
@@ -32,12 +33,11 @@ class HubTest {
         start()
     }
 
-    private fun shot(name: String, content: @androidx.compose.runtime.Composable (HttpEngine) -> Unit) {
+    private fun shot(name: String, content: @androidx.compose.runtime.Composable (HttpEngine) -> Unit) = onUi {
         val engine = HttpEngine("http://127.0.0.1:${server.address.port}", null)
-        var ns = 0L
-        val scene = ImageComposeScene(1400, 900, Density(1f)) { ProvideStrings(LanguageState().apply { lang = Lang.EN }) { MaterialTheme { content(engine) } } }
-        repeat(60) { scene.render(ns); ns += 60_000_000L; Thread.sleep(20) }
-        File("build/shots").apply { mkdirs() }.resolve("$name.png").writeBytes(scene.render(ns).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        val scene = TestScene(1400, 900) { ProvideStrings(LanguageState().apply { lang = Lang.EN }) { MaterialTheme { content(engine) } } }
+        repeat(4) { scene.settle(); Thread.sleep(200) }
+        scene.save(name)
         scene.close(); server.stop(0)
     }
 

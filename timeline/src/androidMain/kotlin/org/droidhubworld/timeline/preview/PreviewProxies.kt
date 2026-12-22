@@ -19,6 +19,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.coroutines.resume
 
+/** Project hat raha ho: uski videos ki bani preview cache bhi hatao. */
+fun forgetPreviewCache(context: Context, videos: List<String>) = PreviewProxies.forget(context, videos)
+
 /**
  * Preview ke liye har clip ki halki (720p H.264) kati hui file, cache me. Sirf chalane ke liye:
  * final video hamesha asli file se banta hai.
@@ -33,7 +36,16 @@ internal object PreviewProxies {
         val src = File(c.path!!)
         val id = "${if (ffmpeg(context) != null) "ff3" else "m3"}|${c.path}|${src.length()}|${src.lastModified()}|${c.start}|${c.duration * c.speed}"
         val name = MessageDigest.getInstance("MD5").digest(id.toByteArray()).joinToString("") { "%02x".format(it) }
-        return File(dir(context), "$name.mp4")
+        // aage video ki pehchaan: project hatane par uski files mil jayein
+        return File(dir(context), "${owner(c.path)}-$name.mp4")
+    }
+
+    private fun owner(path: String) = MessageDigest.getInstance("MD5").digest(path.toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
+
+    /** In videos ki halki files hatao (bina pehchaan wali purani files bhi: cache hai). */
+    fun forget(context: Context, paths: List<String>) {
+        val owners = paths.map(::owner).toSet()
+        dir(context).listFiles()?.filter { '-' !in it.name || it.name.substringBefore('-') in owners }?.forEach { it.delete() }
     }
 
     /** App ke saath aaya ffmpeg (`jniLibs/.../libffmpeg.so`); na ho to Media3 Transformer se kaam chalta hai. */

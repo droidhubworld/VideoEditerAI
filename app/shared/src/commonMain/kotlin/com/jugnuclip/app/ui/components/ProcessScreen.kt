@@ -1,5 +1,6 @@
 package com.jugnuclip.app.ui.components
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -31,8 +32,8 @@ fun ProcessScreen(title: String, onClose: () -> Unit, panel: @Composable () -> U
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                CloseCircle(onClose, Modifier.padding(end = 12.dp))
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Brand.Ink)
-                PillButton("✕", onClose)
             }
             panel()
             AdSlot(AdSize.Medium)

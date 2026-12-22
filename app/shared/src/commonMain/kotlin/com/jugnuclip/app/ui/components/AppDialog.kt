@@ -1,5 +1,6 @@
 package com.jugnuclip.app.ui.components
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -26,7 +27,7 @@ enum class DialogTone { Primary, Danger }
  */
 @Composable
 fun AppDialog(
-    title: String, icon: String, confirmText: String, cancelText: String,
+    title: String, icon: String, confirmText: String,
     onConfirm: () -> Unit, onDismiss: () -> Unit,
     tone: DialogTone = DialogTone.Primary, message: String? = null, confirmEnabled: Boolean = true, busy: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {},
@@ -48,7 +49,6 @@ fun AppDialog(
                     if (message != null) Text(message, style = MaterialTheme.typography.bodyMedium, color = Brand.Muted, textAlign = TextAlign.Center)
                     content()
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onDismiss, Modifier.weight(1f).height(48.dp), enabled = !busy, shape = RoundedCornerShape(99.dp)) { Text(cancelText, color = Brand.Ink, fontWeight = FontWeight.SemiBold) }
                         Button(
                             onConfirm, Modifier.weight(1f).height(48.dp), enabled = confirmEnabled && !busy, shape = RoundedCornerShape(99.dp),
                             contentPadding = PaddingValues(0.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
@@ -64,6 +64,7 @@ fun AppDialog(
                     }
                 }
             }
+            CloseCircle({ if (!busy) onDismiss() }, Modifier.align(Alignment.TopStart).padding(14.dp), enabled = !busy)
             Box(
                 Modifier.align(Alignment.TopCenter).offset(y = (-34).dp).size(68.dp).shadow(14.dp, RoundedCornerShape(20.dp), ambientColor = Brand.Magenta, spotColor = Brand.Magenta)
                     .graphicsLayer { rotationX = 10f; rotationY = -12f; cameraDistance = 14f * density }

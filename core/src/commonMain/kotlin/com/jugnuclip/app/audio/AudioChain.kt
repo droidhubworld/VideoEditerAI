@@ -34,7 +34,7 @@ object AudioChain {
         if (arg("dehum") != null) out += listOf(50, 100, 150).map { "bandreject=f=$it:width_type=q:w=6" }
         arg("clean")?.let { s ->
             val nr = ((s.toIntOrNull()?.coerceIn(0, 100) ?: 65) * 20.0 / 65).coerceIn(1.0, 40.0)
-            out += "highpass=f=80"; out += "afftdn=nr=${number(nr)}:nf=-30"
+            out += "highpass=f=${arg("hp")?.toIntOrNull()?.coerceIn(40, 200) ?: 80}"; out += "afftdn=nr=${number(nr)}:nf=-30"
         }
         if (arg("lowcut") != null) out += "highpass=f=100"
         val voice = tokens.firstOrNull { it in VOICE }

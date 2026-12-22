@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -138,8 +139,8 @@ internal fun VoicePanel(
         Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             .background(BACK).pointerInput(Unit) { detectTapGestures { } }.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (!session.recording) CloseCircle(onClose, Modifier.padding(end = 10.dp))
                 Text(s.voiceover, Modifier.weight(1f), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                if (!session.recording) Text("✕", Modifier.clickable(onClick = onClose).padding(8.dp), color = DIM, fontSize = 18.sp)
             }
             Box(Modifier.padding(vertical = 14.dp).size(76.dp).border(3.dp, Color.White, CircleShape).padding(6.dp).clip(CircleShape)
                 .clickable { if (!session.recording) session.start() else session.stop() }, contentAlignment = Alignment.Center) {
@@ -174,7 +175,7 @@ internal fun VoiceEdit(timeline: Timeline, index: Int, time: Double, onChange: (
     }
     Dialog(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(BACK).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("${s.voiceover} ${index + 1}", color = Color.White, fontSize = 17.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose); Text("${s.voiceover} ${index + 1}", color = Color.White, fontSize = 17.sp) }
             Text("${s.volume}  ${(volume * 100).toInt()}%", color = DIM, fontSize = 13.sp)
             Slider(volume, { volume = it }, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = CELL))
             Pill(s.moveToPlayhead, false, Modifier.fillMaxWidth()) { start = time.coerceIn(0.0, maxOf(0.0, timeline.totalSeconds - 0.3)); save() }

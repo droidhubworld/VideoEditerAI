@@ -17,15 +17,18 @@ object AudioFx {
         val dehum: Boolean = false, val enhance: Boolean = false, val lowcut: Boolean = false,
         val eq: List<Int> = FLAT, // 60, 250, 1k, 4k, 16k Hz, dB
         val tempo: Double = 1.0,
+        val highpass: Int = HIGHPASS,   // safai ke saath itne Hz se neeche ka shor kate (40..200)
     ) {
         fun write() = listOfNotNull(
             clean?.let { if (it == STRENGTH) CLEAN else "$CLEAN:$it" }, voice.takeIf { it in VOICES },
             "pitch:$pitch".takeIf { pitch != 0 }, "mix:$mix".takeIf { mix < 100 && (voice in VOICES || pitch != 0) },
             "dehum".takeIf { dehum }, "enhance".takeIf { enhance }, "lowcut".takeIf { lowcut },
             ("eq:" + eq.joinToString(":")).takeIf { eq != FLAT }, "tempo:$tempo".takeIf { tempo != 1.0 },
+            "hp:$highpass".takeIf { clean != null && highpass != HIGHPASS },
         ).joinToString(",")
     }
 
+    const val HIGHPASS = 80
     val FLAT = listOf(0, 0, 0, 0, 0)
     /** Flat, Podcast, Bass, Treble, Warm. */
     val EQ_PRESETS = listOf(FLAT, listOf(-2, -1, 3, 4, 1), listOf(6, 3, 0, 0, 0), listOf(0, 0, 1, 4, 5), listOf(3, 2, 0, -2, -3))
@@ -42,6 +45,7 @@ object AudioFx {
             dehum = arg("dehum") != null, enhance = arg("enhance") != null, lowcut = arg("lowcut") != null,
             eq = arg("eq")?.split(':')?.mapNotNull { it.toIntOrNull()?.coerceIn(-12, 12) }?.takeIf { it.size == FLAT.size } ?: FLAT,
             tempo = arg("tempo")?.toDoubleOrNull()?.coerceIn(0.5, 2.0) ?: 1.0,
+            highpass = arg("hp")?.toIntOrNull()?.coerceIn(40, 200) ?: HIGHPASS,
         )
     }
 

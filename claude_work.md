@@ -1003,3 +1003,64 @@ User ने मंज़ूर किया। अब पूरी video एक 
 
 ### Phone UI की योजना (22 Dec 2026)
 - Design की 163 images के 10 phase (M1–M10): `docs/mobile-ui-phases.md`। अभी code नहीं बदला।
+
+### Phone Phase M1 (22 Dec 2026)
+- Phone ki pehli screen design (M7, M9) jaisi: upar ki goliyan, ⋮ me Home, khali screen, chalane wali patti, neeche 8 tool. Desktop nahi badla. Phone par jaanch baaki. Vivaran: `docs/mobile-ui-phases.md`।
+
+### Phone Phase M2 (22 Dec 2026)
+- Timeline design M98/M99 jaisi: paanch pattiyan, sthir baayan khana, rang, lehar, "+ Add", peela chaukhata. Test `jvmTest/.../phone/PhoneTimelineTest.kt`।
+- **Sabak:** `AnimatedContent` (PopupHost) ke andar `BoxWithConstraints` mat lagao: "LayoutNode not found in RectList" crash. M1 wale install me ye tha, ab theek.
+
+### Phone Phase M3 (22 Dec 2026)
+- Clip के tool design जैसे: Filters, Effects, Adjust, Opacity, Transitions, Mask, Crop, Rotate, Remove BG। साझा ढाँचा `ui/mobile/ToolSheet.kt`। Desktop का रूप नहीं बदला। Phone पर install हुआ (21:32), user की जाँच बाक़ी; विवरण `docs/mobile-ui-phases.md`।
+- जाँच: पूरी जाँच 369 tests, 0 fail, 1 skip; Android debug APK बन गया।
+- **सबक:** `scripts/check.sh` से `--parallel` हटाया। सब module साथ चलने पर desktop के 9 screen test (PartInspectorTest) बोझ में दो बार fail हुए; अकेले और बिना `--parallel` के पास।
+
+### Phone Phase M4 (22 Dec 2026)
+- Volume, Audio cleanup, Voice effects, Extract audio, Speed (Normal / Curve), Reverse, Replace, Rearrange — phone पर design जैसी sheet (`ui/mobile/SoundSheets.kt`, `TimeSheets.kt`)। Desktop का रूप नहीं बदला। विवरण और "Coming soon" की सूची: `docs/mobile-ui-phases.md`।
+- Phone export अब तेज़ / धीमी clip की आवाज़ का सुर नहीं बदलता (`SpeedParameters(…, true)`)।
+- जाँच: पूरी जाँच 377 tests, 0 fail, 1 skip; Android debug APK बन गया। Phone पर install और user की जाँच बाक़ी।
+
+### Phone Phase M5 (22 Dec 2026)
+- "Add Text" (सात tab) और "Titles" sheet, preview पर text का डिब्बा (खींचो / आकार / घुमाओ) — `ui/mobile/TextSheets.kt`। Desktop का रूप नहीं बदला। "Coming soon" और फ़र्क़ की सूची: `docs/mobile-ui-phases.md`।
+- जाँच: 382 tests, 0 fail, 1 skip; Android debug APK बन गया। Phone पर install (M4 और M5 साथ) और user की जाँच बाक़ी।
+- **ध्यान:** एक पूरी जाँच में desktop के 2 test (CardLibraryTest, LongTest) "LayoutNode not found in RectList" से गिरे; अकेले 3 बार और अगली पूरी जाँच में पास। यह Compose की वही गड़बड़ है जो M2 में `AnimatedContent` के साथ दिखी थी। फिर दिखे तो desktop पर इसकी जड़ खोजनी होगी।
+
+- 22 Dec 22:08: M4 + M5 वाला debug app phone पर install हुआ, app खुला, crash log ख़ाली। User की जाँच बाक़ी।
+
+## 22 Dec: phone पर editor खुलते ही crash (VerifyError) — ठीक हुआ
+- **क्या हुआ:** M4+M5 वाले debug app में editor खोलते ही `java.lang.VerifyError ... EditorCoreKt ... [0x210] register v5 has type Double`।
+- **वजह:** `EditorCore` बहुत बड़ा है (31 parameters, 262 registers)। Android के compiler (D8) ने parameters की तुलना वाले हिस्से में गलत code बनाया। Desktop/JVM पर सब ठीक चलता है, इसलिए computer के tests से पकड़ में नहीं आया।
+- **Fix:** सारे parameters एक `EditorArgs` class में (`ui/editor/EditorCore.kt`, `ui/TimelineEditor.kt`)। **इन्हें वापस अलग parameters न बनाएँ।**
+- **आगे के लिए:** `scripts/verify_apk.sh` (नया) फ़ोन के ART verifier से APK जाँचता है, install नहीं करता। `scripts/check.sh` के आख़िर में फ़ोन जुड़ा हो तो अपने-आप चलता है। पुरानी APK पर FAIL और नई पर theek — दोनों देखकर पक्का किया।
+- **जाँच:** 382 tests, 0 fail, 1 skip; verifier ठीक। पहली बार desktop का `InspectorTest.small` "LayoutNode not found in RectList" से गिरा था (M5 में भी दिखा था, वजह अभी नहीं खोजी); दोबारा पास।
+- **Install:** 22 Dec 22:27 को ठीक वाला debug app फ़ोन पर install होकर शुरू हुआ (crash log खाली); editor खोलकर user की जाँच बाक़ी।
+- **बाकी:** `EditorCore` अब भी बहुत बड़ा है; आगे टुकड़ों में बाँटना अच्छा रहेगा।
+
+## 22 Dec: Phase M6 (Sound और Voiceover) बना
+- ब्योरा: `docs/mobile-ui-phases.md` का "Phase M6"। नया code `ui/mobile/AudioSheets.kt`; `EditorCore` में सिर्फ़ एक नया state (`SoundDesk`) रखा, क्योंकि वह function पहले ही बहुत बड़ा है।
+- Sound effects `server/src/main/resources/sounds` से `assets/sounds` में गए; `scripts/make_sounds.py` अब वहीं लिखता है। Android में `LocalEngine.sounds()` जुड़ा।
+- जाँच: 390 tests, 0 fail, 1 skip; phone verifier पर APK ठीक। **22 Dec रात को debug app phone पर install हुआ;** phone पर mic, sound सुनना, effects और export की जाँच बाक़ी।
+- ध्यान दें: `LayoutNode ... not found in RectList` (Compose की गड़बड़) अब भी कभी-कभी tests गिराती है; हिंदी/Hinglish screenshot test में 5 में से 2 बार आई। Phone पर यह असली crash बन सकती है या नहीं, अभी पता नहीं।
+
+## 22 Dec: Phase M7 (Overlay और Sticker) बना
+- ब्योरा: `docs/mobile-ui-phases.md` का "Phase M7"। नया code `ui/mobile/LayerSheets.kt`; desktop का रूप नहीं बदला।
+- जाँच: 397 tests, 0 fail, 1 skip; phone verifier पर APK ठीक। **22 Dec 23:03 को debug app phone पर install हुआ** (app खुला, crash log खाली); editor के अंदर user की जाँच बाक़ी।
+
+## 22 Dec: M8 से पहले के bug और popup का एक रूप
+- **पहले clip के अंत पर play रुकना:** clip 1 में crop था, clip 2 में नहीं; `PreviewPane.kt` के `Framed` का ढाँचा बदलता था, इसलिए Android का player बीच में नया बनता और उसकी clip-सूची ख़ाली रहती। अब ढाँचा हमेशा एक सा है, और `NativePlayer.android.kt` ख़ाली सूची हो तो चलते समय भी भर लेता है। **`Framed` में crop के हिसाब से अलग-अलग ढाँचा वापस न बनाएँ।**
+- **Notification पट्टी से screen हिलना:** editor की पूरी screen अब status bar की जगह नहीं गिनती (`TimelineScreen.kt`), सिर्फ़ navigation bar और keyboard।
+- **Project delete:** desktop पर `ProjectCaches.kt` उस project के `thumbs`, cut out mask और `.frames` हटाता है (user के video नहीं; साझे folder के mask नहीं)। Thumb के नाम में अब file की पहचान आगे है; पुराने बिना पहचान वाले thumbs पहली delete पर हट जाते हैं (दोबारा बन जाते हैं)। Android पर project के folder के साथ `timeline-preview` की files भी हटती हैं (`PreviewProxies.forget`)।
+- **Crop का zoom 1.3x पर अटका दिखना:** slider 3x तक जाता था पर रुका हुआ video दोबारा नहीं बनता था। `OverlayVideo.android.kt`: `setTransform` के बाद **`invalidate()` ज़रूरी है**। कोना बाहर खींचने पर अब डब्बा नहीं उछलता, पीछे का video छोटा होता है (`CropRect.drag(slide = true)`, सिर्फ़ phone)।
+- **Preview की चुटकी 1x पर चिपकना:** हर छोटा कदम वापस 1.0 हो जाता था; अब असली zoom अलग याद रहता है (`looseZoom`, `EditorCore.kt`)।
+- **Cutout:** "AI Cutout" का नाम "Cutout" हुआ। "26 MB download" वाली बात अब सिर्फ़ तब दिखती है जब सचमुच download बाक़ी हो (`cutoutDownload()`); file पहले भी एक ही बार download होती थी।
+- **Popup / sheet:** हर जगह बाएँ एक जैसा गोल ✕ (`ui/CloseCircle.kt`), Cancel button हटे। **नया popup बनाएँ तो यही लगाएँ, Cancel न रखें।** Desktop के voiceover popup में ✕ चलती recording फेंक देता है (पहले Cancel का काम); रखने के लिए ✓ Done या Stop। "Preparing videos" loader में ✕ नहीं है, क्योंकि उसे रोका नहीं जा सकता।
+- Tests: `ProjectCachesTest`, `CropDragTest`, `PhonePopupTest`, `PopupCloseTest`।
+
+## 23 Dec: Phase M8, M9, M10 (Captions, Background + Ratio, Pro) बने
+- ब्योरा, "Coming soon" और साझे हिस्सों की सूची: `docs/mobile-ui-phases.md`।
+- **दोहरे functions हटे:** sheets के हिस्से `ui/mobile/SheetParts.kt` और `SheetDesk.kt` में, नाम / समय `ui/Names.kt` में, file size `sizeText()` में। पुराने `KeySheet.kt` और `CanvasSheet.kt` हटे (जगह नई sheets ने ली)।
+- **Ratio 4:3 और 21:9:** desktop के Aspect ratio menu में भी आ गए। `Tools/makereel.py` की ratio सूची में भी जोड़े; **cloud वाली Tools copy (`cloud-data/tools-arm64/makereel.py`) अभी नहीं बदली, publish करना बाक़ी।**
+- Caption style की id में animation जुड़ सकती है (`yellow+word`); तुलना हमेशा `Captions.base(id)` से करें।
+- **`LayoutNode not found in RectList` की वजह मिली:** test का अपना thread और AWT का UI thread एक साथ layout छू रहे थे। App में दोनों एक ही thread हैं, इसलिए यह test की गड़बड़ी थी। अब सारे screen tests `timeline/src/testKit/.../TestScene.kt` के `onUi { }` में चलते हैं (`:app:shared` के tests भी यही लेते हैं)। नया screen test भी इसी से बनाएँ।
+- जाँच: 421 tests, 0 fail, 1 skip; phone verifier पर APK ठीक। M8 से पहले के bug और M8–M10, दोनों **23 Dec 00:23 को phone पर install हुए** (app खुला); user की जाँच बाक़ी।

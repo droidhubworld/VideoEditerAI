@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -148,10 +149,12 @@ private fun Fade(name: String, seconds: Double, onSeconds: (Double) -> Unit) {
 
 @Composable
 internal fun SheetMark(cross: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    if (cross) RegisterDismiss(onClick)   // bahar dabane par yahi chalega
+    if (cross) {
+        RegisterDismiss(onClick)   // bahar dabane par yahi chalega
+        return CloseCircle(onClick, modifier.padding(2.dp))
+    }
     Canvas(modifier.size(36.dp).clickable(interactionSource = null, indication = null, onClick = onClick).padding(10.dp)) {
         val w = size.width; val h = size.height; val line = 2.dp.toPx()
-        if (cross) { drawLine(Color.White, Offset(0f, 0f), Offset(w, h), line); drawLine(Color.White, Offset(w, 0f), Offset(0f, h), line) }
-        else { drawLine(Color.White, Offset(0f, h * .55f), Offset(w * .36f, h * .9f), line); drawLine(Color.White, Offset(w * .36f, h * .9f), Offset(w, h * .2f), line) }
+        drawLine(Color.White, Offset(0f, h * .55f), Offset(w * .36f, h * .9f), line); drawLine(Color.White, Offset(w * .36f, h * .9f), Offset(w, h * .2f), line)
     }
 }

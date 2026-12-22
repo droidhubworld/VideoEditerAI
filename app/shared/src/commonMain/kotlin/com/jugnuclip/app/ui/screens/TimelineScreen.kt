@@ -119,7 +119,7 @@ fun TimelineScreen(
     }
     if (!isPhone) DisposableEffect(quit) { QuitGuard.ask = quit; onDispose { if (QuitGuard.ask === quit) QuitGuard.ask = null } }
     quitting?.let { go ->
-        AppDialog(tr("Save changes?", "बदलाव सहेजें?", "Badlav save karein?"), "💾", tr("Save", "सहेजें", "Save karo"), s.cancel,
+        AppDialog(tr("Save changes?", "बदलाव सहेजें?", "Badlav save karein?"), "💾", tr("Save", "सहेजें", "Save karo"),
             onConfirm = { scope.launch { if (save()) { quitting = null; go() } } }, onDismiss = { quitting = null },
             message = error ?: tr("This project has changes that are not saved yet.", "इस प्रोजेक्ट के कुछ बदलाव अभी सहेजे नहीं गए हैं।", "Is project ke kuchh badlav abhi save nahi hue hain.")) {
             TextButton({ quitting = null; go() }) { Text(tr("Quit without saving", "बिना सहेजे बंद करें", "Bina save kiye band karo"), color = Color(0xFFB3261E)) }
@@ -136,7 +136,8 @@ fun TimelineScreen(
         onDispose { SystemBars.hideStatus?.invoke(false) }
     }
     CompositionLocalProvider(LocalContentColor provides EditorText, LocalEditorLabels provides editorLabels(s), LocalAdSlot provides { AdSlot(AdSize.Medium) }) {
-    Column(Modifier.fillMaxSize().background(EditorBackground).windowInsetsPadding(if (fullScreen) WindowInsets.systemBars.union(WindowInsets.ime) else WindowInsets.safeDrawing)) {
+    // full screen me status bar ki jagah kabhi na gino: swipe par wo thodi der dikhti hai aur poori screen hilti thi
+    Column(Modifier.fillMaxSize().background(EditorBackground).windowInsetsPadding(if (fullScreen) WindowInsets.navigationBars.union(WindowInsets.ime) else WindowInsets.safeDrawing)) {
         val canCreate = MultiPick.handler != null && !runner.running
         val newVideo: (() -> Unit)? = if (canCreate) ({ creating = true }) else null
         // phone par editor ki apni upari patti hai; header sirf jab abhi kuch khula nahi

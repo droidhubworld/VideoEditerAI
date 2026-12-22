@@ -231,8 +231,7 @@ fun Route.fileRoutes() {
         val t = call.request.queryParameters["t"]?.toDoubleOrNull() ?: 0.0
         val seek = if (kindOf(f) == "video") listOf("-ss", t.toString()) else emptyList()
         // Disk cache: file ka path+badlav-samay+second se key; wahi frame dobara ffmpeg se nahi banta.
-        val key = java.security.MessageDigest.getInstance("SHA-256").digest("${f.canonicalPath}|${f.lastModified()}|${f.length()}|$t".toByteArray()).joinToString("") { "%02x".format(it) }.take(32)
-        val cached = File(Config.appHome, "thumbs/$key.jpg")
+        val cached = File(Config.appHome, "thumbs/${com.jugnuclip.app.projects.ProjectCaches.thumbName(f, t)}")
         if (cached.isFile) return@get call.respondBytes(cached.readBytes(), ContentType.Image.JPEG)
         val bytes = thumbGate.withPermit { withContext(Dispatchers.IO) {
             val p = ProcessBuilder(listOf(Config.ffmpegCmd(), "-v", "error") + seek +

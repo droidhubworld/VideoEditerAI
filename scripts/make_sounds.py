@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """App ke apne sound effects banata hai (sab ganit se bante hain, bahar ki koi recording nahi).
 
-Likhta hai: server/src/main/resources/sounds/<naam>.wav (mono, 44.1 kHz, 16 bit) aur index.txt (file|khana|second).
+Likhta hai: assets/sounds/<naam>.wav (mono, 44.1 kHz, 16 bit) aur index.txt (file|khana|second).
 Chalao:  python3 scripts/make_sounds.py      (numpy chahiye)
 """
 import os, wave
 import numpy as np
 
 RATE = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../server/src/main/resources/sounds")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../assets/sounds")
 rng = np.random.default_rng(7)
 
 

@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.desk
 
+import org.droidhubworld.timeline.testkit.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
@@ -34,12 +35,13 @@ private class Film : TimelineHost {
 
 class LongTest {
     private val out = File("build/shots").apply { mkdirs() }
-    private fun run(name: String, t: Timeline, body: (ImageComposeScene, (Int) -> Unit, (String) -> Unit, (Float, Float, Float) -> Unit, () -> History) -> Unit) {
+    private fun run(name: String, t: Timeline, body: (ImageComposeScene, (Int) -> Unit, (String) -> Unit, (Float, Float, Float) -> Unit, () -> History) -> Unit) = onUi {
         var history by mutableStateOf(History(t))
         val d = 2f
-        val scene = ImageComposeScene(2940, 1790, Density(d)) { TimelineEditor(history, { history = it }, Film(), {}, project = DesktopProject("test", {}, autoSave = true, onAutoSave = {})) }
+        val ui = FrameThread()
+        val scene = ImageComposeScene(2940, 1790, Density(d), coroutineContext = ui) { TimelineEditor(history, { history = it }, Film(), {}, project = DesktopProject("test", {}, autoSave = true, onAutoSave = {})) }
         var ns = 0L
-        fun settle(n: Int) = repeat(n) { scene.render(ns); ns += 100_000_000L; Thread.sleep(12) }
+        fun settle(n: Int) = repeat(n) { ui.run(); scene.render(ns); ns += 100_000_000L; Thread.sleep(12) }
         fun save(n: String) = File(out, "$name-$n.png").writeBytes(scene.render(ns).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         fun drag(x: Float, y: Float, by: Float) {
             scene.sendPointerEvent(PointerEventType.Move, Offset(x * d, y * d))

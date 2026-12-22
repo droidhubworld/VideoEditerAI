@@ -95,7 +95,7 @@ internal fun ColumnScope.CaptionsPane(host: TimelineHost, state: DeskState, run:
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(Captions.styles, key = { it.id }) { look ->
                         val shape = RoundedCornerShape(6.dp)
-                        val on = style == look.id
+                        val on = Captions.base(style) == look.id
                         Box(Modifier.size(78.dp, 32.dp).clip(shape).background(Ed.Bg).border(if (on) 1.5.dp else 1.dp, if (on) Ed.Accent else Ed.Line, shape).clickable { run.edit(run.now().copy(captionStyle = look.id)) }) {
                             CaptionLayer(Captions.frame(listOf(Caption(0.0, 2.0, s.captions)), look, 1.0), look, Modifier.fillMaxSize(), size = with(LocalDensity.current) { 10.dp.toPx() }, center = 0.5f)
                         }

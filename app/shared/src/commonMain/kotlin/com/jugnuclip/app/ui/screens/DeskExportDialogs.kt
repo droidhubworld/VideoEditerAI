@@ -1,5 +1,6 @@
 package com.jugnuclip.app.ui.screens
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -35,7 +36,7 @@ internal fun DarkWindow(title: String, onClose: () -> Unit, content: @Composable
         MaterialTheme(colorScheme = darkColorScheme(primary = DeskAccent, onPrimary = Color(0xFF17181A), surface = DeskBack, onSurface = DeskText)) {
             CompositionLocalProvider(LocalContentColor provides DeskText) {
                 Column(Modifier.width(520.dp).clip(RoundedCornerShape(12.dp)).background(DeskBack).border(1.dp, Color(0xFF3A3D42), RoundedCornerShape(12.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose); Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
                     content()
                 }
             }
@@ -75,7 +76,6 @@ internal fun DeskProgressDialog(runner: JobRunner, file: String, onOpenFolder: (
             Spacer(Modifier.weight(1f))
             if (runner.running) OutlinedButton({ com.jugnuclip.app.ui.state.RunGuard.leave {} }) { Text(s.stop, color = Color(0xFFFF7B72)) }
             else {
-                TextButton(onClose) { Text(tr("Close", "बंद करें", "Band karein")) }
                 if (runner.status == "stopped") Button({ runner.resume() }) { Text(s.job.resume) }
                 if (done) Button(onOpenFolder) { Text(s.openFolder) }
             }

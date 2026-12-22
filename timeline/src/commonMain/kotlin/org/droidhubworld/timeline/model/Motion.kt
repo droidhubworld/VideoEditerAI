@@ -144,3 +144,22 @@ object Keys {
         }
     }
 }
+
+/** `at` = (1 = overlay, 0 = clip), kaunsa: uske keyframes badlo. */
+fun Timeline.withKeys(at: Pair<Int, Int>, change: (String) -> String) =
+    if (at.first == 1) copy(overlays = overlays.mapIndexed { k, o -> if (k == at.second) o.copy(keys = change(o.keys)) else o })
+    else copy(clips = clips.mapIndexed { k, c -> if (k == at.second) c.copy(keys = change(c.keys)) else c })
+
+/** `at` ki opacity; keyframe hon to badlav sirf `local` (us cheez ke andar ka samay) wale keyframe me. */
+fun Timeline.withOpacity(at: Pair<Int, Int>, value: Double, local: Double): Timeline {
+    val overlay = at.first == 1
+    val (keys, now) = (if (overlay) overlays.getOrNull(at.second)?.let { it.keys to it.opacity } else clips.getOrNull(at.second)?.let { it.keys to it.opacity }) ?: return this
+    if (keys.isNotEmpty()) return withKeys(at) { k -> Keys.set(k, local) { it.copy(alpha = (value / maxOf(0.01, now)).coerceIn(0.0, 1.0)) } }
+    return if (overlay) copy(overlays = overlays.mapIndexed { i, o -> if (i == at.second) o.copy(opacity = value) else o })
+    else copy(clips = clips.mapIndexed { i, c -> if (i == at.second) c.copy(opacity = value) else c })
+}
+
+/** `at` kab se kab tak: (shuru, lambai). */
+fun Timeline.span(at: Pair<Int, Int>): Pair<Double, Double>? =
+    if (at.first == 1) overlays.getOrNull(at.second)?.let { it.start to it.duration }
+    else clips.getOrNull(at.second)?.let { TimelineModel.starts(this)[at.second] to it.duration }

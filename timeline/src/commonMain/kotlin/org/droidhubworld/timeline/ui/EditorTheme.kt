@@ -35,7 +35,7 @@ internal object Ed {
 internal enum class Icon { Folder, Music, Titles, Transition, Effects, Elements, Split, Undo, Redo, Trash, Cut, Crop, Speed, Color, Screen, Sliders,
     Prev, Next, Play, Pause, Stop, Camera, Volume, Full, Monitor, Render, Marker, Mic, Mixer, Fit, Minus, Plus, Lock, Eye, AddTrack, Link, NewFolder, Search, Back, Copy, Save, Home, Upload, More, Down, Filters, Bowtie, Sticker, Captions, Opacity, Keyframe,
     Scissors, Sparkle, Tune, NoBackground, Join, Speaker, Mute, Cleanup, VoiceFx, Extract, Gauge, Reverse, Rotate, Replace, Rearrange, Motion, EyeOff, Grip, Letter, Note, Pip, Backdrop, Mask, Curve, KeyframeOff, Chained,
-    Arrow, Loop, Gear, Keyboard, User, Film, Unlock, Magnet, Wave, Flag, Sort, Download, Clapper, Palette, Shuffle, Bulb, Pin, Pencil }
+    Arrow, Loop, Gear, Keyboard, User, Film, Unlock, Magnet, Wave, Flag, Sort, Download, Clapper, Palette, Shuffle, Bulb, Pin, Pencil, Pattern, Picture }
 
 /** Apne line-icons (Canvas); koi icon library nahi. 24x24 ke khaane me bane hain. */
 @Composable
@@ -53,6 +53,8 @@ private fun DrawScope.glyph(i: Icon, c: Color) {
         if (fill) drawPath(path, c) else drawPath(path, c, style = w)
     }
     when (i) {
+        Icon.Pattern -> { box(3f, 3f, 18f, 18f); for (x in 0..2) for (y in 0..2) if ((x + y) % 2 == 0) drawRect(c, p(5f + x * 5f, 5f + y * 5f), Size(4f * u, 4f * u)) }
+        Icon.Picture -> { box(3f, 4f, 18f, 16f); dot(8.5f, 9f, 1.6f); path(3.5f, 17f, 9f, 12.5f, 13f, 16f, 16.5f, 12.5f, 20.5f, 16f) }
         Icon.Film -> { box(3f, 4f, 18f, 16f); l(7.5f, 4f, 7.5f, 20f); l(16.5f, 4f, 16.5f, 20f); l(7.5f, 12f, 16.5f, 12f); for (y in listOf(9.3f, 14.7f)) { l(3f, y, 7.5f, y); l(16.5f, y, 21f, y) } }
         Icon.Unlock -> { box(5f, 11f, 14f, 10f); drawArc(c, 180f, 170f, false, p(8f, 3f), Size(8f * u, 10f * u), style = w); l(8f, 8f, 8f, 11f) }
         Icon.Magnet -> { path(5f, 20f, 5f, 11f); path(9f, 20f, 9f, 11f); path(15f, 20f, 15f, 11f); path(19f, 20f, 19f, 11f); drawArc(c, 180f, 180f, false, p(5f, 4f), Size(14f * u, 14f * u), style = w); drawArc(c, 180f, 180f, false, p(9f, 8f), Size(6f * u, 6f * u), style = w); l(5f, 20f, 9f, 20f); l(15f, 20f, 19f, 20f); l(5f, 16f, 9f, 16f); l(15f, 16f, 19f, 16f) }

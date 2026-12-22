@@ -10,8 +10,8 @@ import com.jugnuclip.app.engine.Engine
  */
 object MultiPick {
     var handler: (suspend (dest: String?, imagesOnly: Boolean) -> List<String>)? = null
-    /** Sirf in extension ki files (awaaz, subtitles); desktop hi deta hai. */
-    var files: (suspend (types: Set<String>) -> List<String>)? = null
+    /** Sirf in extension ki files (awaaz, subtitles). null = ye kism yahan nahi (editor ka apna Picker chale); phone sirf subtitle deta hai. */
+    var files: (suspend (types: Set<String>) -> List<String>?)? = null
 }
 
 internal fun mediaFolder(project: String) = project.takeIf { it.isNotBlank() }?.let { it.trimEnd('/') + "/input/raw" }

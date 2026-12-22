@@ -32,60 +32,11 @@ import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.LocalEditorLabels
 import org.droidhubworld.timeline.model.*
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val BACK = Color(0xFF191D20)
-private val TILE = Color(0xFF262B2F)
 private val GUIDE = Color(0xFF5FE0C0)
-
-/** Mask: aakar chuno; khiskana, naap aur ghumana video par ungli se (`MaskGuide`). */
-@Composable
-internal fun MaskSheet(mask: String, onMask: (String) -> Unit, onCancel: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
-    BlockOutsideDismiss()   // mask preview par khinchte hain
-    val s = LocalEditorLabels.current
-    val now = Mask.parse(mask)
-    val names = s.maskNames.split(',')
-    Column(modifier.fillMaxWidth().background(BACK).padding(horizontal = 14.dp)) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SheetMark(true, Modifier, onCancel)
-            Text(s.maskTitle, Modifier.weight(1f), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            SheetMark(false, Modifier, onDone)
-        }
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            (listOf("") + Mask.SHAPES).withIndex().chunked(4).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { (i, id) ->
-                        val on = id == (now?.shape ?: "")
-                        Column(Modifier.weight(1f).clickable(interactionSource = null, indication = null) {
-                            onMask(if (id.isEmpty()) "" else Mask.start(id).copy(reverse = now?.reverse ?: false, feather = now?.feather ?: 0.0).write())
-                        }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp)).background(TILE)
-                                .border(if (on) 2.dp else 0.dp, if (on) Color.White else Color.Transparent, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                                Canvas(Modifier.size(32.dp).clipToBounds()) {
-                                    val color = Color(0xFFCFD3D6); val line = 2.dp.toPx()
-                                    if (id.isEmpty()) {
-                                        drawCircle(color, size.minDimension * .4f, style = Stroke(line))
-                                        drawLine(color, Offset(size.width * .25f, size.height * .25f), Offset(size.width * .75f, size.height * .75f), line)
-                                    } else {
-                                        val shape = Mask(id, w = .9, h = if (id == "mirror") .45 else .9).points(size.width.toDouble(), size.height.toDouble())
-                                        drawPath(pathOf(shape.map { Offset(it.first.toFloat(), it.second.toFloat()) }), color, style = Stroke(line))
-                                    }
-                                }
-                            }
-                            Text(names.getOrElse(i) { id }, color = if (on) Color.White else Color(0xFF7D8388), fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
-                        }
-                    }
-                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-        if (now != null) Box(Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Color(0xFF3A4045), RoundedCornerShape(10.dp))
-            .clickable { onMask(now.copy(reverse = !now.reverse).write()) }.padding(horizontal = 14.dp, vertical = 8.dp)) {
-            Text("▷|◁  " + s.reversal, color = if (now.reverse) GUIDE else Color.White, fontSize = 13.sp)
-        }
-    }
-}
 
 private fun pathOf(points: List<Offset>) = Path().apply {
     points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
@@ -97,7 +48,7 @@ private fun pathOf(points: List<Offset>) = Path().apply {
  * `media` = tasveer frame par kahan aur kaise ghumi hui hai (frame ka chaudai, unchai dekar). `onStart` = khinchna shuru.
  */
 @Composable
-internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Framing.Spot, onMask: (String) -> Unit, modifier: Modifier = Modifier, onStart: () -> Unit = {}) {
+internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Framing.Spot, onMask: (String) -> Unit, modifier: Modifier = Modifier, onStart: () -> Unit = {}, phone: Boolean = false) {
     val now = Mask.parse(mask) ?: return
     val latest by rememberUpdatedState(now)
     val change by rememberUpdatedState(onMask)
@@ -110,6 +61,8 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
                 val spot = place(size.width.toFloat(), size.height.toFloat())
                 var m = latest
                 val soften = (down.position - handleAt(m, spot)).getDistance() < 28.dp.toPx()
+                // phone: peele bindu pakad kar chaudai / unchai
+                val grab = if (phone && !soften) dots(m, spot).map { it.second to (down.position - it.first).getDistance() }.filter { it.second < 24.dp.toPx() }.minByOrNull { it.second }?.first else null
                 val (u0, v0) = spot.inverse(0f, 0f)
                 var moved = false
                 while (true) {
@@ -119,7 +72,13 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
                     if (!moved) { moved = true; start() }
                     // ungli ki chaal tasveer ke apne naap me (tasveer ghumi / palti ho sakti hai)
                     val (u, v) = spot.inverse(pan.x, pan.y).let { (u1, v1) -> u1 - u0 to v1 - v0 }
-                    m = if (soften) { val a = m.turn * PI / 180; m.copy(feather = (m.feather + (v * spot.h * cos(a) - u * spot.w * sin(a)) / (spot.h * .25f)).coerceIn(0.0, 1.0)) }
+                    m = if (grab != null) {
+                        val (pu, pv) = event.changes.first { it.pressed }.position.let { spot.inverse(it.x, it.y) }
+                        val dx = (pu - m.x) * spot.w; val dy = (pv - m.y) * spot.h
+                        val a = m.turn * PI / 180; val side = minOf(spot.w, spot.h)
+                        if (grab) m.copy(w = (2 * abs(dx * cos(a) + dy * sin(a)) / side).coerceIn(0.05, 3.0))
+                        else m.copy(h = (2 * abs(dy * cos(a) - dx * sin(a)) / side).coerceIn(0.05, 3.0))
+                    } else if (soften) { val a = m.turn * PI / 180; m.copy(feather = (m.feather + (v * spot.h * cos(a) - u * spot.w * sin(a)) / (spot.h * .25f)).coerceIn(0.0, 1.0)) }
                     else {
                         val zoom = event.calculateZoom()
                         m.copy(x = (m.x + u).coerceIn(0.0, 1.0), y = (m.y + v).coerceIn(0.0, 1.0),
@@ -132,8 +91,10 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
         }) {
             val spot = media(size.width, size.height)
             fun at(x: Double, y: Double) = spot.point(x / spot.w, y / spot.h).let { Offset(it.first, it.second) }
-            drawPath(pathOf(now.points(spot.w.toDouble(), spot.h.toDouble()).map { at(it.first, it.second) }), GUIDE, style = Stroke(1.5.dp.toPx()))
-            drawCircle(GUIDE, 8.dp.toPx(), at(now.x * spot.w, now.y * spot.h), style = Stroke(2.dp.toPx()))
+            val ink = if (phone) Mo.Pick else GUIDE
+            drawPath(pathOf(now.points(spot.w.toDouble(), spot.h.toDouble()).map { at(it.first, it.second) }), ink, style = Stroke(1.5.dp.toPx()))
+            drawCircle(ink, 8.dp.toPx(), at(now.x * spot.w, now.y * spot.h), style = Stroke(2.dp.toPx()))
+            if (phone) for ((dot, _) in dots(now, spot)) { drawCircle(ink, 7.dp.toPx(), dot); drawCircle(Color.Black, 3.dp.toPx(), dot) }
             val handle = handleAt(now, spot)
             drawCircle(Color.White, 12.dp.toPx(), handle)
             val d = 5.dp.toPx()
@@ -144,6 +105,17 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
             }
         }
     }
+}
+
+/** Phone ke khinchne wale bindu: (jagah, chaudai wala?). "line" ka naap nahi hota; "mirror" ki sirf unchai. */
+private fun dots(m: Mask, spot: Framing.Spot): List<Pair<Offset, Boolean>> {
+    if (m.shape == "line") return emptyList()
+    val side = minOf(spot.w, spot.h)
+    val a = m.turn * PI / 180
+    fun at(dx: Double, dy: Double) = spot.point(m.x + (dx * cos(a) - dy * sin(a)) / spot.w, m.y + (dx * sin(a) + dy * cos(a)) / spot.h).let { Offset(it.first, it.second) }
+    val half = m.h * side / 2; val wide = m.w * side / 2
+    val tall = listOf(at(0.0, -half) to false, at(0.0, half) to false)
+    return if (m.shape == "mirror") tall else tall + listOf(at(-wide, 0.0) to true, at(wide, 0.0) to true)
 }
 
 /** Naram kinare wala button: aakar ke neeche (ghumav ke saath). */

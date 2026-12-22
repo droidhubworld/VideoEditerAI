@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 package com.jugnuclip.app.desk
 
+import org.droidhubworld.timeline.testkit.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
@@ -47,21 +48,20 @@ class FileMenuTest {
     }
     private var opened by mutableStateOf("/p/a")
     private var exits = 0
-    private var ns = 0L
-    private lateinit var scene: ImageComposeScene
-    private fun settle(n: Int = 25) = repeat(n) { scene.render(ns); ns += 60_000_000L; Thread.sleep(8) }
-    private fun press(k: Key, ctrl: Boolean = false, shift: Boolean = false) { for (t in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) scene.sendKeyEvent(KeyEvent(k, t, codePoint = 0, isCtrlPressed = ctrl, isShiftPressed = shift)); settle() }
-    private fun click(x: Float, y: Float) { for (t in listOf(PointerEventType.Move, PointerEventType.Press, PointerEventType.Release)) { scene.sendPointerEvent(t, Offset(x, y)); ns += 30_000_000L; scene.render(ns) }; settle() }
-    private fun save(n: String) = File("build/shots").apply { mkdirs() }.resolve("$n.png").writeBytes(scene.render(ns).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+    private lateinit var scene: TestScene
+    private fun settle(n: Int = 25) = scene.settle(n)
+    private fun press(k: Key, ctrl: Boolean = false, shift: Boolean = false) = scene.press(k, ctrl, shift)
+    private fun click(x: Float, y: Float) = scene.click(x, y)
+    private fun save(n: String) = scene.save(n)
     private fun check(name: String, ok: Boolean, seen: Any?) { println("RESULT ${if (ok) "ok  " else "FAIL"} $name :: $seen"); if (!ok) fails += "$name :: $seen" }
     private val fails = mutableListOf<String>()
 
-    @Test fun flow() {
+    @Test fun flow() = onUi {
         DeskSystem.os = DeskOs.LINUX
         FormMemory.map["editor.autosave"] = "off"; FormMemory.map["desktop.recent"] = "/p/gone\n/p/b"
         QuitGuard.exit = { exits++ }
         val engine = HttpEngine("http://127.0.0.1:${server.address.port}")
-        scene = ImageComposeScene(1280, 800, Density(1f)) {
+        scene = TestScene(1280, 800) {
             ProvideStrings(remember { LanguageState() }) { MaterialTheme { Box { TimelineScreen(engine, opened, onBack = {}, onOpenProject = { opened = it }); DesktopToastHost() } } }
         }
         settle(60); save("p2-app")
@@ -73,9 +73,9 @@ class FileMenuTest {
         press(Key.S, ctrl = true); save("p2-saved"); check("save says saved", DesktopToast.toString().isNotEmpty(), "")
         press(Key.S, ctrl = true, shift = true); save("p2-saveas"); press(Key.Escape); click(20f, 780f)
         // haal ka project jo ab nahi hai: sandesh, soochi se hata
-        click(27f, 18f); scene.sendPointerEvent(PointerEventType.Move, Offset(80f, 104f)); settle(); save("p2-recents"); click(240f, 110f); save("p2-gone")
+        click(27f, 18f); scene.move(80f, 104f); save("p2-recents"); click(240f, 110f); save("p2-gone")
         check("missing project dropped", "/p/gone" !in FormMemory.map["desktop.recent"]!! && opened == "/p/a", FormMemory.map["desktop.recent"])
-        click(27f, 18f); scene.sendPointerEvent(PointerEventType.Move, Offset(80f, 104f)); settle(); click(240f, 110f)
+        click(27f, 18f); scene.move(80f, 104f); click(240f, 110f)
         check("recent opens", opened == "/p/b", opened); settle(); save("p2-opened")
         check("recent order", FormMemory.map["desktop.recent"] == "/p/b\n/p/a", FormMemory.map["desktop.recent"])
         // auto save chalu: bina poochhe save ho kar band

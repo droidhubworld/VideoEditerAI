@@ -50,8 +50,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.droidhubworld.timeline.model.Chapters
+import org.droidhubworld.timeline.ui.desktop.inspector.Diamond
 import org.droidhubworld.timeline.host.LocalEditorLabels
+import org.droidhubworld.timeline.host.Prop
 import org.droidhubworld.timeline.host.TimelineHost
+import org.droidhubworld.timeline.host.prop
 import org.droidhubworld.timeline.model.Keys
 import org.droidhubworld.timeline.model.Overlay
 import org.droidhubworld.timeline.model.Stickers
@@ -73,14 +77,16 @@ private const val SQUARE = 48f
 private const val HANDLE = 18f
 private const val PITCH = 64f
 private const val RULER = 26f    // samay ki patti; iske neeche se scroll wala hissa
-private const val ROW = 40f      // overlay patti
-private const val AUDIO = 36f        // aawaz ki patti ki oonchai
-private const val AUDIO_STEP = 40f   // ek patti se doosri tak
+private const val ROW = 35f      // overlay patti
+private const val AUDIO = 32f        // aawaz / text ki patti ki oonchai
+private const val AUDIO_STEP = 35f   // ek patti se doosri tak
+private const val VIDEO = 50f    // mukhya video patti
+private const val HEADS = 76f    // baayen ka sthir khana: patti ka nishan, aankh, awaaz
 private const val MAX_ZOOM = 480f   // dp / second: ek frame ~16dp
-private const val FRAME_ZOOM = 120f // isse zyada zoom par ruler frame me
+internal const val FRAME_ZOOM = 120f // isse zyada zoom par ruler frame me
 private const val FPS = 30
 private const val TOP_GAP = 14f  // sabse upar ki patti aur samay ke pill ke beech
-private const val HEAD = 52f     // aankh / khinchne ke nishan, har ek ki chaudai
+private const val HEAD = 25f     // baayen khane me ek nishan ki chaudai
 
 private data class VoiceEdge(val index: Int, val left: Boolean, val px: Float)
 private data class RowDrag(val lane: Int, val py: Float = 0f, val scroll: Float = 0f)   // ≡ se poori patti; py dp me
@@ -103,21 +109,20 @@ private class Strip(val x: Float, val w: Float, val cut: Float)
 private const val WIDEST = 200_000f   // px; Compose 262142 se chaudi cheez par crash karta hai
 private const val BESIDE = 400f       // dp; chhoti ki hui patti screen ke bahar itni bani rahe
 
-private fun clock(t: Double) = "${t.toInt() / 60}:${(t.toInt() % 60).toString().padStart(2, '0')}"
 
 /** Apne hi dayre me: samay badalne par sirf yahi dobara banta hai. */
 @Composable
-private fun TimeLabel(time: () -> Double, total: Double, frames: Boolean, modifier: Modifier) {
+internal fun TimeLabel(time: () -> Double, total: Double, frames: Boolean, modifier: Modifier, tight: Boolean = false) {
     val now by rememberUpdatedState(time)
     val shown by remember(frames) { derivedStateOf { if (frames) (now() * FPS + 1e-6).toLong() else (now()).toLong() } }
     fun part(t: Double) = androidx.compose.ui.text.buildAnnotatedString {
-        append(clock(t))
+        append(Chapters.clock(t))
         if (frames) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 10.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = Mo.Dim)) { append(" ${((t * FPS + 1e-6).toLong() % FPS)} f") }
     }
     val text = androidx.compose.ui.text.buildAnnotatedString {
         append(part(shown.toDouble().let { if (frames) it / FPS else it })); append(" / "); append(part(total))
     }
-    Text(text, modifier.padding(top = 2.dp).clip(RoundedCornerShape(12.dp)).background(Mo.Surface).padding(horizontal = 12.dp, vertical = 1.dp), color = Mo.Text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    Text(text, modifier.clip(RoundedCornerShape(12.dp)).background(Mo.Surface).padding(horizontal = if (tight) 6.dp else 10.dp, vertical = 4.dp), color = Color.White, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
 }
 
 /**
@@ -153,7 +158,8 @@ internal fun MobileTimeline(
     var held by remember { mutableStateOf<Held?>(null) }
     var trim by remember { mutableStateOf<Pair<Boolean, Float>?>(null) }   // (baayan kinara?, px)
     // trim ka kinara beat dot ke paas ho to wahin tikta hai (aur phone hilta hai)
-    fun beatNear(at: Double) = BeatCache.all(host, timeline).minByOrNull { kotlin.math.abs(it - at) }?.takeIf { kotlin.math.abs(it - at) * zoom <= 8 }
+    remember(host) { PhoneFeel.load(host) }
+    fun beatNear(at: Double) = PhoneFeel.stops(host, timeline).minByOrNull { kotlin.math.abs(it - at) }?.takeIf { kotlin.math.abs(it - at) * zoom <= 8 }
     fun trimmed(r: Timeline, i: Int, t: Pair<Boolean, Float>): Timeline {
         var sec = (t.second / density / zoom).toDouble()
         val c = r.clips.getOrNull(i) ?: return r
@@ -236,17 +242,14 @@ internal fun MobileTimeline(
                 onDragStart = { at ->
                     val x = at.x / density
                     val t = clockOf() + (x - size.width / density / 2) / zoom
-                    if (at.y >= size.height - 70f * density && t >= 0 && t < current.totalSeconds) held = Held(TimelineModel.sceneAt(current, t), x)
+                    if (at.y >= size.height - (VIDEO + 12f) * density && at.x > HEADS * density && t >= 0 && t < current.totalSeconds) held = Held(TimelineModel.sceneAt(current, t), x)
                 },
                 onDragEnd = ::drop, onDragCancel = { held = null },
             ) { change, amount -> if (held != null) { change.consume(); held = held?.let { it.copy(dx = it.dx + amount.x / density) } } }
         }) {
         val width = maxWidth.value
         // main video sabse neeche; uske upar aawaz, phir text, phir overlay
-        val videoY = maxOf(100f, maxHeight.value - 62f)
-        val audioY = videoY - 33f
-        val textY = audioY - 28f
-        val overlayY = if (shown.clips.any { it.texts.isNotEmpty() }) textY - 30f else textY
+        val videoY = maxOf(100f, maxHeight.value - VIDEO - 4f)
         // baayan kinara khinchte waqt daayan kinara (aur aage ki clips) apni jagah rahein
         val held0 = if (trim?.first == true) (timeline.clips.getOrNull(selected)?.duration ?: 0.0) - (shown.clips.getOrNull(selected)?.duration ?: 0.0) else 0.0
         // cheezein `anchor` wale samay par ek baar lagti hain; beech ki chaal sirf khiskane (`shift`) se, bina dobara banaye
@@ -277,14 +280,18 @@ internal fun MobileTimeline(
                     if (dpPerSec / FPS >= 7f || label) Box(Modifier.offset(at.dp, (if (label) 18f else 22f).dp).width(1.dp).height((if (label) 6f else 3f).dp).background(Mo.Dim))
                     if (label) {
                         val inFrame = f % FPS
-                        if (inFrame == 0) Text(clock((f / FPS).toDouble()), Modifier.offset(x = at.dp + 3.dp, y = 7.dp), color = Mo.Dim, fontSize = 11.sp)
+                        if (inFrame == 0) Text(Chapters.clock((f / FPS).toDouble()), Modifier.offset(x = at.dp + 3.dp, y = 7.dp), color = Mo.Dim, fontSize = 11.sp)
                         else Text("$inFrame f", Modifier.offset(x = at.dp + 3.dp, y = 7.dp), color = Mo.Dim, fontSize = 10.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
                     }
                 }
             } else for (t in 0..shown.totalSeconds.toInt() step step) {
                 val at = x(t.toDouble())
-                if (at in -40f..width + LEAP) Text(clock(t.toDouble()), Modifier.offset(x = at.dp, y = 7.dp), color = Mo.Dim, fontSize = 11.sp)
+                if (at in -40f..width + LEAP) Text(Chapters.clock(t.toDouble()), Modifier.offset(x = at.dp, y = 7.dp), color = Mo.Dim, fontSize = 11.sp)
+                val mid = at + step * dpPerSec / 2
+                if (mid in -10f..width + LEAP) Box(Modifier.offset((mid + 9f).dp, 14.dp).size(2.dp).clip(CircleShape).background(Mo.Dim))
             }
+            // apne lagaye nishaan
+            shown.markers.forEach { m -> val at = x(m); if (at in -10f..width + LEAP) Diamond(true, Modifier.offset((at - 4.5f).dp, 21.dp), 9.dp, Mo.Pick) }
         }
 
         val drag = held
@@ -312,18 +319,28 @@ internal fun MobileTimeline(
         val words = shown.clips.any { it.texts.isNotEmpty() }
         val region = maxOf(40f, videoY - 4f - RULER)
         val said = shown.captionStyle.isNotEmpty() && shown.captions.isNotEmpty()
-        val voiceRow = Voices.rows(shown.voices)
-        val voiceRows = (voiceRow.maxOrNull() ?: -1) + 1
-        // "Add audio" wali jagah sirf tab jab koi aawaz na ho (ya purani ek music ho); uske upar aawaz, phir text
-        val addRow = music != null || shown.voices.isEmpty()
-        val below = (if (addRow) AUDIO_STEP else 0f) + AUDIO_STEP * voiceRows
-        val base = below - 1f + (if (words) 30f else 0f) + (if (said) 30f else 0f)
-        fun voiceTop(row: Int) = (if (addRow) AUDIO_STEP else 0f) + AUDIO + 1f + AUDIO_STEP * row
+        // voiceover (mic) aur baaki awaaz alag pattiyan
+        val spoken = shown.voices.indices.filter { isTake(shown.voices[it].source) }
+        val others = shown.voices.indices.filter { it !in spoken }
+        val spokenRows = Voices.rows(spoken.map { shown.voices[it] })
+        val otherRows = Voices.rows(others.map { shown.voices[it] })
+        val takes = (spokenRows.maxOrNull() ?: -1) + 1
+        val voiceRows = takes + (otherRows.maxOrNull() ?: -1) + 1
+        val voiceRow = IntArray(shown.voices.size).also { rows -> spoken.forEachIndexed { k, i -> rows[i] = spokenRows[k] }; others.forEachIndexed { k, i -> rows[i] = takes + otherRows[k] } }
+        // "Add audio" wali jagah sirf tab jab koi sound na ho (ya purani ek music ho); ye sound pattiyon ke upar
+        val addRow = music != null || others.isEmpty()
+        val below = AUDIO_STEP * (voiceRows + if (addRow) 1 else 0)
+        val base = below - 1f   // overlay pattiyon ke neeche kitni jagah
+        fun voiceTop(row: Int) = AUDIO_STEP * row + AUDIO + 1f
+        val addTop = voiceTop(voiceRows)
+        val wordRow = words || shown.clips.isNotEmpty() && !said   // text na ho to "Add text" wali patti
         var held by remember { mutableStateOf<Pair<Int, Float>?>(null) }   // khisakti voiceover: (kaun, kitne px)   // overlay pattiyon ke neeche kitni jagah
         var vedge by remember { mutableStateOf<VoiceEdge?>(null) }   // voiceover ka khinchta kinara
         val lanes = TimelineModel.overlayLanes(timeline.overlays)
         val count = (lanes.maxOrNull() ?: -1) + 1
-        val content = base + ROW * (maxOf(1, count) + if (bar != null) 1 else 0) + TOP_GAP
+        val textBase = base + ROW * (maxOf(1, count) + if (bar != null) 1 else 0)
+        fun textTop(row: Int) = textBase + AUDIO_STEP * (row + 1)
+        val content = textTop((if (wordRow) 1 else 0) + (if (said) 1 else 0) - 1) + TOP_GAP
         vmax = maxOf(0f, content - region)
         val scrolled = vscroll.coerceIn(0f, vmax)
         fun yOf(fromBottom: Float) = region - fromBottom + scrolled   // neeche se duri -> hisse ke andar y
@@ -336,7 +353,7 @@ internal fun MobileTimeline(
             val sec = (d.px / density / zoom).toDouble()
             val points = listOf(0.0, clockOf(), r.totalSeconds) + TimelineModel.starts(r) +
                 r.overlays.filterIndexed { k, _ -> k != d.index }.flatMap { listOf(it.start, it.start + it.duration) }
-            fun near(t: Double) = points.minByOrNull { kotlin.math.abs(it - t) }?.takeIf { kotlin.math.abs(it - t) * zoom <= 8 }
+            fun near(t: Double) = points.takeIf { PhoneFeel.snap }?.minByOrNull { kotlin.math.abs(it - t) }?.takeIf { kotlin.math.abs(it - t) * zoom <= 8 }
             val end = o.start + o.duration
             var edge: Double   // jo kinara hil raha hai
             val next = when (d.mode) {
@@ -393,7 +410,7 @@ internal fun MobileTimeline(
             ?: trim?.let { starts.getOrNull(selected)?.plus(shown.clips.getOrNull(selected)?.duration ?: 0.0) }
             ?: edge.takeIf { bar != null && bar?.mode != MOVE }
         val onBeat = pulled?.let { at -> beatNear(at)?.takeIf { kotlin.math.abs(it - at) < 0.06 } }
-        LaunchedEffect(onBeat) { if (onBeat != null) host.buzz() }
+        LaunchedEffect(onBeat) { if (onBeat != null) PhoneFeel.buzz(host) }
         val liveLanes = TimelineModel.overlayLanes(live.overlays)
         // patti khinchte waqt (aage wale nishan se) sab apni nayi jagah par sarakte hain
         val row = rowDrag
@@ -439,17 +456,21 @@ internal fun MobileTimeline(
         Box(Modifier.offset(y = RULER.dp).fillMaxWidth().height(region.dp).clipToBounds()) { Box(shift.fillMaxSize()) {
             // aawaz (sabse neeche), uske upar text
             val whole = strip(x(0.0), maxOf(150f, (shown.totalSeconds * dpPerSec).toFloat()))
-            if (addRow) Box(Modifier.offset(whole.x.dp, yOf(AUDIO + 1f).dp).wide(whole.w.dp).height(AUDIO.dp).clip(RoundedCornerShape(5.dp))
-                .background(Mo.Audio).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                Text("♪ " + (music?.substringAfterLast('/') ?: s.addAudio), color = Mo.AudioText, fontSize = 12.sp, maxLines = 1)
+            if (addRow) TrackBlock(Modifier.offset(whole.x.dp, yOf(addTop).dp).wide(whole.w.dp).height(AUDIO.dp).clickable(onClick = onSound), if (music != null) Mo.SoundFill else Mo.Audio, if (music != null) Mo.SoundLine else Color.Transparent) {
+                EdIcon(Icon.Note, 13.dp, if (music != null) Color.White else Mo.AudioText)
+                Text(music?.substringAfterLast('/') ?: s.addAudio, color = if (music != null) Color.White else Mo.AudioText, fontSize = 11.sp, maxLines = 1)
+            }
+            if (wordRow && !words) TrackBlock(Modifier.offset(whole.x.dp, yOf(textTop(0)).dp).wide(whole.w.dp).height(AUDIO.dp).clickable { onText(maxOf(0, selected)) }, Mo.Surface, Color.Transparent) {
+                EdIcon(Icon.Letter, 13.dp, Mo.Dim)
+                Text(LocalEditorLabels.current.prop(Prop.PHONE_ADD_TEXT), color = Mo.Dim, fontSize = 11.sp, maxLines = 1)
             }
             shown.clips.forEachIndexed { i, c ->
                 val left = x(starts[i])
                 val w = (c.duration * dpPerSec).toFloat()
                 if (left > width + LEAP || left + w < 0 || c.texts.isEmpty()) return@forEachIndexed
                 val part = strip(left, w)
-                Box(Modifier.offset(part.x.dp, yOf(below + 27f).dp).wide(part.w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Mo.Words)
-                    .clickable { onText(i) }.padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
+                TrackBlock(Modifier.offset(part.x.dp, yOf(textTop(0)).dp).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).clickable { onText(i) }, Mo.TextFill, Mo.TextLine) {
+                    EdIcon(Icon.Letter, 13.dp, Color.White)
                     Text(c.texts.joinToString(" · ") { it.text }, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -458,21 +479,9 @@ internal fun MobileTimeline(
                 val w = ((c.end - c.start) * dpPerSec).toFloat()
                 if (left > width + LEAP || left + w < 0) return@forEachIndexed
                 val part = strip(left, w)
-                Box(Modifier.offset(part.x.dp, yOf(base - 2f).dp).wide(part.w.dp).height(26.dp).padding(end = 1.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF2E6FB7))
-                    .clickable { onCaption(i) }.padding(horizontal = 5.dp), contentAlignment = Alignment.CenterStart) {
+                TrackBlock(Modifier.offset(part.x.dp, yOf(textTop(if (wordRow) 1 else 0)).dp).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).clickable { onCaption(i) }, Mo.TextFill, Mo.TextLine) {
+                    EdIcon(Icon.Captions, 13.dp, Mo.Pick)
                     Text(c.text, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            // har voiceover patti ke baayen mute / unmute (usi patti ki saari awaazein)
-            run {
-                val headX = x(0.0) - width / 2
-                for (row in 0 until voiceRows) {
-                    val ids = shown.voices.indices.filter { voiceRow[it] == row }
-                    if (ids.isEmpty() || headX + width / 2 <= 0f) continue
-                    val quiet = ids.all { shown.voices[it].muted }
-                    Row(Modifier.offset(headX.dp, yOf(voiceTop(row)).dp).wide((width / 2).dp).height(AUDIO.dp).background(Mo.Surface).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TrackSound(quiet) { commit(current.copy(voices = current.voices.mapIndexed { k, v -> if (k in ids) v.copy(muted = !quiet) else v })) }
-                    }
                 }
             }
             // voiceover: dabao = chuno (neeche menu), der tak dabakar khiskao, chuni patti ke peele kinare khinch kar chhota-bada
@@ -489,8 +498,11 @@ internal fun MobileTimeline(
                 key(i) {
                     val song = BeatCache.path(host, timeline, saved.source)
                     LaunchedEffect(song) { if (song != null) BeatCache.load(host, song) }
-                    Box(Modifier.offset(part.x.dp, yOf(rowY).dp).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).clip(RoundedCornerShape(6.dp)).background(if (v.muted) Color(0xFF55633A) else Color(0xFF8DB33A))
-                        .border(if (picked) 2.dp else 0.dp, if (picked) Mo.Pick else Color.Transparent, RoundedCornerShape(6.dp))
+                    val file = host.resolve(shown, saved.source)
+                    LaunchedEffect(file, saved.from, saved.duration) { if (file != null) WaveCache.load(host, file, saved.from, saved.from + saved.duration) }
+                    val take = isTake(v.source)
+                    Box(Modifier.offset(part.x.dp, yOf(rowY).dp).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).alpha(if (v.muted) .45f else 1f).clip(RoundedCornerShape(7.dp)).background(if (take) Mo.VoiceFill else Mo.SoundFill)
+                        .border(if (picked) 2.dp else 1.dp, if (picked) Mo.Pick else if (take) Mo.VoiceLine else Mo.SoundLine, RoundedCornerShape(7.dp))
                         .pointerInput(i, saved, dpPerSec) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { held = i to 0f }, onDragCancel = { held = null },
@@ -500,20 +512,26 @@ internal fun MobileTimeline(
                                 },
                             ) { change, by -> change.consume(); held = i to ((held?.second ?: 0f) + by.x) }
                         }.clickable { onVoice(i) }, contentAlignment = Alignment.CenterStart) {
-                        // sajavati lakeerein (asli waveform nahi)
+                        // asli lehar; jahan file se lehar na mile wahan sajavati lakeerein
+                        val real = file != null && !WaveCache.missing(file)
+                        val heard = if (real) WaveCache.reader(file!!) else null
+                        val ink = (if (take) Mo.VoiceWave else Mo.SoundWave).copy(alpha = .55f)
                         Canvas(Modifier.fillMaxSize()) {
                             var k = (v.from * 40).toInt() + (part.cut / 3).toInt(); var at = (2 - part.cut % 3).dp.toPx()
+                            val second = dpPerSec.dp.toPx(); val cut = part.cut.dp.toPx(); val mid = size.height / 2
+                            val from = at; val step = 3.dp.toPx()
                             while (at < size.width) {
-                                val tall = (2 + (k * 7 + k * k * 3) % 6).dp.toPx()
-                                drawLine(Color(0x804A6318), Offset(at, size.height), Offset(at, size.height - tall), 1.dp.toPx())
-                                at += 3.dp.toPx(); k++
+                                val half = if (heard != null) maxOf(.5.dp.toPx(), heard(v.from + (at + cut) / second.toDouble(), v.from + (at + cut + step) / second.toDouble()) * (mid - 4.dp.toPx()))
+                                    else (1 + (k * 7 + k * k * 3) % 6).dp.toPx()
+                                drawLine(ink, Offset(at, mid - half), Offset(at, mid + half), 1.5.dp.toPx())
+                                at += step; k++
                             }
                             // beat ke nishan: yahin cut karein
                             for (b in BeatCache.of(song)) if (b >= v.from && b <= v.from + v.duration)
-                                drawCircle(Mo.Pick, 2.5.dp.toPx(), Offset(((b - v.from) * dpPerSec - part.cut).toFloat().dp.toPx(), 5.dp.toPx()))
+                                drawCircle(Mo.Pick, 2.dp.toPx(), Offset(((b - v.from) * dpPerSec - part.cut).toFloat().dp.toPx(), size.height - 3.5.dp.toPx()))
                         }
                         Row(Modifier.padding(start = if (picked) 16.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            EdIcon(if (v.muted) Icon.Mute else if (v.source.substringAfterLast('/').startsWith("voice-")) Icon.Mic else Icon.Note, 13.dp, Color.White)
+                            EdIcon(if (v.muted) Icon.Mute else if (take) Icon.Mic else Icon.Note, 13.dp, Color.White)
                             Text(v.source.substringAfterLast('/').let { name -> if (name.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) "♪ ${s.extractedAudio}" else if (name.startsWith("voice-")) s.voiceover else name.substringBeforeLast('.').replace(Regex("^\\d{13}-"), "") }, color = Color.White, fontSize = 11.sp, maxLines = 1)
                         }
                     }
@@ -531,43 +549,16 @@ internal fun MobileTimeline(
                     }
                 }
             }
-            if (shown.overlays.isEmpty()) Box(Modifier.offset(whole.x.dp, yOf(base + 30f).dp).wide(whole.w.dp).height(26.dp)
-                .clip(RoundedCornerShape(5.dp)).background(Mo.Surface).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                Text("▣ " + s.addOverlay, color = Mo.Dim, fontSize = 12.sp, maxLines = 1)
+            if (shown.overlays.isEmpty()) TrackBlock(Modifier.offset(whole.x.dp, yOf(base + ROW).dp).wide(whole.w.dp).height(AUDIO.dp).clickable(onClick = onOverlay), Mo.Surface, Color.Transparent) {
+                EdIcon(Icon.Pip, 13.dp, Mo.Dim)
+                Text(s.addOverlay, color = Mo.Dim, fontSize = 11.sp, maxLines = 1)
             }
 
-            // har patti ki peeth aur (shuru me) aankh + khinchne wala nishan
-            val head = x(0.0) - width / 2   // shuru me screen ke bilkul baayen; timeline ke saath sarakta hai
-            val panel = width / 2   // playhead tak, beech me khali patti nahi
-            // key patti ki pehli tasveer se: kram badalne par bhi animation usi patti ke saath rahe
+            // har overlay patti ki halki peeth
             for (lane in 0 until count) key("lane" + lanes.indexOf(lane)) {
                 val held = moving == lane
                 val from by animateFloatAsState(if (held) base + ROW * (lane + 1) - rise else base + ROW * (slot(lane) + 1), if (held) snap() else tween(180))
-                val y = yOf(from)
-                val z = if (held) 1f else 0f   // uthai patti baaki sab ke upar se guzre
-                val off = timeline.overlays.indices.any { lanes[it] == lane && timeline.overlays[it].hidden }
-                Box(Modifier.zIndex(z).offset(0.dp, y.dp).wide((width + LEAP).dp).height((ROW - 2f).dp).background(if (held) Color(0xFF3A3A3A) else Color(0x0DFFFFFF)))
-                if (head + panel > 0f) Row(Modifier.zIndex(z).offset(head.dp, y.dp).wide(panel.dp).height((ROW - 2f).dp).background(if (held) Color(0xFF3A3A3A) else Mo.Surface).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(HEAD.dp).fillMaxHeight().pointerInput(lane, count) {
-                        detectVerticalDragGestures(
-                            onDragStart = { rowDrag = RowDrag(lane, scroll = vscroll.coerceIn(0f, vmax)) },
-                            onDragEnd = {
-                                rowDrag?.let { commit(TimelineModel.moveLane(current, it.lane, target(it))) }
-                                rowDrag = null
-                            },
-                            onDragCancel = { rowDrag = null },
-                        ) { change, dy -> change.consume(); rowDrag = rowDrag?.let { it.copy(py = it.py + dy / density) } }
-                    }, contentAlignment = Alignment.Center) { EdIcon(Icon.Grip, 20.dp, Mo.Dim) }
-                    Box(Modifier.width(HEAD.dp).fillMaxHeight().clickable { commit(TimelineModel.setLaneHidden(current, lane, !off)) }, contentAlignment = Alignment.Center) {
-                        EdIcon(if (off) Icon.EyeOff else Icon.Eye, 20.dp, if (off) Mo.Dim else Mo.Text)
-                    }
-                    // is patti par awaaz wala video ho to mute / unmute
-                    val sounded = current.overlays.indices.filter { lanes.getOrNull(it) == lane && current.overlays[it].isVideo }
-                    if (sounded.isNotEmpty()) {
-                        val quiet = sounded.all { current.overlays[it].volume <= 0.0 }
-                        TrackSound(quiet) { commit(current.copy(overlays = current.overlays.mapIndexed { k, o -> if (k !in sounded) o else if (quiet) o.copy(volume = o.preMute.takeIf { it > 0.0 } ?: 1.0, preMute = 0.0) else o.copy(volume = 0.0, preMute = o.volume) })) }
-                    }
-                }
+                Box(Modifier.zIndex(if (held) 1f else 0f).offset(0.dp, yOf(from).dp).wide((width + LEAP).dp).height((ROW - 2f).dp).background(if (held) Color(0xFF3A3A3A) else Color(0x0DFFFFFF)))
             }
 
             // khinchte waqt: yahan giregi
@@ -599,16 +590,17 @@ internal fun MobileTimeline(
                 val picture = rememberOverlayPicture(host, shown, o.source, o.from)
                 val part = strip(left, w)
                 Box(Modifier.zIndex(z).offset(part.x.dp, top.dp).wide(part.w.dp).height(tall).alpha(if (o.hidden) .4f else 1f)
-                    .clip(if (on) RectangleShape else RoundedCornerShape(6.dp)).background(Mo.Surface)
+                    .clip(if (on) RectangleShape else RoundedCornerShape(7.dp)).background(Mo.OverFill).border(1.dp, Mo.OverLine, if (on) RectangleShape else RoundedCornerShape(7.dp))
                     .clickable { pickOverlay(if (chosenOverlay == i) -1 else i) }.moves(i)) {
-                    // video clips jaisi tasveeron ki patti
-                    if (picture != null) for (k in 0 until ceil(part.w / ROW).toInt().coerceIn(1, 60)) key(k) {
-                        if (Stickers.isSticker(o.source)) StickerImage(picture, 0, Modifier.offset((k * ROW).dp).width(ROW.dp).fillMaxHeight())
-                        else Image(picture, null, Modifier.offset((k * ROW).dp).width(ROW.dp).fillMaxHeight(), contentScale = ContentScale.Crop)
+                    // shuru me ek chhoti tasveer, phir naam
+                    Row(Modifier.fillMaxSize().padding(start = if (on) 5.dp else 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        val thumb = Modifier.size((ROW - 7f).dp).clip(RoundedCornerShape(5.dp))
+                        if (picture != null) {
+                            if (Stickers.isSticker(o.source)) StickerImage(picture, 0, thumb) else Image(picture, null, thumb, contentScale = ContentScale.Crop)
+                        }
+                        Text((if (Stickers.isSticker(o.source)) s.sticker else o.source.substringAfterLast('/').substringBeforeLast('.')) + if (on) " · ${TimelineModel.round1(o.duration)}s" else "",
+                            color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Text("▣" + if (on) " ${TimelineModel.round1(o.duration)}s" else "",
-                        Modifier.align(Alignment.CenterStart).padding(start = 5.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xCC000000)).padding(horizontal = 4.dp),
-                        color = Color.White, fontSize = 10.sp, maxLines = 1)
                     if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
                     if (on) KeyMarks(o.keys, dpPerSec, o.start, time, part.cut)
                 }
@@ -622,20 +614,47 @@ internal fun MobileTimeline(
                     }
                 }
             } }
-        } }
+        }
+        // baayen sthir khana: har patti ka nishan, aankh, awaaz
+        val later = LocalSoon.current
+        Box(Modifier.width(HEADS.dp).fillMaxHeight().background(Mo.Bg))
+        if (wordRow) TrackHead(yOf(textTop(0)), AUDIO, Icon.Letter, eye = false to later)
+        if (said) TrackHead(yOf(textTop(if (wordRow) 1 else 0)), AUDIO, Icon.Captions, eye = false to later)
+        if (count == 0) TrackHead(yOf(base + ROW), AUDIO, Icon.Pip, eye = false to later)
+        for (lane in 0 until count) key("head" + lanes.indexOf(lane)) {
+            val held = moving == lane
+            val y = yOf(if (held) base + ROW * (lane + 1) - rise else base + ROW * (slot(lane) + 1))
+            val off = timeline.overlays.indices.any { lanes[it] == lane && timeline.overlays[it].hidden }
+            val sounded = current.overlays.indices.filter { lanes.getOrNull(it) == lane && current.overlays[it].isVideo }
+            val quiet = sounded.all { current.overlays[it].volume <= 0.0 }
+            // do se zyada patti ho to nishan pakad kar kram badlo
+            val grip = if (count < 2) null else Modifier.pointerInput(lane, count) {
+                detectVerticalDragGestures(
+                    onDragStart = { rowDrag = RowDrag(lane, scroll = vscroll.coerceIn(0f, vmax)) },
+                    onDragEnd = { rowDrag?.let { commit(TimelineModel.moveLane(current, it.lane, target(it))) }; rowDrag = null },
+                    onDragCancel = { rowDrag = null },
+                ) { change, dy -> change.consume(); rowDrag = rowDrag?.let { it.copy(py = it.py + dy / density) } }
+            }
+            TrackHead(y, AUDIO, if (grip != null) Icon.Grip else Icon.Pip, grip,
+                eye = off to { commit(TimelineModel.setLaneHidden(current, lane, !off)) },
+                sound = if (sounded.isEmpty()) null else quiet to {
+                    commit(current.copy(overlays = current.overlays.mapIndexed { k, o -> if (k !in sounded) o else if (quiet) o.copy(volume = o.preMute.takeIf { it > 0.0 } ?: 1.0, preMute = 0.0) else o.copy(volume = 0.0, preMute = o.volume) }))
+                })
+        }
+        for (row in 0 until voiceRows) {
+            val ids = shown.voices.indices.filter { voiceRow[it] == row }
+            if (ids.isEmpty()) continue
+            val quiet = ids.all { shown.voices[it].muted }
+            TrackHead(yOf(voiceTop(row)), AUDIO, if (row < takes) Icon.Mic else Icon.Note,
+                sound = quiet to { commit(current.copy(voices = current.voices.mapIndexed { k, v -> if (k in ids) v.copy(muted = !quiet) else v })) })
+        }
+        if (addRow) TrackHead(yOf(addTop), AUDIO, Icon.Note)
+        }
         // hari lakeer: khinchte waqt hamesha, hilte kinare par (kisi kinare ke paas ho to wahin chipki)
         if (edge != null) Box(shift.offset((x(edge) - 1f).dp, 22.dp).width(2.dp).fillMaxHeight().background(Color(0xFFB6D936)))
 
         // video
         Box(shift.fillMaxSize()) {
-        // mukhya video patti ke baayen mute / unmute (photo hi photo ho to nahi)
-        if (shown.clips.any { it.source.substringAfterLast('.').lowercase() !in setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "gif") }) {
-            val headX = x(0.0) - width / 2
-            val quiet = shown.clips.filter { it.source.substringAfterLast('.').lowercase() !in PHOTO_EXT }.all { it.volume <= 0.0 }
-            if (headX + width / 2 > 0f) Row(Modifier.offset(headX.dp, videoY.dp).wide((width / 2).dp).height(58.dp).background(Mo.Surface).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                TrackSound(quiet) { commit(current.copy(clips = current.clips.map { c -> if (c.source.substringAfterLast('.').lowercase() in PHOTO_EXT) c else if (quiet) c.copy(volume = c.preMute.takeIf { it > 0.0 } ?: 1.0, preMute = 0.0) else c.copy(volume = 0.0, preMute = c.volume) })) }
-            }
-        }
         shown.clips.forEachIndexed { i, c -> key(i) {
             val left = x(starts[i])
             val w = (c.duration * dpPerSec).toFloat()
@@ -643,7 +662,7 @@ internal fun MobileTimeline(
             val shape = RoundedCornerShape(5.dp)
             val on = i == selected
             val part = strip(left, w)
-            Box(Modifier.offset(part.x.dp, videoY.dp).wide(part.w.dp).height(58.dp).padding(end = if (on) 0.dp else 1.dp).clip(if (on) RectangleShape else shape).background(Mo.Surface)
+            Box(Modifier.offset(part.x.dp, videoY.dp).wide(part.w.dp).height(VIDEO.dp).padding(end = if (on) 0.dp else 1.dp).clip(if (on) RectangleShape else shape).background(Mo.Surface)
                 .clickable { onSelect(i) }) {
                 val path = host.resolve(shown, c.source)
                 val tiles = ceil(w / TILE).toInt().coerceAtLeast(1)
@@ -667,7 +686,7 @@ internal fun MobileTimeline(
             val at = x(starts[i])
             if (i == selected || i == selected + 1 || at < -20f || at > width + LEAP + 20f) continue
             val set = shown.clips[i].transition.isNotEmpty()
-            Box(Modifier.offset((at - 14f).dp, (videoY + 15f).dp).size(28.dp).clip(CircleShape).background(if (set) Mo.Pick else Color(0xFFC5C7DA))
+            Box(Modifier.offset((at - 14f).dp, (videoY + VIDEO / 2 - 14f).dp).size(28.dp).clip(CircleShape).background(if (set) Mo.Pick else Color(0xFFC5C7DA))
                 .border(2.dp, Mo.Bg, CircleShape).clickable { onTransition(i) }, contentAlignment = Alignment.Center) {
                 EdIcon(Icon.Bowtie, 16.dp, Mo.Bg)
             }
@@ -677,7 +696,7 @@ internal fun MobileTimeline(
             listOf(true to x(starts[selected]) - HANDLE, false to x(starts[selected] + c.duration)).forEach { (isLeft, at) ->
                 val round = if (isLeft) RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp) else RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)
                 key(isLeft) {
-                    Box(Modifier.offset(at.dp, videoY.dp).width(HANDLE.dp).height(58.dp).clip(round).background(Mo.Pick)
+                    Box(Modifier.offset(at.dp, videoY.dp).width(HANDLE.dp).height(VIDEO.dp).clip(round).background(Mo.Pick)
                         .pointerInput(selected) {
                             detectHorizontalDragGestures(
                                 // drag ke beech playhead nahi hilta (timeline khisakne se handle ungli ke neeche se hat jata tha); drag khatam hone par hi
@@ -696,20 +715,47 @@ internal fun MobileTimeline(
                                 },
                                 onDragCancel = { trim = null },
                             ) { change, dx -> change.consume(); trim = trim?.let { it.first to it.second + dx } }
-                        }, contentAlignment = Alignment.Center) { Box(Modifier.width(4.dp).height(22.dp).clip(RoundedCornerShape(2.dp)).background(Mo.Bg)) }
+                        }, contentAlignment = Alignment.Center) { Text(if (isLeft) "‹" else "›", color = Mo.Bg, fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
                 }
             }
         }
         }
-        Box(Modifier.offset((width - 46).dp, (videoY + 7f).dp).size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).clickable(onClick = onAdd), contentAlignment = Alignment.Center) {
-            Text("+", color = Color.Black, fontSize = 26.sp)
+        // video patti ka sthir khana
+        val later = LocalSoon.current
+        Box(Modifier.offset(y = videoY.dp).width(HEADS.dp).height(VIDEO.dp).background(Mo.Bg))
+        val videos = shown.clips.filter { it.source.substringAfterLast('.').lowercase() !in PHOTO_EXT }
+        val silent = videos.all { it.volume <= 0.0 }
+        TrackHead(videoY, VIDEO, Icon.Film, eye = false to later, sound = if (videos.isEmpty()) null else silent to {
+            commit(current.copy(clips = current.clips.map { c -> if (c.source.substringAfterLast('.').lowercase() in PHOTO_EXT) c else if (silent) c.copy(volume = c.preMute.takeIf { it > 0.0 } ?: 1.0, preMute = 0.0) else c.copy(volume = 0.0, preMute = c.volume) }))
+        })
+        // "+ Add": video ke ant ke saath; ant parde ke bahar ho to daayen kinare par
+        val total = shown.totalSeconds
+        val empty = shown.clips.isEmpty()
+        Column(Modifier.offset {
+            val end = (width / 2 + (total - clockOf()) * dpPerSec).toFloat() + HANDLE + 6f
+            IntOffset((if (empty) width - 48f else minOf(end, width - 48f)).dp.roundToPx(), videoY.dp.roundToPx())
+        }.width(44.dp).height(VIDEO.dp).clip(RoundedCornerShape(10.dp)).background(Mo.Surface).border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(10.dp)).clickable(onClick = onAdd),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            EdIcon(Icon.Plus, 18.dp, Color.White)
+            Text(LocalEditorLabels.current.prop(Prop.PHONE_ADD), color = Mo.Dim, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
         }
         }
 
         // samay ki patti ke neeche halki rekha; pill aur ruler iske upar hi rahte hain
         Box(Modifier.offset(y = (RULER - 1f).dp).fillMaxWidth().height(1.dp).background(Mo.Dim.copy(alpha = .35f)))
-        if (drag == null) Box(Modifier.offset((width / 2 - 1).dp, 24.dp).width(2.dp).fillMaxHeight().background(Color.White))
-        TimeLabel(time, shown.totalSeconds, dpPerSec >= FRAME_ZOOM, Modifier.align(Alignment.TopCenter))
+        if (drag == null) {
+            Box(Modifier.offset((width / 2 - 1).dp, 22.dp).width(2.dp).fillMaxHeight().background(Mo.Playhead))
+            Canvas(Modifier.offset((width / 2 - 5).dp, 13.dp).size(10.dp, 13.dp)) {
+                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width, size.height * .6f); lineTo(size.width / 2, size.height); lineTo(0f, size.height * .6f); close() }, Mo.Playhead)
+            }
+        }
+        // khali project: playhead par bada peela "+"
+        if (shown.clips.isEmpty()) Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).clickable(onClick = onAdd), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(Mo.Pick.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Mo.Surface).border(2.dp, Mo.Pick, CircleShape), contentAlignment = Alignment.Center) { EdIcon(Icon.Plus, 20.dp, Mo.Pick) }
+            }
+            Text(LocalEditorLabels.current.prop(Prop.PHONE_ADD_MEDIA), color = Mo.Pick, fontSize = 11.sp, lineHeight = 14.sp)
+        }
         Box(Modifier.align(Alignment.TopStart).padding(2.dp)) { IconBtn(Icon.Prev, { onSeek(0.0) }, size = 14.dp, tint = Mo.Text) }
         Box(Modifier.align(Alignment.TopEnd).padding(2.dp)) { IconBtn(Icon.Next, { onSeek(shown.totalSeconds) }, size = 14.dp, tint = Mo.Text) }
     }
@@ -726,12 +772,29 @@ internal fun BoxScope.KeyMarks(keys: String, dpPerSec: Float, origin: Double, ti
     }
 }
 
-/** Patti ke baayen awaaz ka nishan: dabane par us patti ki awaaz band / chalu. */
+/** Ek patti ka rangeen tukda: nishan aur naam. */
 @Composable
-private fun TrackSound(muted: Boolean, onClick: () -> Unit) {
-    Box(Modifier.width(HEAD.dp).fillMaxHeight().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        EdIcon(if (muted) Icon.Mute else Icon.Speaker, 20.dp, if (muted) Mo.Dim else Mo.Text)
+private fun TrackBlock(modifier: Modifier, fill: Color, line: Color, content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(7.dp)
+    Row(modifier.clip(shape).background(fill).border(1.dp, line, shape).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp), content = content)
+}
+
+/**
+ * Baayen sthir khane ki ek patti: [type] [aankh] [awaaz]. `eye`: (band hai?, dabane par), `sound`: (chup hai?, dabane par).
+ * `grip`: type wale nishan ko pakadne ka kaam.
+ */
+@Composable
+private fun TrackHead(y: Float, height: Float, type: Icon, grip: Modifier? = null, eye: Pair<Boolean, () -> Unit>? = null, sound: Pair<Boolean, () -> Unit>? = null) {
+    Row(Modifier.offset(y = y.dp).width((HEADS - 4f).dp).height(height.dp).clip(RoundedCornerShape(7.dp)).background(Mo.Surface), verticalAlignment = Alignment.CenterVertically) {
+        Box((grip ?: Modifier).width(HEAD.dp).fillMaxHeight(), contentAlignment = Alignment.Center) { EdIcon(type, 16.dp, Mo.Dim) }
+        if (eye != null) Box(Modifier.width(HEAD.dp).fillMaxHeight().clickable(onClick = eye.second), contentAlignment = Alignment.Center) {
+            EdIcon(if (eye.first) Icon.EyeOff else Icon.Eye, 16.dp, if (eye.first) Mo.Dim else Mo.Text)
+        }
+        if (sound != null) Box(Modifier.width(HEAD.dp).fillMaxHeight().clickable(onClick = sound.second), contentAlignment = Alignment.Center) {
+            EdIcon(if (sound.first) Icon.Mute else Icon.Speaker, 16.dp, if (sound.first) Mo.Dim else Mo.Text)
+        }
     }
 }
+
 
 private val PHOTO_EXT = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "gif")

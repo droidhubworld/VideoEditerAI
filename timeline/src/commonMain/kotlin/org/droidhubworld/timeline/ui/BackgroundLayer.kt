@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
+import org.droidhubworld.timeline.model.textInk
 import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.model.CanvasBack
 import org.droidhubworld.timeline.model.Gradient
@@ -34,6 +35,8 @@ internal fun gradientBrush(g: Gradient, size: Size): Brush {
     return Brush.linearGradient(colors, center - d * half, center + d * half)
 }
 
+/** Text ka rang ("gold" jaise naam bhi). */
+internal fun inkOf(ink: String) = Color(textInk(ink))
 internal fun colorOfHex(hex: String) = Color(0xFF000000 or hex.drop(1).toLong(16))
 
 /** Gradient, texture aur apni tasveer wala background (rang aur dhundhla `PreviewPane` khud banata hai). */

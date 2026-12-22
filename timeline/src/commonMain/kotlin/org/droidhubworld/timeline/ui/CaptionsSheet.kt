@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui
 
+import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -74,7 +75,7 @@ internal fun CaptionsSheet(host: TimelineHost, timeline: Timeline, onChange: (Ti
             Box(Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onClose).padding(horizontal = 30.dp, vertical = 10.dp)) {
                 Box(Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF777777)))
             }
-            Text(s.captions, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose); Text(s.captions, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
             Pick(s.audioSource, if (spoken) s.voiceover else s.videoSource) { chooser = 0 }
             Pick(s.spokenLanguage, if (language == 0) s.autoDetect else CAPTION_LANGUAGES[language - 1].second) { chooser = 1 }
             Pick(s.translationLanguage, if (english) "English" else s.noTranslation) { chooser = 2 }
@@ -93,7 +94,7 @@ internal fun CaptionsSheet(host: TimelineHost, timeline: Timeline, onChange: (Ti
                     Tile(none, { none = true }) { Text(s.noTranslation, color = Color.White, fontSize = 14.sp) }
                 }
                 items(Captions.styles.filter { tab == 0 || it.word == (tab == 1) }, key = { it.id }) { look ->
-                    Tile(!none && style == look.id, { style = look.id; none = false }) {
+                    Tile(!none && Captions.base(style) == look.id, { style = look.id; none = false }) {
                         val sample = Caption(0.0, 1.8, "Use this style")
                         val px = with(LocalDensity.current) { 17.dp.toPx() }
                         CaptionLayer(Captions.frame(listOf(sample), look, clock % 2.0 * 0.9), look, Modifier.fillMaxSize(), size = px, center = 0.5f)
@@ -101,7 +102,6 @@ internal fun CaptionsSheet(host: TimelineHost, timeline: Timeline, onChange: (Ti
                 }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Round(s.cancel, false, Modifier.weight(1f), onClose)
                 if (timeline.captions.isNotEmpty()) Round(s.applyStyle, true, Modifier.weight(1f), ::apply)
                 Round(s.generate, timeline.captions.isEmpty(), Modifier.weight(1f)) { if (none) apply() else generate() }
             }
@@ -175,7 +175,7 @@ internal fun CaptionEdit(timeline: Timeline, index: Int, onChange: (Timeline) ->
     var text by remember(index) { mutableStateOf(line.text) }
     Dialog(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(BACK).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(s.editCaption, color = Color.White, fontSize = 17.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose); Text(s.editCaption, color = Color.White, fontSize = 17.sp) }
             BasicTextField(text, { text = it }, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(CELL).padding(12.dp),
                 textStyle = TextStyle(color = Color.White, fontSize = 16.sp), cursorBrush = SolidColor(Color.White))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.preview.playReel
+import org.droidhubworld.timeline.ui.editor.EditorArgs
 import org.droidhubworld.timeline.ui.editor.EditorCore
 
 /** Upar ki patti: wapsi, naam, save ki halat. `history` null = abhi kuch khula nahi. */
@@ -132,14 +133,14 @@ fun TimelineEditor(
             val desktop = maxWidth >= 900.dp && maxHeight >= 500.dp
             SideEffect { deskOpen = desktop }
             if (maxWidth < 600.dp || desktop) {
-                EditorCore(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
+                EditorCore(EditorArgs(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
                     onZoom = { zoom = it }, onSeek = ::seek, onPicked = { picked = it },
                     onSelect = { i -> overlayPick = -1; picked = if (i == picked) -1 else i; if (picked >= 0) select(picked) }, onPlay = ::togglePlay, onExport = onExport,
                     onBack = onBack, onSave = onSave, onNew = onNew, autoSave = autoSave, onAutoSave = onAutoSave,
                     overlay = overlayPick, onOverlay = { overlayPick = it; if (it >= 0) picked = -1 },
                     onVoiceover = { picked = -1; overlayPick = -1; voiceOpen = true }, onVoice = { voiceLine = it },
                     voice = voiceOpen, onCloseVoice = { voiceOpen = false; prompter.editing = false; prompter.settings = false }, onRecording = { recording = it }, prompter = prompter,
-                    wide = desktop, project = project, onForce = onForce)
+                    wide = desktop, project = project, onForce = onForce))
                 return@BoxWithConstraints
             }
             val wide = maxWidth >= 900.dp

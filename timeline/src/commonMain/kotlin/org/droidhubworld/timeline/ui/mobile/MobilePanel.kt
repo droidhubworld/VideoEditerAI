@@ -59,7 +59,10 @@ internal fun MobilePanel(
             TransitionSheet(clip, selected == 0, onTransition, onSeconds, { applyAll?.invoke() }, onSoon, onCancel, onReset, onDone, Modifier.fillMaxWidth().weight(1f))
             return@Column
         }
-        Text(title, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), color = Mo.Text, fontSize = 16.sp)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CloseCircle(onCancel)
+            Text(title, color = Mo.Text, fontSize = 16.sp)
+        }
         if (panel == Panel.TEXT) SoonRow(s.soonText.split(','))
         if (panel == Panel.SOUND) SoonRow(s.soonSound.split(','))
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -78,7 +81,6 @@ internal fun MobilePanel(
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pill(s.cancel, Mo.Surface, Mo.Text, onCancel)
             Spacer(Modifier.weight(1f))
             if (applyAll != null) Pill(s.applyAll, Mo.Surface, Mo.Text, applyAll)
             Pill(s.done, Mo.Text, Mo.Bg, onDone)
