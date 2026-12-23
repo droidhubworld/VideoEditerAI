@@ -58,7 +58,7 @@ private fun ToolForm(
                 ) {
                     if (inline) CompositionLocalProvider(LocalInlineStart provides {
                         Button3D(enabled = canStart && !runner.running, busy = runner.running, onClick = start, compact = true) {
-                            Text(s.start + "  ▶", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                            Text(s.start + "  ▶", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
                         }
                     }) { fields() } else fields()
                 }
@@ -67,13 +67,13 @@ private fun ToolForm(
                 })
             }
             if (!inline) Button3D(enabled = canStart && !runner.running, busy = runner.running, onClick = start) {
-                Text(s.start + "  ▶", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text(s.start + "  ▶", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
             }
         }
         val panel: @Composable () -> Unit = {
             RunPanel(runner, onOpenFolder = outFolder?.let { f -> { scope.launch { runCatching { engine.openFolder(f) } } } }, resultLine = resultLine)
         }
-        com.jugnuclip.app.ui.components.RunSection(title, runner, ownScreen, showProcess, panel)
+        com.jugnuclip.app.ui.components.RunSection(title, runner, ownScreen, showProcess, panel = panel)
     }
 }
 

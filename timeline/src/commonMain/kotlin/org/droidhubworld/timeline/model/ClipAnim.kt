@@ -21,7 +21,10 @@ object ClipAnim {
     val SOON_COMBO = maxOf(0, 22 - COMBO.size)
     const val SECONDS = 0.5
 
-    fun seconds(duration: Double) = minOf(SECONDS, duration / 2)
+    /** Kitni der chun sakte hain. */
+    val RANGE = 0.2..3.0
+
+    fun seconds(duration: Double, wanted: Double = SECONDS) = minOf(wanted.coerceIn(RANGE), duration / 2)
 
     /** `off` 1 = poora bahar, 0 = apni jagah. */
     private fun one(id: String, off: Float) = when (id) {
@@ -115,9 +118,9 @@ object ClipAnim {
         return left * left
     }
 
-    fun pose(animIn: String, animOut: String, local: Double, duration: Double): AnimPose {
+    fun pose(animIn: String, animOut: String, local: Double, duration: Double, wanted: Double = SECONDS): AnimPose {
         if (animIn.startsWith("c_")) return combo(animIn, local)
-        val length = seconds(duration)
+        val length = seconds(duration, wanted)
         if (length <= 0.0 || (animIn.isEmpty() && animOut.isEmpty())) return AnimPose()
         val a = one(animIn, off(local, length))
         val b = one(animOut, off(duration - local, length))

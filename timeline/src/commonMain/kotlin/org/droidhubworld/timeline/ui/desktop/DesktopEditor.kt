@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.desktop
 
+import org.droidhubworld.timeline.ui.editor.ProJobs
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -64,9 +65,11 @@ internal class DeskCommands(
     /** `from`..`to` second chala kar dikhao. */
     val replay: (Double, Double) -> Unit,
     /** Bada parda ya tools jo Inspector se khulte hain. */
-    val background: () -> Unit, val cleanup: () -> Unit, val voiceFx: () -> Unit, val reverse: () -> Unit, val say: (String) -> Unit, val pick: (Picked) -> Unit,
+    val background: () -> Unit, val cleanup: () -> Unit, val voiceFx: () -> Unit, val reverse: () -> Unit, val jobs: ProJobs? = null, val xml: (suspend (String, String) -> String?) -> Unit = {}, val remake: (kind: String, how: String) -> Unit, val say: (String) -> Unit, val pick: (Picked) -> Unit,
     /** Chuni awaaz (na ho to overlay / clip) par `AudioFx` badlo; asli file se nayi banti hai. */
     val sound: ((AudioFx.Fx) -> AudioFx.Fx) -> Unit,
+    /** .cube file chuno (`Lut`). */
+    val pickLut: ((String) -> Unit) -> Unit,
 )
 
 /**
@@ -137,14 +140,7 @@ internal fun DesktopEditor(
     val slots = DesktopSlots(
         stage = {
             // preview par right-click
-            Box(Modifier.matchParentSize().onGloballyPositioned { stageAt = it.positionInRoot() }.pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val e = awaitPointerEvent(PointerEventPass.Initial)
-                        if (e.type == PointerEventType.Press && e.buttons.isSecondaryPressed) { stageMenu = stageAt + e.changes.first().position; e.changes.forEach { it.consume() } }
-                    }
-                }
-            }) { TextStage(host, state, run, stage) }
+            Box(Modifier.matchParentSize().onGloballyPositioned { stageAt = it.positionInRoot() }.rightClick { at, _ -> stageMenu = stageAt + at }) { TextStage(host, state, run, stage) }
         },
         stageTop = { DeskStageTop(ratio, "$w×$h", s.prop(Prop.ZOOM_PREVIEW), run.ratio, { zoomMenu = it }, { DeskLayout.safe = !DeskLayout.safe }) },
         transport = {
@@ -160,17 +156,18 @@ internal fun DesktopEditor(
         inspector = { Inspector(host, state, run, toolId, tools, "$w × $h", ratio, settings.fps) },
         panelLayer = panels,
     )
-    LaunchedEffect(Unit) { DeskLayout.sizes(host.recall("desk.sizes")) }
+    LaunchedEffect(Unit) { DeskLayout.sizes(host.recall("desk.sizes")); PreviewQuality.load(host) }
     DisposableEffect(Unit) { onDispose { DeskLayout.markIn = null; DeskLayout.markOut = null; DeskLayout.view = 1f; DeskShot.layer = null } }
     val clipPicked = state.selected in timeline.clips.indices
     val overlayPicked = state.overlay in timeline.overlays.indices
     val name = s.deskTools.split(',')
-    val menus = deskMenus(state, run, DeskView(ratio, beats, { DeskLayout.beats = !DeskLayout.beats }, ::fit, ::zoomBy, { help = 1 }, { help = 2 }))
+    val menus = deskMenus(state, run, DeskView(ratio, beats, { DeskLayout.beats = !DeskLayout.beats }, ::fit, ::zoomBy, { help = 1 }, { help = 2 }, { PreviewQuality.pick(host, it) }))
     val clipItems = clipMenu(state, run)
     val busy = state.recording || state.voice
     val entries = menus.flatMap { it.second } + if (busy) emptyList() else clipItems
     DeskKeys({ e, typing -> deskPress(e, typing, entries, state, run, { DeskLayout.snap = !DeskLayout.snap }, ::mark) }) {
     var origin by remember { mutableStateOf(Offset.Zero) }
+    SideEffect { DeskLayout.touch = state.project?.touch == true }
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }.then(FileDrop.modifier?.invoke({ hover = it }, ::drop) ?: Modifier)) {
     DesktopFrame(
         slots, state.full, state.recording, { m -> DeskLibrary(host, state, run, drag, beats, { DeskLayout.beats = !DeskLayout.beats }, m) }, menus, MenuEntry(name[DESK_EXPORT], state.canExport, onClick = run.export),
@@ -224,7 +221,7 @@ internal fun DesktopEditor(
     menuAt?.let { (at, onItem) -> ContextMenu(at, if (onItem) clipItems else emptyMenu(state, run), { menuAt = null }, strong = onItem) }
     if (help == 1) ShortcutsDialog(menus, s.word(Word.TIMELINE) to otherKeys(menus, clipItems)) { help = 0 }
     if (help == 2) AboutDialog { help = 0 }
-    if (help == 3) DeskSettings(state.project, { help = 1 }, run.soon) { help = 0 }
+    if (help == 3) DeskSettings(state.project, { help = 1 }, run.jobs?.copies) { help = 0 }
     zoomMenu?.let { at ->
         ContextMenu(at, listOf(0.25f, 0.5f, 0.75f, 1f, 2f).map { z -> MenuEntry(if (z == 1f) s.prop(Prop.ZOOM_PREVIEW) else "${(z * 100).toInt()}%", checked = DeskLayout.view == z) { DeskLayout.view = z } }, { zoomMenu = null })
     }
@@ -270,6 +267,11 @@ private fun Inspector(host: TimelineHost, state: DeskState, run: DeskCommands, t
     }
     val open = toolId !in 18..22
     val part = state.part
+    // tablet ka Back: pehle khula panel / chunav band ho, tab editor se bahar
+    org.droidhubworld.timeline.preview.PanelBackHandler(part != null) { run.deselect() }
+    org.droidhubworld.timeline.preview.PanelBackHandler(DeskLayout.pro >= 0 || DeskLayout.back || DeskLayout.captions) {
+        if (DeskLayout.pro > 0) DeskLayout.pro = 0 else { DeskLayout.pro = -1; DeskLayout.back = false; DeskLayout.captions = false }
+    }
     if (!open && part != null && !state.voice) return when (part.part) {
         Part.TEXT -> TextInspector(state, run, part)
         Part.EFFECT -> EffectInspector(state, run, part)
@@ -290,14 +292,15 @@ private fun Inspector(host: TimelineHost, state: DeskState, run: DeskCommands, t
             DeskBody {
                 if (!picked) {
                     DeskEmptyCard(n[8], n[9])
+                    // jaankari se upar: chhoti khidki me neeche chhip jate the
+                    OutlineButton(s.prop(Prop.BACK_TITLE), icon = Icon.Backdrop) { run.canvas() }
+                    OutlineButton(s.prop(Prop.PRO_TITLE), icon = Icon.Sparkle) { DeskLayout.pro = 0; DeskLayout.inspector = true }
                     DeskHeading(n[10])
                     state.project?.let { DeskRow(n[11], it.name) }
                     DeskRow(n[12], size)
                     DeskRow(s.aspectRatio, ratio, run.ratio)
                     DeskRow(n[13], "$fps fps")
                     DeskRow(n[14], timecode(timeline.totalSeconds))
-                    OutlineButton(s.prop(Prop.BACK_TITLE), icon = Icon.Backdrop) { run.canvas() }
-                    OutlineButton(s.prop(Prop.PRO_TITLE), icon = Icon.Sparkle) { DeskLayout.pro = 0; DeskLayout.inspector = true }
                     Text("💡 " + s.deskTip, Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Mo.Pick.copy(alpha = 0.10f)).padding(10.dp), color = Mo.Text, fontSize = 12.sp)
                 }
                 DeskHeading(n[25])

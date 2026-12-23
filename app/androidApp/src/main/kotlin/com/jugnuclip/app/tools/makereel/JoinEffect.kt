@@ -47,7 +47,7 @@ void main() {
  * Doosra aadha agli clip par `transitionOverlay` karta hai. `next` tabhi banta hai jab zaroorat pade.
  */
 @OptIn(UnstableApi::class)
-internal class JoinEffect(private val id: String, private val ease: String, private val duration: Double, private val length: Double, private val next: () -> Bitmap?) : GlEffect {
+internal class JoinEffect(private val id: String, private val ease: String, private val duration: Double, private val length: Double, private val lead: Double, private val next: () -> Bitmap?) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
         private val program = GlProgram(VERTEX, JOIN)
         private var first = C.TIME_UNSET
@@ -76,9 +76,9 @@ internal class JoinEffect(private val id: String, private val ease: String, priv
             try {
                 if (first == C.TIME_UNSET) first = presentationTimeUs
                 val left = duration - (presentationTimeUs - first).coerceAtLeast(0) / 1e6
-                val on = left < length / 2
+                val on = left < lead
                 if (on && still == null) still = BitmapOverlay.createStaticBitmapOverlay(next() ?: Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)).also { it.configure(size) }
-                pose = if (on) Transitions.pose(id, (.5 - left.coerceAtLeast(0.0) / length).toFloat(), ease) else TransitionPose()
+                pose = if (on) Transitions.pose(id, ((lead - left.coerceAtLeast(0.0)) / length).toFloat(), ease) else TransitionPose()
                 val masked = mask.getTextureId(presentationTimeUs)
                 val under = still?.getTextureId(presentationTimeUs) ?: masked
                 program.use()

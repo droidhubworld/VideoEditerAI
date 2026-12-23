@@ -99,7 +99,7 @@ fun SceneEditorScreen(engine: Engine, project: String?, onBack: (() -> Unit)? = 
 
         val r = reel ?: return@ScreenScaffold
         // Isi reel.json ki timeline (bina save ke badlav pehle save)
-        if (onTimeline != null) TimelineCard(s.tl.title, s.tl.desc) { scope.launch { if (!dirty || save()) onTimeline(proj) } }
+        if (onTimeline != null) ActionCard("🎚", s.tl.title, s.tl.desc, Modifier.fillMaxWidth()) { scope.launch { if (!dirty || save()) onTimeline(proj) } }
         // --- header: summary, format, music
         val total = r.totalSeconds
         Text("${s.sceneCount(r.scenes.size)}  ·  ${s.totalLen(round1(total).toString())}  ·  " +
@@ -193,8 +193,8 @@ private fun SceneCard(engine: Engine, reel: Reel, index: Int, sc: Scene, onChang
     }
 
     Surface(
-        Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = Brand.Violet, spotColor = Brand.Violet),
-        shape = RoundedCornerShape(22.dp), color = Color(0xFFFCFBFF), border = BorderStroke(1.5.dp, Color(0xFFD9D0F7)),
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp), color = Brand.Card, border = BorderStroke(1.dp, Brand.Line),
     ) {
         if (phone) Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // phone: upar naam + button, phir tasveer ke saath clip, phir saare control poori chaudai me
@@ -230,7 +230,7 @@ internal fun ChoiceRow(label: String, chips: @Composable () -> Unit) {
 internal fun LineEditor(ln: Line, onChange: (Line) -> Unit, onDelete: () -> Unit) {
     val s = LocalStrings.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFF1EBFF)).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.Field).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -252,7 +252,7 @@ internal fun LabeledSlider(label: String, value: Double, range: ClosedFloatingPo
     // maan ek chhoti gradient goli me
     val pill: @Composable () -> Unit = {
         Box(Modifier.widthIn(min = 56.dp).background(Brand.Main, RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 5.dp), contentAlignment = Alignment.Center) {
-            Text(shown, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text(shown, style = MaterialTheme.typography.labelLarge, color = Brand.OnAccent, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         }
     }
     if (isPhone) Column {
@@ -276,19 +276,5 @@ private fun Thumb(engine: Engine, path: String?, seconds: Double, width: Dp = 10
     Box(Modifier.size(width = width, height = height).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center) {
         bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Text(if (path == null) "🎬" else "⏳")
-    }
-}
-
-@Composable
-private fun TimelineCard(title: String, desc: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), color = Color(0xFF17212A), shadowElevation = 8.dp) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("🎚", style = MaterialTheme.typography.headlineMedium)
-            Column(Modifier.weight(1f)) {
-                Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                Text(desc, color = Color(0xFF9FB2BD), style = MaterialTheme.typography.bodyMedium)
-            }
-            Text("→", color = Color(0xFF55E3C6), style = MaterialTheme.typography.headlineSmall)
-        }
     }
 }

@@ -43,7 +43,7 @@ private fun Tabs(names: List<String>, picked: Int, onPick: (Int) -> Unit) = Row(
 }
 
 /** Ruler ke padaav: barabar doori par, beech ka hisaab seedha. */
-private val STOPS = listOf(0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 100.0)
+private val STOPS = listOf(0.1, 0.5, 1.0, 2.0, 5.0, 10.0)
 private fun placeOf(speed: Double): Float {
     val i = STOPS.indexOfLast { it <= speed + 1e-9 }.coerceIn(0, STOPS.size - 2)
     return ((i + (speed - STOPS[i]) / (STOPS[i + 1] - STOPS[i])) / (STOPS.size - 1)).toFloat().coerceIn(0f, 1f)
@@ -60,7 +60,7 @@ private val CHIPS = listOf("montage", "hero", "bullet", "jumpcut", "flashin", "h
 @Composable
 internal fun PhoneSpeedSheet(
     speed: Double, curve: String, seconds: Double, now: Double, all: Boolean, onAll: (Boolean) -> Unit,
-    tape: Boolean, onTape: (Boolean) -> Unit, onSpeed: (Double) -> Unit, onCurve: (String) -> Unit, onSoon: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
+    tape: Boolean, onTape: (Boolean) -> Unit, smooth: Boolean, onSmooth: () -> Unit, onSpeed: (Double) -> Unit, onCurve: (String) -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
 ) {
     val s = LocalEditorLabels.current
     var tab by remember { mutableStateOf(if (curve.isEmpty()) 0 else 1) }
@@ -72,7 +72,6 @@ internal fun PhoneSpeedSheet(
                 Text(if (speed > 1.0) s.prop(Prop.PHONE_FAST) else if (speed < 1.0) s.prop(Prop.PHONE_SLOW) else s.speedNormal, Modifier.fillMaxWidth(), color = Mo.Dim, fontSize = 11.sp, textAlign = TextAlign.Center)
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
                     SheetMarks(STOPS.mapIndexed { i, v -> i / (STOPS.size - 1f) to "${v}x".replace(".0x", "x") })
-                    // 5x se aage abhi nahi
                     SheetSlider(placeOf(speed), { onSpeed(speedAt(it).coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST)) }, Modifier.fillMaxWidth(), ticks = 60, from = placeOf(1.0))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
@@ -80,15 +79,15 @@ internal fun PhoneSpeedSheet(
                         val on = speed == v
                         val shape = RoundedCornerShape(16.dp)
                         Text("${v}x".replace(".0x", "x"), Modifier.padding(horizontal = 4.dp).clip(shape).background(if (on) Mo.Pick.copy(alpha = .16f) else Color.Transparent).border(1.dp, if (on) Mo.Pick else Line, shape)
-                            .clickable { if (v > SpeedCurve.FASTEST) onSoon() else onSpeed(v) }.padding(horizontal = 12.dp, vertical = 6.dp),
-                            color = if (on) Mo.Pick else if (v > SpeedCurve.FASTEST) Mo.Dim else Mo.Text, fontSize = 12.sp)
+                            .clickable { onSpeed(v) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                            color = if (on) Mo.Pick else Mo.Text, fontSize = 12.sp)
                     }
                 }
             } else {
                 Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 8.dp)) {
                     Box(Modifier.width(32.dp).height(150.dp)) {
-                        // oonchai wahi jo graph ki (log): 5x = 0.1, 1x = 0.43, 0.1x = 0.9
-                        listOf("5x" to 8, "1x" to 57, "0.1x" to 128).forEach { (name, y) -> Text(name, Modifier.offset(y = y.dp), color = Mo.Dim, fontSize = 9.sp) }
+                        // oonchai wahi jo graph ki (log): 10x = 0.1, 1x = 0.5, 0.1x = 0.9
+                        listOf("10x" to 8, "1x" to 68, "0.1x" to 128).forEach { (name, y) -> Text(name, Modifier.offset(y = y.dp), color = Mo.Dim, fontSize = 9.sp) }
                     }
                     Column(Modifier.weight(1f)) {
                         CurveEditor(curve, onCurve, ink = Mo.Pick, back = PaneFill) {
@@ -106,6 +105,7 @@ internal fun PhoneSpeedSheet(
                 }
             }
             Text("${s.durationShort}: ${(seconds * 10).roundToInt() / 10.0}s  →  ${(now * 10).roundToInt() / 10.0}s", Modifier.fillMaxWidth().padding(top = 6.dp), color = Mo.Sub, fontSize = 11.sp, textAlign = TextAlign.Center)
+            SheetPill(s.prop(Prop.SMOOTH), onSmooth, Modifier.padding(start = 14.dp, top = 8.dp), on = smooth)
             BottomRow {
                 SheetPill(s.prop(Prop.PHONE_KEEP_PITCH), { onTape(!tape) }, on = !tape)
                 Spacer(Modifier.weight(1f))
@@ -129,7 +129,7 @@ internal fun FilmStrip(host: TimelineHost, path: String?, from: Double, seconds:
 @Composable
 internal fun PhoneReverseSheet(
     host: TimelineHost, path: String?, from: Double, seconds: Double, original: Boolean, muted: Boolean, all: Boolean, onAll: (Boolean) -> Unit,
-    onOriginal: (Boolean) -> Unit, onMuted: (Boolean) -> Unit, onPreview: () -> Unit, onReset: () -> Unit, onSoon: () -> Unit,
+    onOriginal: (Boolean) -> Unit, onMuted: (Boolean) -> Unit, onPreview: () -> Unit, onReset: () -> Unit, straight: Boolean, onStraight: (Boolean) -> Unit,
     onCancel: () -> Unit, onDone: () -> Unit,
 ) {
     val s = LocalEditorLabels.current
@@ -147,8 +147,7 @@ internal fun PhoneReverseSheet(
                 if (!original) Text("${s.prop(Prop.PHONE_REVERSE_SEQ)} · ${clockOf(seconds)}", color = Mo.Dim, fontSize = 10.sp)
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // aawaz hamesha saath me ulti hoti hai; alag rakhna abhi nahi bana
-                SheetPill(s.prop(Prop.PHONE_REVERSE_AUDIO), onSoon, Modifier.weight(1f), on = !original)
+                SheetPill(s.prop(Prop.PHONE_REVERSE_AUDIO), { onStraight(!straight) }, Modifier.weight(1f), on = !original && !straight)
                 SheetPill(s.prop(Prop.PHONE_MUTE_AUDIO), { onMuted(!muted) }, Modifier.weight(1f), on = muted)
             }
             BottomRow {

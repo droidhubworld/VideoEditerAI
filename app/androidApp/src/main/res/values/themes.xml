@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App hamesha gahra (Brand.Back): khulte samay safed jhalak na aaye. -->
+    <style name="Theme.JugnuClip" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/app_back</item>
+        <item name="android:colorAccent">@color/app_accent</item>
+    </style>
+    <color name="app_back">#FF151618</color>
+    <color name="app_accent">#FFFFD60A</color>
+</resources>

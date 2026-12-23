@@ -56,7 +56,7 @@ private fun place(o: Overlay, picture: ImageBitmap, frame: Size): Rect {
 private fun posed(o: Overlay, picture: ImageBitmap, frame: Size, time: Double): Triple<Rect, Float, Float> {
     val r = place(o, picture, frame)
     val local = time - o.start
-    val pose = Keys.pose(o.animIn, o.animOut, o.keys, local, o.duration, moving = local > 0.001)
+    val pose = Keys.pose(o.animIn, o.animOut, o.keys, local, o.duration, moving = local > 0.001, animSeconds = o.animSeconds)
     val w = r.width * pose.scale; val h = r.height * pose.scale
     val left = r.center.x - w / 2 + pose.dx * frame.width; val top = r.center.y - h / 2 + pose.dy * frame.height
     return Triple(Rect(left, top, left + w, top + h), o.opacity.toFloat() * pose.alpha, pose.turn + Place.parse(o.place).turn.toFloat())

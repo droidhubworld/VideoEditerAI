@@ -8,6 +8,43 @@ class TextLookTest {
     private val full = TextLook("serif", false, true, true, true, 1, "#FF7A00", .5, TextStroke("#112233", 6.0), TextShade("#E5392E", 0.0, 14.0, 45.0, 1.0), TextPlate("#FFFFFF", 1.0, 12.0, 20.0), TextGlow("#35E6FF", 30.0),
         .25, .75, -12.5, .8, "fade", 1.2, "pulse", 1.0, 3.5)
 
+    @Test fun presetKeepsTheClipsOwnTone() {
+        val p = Presets.COLOR[0]   // contrast .25, saturation .1, warmth .1, vignette .35
+        val clip = Clip("a.mp4", filter = "warm", adjust = mapOf("contrast" to .2, "brightness" to .3, Filters.SPACE to .5))
+        val on = PresetMark.put(clip, p, p.key)
+        assertEquals(.45, on.adjust["contrast"]!!, 1e-9); assertEquals(.3, on.adjust["brightness"]); assertEquals("warm", on.filter); assertEquals(.5, on.adjust[Filters.SPACE])
+        // dobara lagao / doosra preset: apni setting do baar nahi judti
+        assertEquals(on.adjust, PresetMark.put(on, p, p.key).adjust)
+        val other = PresetMark.put(on, Presets.COLOR[2], Presets.COLOR[2].key)
+        assertEquals(.32, other.adjust["contrast"]!!, 1e-9); assertNull(other.adjust["warmth"])
+        // band: sirf preset; wapas chalu: apni setting lautti hai
+        val off = PresetMark.keep(on, p, false)
+        assertEquals(.25, off.adjust["contrast"]!!, 1e-9); assertNull(off.adjust["brightness"]); assertEquals("", off.filter); assertEquals(.5, off.adjust[Filters.SPACE])
+        assertFalse(PresetMark.keeps(off.under))
+        assertEquals(on.adjust, PresetMark.keep(off, p, true).adjust); assertEquals("warm", PresetMark.keep(off, p, true).filter)
+        // band rahte doosra preset bhi sirf apna
+        assertNull(PresetMark.put(off, Presets.COLOR[2], Presets.COLOR[2].key).adjust["brightness"])
+        // preset hatao: clip ki apni setting
+        for (c in listOf(on, off, other)) assertEquals(clip.adjust to "warm", PresetMark.strip(c).let { it.adjust to it.filter })
+    }
+
+    @Test fun colorSpaceChangesColoursAndStaysWithTheClip() {
+        assertNull(Filters.look("", Filters.spaced(emptyMap(), 0)))
+        val p3 = Filters.look("", Filters.spaced(emptyMap(), 1))!!; val wide = Filters.look("", Filters.spaced(emptyMap(), 2))!!
+        assertTrue(p3[0] > 1.2f && wide[0] > 1.6f, "$p3 $wide")
+        for (m in listOf(p3, wide)) for (row in 0..2) assertEquals(1f, m[row * 3] + m[row * 3 + 1] + m[row * 3 + 2], .002f)   // safed safed hi
+        assertEquals(2, Filters.space(Filters.spaced(emptyMap(), 2)))
+    }
+
+    @Test fun justifyStretchesOnlyLinesWithGaps() {
+        val look = TextLook(align = 2)
+        assertEquals(listOf("a b", "c"), TextRich.lines("  a b \nc", look))
+        assertEquals(5f, TextRich.stretch(look, "a b c", 90f, 100f))
+        assertEquals(0f, TextRich.stretch(look, "shabd", 90f, 100f))
+        assertEquals(0f, TextRich.stretch(look.copy(arc = 90.0), "a b", 90f, 100f))
+        assertEquals(0f, TextRich.stretch(look.copy(align = 0), "a b", 90f, 100f))
+    }
+
     @Test fun likhnaPadhna() {
         assertEquals(full, TextLook.parse(full.write())); assertEquals("", TextLook().write()); assertEquals(TextLook(), TextLook.parse(""))
         assertNull(TextLook.parse(TextLook(shade = null).write()).shade); TextLook.parse("kachra;a=x;s=red;p=;d=")

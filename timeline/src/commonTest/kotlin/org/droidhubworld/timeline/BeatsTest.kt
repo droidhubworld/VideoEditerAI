@@ -20,6 +20,18 @@ class BeatsTest {
         beats.forEach { assertTrue(abs(it - kotlin.math.round(it * 2) / 2) < 0.05, "$beats") }
     }
 
+    @Test fun sensitivityDecidesHowSoftABeatCounts() {
+        // har 0.5 s par uchhaal: ek zor ka, ek bahut halka
+        val levels = MutableList(600) { 0f }
+        for (i in 0..10) levels[50 * i + 25] = if (i % 2 == 0) 0.5f else 0.002f
+        val soft = Beats.find(levels, 1f)
+        val usual = Beats.find(levels)
+        val hard = Beats.find(levels, 0f)
+        assertEquals(11, soft.size, "$soft")
+        assertEquals(6, hard.size, "$hard")
+        assertTrue(soft.containsAll(usual) && usual.containsAll(hard), "$soft / $usual / $hard")
+    }
+
     @Test fun silenceHasNoBeats() = assertEquals(emptyList(), Beats.find(List(500) { 0f }))
 
     @Test fun snapsOnlyWhenClose() {

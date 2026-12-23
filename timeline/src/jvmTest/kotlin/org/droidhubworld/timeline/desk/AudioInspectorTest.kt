@@ -53,7 +53,10 @@ class AudioInspectorTest {
         click(350f, AT); DeskLayout.soundTab = 1; wait(500); save("p6-beats")
         check("mili", BeatCache.raw("dhol.mp3").size == 20, BeatCache.raw("dhol.mp3").size)
         click(1297f, 311f); check("mukhya", BeatCache.every == 4, BeatCache.every); save("p6-main")
-        click(1294f, 441f); check("beat par kata", now.clips.size > 2 && steps == 1, now.clips.map { it.duration }); BeatCache.forget("dhol.mp3")
+        click(1294f, 441f); check("beat par kata", now.clips.size > 2 && steps == 1, now.clips.map { it.duration })
+        BeatCache.tune(1f); wait(200); save("p6-sensitive")
+        check("sensitivity ke baad bhi yaad", BeatCache.raw("dhol.mp3").size == 20 && BeatCache.sensitivity == 1f, BeatCache.raw("dhol.mp3").size)
+        BeatCache.tune(0.5f); BeatCache.forget("dhol.mp3")
     }
 
     /** Volume ke bindu patti par, balance, echo, sur. */

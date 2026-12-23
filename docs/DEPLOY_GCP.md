@@ -186,6 +186,7 @@ CLOUD_SIGNING_KEY=...
 
 # (वैकल्पिक) "password भूल गए" का email: MAIL_PROVIDER, MAIL_FROM, MAIL_FROM_NAME, MAIL_SMTP_HOST ... (cloud/.env.example देखो)
 # CLOUD_MAX_DEVICES, CLOUD_DAILY_DOWNLOAD_BYTES (हर user का रोज़ का download), CLOUD_MIRROR=false
+# CLOUD_PROJECT_BYTES=1073741824   # Cloud projects: हर user की जगह (1 GB)। 0 = यह सुविधा बंद
 ```
 `CLOUD_ENV=production` होने पर server `.env.production` को पढ़ता है (काम की निर्देशिका `/opt/jugnu` से)। अगर यह फ़ाइल न मिले तो server चेतावनी देता है।
 
@@ -317,7 +318,8 @@ sudo crontab -u postgres -e
 # हर रात 2 बजे:
 0 2 * * * pg_dump videomaker | gzip > /var/backups/videomaker-$(date +\%F).sql.gz && find /var/backups -name 'videomaker-*.sql.gz' -mtime +14 -delete
 ```
-- Google Cloud में VM disk का **snapshot schedule** भी लगा दो (Compute Engine → Snapshots → Create schedule)। Users का सारा डेटा PostgreSQL में है, इसलिए वही सबसे ज़रूरी backup है।
+- Google Cloud में VM disk का **snapshot schedule** भी लगा दो (Compute Engine → Snapshots → Create schedule)। Login और बाक़ी डेटा PostgreSQL में है; Cloud projects की files `/opt/jugnu/data/projects` में हैं। दोनों का backup चाहिए, और files सिर्फ़ snapshot से बचती हैं।
+- Disk का अंदाज़ा: users × `CLOUD_PROJECT_BYTES`। 50 GB की disk पर 1 GB हर user = क़रीब 30 भरे हुए खाते। ज़्यादा लोग हों तो disk बढ़ाओ या सीमा घटाओ।
 - `.env.production` और signing key की एक कॉपी सुरक्षित जगह (password manager) में रखो।
 
 ### सुरक्षा की सूची
@@ -346,7 +348,7 @@ sudo crontab -u postgres -e
 | Admin login बंद | `CLOUD_ADMIN_PASSWORD` 12 अक्षर से छोटा, या `CLOUD_SESSION_SECRET` 16 से छोटा |
 | Models डाउनलोड धीमा/कटता है | Nginx में `proxy_buffering off` और timeouts जाँचो; `CLOUD_DAILY_DOWNLOAD_BYTES` की रोज़ की सीमा देखो |
 | "password भूल गए" नहीं भेजता | `MAIL_*` और `CLOUD_PUBLIC_URL` (https) भरे हों |
-| Disk भर गया | `du -sh /opt/jugnu/data/*`, `journalctl --vacuum-size=200M`, पुराने backup हटाओ |
+| Disk भर गया | `du -sh /opt/jugnu/data/*` (`projects` = Cloud projects), `journalctl --vacuum-size=200M`, पुराने backup हटाओ |
 | ऐप कहे "cloud तक पहुँच नहीं" | ऐप का `cloud.url.release` वही domain हो; फ़ोन का समय सही हो (HTTPS के लिए) |
 
 ---

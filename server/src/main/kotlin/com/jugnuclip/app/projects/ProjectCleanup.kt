@@ -16,7 +16,7 @@ object ProjectCleanup {
     private val SCOPES = listOf("", "bestclips", "autocut")
     /** Beech ki cheezein (script ke naam): inhe hatayenge. */
     private val TEMP_NAMES = setOf("work", "clips", "plan.html", "plan.txt", "reel.json", "check_sheet.jpg", "contact_sheet.jpg",
-        "list.txt", "report.txt", "cuts.txt", "transcript.json", ".blank.jpg")
+        "list.txt", "report.txt", "cuts.txt", "transcript.json", ".blank.jpg", "compound")
     /** Final output: inhe nahi hatayenge. */
     private fun isFinal(n: String) = n == "final.mp4" || n == "highlight.mp4" || n.endsWith("_cut.mp4")
 

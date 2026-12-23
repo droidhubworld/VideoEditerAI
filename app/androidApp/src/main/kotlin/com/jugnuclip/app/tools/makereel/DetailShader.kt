@@ -3,6 +3,7 @@ package com.jugnuclip.app.tools.makereel
 import android.graphics.Bitmap
 import org.droidhubworld.timeline.model.Mask
 import org.droidhubworld.timeline.model.Cutout
+import org.droidhubworld.timeline.preview.bodyGlsl
 import android.graphics.BitmapFactory
 import org.droidhubworld.timeline.model.ChromaKey
 import android.content.Context
@@ -22,29 +23,52 @@ varying vec2 vUv;
 void main() { gl_Position = aFramePosition; vUv = aFramePosition.xy * 0.5 + 0.5; }
 """
 
-// sutra preview (`DetailEffect.android.kt`) aur `Adjust` wala hi
+// sutra preview (`DETAIL_SHADER`) aur `Adjust` wala hi
 private const val FRAGMENT = """
-precision mediump float;
+precision highp float;
 uniform sampler2D uTex;
 uniform vec2 uPixel;
-uniform float uHighlights, uShadows, uSharpen, uVignette;
+uniform float highlights, shadows, sharpen, vignette, softness, glow, grain, retouch;
+uniform float uUnit, uSeed;
 varying vec2 vUv;
+vec3 at(vec2 d) { return texture2D(uTex, vUv + d * uPixel).rgb; }
+float noise(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed * 1.37) * 43758.5453); }
+float skin(vec3 c) {
+  float cb = -0.169 * c.r - 0.331 * c.g + 0.5 * c.b; float cr = 0.5 * c.r - 0.419 * c.g - 0.081 * c.b;
+  return smoothstep(0.02, 0.06, cr) * (1.0 - smoothstep(0.17, 0.23, cr)) * (1.0 - smoothstep(-0.02, 0.03, cb)) * smoothstep(-0.26, -0.2, cb);
+}
 void main() {
   vec3 x = texture2D(uTex, vUv).rgb;
-  if (uSharpen > 0.0) x += uSharpen * 0.6 * (4.0 * x - texture2D(uTex, vUv + vec2(1.5 * uPixel.x, 0.0)).rgb - texture2D(uTex, vUv - vec2(1.5 * uPixel.x, 0.0)).rgb
-      - texture2D(uTex, vUv + vec2(0.0, 1.5 * uPixel.y)).rgb - texture2D(uTex, vUv - vec2(0.0, 1.5 * uPixel.y)).rgb);
+  if (retouch > 0.0 || softness > 0.0 || glow > 0.0) {
+    vec3 even = x; float weight = 1.0; vec3 wide = x; vec3 lit = max(x - 0.5, 0.0);
+    for (int i = 0; i < 16; i++) {
+      float a = float(i) * 2.39996; float r = sqrt((float(i) + 0.5) / 16.0);
+      vec2 d = vec2(cos(a), sin(a)) * r;
+      if (retouch > 0.0) { vec3 s = at(d * 9.0 * uUnit); float w = exp(-dot(s - x, s - x) * 90.0); even += s * w; weight += w; }
+      if (softness > 0.0) wide += at(d * 14.0 * softness * uUnit);
+      if (glow > 0.0) lit += max(at(d * 36.0 * uUnit) - 0.5, 0.0) + max(at(d * 16.0 * uUnit) - 0.5, 0.0);
+    }
+    if (retouch > 0.0) x = mix(x, even / weight, skin(x) * retouch);
+    if (softness > 0.0) x = mix(x, wide / 17.0, min(1.0, softness * 1.5));
+    if (glow > 0.0) x = 1.0 - (1.0 - x) * (1.0 - clamp(lit / 33.0 * 2.0 * glow, 0.0, 1.0));
+  }
+  if (sharpen > 0.0) x += sharpen * 0.6 * (4.0 * x - at(vec2(1.5, 0.0)) - at(vec2(-1.5, 0.0)) - at(vec2(0.0, 1.5)) - at(vec2(0.0, -1.5)));
   x = clamp(x, 0.0, 1.0);
-  x += uShadows * 0.6 * x * (1.0 - x) * (1.0 - x) + uHighlights * 0.6 * x * x * (1.0 - x);
+  x += shadows * 0.6 * x * (1.0 - x) * (1.0 - x) + highlights * 0.6 * x * x * (1.0 - x);
   vec2 size = 1.0 / uPixel;
+  if (grain > 0.0) x += (noise(floor(vUv * size / max(1.0, 1.5 * uUnit))) - 0.5) * grain * 0.28;
   float r = length((vUv - 0.5) * size) / (length(size) * 0.5);
-  x *= 1.0 - uVignette * 0.75 * clamp((r - 0.45) / 0.55, 0.0, 1.0);
+  x *= 1.0 - vignette * 0.75 * clamp((r - 0.45) / 0.55, 0.0, 1.0);
   gl_FragColor = vec4(clamp(x, 0.0, 1.0), 1.0);
 }
 """
+private val PARTS = listOf("highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch")
 
-/** Highlights, shadows, sharpen, vignette: jo color matrix se nahi hote. */
+/** Jo color matrix se nahi hote (`Adjust.DETAIL`, motion blur chhodkar). */
 @OptIn(UnstableApi::class)
-internal class DetailEffect(private val highlights: Float, private val shadows: Float, private val sharpen: Float, private val vignette: Float) : GlEffect {
+internal class DetailEffect(private val adjust: Map<String, Double>) : GlEffect {
+    companion object { fun needed(adjust: Map<String, Double>) = PARTS.any { (adjust[it] ?: 0.0) != 0.0 } }
+
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
         private val program = GlProgram(VERTEX, FRAGMENT)
         private var width = 1
@@ -60,10 +84,9 @@ internal class DetailEffect(private val highlights: Float, private val shadows: 
                 program.use()
                 program.setSamplerTexIdUniform("uTex", inputTexId, 0)
                 program.setFloatsUniform("uPixel", floatArrayOf(1f / width, 1f / height))
-                program.setFloatUniform("uHighlights", highlights)
-                program.setFloatUniform("uShadows", shadows)
-                program.setFloatUniform("uSharpen", sharpen)
-                program.setFloatUniform("uVignette", vignette)
+                PARTS.forEach { program.setFloatUniform(it, (adjust[it] ?: 0.0).toFloat()) }
+                program.setFloatUniform("uUnit", minOf(width, height) / 1080f)
+                program.setFloatUniform("uSeed", (presentationTimeUs / 40_000 % 997).toFloat())
                 program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -76,6 +99,61 @@ internal class DetailEffect(private val highlights: Float, private val shadows: 
         override fun release() {
             super.release()
             runCatching { program.delete() }
+        }
+    }
+}
+
+private const val TRAIL = """
+precision mediump float;
+uniform sampler2D uTex, uPast;
+uniform float uKeep;
+varying vec2 vUv;
+void main() { gl_FragColor = vec4(mix(texture2D(uTex, vUv).rgb, texture2D(uPast, vUv).rgb, uKeep), 1.0); }
+"""
+
+/** Motion blur: har frame me pichhle frame ka hissa (makereel.py me `tmix` ke wahi bhaar). */
+@OptIn(UnstableApi::class)
+internal class TrailEffect(private val amount: Float) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
+        private val program = GlProgram(VERTEX, TRAIL)
+        private var width = 1
+        private var height = 1
+        private var past = 0      // pichhla bana frame
+        private var ready = false
+
+        override fun configure(inputWidth: Int, inputHeight: Int): Size {
+            width = inputWidth; height = inputHeight
+            if (past != 0) GlUtil.deleteTexture(past)
+            past = GlUtil.createTexture(width, height, false); ready = false
+            return Size(inputWidth, inputHeight)
+        }
+
+        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            try {
+                program.use()
+                program.setSamplerTexIdUniform("uTex", inputTexId, 0)
+                program.setSamplerTexIdUniform("uPast", past, 1)
+                program.setFloatUniform("uKeep", if (ready) amount * .8f else 0f)
+                program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+                program.bindAttributesAndUniforms()
+                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+                // jo abhi bana wahi agle frame ka "pichhla"
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, past)
+                GLES20.glCopyTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height)
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+                ready = true
+                GlUtil.checkGlError()
+            } catch (e: GlUtil.GlException) {
+                throw VideoFrameProcessingException(e, presentationTimeUs)
+            }
+        }
+
+        override fun flush() { super.flush(); ready = false }
+
+        override fun release() {
+            super.release()
+            runCatching { if (past != 0) GlUtil.deleteTexture(past); program.delete() }
         }
     }
 }
@@ -197,24 +275,32 @@ internal class ShapeEffect(private val mask: Mask) : GlEffect {
     }
 }
 
-/** `source` ke mask; `at` = clip ke andar ke samay par video ka second. */
+/** `source` ke mask; `at` = clip ke andar ke samay par video ka second. `shader` ko aur kuchh chahiye to `more` (clip ka second, chaudai, unchai). */
 @OptIn(UnstableApi::class)
-internal class MatteEffect(private val source: String, private val at: (Double) -> Double) : GlEffect {
+internal class MatteEffect(private val source: String, private val shader: String = MATTE, private val more: GlProgram.(Float, Int, Int) -> Unit = { _, _, _ -> }, private val at: (Double) -> Double) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
-        private val program = GlProgram(VERTEX, MATTE)
+        private val program = GlProgram(VERTEX, shader)
         private var first = Long.MIN_VALUE
         private var loaded = ""
         private var texture = 0
 
-        override fun configure(inputWidth: Int, inputHeight: Int) = Size(inputWidth, inputHeight)
+        private var width = 1
+        private var height = 1
+
+        override fun configure(inputWidth: Int, inputHeight: Int): Size {
+            width = inputWidth; height = inputHeight
+            return Size(inputWidth, inputHeight)
+        }
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             try {
                 if (first == Long.MIN_VALUE) first = presentationTimeUs
-                load(Cutout.file(source, at((presentationTimeUs - first) / 1e6)))
+                val local = (presentationTimeUs - first) / 1e6
+                load(Cutout.file(source, at(local)))
                 program.use()
                 program.setSamplerTexIdUniform("uTex", inputTexId, 0)
                 program.setSamplerTexIdUniform("uMatte", texture, 1)
+                program.more(local.toFloat(), width, height)
                 program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -240,6 +326,12 @@ internal class MatteEffect(private val source: String, private val at: (Double) 
         }
     }
 }
+
+/** Body effect (`Effects.BODY`): sutra preview wala hi. */
+@OptIn(UnstableApi::class)
+internal fun bodyExport(kind: Int, strength: Float, source: String, at: (Double) -> Double) = MatteEffect(source, bodyGlsl(), { seconds, w, h ->
+    setFloatUniform("uKind", kind.toFloat()); setFloatUniform("uTime", seconds); setFloatUniform("uMix", strength); setFloatsUniform("uSize", floatArrayOf(w.toFloat(), h.toFloat()))
+}, at)
 
 private const val CANVAS = """
 precision mediump float;

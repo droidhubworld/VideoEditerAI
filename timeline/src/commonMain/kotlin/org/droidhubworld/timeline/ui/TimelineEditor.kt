@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.ui
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import org.droidhubworld.timeline.preview.hasNativePlayer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -102,7 +104,7 @@ fun TimelineEditor(
     CompositionLocalProvider(LocalContentColor provides Ed.Text, org.droidhubworld.timeline.ui.mobile.LocalSoon provides { host.message(labels.comingSoon) }) {
     Column(modifier.fillMaxWidth().background(Ed.Bg)) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-        val headerFits = maxWidth >= 900.dp && maxHeight >= 500.dp
+        val headerFits = maxWidth >= 600.dp && maxHeight >= 500.dp   // neeche ke `desktop` wali hi shart: warna khade tablet par do pattiyan
         Column(Modifier.fillMaxSize()) {
         if (project != null && !headerFits) TimelineHeader(project.name, h, project.onSave, project.onBack, project.onNew, project.autoSave, project.onAutoSave)
         val timeline = h.present
@@ -130,17 +132,20 @@ fun TimelineEditor(
         Box(Modifier.fillMaxWidth().weight(1f)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // chaudi aur oonchi screen: desktop layout (wahi tools); tang: phone layout; beech (tablet) purana
-            val desktop = maxWidth >= 900.dp && maxHeight >= 500.dp
+            // desktop wala project ho (tablet khada pakda ho to bhi): wahi layout, chhota karke
+            val desktop = (maxWidth >= 900.dp || project != null && maxWidth >= 600.dp) && maxHeight >= 500.dp
+            val shrink = if (desktop && maxWidth < 960.dp && project != null) maxWidth / 960.dp else 1f
             SideEffect { deskOpen = desktop }
             if (maxWidth < 600.dp || desktop) {
-                EditorCore(EditorArgs(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides if (shrink == 1f) density else Density(density.density * shrink, density.fontScale)) { EditorCore(EditorArgs(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
                     onZoom = { zoom = it }, onSeek = ::seek, onPicked = { picked = it },
                     onSelect = { i -> overlayPick = -1; picked = if (i == picked) -1 else i; if (picked >= 0) select(picked) }, onPlay = ::togglePlay, onExport = onExport,
                     onBack = onBack, onSave = onSave, onNew = onNew, autoSave = autoSave, onAutoSave = onAutoSave,
                     overlay = overlayPick, onOverlay = { overlayPick = it; if (it >= 0) picked = -1 },
                     onVoiceover = { picked = -1; overlayPick = -1; voiceOpen = true }, onVoice = { voiceLine = it },
                     voice = voiceOpen, onCloseVoice = { voiceOpen = false; prompter.editing = false; prompter.settings = false }, onRecording = { recording = it }, prompter = prompter,
-                    wide = desktop, project = project, onForce = onForce))
+                    wide = desktop, project = project, onForce = onForce)) }
                 return@BoxWithConstraints
             }
             val wide = maxWidth >= 900.dp

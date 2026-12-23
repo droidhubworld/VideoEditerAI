@@ -8,7 +8,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
 /**
@@ -43,13 +42,8 @@ internal object GifConverter {
             }
             bitmap.recycle()
             out.parentFile?.mkdirs()
-            val process = ProcessBuilder(ffmpeg.path, "-y", "-nostdin", "-v", "error", "-framerate", "$FPS", "-i", File(work, "%04d.png").path,
-                "-vf", "format=yuv420p", "-c:v", "h264_mediacodec", "-b:v", "4M", "-g", "30", "-movflags", "+faststart", "-f", "mp4", part.path)
-                .redirectErrorStream(true).start()
-            try {
-                while (!process.waitFor(100, TimeUnit.MILLISECONDS)) coroutineContext.ensureActive()
-            } finally { if (process.isAlive) process.destroyForcibly() }
-            if (process.exitValue() != 0 || !part.isFile || part.length() == 0L) return@withContext false
+            if (!PhoneEncoder.make(part) { h264 -> ffmpegRun(ffmpeg, listOf("-framerate", "$FPS", "-i", File(work, "%04d.png").path, "-vf", "format=yuv420p") + h264 +
+                    listOf("-b:v", "4M", "-g", "30", "-movflags", "+faststart", "-f", "mp4", part.path)) }) return@withContext false
             part.renameTo(out)
         } finally {
             work.deleteRecursively(); part.delete()

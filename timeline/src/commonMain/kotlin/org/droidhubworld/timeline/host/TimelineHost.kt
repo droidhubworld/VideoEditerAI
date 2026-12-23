@@ -40,6 +40,14 @@ interface TimelineHost {
     /** Bilkul usi pal ka frame (transition ke liye); `frame` paas ka keyframe de sakta hai. */
     suspend fun exactFrame(path: String, seconds: Double): ByteArray = frame(path, seconds)
 
+    /** Preview me dikhne wala ruka frame; chaudai `previewWidth` jitni. */
+    suspend fun previewFrame(path: String, seconds: Double): ByteArray = frame(path, seconds)
+
+    /** View › Preview quality: preview ke frame itne pixel chaude (jahan frame ffmpeg se bante hain). */
+    var previewWidth: Int
+        get() = 360
+        set(value) {}
+
     /** `from` second se `seconds` (speed lagne ke baad) tak 24 fps ke JPEG frames. */
     suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit)
 
@@ -55,8 +63,15 @@ interface TimelineHost {
     /** Kai videos/photos ek saath chuno, poori lambai wali clips. null = ye host nahi karta (tab `Picker` chalega). */
     suspend fun pickClips(timeline: Timeline): List<Clip>? = null
 
-    /** `path` ke `start` se `seconds` ka ulta video banao; nayi file ka path. null = nahi bana / host nahi karta. */
-    suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = null
+    /** `path` ke `start` se `seconds` ki nayi file (`Remake`: ulta, sthir, narm slow motion, sirf aawaz); null = nahi bani / host nahi karta. */
+    /** Badi video ki halki copy user ke kehne par (`PlaybackCopies`); false = player khud sambhalta hai. */
+    val lightCopies: Boolean get() = false
+    suspend fun lightCopy(path: String, onProgress: (Int) -> Unit): Boolean = false
+    suspend fun dropLightCopies() {}
+
+    suspend fun remake(path: String, start: Double, seconds: Double, how: String, onProgress: (Int) -> Unit): String? = null
+    /** Ye kaam is device par ho sakta hai? */
+    fun canRemake(how: String): Boolean = false
 
     /** `path` ke `seconds` wale pal ki poore naap ki tasveer; nayi file ka path. null = nahi bani / host nahi karta. */
     suspend fun still(path: String, seconds: Double): String? = null
@@ -83,7 +98,7 @@ interface TimelineHost {
     fun buzz() {}
 
     /** Gaane ke beat, file ke second me; khali = is platform par nahi. */
-    suspend fun beats(path: String): List<Double> = emptyList()
+    suspend fun beatLevels(path: String): List<Float> = emptyList()
 
     /** Aawaz ka tukda (video ho to uski aawaz): mono, 8000 Hz, s16le. null = ye host nahi deta (tab lehar sajawati rahti hai). */
     suspend fun pcm(path: String, from: Double, seconds: Double): ByteArray? = null
@@ -97,11 +112,9 @@ interface TimelineHost {
     /** Chhota sandesh (phone par toast). */
     fun message(text: String) {}
 
-    /** Ulta video aur awaaz ke effect wali nayi file yahan ban sakti hai? Na ho to "jald aayega". */
+    /** Awaaz ke effect wali nayi file yahan ban sakti hai? Na ho to "jald aayega". */
     val canMakeFiles: Boolean get() = false
 
-    /** Sirf ulta video (desktop par ye bana hai, awaaz ke effect abhi nahi). */
-    val canReverse: Boolean get() = canMakeFiles
 
     /** Is device ka sabse bada export (chhoti taraf ke pixel): phone 1080 / 2160, desktop 4320. */
     fun maxExportHeight(): Int = 4320
@@ -119,6 +132,10 @@ interface TimelineHost {
 
     /** Chhoti text file (subtitles) ka matn; na padhi jaye to null. */
     suspend fun readText(path: String): String? = null
+    /** Chhoti project (`Compound.inner`) ko ek video banao; null = nahi bani. `unfold` = us video ke andar ki project. */
+    suspend fun fold(inner: Timeline, onProgress: (Int) -> Unit): String? = null
+    suspend fun unfold(source: String): Timeline? = null
+    val canFold: Boolean get() = false
 
     /** Is project me record ki hui saari awaazein, purani pehle (timeline par ho ya na ho). */
     suspend fun recordings(): List<String> = emptyList()

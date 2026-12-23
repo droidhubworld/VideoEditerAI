@@ -35,7 +35,9 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
     val mask = this.over?.mask ?: this.clip?.mask.orEmpty()
     val animIn = this.over?.animIn ?: this.clip?.animIn.orEmpty()
     val animOut = this.over?.animOut ?: this.clip?.animOut.orEmpty()
+    val animSeconds = this.over?.animSeconds ?: this.clip?.animSeconds ?: ClipAnim.SECONDS
     val speed = this.over?.speed ?: this.clip?.speed ?: 1.0
+    val remade = this.over?.remade ?: this.clip?.remade.orEmpty()
     val curve = this.over?.curve ?: this.clip?.curve.orEmpty()
     val volume = this.over?.volume ?: this.clip?.volume ?: 1.0
     val tune = this.over?.sound ?: this.clip?.sound.orEmpty()
@@ -73,10 +75,20 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
     private fun key(change: (Key) -> Key) = keys { Keys.set(it, local, change) }
     private fun place(change: (Place) -> Place) = put({ it.copy(place = change(Place.parse(it.place)).write()) }, { it.copy(place = change(Place.parse(it.place)).write()) })
 
+    /** Anchor beech me na ho to naap / ghumav ke saath jagah bhi khiske, taaki chuna bindu wahi rahe. */
+    private fun kept(change: (Timeline) -> Timeline, toScale: Double, toTurn: Double): (Timeline) -> Timeline {
+        if (Anchor.x == 0 && Anchor.y == 0 || shape == null) return change
+        val (mw, mh) = if (over != null) frame.first to frame.first / shape else Framing.media(frame.first, frame.second, shape)
+        val (dx, dy) = anchorShift(Anchor.x * mw / 2.0, Anchor.y * mh / 2.0, scale, turn, toScale, toTurn)
+        val go = move(x + dx / frame.first, y + dy / frame.second)
+        return { t -> go(change(t)) }
+    }
+
     fun scale(v: Double): (Timeline) -> Timeline {
         val to = v.coerceIn(scales.start, scales.endInclusive)
         // 0.35..3: export ka canvas itna hi bada hota hai
-        return if (moving) key { it.copy(scale = (v / restScale).coerceIn(0.35, 3.0)) } else put({ it.copy(zoom = to) }, { it.copy(width = to) })
+        val at = if (moving) (v / restScale).coerceIn(0.35, 3.0) else 0.0
+        return kept(if (moving) key { it.copy(scale = at) } else put({ it.copy(zoom = to) }, { it.copy(width = to) }), if (moving) at * restScale else to, turn)
     }
 
     /** null = wahi rahe. */
@@ -88,7 +100,7 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
 
     /** Keyframe par ghumav 180 se aage bhi (poore chakkar). */
     fun turn(v: Double): (Timeline) -> Timeline =
-        if (moving) key { it.copy(turn = v - restTurn) } else { val rotate = clip?.rotate ?: 0; place { it.copy(turn = Place.wrap(v - rotate)) } }
+        kept(if (moving) key { it.copy(turn = v - restTurn) } else { val rotate = clip?.rotate ?: 0; place { it.copy(turn = Place.wrap(v - rotate)) } }, scale, v)
 
     fun opacity(v: Double): (Timeline) -> Timeline =
         if (moving) key { it.copy(alpha = (v / maxOf(0.01, restAlpha)).coerceIn(0.0, 1.0)) } else put({ it.copy(opacity = v.coerceIn(0.0, 1.0)) }, { it.copy(opacity = v.coerceIn(0.0, 1.0)) })
@@ -104,6 +116,7 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
     fun mask(text: String) = put({ it.copy(mask = text) }, { it.copy(mask = text) })
     fun mask(change: (Mask) -> Mask) = put({ c -> c.copy(mask = Mask.parse(c.mask)?.let(change)?.write() ?: c.mask) }, { o -> o.copy(mask = Mask.parse(o.mask)?.let(change)?.write() ?: o.mask) })
     fun anims(animIn: String, animOut: String) = put({ it.copy(animIn = animIn, animOut = animOut) }, { it.copy(animIn = animIn, animOut = animOut) })
+    fun animSeconds(v: Double) = put({ it.copy(animSeconds = v) }, { it.copy(animSeconds = v) })
     fun sound(volume: Double = this.volume, fadeIn: Double = this.fadeIn, fadeOut: Double = this.fadeOut) =
         put({ it.copy(volume = volume, fadeIn = fadeIn, fadeOut = fadeOut) }, { it.copy(volume = volume, fadeIn = fadeIn, fadeOut = fadeOut) })
     fun off(v: Boolean) = put({ it.copy(off = v) }, { it.copy(off = v) })

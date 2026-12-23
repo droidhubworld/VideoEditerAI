@@ -6,7 +6,7 @@ data class CrashRecord(val id: Long, val owner: String, val installId: String, v
 
 /** Aane wali crash report ko saaf karo (ऐप kuch bhi bheje, gandagi/lambi cheez/nijee jaankari na ghuse). */
 object CrashRules {
-    private val kinds = setOf("crash", "job", "server")
+    private val kinds = setOf("crash", "job", "server", "report")
     const val MAX_BODY = 20_000
     const val DEFAULT_DAYS = 7
     fun clampDays(d: Int) = d.coerceIn(1, 365)

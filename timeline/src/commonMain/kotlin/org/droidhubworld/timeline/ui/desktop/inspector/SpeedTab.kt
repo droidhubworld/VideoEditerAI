@@ -37,7 +37,7 @@ internal fun ColumnScope.SpeedTab(it: Subject, edits: Edits, run: DeskCommands) 
     if (tab == 0) {
         SlideRow(s.prop(Prop.TIMES), it.speed, SpeedCurve.SLOWEST..SpeedCurve.FASTEST, edits, "x", 2, rest = 1.0, log = true) { v -> it.speed(v) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0).forEach { v -> Pick("${plain(v, 1)}x", it.curve.isEmpty() && kotlin.math.abs(it.speed - v) < 0.005) { edits.once(it.speed(v)) } }
+            listOf(0.2, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0).forEach { v -> Pick("${plain(v, 1)}x", it.curve.isEmpty() && kotlin.math.abs(it.speed - v) < 0.005) { edits.once(it.speed(v)) } }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Name(s.prop(Prop.LENGTH))
@@ -47,7 +47,7 @@ internal fun ColumnScope.SpeedTab(it: Subject, edits: Edits, run: DeskCommands) 
         Rule()
         CheckRow(s.prop(Prop.PITCH), !SoundTune.parse(it.tune).tape, Ed.Accent) { keep -> edits.once(it.tape(!keep)) }
         CheckRow(s.prop(Prop.REVERSE), it.reversed, Ed.Accent) { run.reverse() }
-        SoonRow(s.prop(Prop.SMOOTH), run.soon)
+        CheckRow(s.prop(Prop.SMOOTH), Remake.has(it.remade, Remake.SMOOTH), Ed.Accent) { _ -> run.remake(Remake.SMOOTH, Remake.smooth(it.speed)) }
         SwitchRow(s.prop(Prop.RAMP), it.curve.isNotEmpty()) { on -> if (on) { tab = 1; edits.once(it.curve("montage")) } else edits.once(it.speed(1.0)) }
     } else {
         Head(s.prop(Prop.RAMP_PRESETS))

@@ -46,7 +46,7 @@ fun VideosPicker(engine: Engine, dest: String, value: String, onValue: (String) 
     if (boxed) {
         // Bina project wala phone layout: ek dabba, beech me ginti aur button
         Column(
-            Modifier.fillMaxWidth().background(Color(0xFFF4F0FF), RoundedCornerShape(18.dp)).border(1.dp, Color(0xFFD9D0F7), RoundedCornerShape(18.dp)).padding(16.dp),
+            Modifier.fillMaxWidth().background(Brand.Field, RoundedCornerShape(18.dp)).border(1.dp, Brand.Line, RoundedCornerShape(18.dp)).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("🎬", fontSize = 30.sp)
@@ -72,7 +72,7 @@ fun OneVideoPicker(engine: Engine, value: String, onValue: (String) -> Unit) {
     var busy by remember { mutableStateOf(false) }
     ForgetMissingFile(engine, value) { onValue("") }
     Column(
-        Modifier.fillMaxWidth().background(Color(0xFFF4F0FF), RoundedCornerShape(18.dp)).border(1.dp, Color(0xFFD9D0F7), RoundedCornerShape(18.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().background(Brand.Field, RoundedCornerShape(18.dp)).border(1.dp, Brand.Line, RoundedCornerShape(18.dp)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("🎬", fontSize = 30.sp)

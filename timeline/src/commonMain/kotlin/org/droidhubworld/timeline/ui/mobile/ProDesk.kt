@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.ui.editor.ProJobs
 import androidx.compose.runtime.*
 import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.model.Clip
@@ -47,7 +48,7 @@ internal class ProLink(
     val host: TimelineHost, override val history: History, override val onHistory: (History) -> Unit, val time: Double, val onSeek: (Double) -> Unit,
     /** Nishana: (1 = overlay, 0 = clip), kaunsa. */
     val aim: Pair<Int, Int>?,
-    val onClip: (Int) -> Unit, val onOverlay: (Int) -> Unit, val addLayer: () -> Unit, val soon: () -> Unit,
+    val onClip: (Int) -> Unit, val onOverlay: (Int) -> Unit, val addLayer: () -> Unit, val soon: () -> Unit, val jobs: ProJobs? = null,
 ) : SheetLink
 
 /** ✕: khulne se pehle ka haal; chuni hui overlay hi na rahi ho to chunav bhi hatao. */

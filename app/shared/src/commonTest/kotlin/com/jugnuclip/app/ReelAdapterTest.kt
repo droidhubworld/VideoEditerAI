@@ -24,7 +24,7 @@ class ReelAdapterTest {
     /** Text ka roop, effect kitna, transition ki chaal, preset ka nishaan aur "ek hissa band" file me jaakar waapas. */
     @Test fun partsSurviveRoundTrip() {
         val first = Reel.parse(json).toTimeline()
-        val t = first.copy(clips = first.clips.map { c -> c.copy(texts = c.texts.map { it.copy(look = "f=serif;p=0.3:0.2;l=pulse") }, strength = .4, ease = "cubein", transition = "fade", transitionSeconds = 2.5, preset = "preset:retro|0.5", filter = "warm", motion = "vhs", rest = "et") },
+        val t = first.copy(clips = first.clips.map { c -> c.copy(texts = c.texts.map { it.copy(look = "f=serif;p=0.3:0.2;l=pulse") }, strength = .4, ease = "cubein", transition = "fade", transitionSeconds = 2.5, preset = "preset:retro|0.5", filter = "warm", motion = "vhs", rest = "et", follow = "a.mp4|1.0,0.3,0.4;9.0,0.7,0.4") },
             overlays = listOf(org.droidhubworld.timeline.model.Overlay("/v/o.png", 0.0, 2.0, motion = "vhs", strength = .3, preset = "preset:retro", rest = "e")))
         val back = Reel.parse(t.toReel().toJson()).toTimeline()
         assertEquals(t.clips, back.clips); assertEquals(t.overlays, back.overlays.map { it.copy(extra = null) })   // khali extra {} ban jaata hai
@@ -38,6 +38,18 @@ class ReelAdapterTest {
             overlays = listOf(org.droidhubworld.timeline.model.Overlay("/v/o.mp4", 0.0, 2.0, sound = sound)))
         val back = Reel.parse(t.toReel().toJson()).toTimeline()
         assertEquals(listOf(sound, sound, sound), listOf(back.clips[0].sound, back.voices[0].sound, back.overlays[0].sound)); assertEquals(true, back.limiter)
+    }
+
+    /** Home ke template: style bina caption ke bhi yaad rahe; preset ke neeche clip ki apni setting bhi file me jaye. */
+    @Test fun homeTemplatesSurviveRoundTrip() {
+        val base = Reel.parse(json).toTimeline().let { t -> t.copy(clips = t.clips.map { it.copy(adjust = mapOf("brightness" to .2)) }, overlays = listOf(org.droidhubworld.timeline.model.Overlay("/v/o.png", under = "x"))) }
+        val (captions, cinematic) = com.jugnuclip.app.ui.screens.homeTemplates()
+        assertEquals("yellow", Reel.parse(captions.shape(base).toReel().toJson()).toTimeline().captionStyle)
+        val back = Reel.parse(cinematic.shape(base).toReel().toJson()).toTimeline()
+        val clip = back.clips[0]
+        assertEquals("preset:cinematic", clip.preset); assertEquals(.2, clip.adjust["brightness"]); assertEquals(.25, clip.adjust["contrast"])
+        assertEquals(mapOf("brightness" to .2), PresetMark.strip(clip).adjust)
+        assertEquals("x", back.overlays[0].under)
     }
 
     @Test fun mutedVoiceSurvivesRoundTrip() {

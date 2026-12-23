@@ -20,6 +20,11 @@ object Effects {
     /** Pixel wale (shader): kram wahi jo `FxShader` ke `uKind` 1..19 ka. */
     val SPATIAL = listOf("blur", "aura", "edgeblur", "fisheye", "glass", "prism", "mirror", "ghost", "filmcut", "torn", "crumpled", "tiles", "magnify",
         "spin", "stretch", "thermal", "retrotv", "vhs", "glasses3d")
+    /** Insaan ke mask wale (`BodyShader` ka `uKind` 1..6); sirf mukhya patti ki clip par. Naam `Shelf.B_GLOW` se. */
+    val BODY = listOf("b_glow", "b_clone", "b_bolt", "b_holo", "b_spark", "b_trail")
+    fun body(id: String) = BODY.indexOf(id) + 1
+    /** Samay ke saath badalta hai (tile par chala kar dikhao). */
+    fun moves(id: String) = id in MOTION || id == "flash" || kind(id) > 0 || body(id) > 0
     /** Ab bhi nahi bane. */
     val PENDING = SOON - EXTRA_COLOR.toSet() - SPATIAL.toSet()
     /** Shader ka number (1..19); 0 = pixel effect nahi. */
@@ -41,7 +46,7 @@ object Effects {
             "up" -> Triple(1.14 + jolt, .5, 1 - p)
             "down" -> Triple(1.14 + jolt, .5, p)
             "shake" -> shake(seconds).let { Triple(1.12 + jolt, it.first, it.second) }
-            "none", in COLOR, in SPATIAL -> Triple(1.0, .5, .5)
+            "none", in COLOR, in SPATIAL, in BODY -> Triple(1.0, .5, .5)
             else -> Triple(1.1, .5, .5)
         }
     }

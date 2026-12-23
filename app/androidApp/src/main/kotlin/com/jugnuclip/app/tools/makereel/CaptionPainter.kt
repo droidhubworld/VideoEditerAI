@@ -14,8 +14,7 @@ class CaptionPainter(private val w: Int, private val h: Int, private val look: C
     private val px = w * (if (h >= w) 0.062f else 0.038f) * look.size.toFloat()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = px
-        val face = when (look.font) { "serif" -> Typeface.SERIF; "mono" -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF }
-        typeface = Typeface.create(face, if (look.italic) Typeface.BOLD_ITALIC else Typeface.BOLD)
+        typeface = org.droidhubworld.timeline.ui.typefaceOf(look.font, true, look.italic)
         strokeJoin = Paint.Join.ROUND
         strokeWidth = px * 0.16f
     }

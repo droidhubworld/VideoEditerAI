@@ -40,7 +40,7 @@
 # timeline | Timeline and its rows | Timeline और उसकी पंक्तियाँ | m2-picked:0,520,390,254 | rows,trim,tzoom,add
 > The middle part. Here a video clip is selected. || बीच का हिस्सा। यहाँ एक video clip चुनी हुई है।
 189,528,12,242 | Playhead (blue line) | v | The moment you are looking at → stays in the middle, the timeline moves under it || जो पल आप देख रहे हैं → बीच में रहती है, timeline उसके नीचे चलती है
-26,578,24,26 | Eye | i | Hides an overlay row on the preview → in Text, Captions and Video rows it is Coming soon || Overlay की पंक्ति को preview पर छिपाता है → Text, Captions और Video की पंक्ति में अभी Coming soon है
+26,578,24,26 | Eye | i | Hides that row on the preview → tap again to show it || उस पंक्ति को preview पर छिपाता है → दोबारा दबाने पर दिखती है
 50,613,22,26 | Speaker (row) | i | Turns off the sound of the whole row → tap again to turn on || पूरी पंक्ति की आवाज़ बंद करता है → दोबारा दबाने पर चालू
 196,575,194,32 | Text strip (gold) | v | A title or text → tap to edit it || Title या text → बदलने के लिए दबाएँ
 196,610,194,32 | Overlay strip (purple) | v | Video, photo or sticker on top → tap to select, drag to move || ऊपर रखा video, photo या sticker → चुनने के लिए दबाएँ, खिसकाने के लिए खींचें
@@ -67,48 +67,79 @@
 281,780,46,52 | Beats | i | Finds the beat of the song → puts yellow marks to cut on || गाने की beat ढूँढता है → काटने के लिए पीले निशान लगाता है
 341,776,48,60 | More tools | i | Presets, Curves, Color wheels, Markers, Mixer and more → one sheet with all || Presets, Curves, Color wheels, Markers, Mixer और दूसरे → सब एक sheet में
 
-# clipbar1 | Bottom bar: clip selected (1) | नीचे की पट्टी: clip चुनी हुई (1) | m2-picked:0,774,390,70 | split,filters,effects,adjust
+# clipbar | Bottom bar: clip selected | नीचे की पट्टी: clip चुनी हुई | m12-clip-bar:0,774,390,70 | split,mbody
 > Tap a video clip. || Video clip दबाएँ।
 10,788,40,40 | ⌄ Back | i | Leaves the clip → the first bar comes back || Clip को छोड़ता है → पहली पट्टी वापस आती है
-60,780,50,52 | Split | i | Cuts at the playhead → works only when the playhead is inside the clip || Playhead पर काटता है → तभी चलता है जब playhead clip के अंदर हो
-126,780,58,52 | Delete | i | Removes the clip → the gap closes by itself || Clip हटाता है → ख़ाली जगह अपने आप भर जाती है
-196,780,58,52 | Filters | i | Ready colour looks → tap one, set Intensity || तैयार रंग → एक दबाएँ, Intensity बदलें
-266,780,58,52 | Effects | i | Movement and special looks → tap one, set the strength || चाल और ख़ास रूप → एक दबाएँ, ताक़त बदलें
-336,780,54,52 | Adjust | i | 13 light and colour controls → choose one and move the ruler || रोशनी और रंग के 13 control → एक चुनें और ruler चलाएँ
+50,780,48,56 | Split | i | Cuts at the playhead → works only when the playhead is inside the clip || Playhead पर काटता है → तभी चलता है जब playhead clip के अंदर हो
+99,780,48,56 | Delete | i | Removes the clip → the gap closes by itself || Clip हटाता है → ख़ाली जगह अपने आप भर जाती है
+148,780,46,56 | Edit | g | Speed, crop, rotate, replace, copy → opens these tools || Speed, crop, rotate, replace, copy → ये औज़ार खुलते हैं
+196,780,46,56 | Look | g | Filters, effects, background, mask → opens these tools || Filters, effects, background, mask → ये औज़ार खुलते हैं
+244,780,46,56 | Sound | g | Volume, cleanup, voice → not shown for a photo || Volume, cleanup, voice → photo पर नहीं दिखता
+292,780,46,56 | Motion | g | Animation, keyframe, stabilize → opens these tools || Animation, keyframe, stabilize → ये औज़ार खुलते हैं
+340,780,46,56 | Pro | g | Curves, markers, scene cuts, reframe → opens these tools || Curves, markers, scene cuts, reframe → ये औज़ार खुलते हैं
 
-# clipbar2 | Bottom bar: clip selected (2) | नीचे की पट्टी: clip चुनी हुई (2) | m4-bar-40:60,774,330,70 | removebg,transitions,volume,cleanup
-> Swipe the clip bar to the left. Opacity comes just before these. || Clip वाली पट्टी को बाएँ खिसकाएँ। Opacity इनसे ठीक पहले है।
-72,780,70,60 | Remove background | i | Removes what is behind a person, or a green screen → Cutout or Chroma key || व्यक्ति के पीछे का हिस्सा या green screen हटाता है → Cutout या Chroma key
-146,780,68,52 | Transitions | i | The change from one clip to the next → runs half before and half after the cut || एक clip से दूसरी clip में जाने का तरीका → cut से आधा पहले और आधा बाद चलता है
-230,780,66,52 | Volume | i | Loudness, fade and mute of this clip → 0 to 200% || इस clip की आवाज़, fade और mute → 0 से 200%
-298,780,70,60 | Audio cleanup | i | Removes fan and road noise → voice becomes clear || पंखे और सड़क का शोर हटाता है → आवाज़ साफ़ होती है
+# clipedit1 | Bottom bar: Edit (1) | नीचे की पट्टी: Edit (1) | m12-group-edit:0,774,390,70 | speed,crop,rotate,replace
+> Tap a clip → Edit. || Clip दबाएँ → Edit।
+10,788,40,40 | ‹ Back | i | Goes back → the five groups come back || वापस जाता है → पाँचों समूह फिर दिखते हैं
+54,780,62,56 | Speed | i | Makes the clip fast or slow → Normal or Curve || Clip तेज़ या धीमी करता है → Normal या Curve
+124,780,62,56 | Crop | i | Keeps only a part of the picture → drag the yellow corners || तस्वीर का सिर्फ़ एक हिस्सा रखता है → पीले कोने खींचें
+194,780,62,56 | Rotate | i | Turns and flips the clip → 90° or any angle || Clip घुमाता और पलटता है → 90° या कोई भी कोण
+264,780,62,56 | Replace | i | Puts another video in the same place → length and filter stay || उसी जगह दूसरा video रखता है → लंबाई और filter वही रहते हैं
 
-# clipbar3 | Bottom bar: clip selected (3) | नीचे की पट्टी: clip चुनी हुई (3) | m4-bar-60:90,774,300,70 | voicefx,extract,speed
-> Swipe further to the left. || और बाएँ खिसकाएँ।
-167,780,70,60 | Voice effects | i | Changes the voice: robot, chipmunk, echo → tap one and listen || आवाज़ बदलता है: robot, chipmunk, echo → एक दबाएँ और सुनें
-237,780,70,60 | Extract audio | i | Takes the sound out of the video → a separate green strip appears || Video की आवाज़ अलग करता है → अलग हरी पट्टी आती है
-322,780,66,52 | Speed | i | Makes the clip fast or slow → Normal or Curve || Clip तेज़ या धीमी करता है → Normal या Curve
+# clipedit2 | Bottom bar: Edit (2) | नीचे की पट्टी: Edit (2) | m12-group-edit2:0,774,390,70 | duplicate,titles,reverse
+> Swipe the same bar to the left. || उसी पट्टी को बाएँ खिसकाएँ।
+10,788,40,40 | ‹ Back | i | Goes back → the five groups come back || वापस जाता है → पाँचों समूह फिर दिखते हैं
+64,780,62,56 | Duplicate | i | Makes the same clip once more → it comes right after || वही clip एक बार और बनाता है → ठीक बाद में आती है
+134,780,62,56 | Titles | i | A title only on this clip → as long as the clip || सिर्फ़ इस clip पर title → clip जितना लंबा
+204,780,62,56 | Reverse | i | Plays the clip from end to start → wait for the progress to finish || Clip को अंत से शुरू की ओर चलाता है → progress पूरा होने तक रुकें
+272,780,66,56 | Rearrange | i | Changes the order of clips → hold and drag || Clips का क्रम बदलता है → दबाकर रखें और खींचें
 
-# clipbar4 | Bottom bar: clip selected (4) | नीचे की पट्टी: clip चुनी हुई (4) | m4-bar-89:90,774,300,70 | reverse,rotate,replace,rearrange
-> Swipe further to the left. || और बाएँ खिसकाएँ।
-97,780,66,52 | Reverse | i | Plays the clip from end to start → wait for the progress to finish || Clip को अंत से शुरू की ओर चलाता है → progress पूरा होने तक रुकें
-167,780,66,52 | Rotate | i | Turns and flips the clip → 90° or any angle || Clip घुमाता और पलटता है → 90° या कोई भी कोण
-237,780,66,52 | Replace | i | Puts another video in the same place → length and filter stay || उसी जगह दूसरा video रखता है → लंबाई और filter वही रहते हैं
-306,780,70,52 | Rearrange | i | Changes the order of clips → hold and drag || Clips का क्रम बदलता है → दबाकर रखें और खींचें
+# clipedit3 | Bottom bar: Edit (3) | नीचे की पट्टी: Edit (3) | m12-group-edit3:0,774,390,70 | rearrange,freeze,duplicate
+> Swipe the same bar to the left. || उसी पट्टी को बाएँ खिसकाएँ।
+10,788,40,40 | ‹ Back | i | Goes back → the five groups come back || वापस जाता है → पाँचों समूह फिर दिखते हैं
+174,780,70,56 | Freeze frame | i | Holds the picture → a 3 second photo clip is added at the playhead || तस्वीर रोकता है → playhead पर 3 सेकंड की photo clip जुड़ती है
+255,780,60,56 | Copy | i | Remembers the clip with all settings → "Copied" shows || Clip को सारी setting के साथ याद रखता है → "Copied" दिखता है
+325,780,60,56 | Paste | i | Puts the copied thing at the playhead → dim until you copy something || Copy की हुई चीज़ playhead पर रखता है → जब तक कुछ copy न हो, धुंधला
 
-# clipbar5 | Bottom bar: clip selected (5) | नीचे की पट्टी: clip चुनी हुई (5) | m5-bar-130:50,774,290,70 | animation,crop,mask,titles
-> Swipe further to the left. || और बाएँ खिसकाएँ।
-55,780,66,52 | Animation | i | How the clip comes in and goes out → In, Out and Combo || Clip कैसे आए और कैसे जाए → In, Out और Combo
-125,780,66,52 | Crop | i | Keeps only a part of the picture → drag the yellow corners || तस्वीर का सिर्फ़ एक हिस्सा रखता है → पीले कोने खींचें
-195,780,66,52 | Mask | i | Shows the clip inside a shape → circle, heart, star and more || Clip को किसी आकार के अंदर दिखाता है → गोला, दिल, तारा और दूसरे
-265,780,66,52 | Titles | i | A title only on this clip → as long as the clip || सिर्फ़ इस clip पर title → clip जितना लंबा
+# cliplook1 | Bottom bar: Look (1) | नीचे की पट्टी: Look (1) | m12-group-look:0,774,390,70 | filters,adjust,effects,transitions
+> Tap a clip → Look. || Clip दबाएँ → Look।
+10,788,40,40 | ‹ Back | i | Goes back → the five groups come back || वापस जाता है → पाँचों समूह फिर दिखते हैं
+54,780,62,56 | Filters | i | Ready colour looks → tap one, set Intensity || तैयार रंग → एक दबाएँ, Intensity बदलें
+124,780,62,56 | Adjust | i | 13 light and colour controls → choose one and move the ruler || रोशनी और रंग के 13 control → एक चुनें और ruler चलाएँ
+194,780,62,56 | Effects | i | Movement and special looks → tap one, set the strength || चाल और ख़ास रूप → एक दबाएँ, ताक़त बदलें
+262,780,66,56 | Transitions | i | The change from one clip to the next → runs half before and half after the cut || एक clip से दूसरी clip में जाने का तरीका → cut से आधा पहले, आधा बाद
 
-# clipbar6 | Bottom bar: clip selected (6) | नीचे की पट्टी: clip चुनी हुई (6) | m11-bar:50,774,340,70 | keyframe,freeze,duplicate
-> Swipe further to the left. || और बाएँ खिसकाएँ।
-134,780,68,52 | Keyframe | i | Makes the clip move from one place to another → opens the Keyframe sheet || Clip को एक जगह से दूसरी जगह चलाता है → Keyframe की sheet खुलती है
-203,780,80,52 | Freeze frame | i | Holds the picture → a 3 second photo clip is added at the playhead || तस्वीर रोकता है → playhead पर 3 सेकंड की photo clip जुड़ती है
-286,780,66,52 | Copy | i | Remembers the clip with all settings → "Copied" shows || Clip को सारी setting के साथ याद रखता है → "Copied" दिखता है
-364,780,26,52 | Paste | i | Puts the copied thing at the playhead → dim until you copy something || Copy की हुई चीज़ playhead पर रखता है → जब तक कुछ copy न हो, धुंधला रहता है
+# cliplook2 | Bottom bar: Look (2) | नीचे की पट्टी: Look (2) | m12-group-look3:0,774,390,70 | removebg,opacity,mask,mpresets
+> Swipe the same bar to the left. || उसी पट्टी को बाएँ खिसकाएँ।
+10,788,40,40 | ‹ Back | i | Goes back → the five groups come back || वापस जाता है → पाँचों समूह फिर दिखते हैं
+109,780,64,56 | Face retouch | i | Makes the skin smooth → move the ruler || त्वचा को मुलायम करता है → ruler चलाएँ
+178,780,70,56 | Remove background | i | Removes what is behind a person, or a green screen → Cutout or Chroma key || व्यक्ति के पीछे का हिस्सा या green screen हटाता है → Cutout या Chroma key
+254,780,62,56 | Opacity | i | How much you can see through the clip → 0 to 100% || Clip कितनी आर-पार दिखे → 0 से 100%
+325,780,60,56 | Mask | i | Shows the clip inside a shape → circle, heart, star and more || Clip को किसी आकार के अंदर दिखाता है → गोला, दिल, तारा और दूसरे
+
+# clipsound | Bottom bar: Sound | नीचे की पट्टी: Sound | m12-group-sound:0,774,390,70 | volume,cleanup,voicefx,extract
+> Tap a clip → Sound. || Clip दबाएँ → Sound।
+10,788,40,40 | ‹ Back | i | Goes back → the five groups come back || वापस जाता है → पाँचों समूह फिर दिखते हैं
+54,780,62,56 | Volume | i | Loudness, fade and mute of this clip → 0 to 200% || इस clip की आवाज़, fade और mute → 0 से 200%
+122,780,66,56 | Audio cleanup | i | Removes fan and road noise → voice becomes clear || पंखे और सड़क का शोर हटाता है → आवाज़ साफ़ होती है
+192,780,66,56 | Voice effects | i | Changes the voice: robot, chipmunk, echo → tap one and listen || आवाज़ बदलता है: robot, chipmunk, echo → एक दबाएँ और सुनें
+262,780,66,56 | Extract audio | i | Takes the sound out of the video → a separate green strip appears || Video की आवाज़ अलग करता है → अलग हरी पट्टी आती है
+
+# clipmotion | Bottom bar: Motion | नीचे की पट्टी: Motion | m12-group-motion:0,774,390,70 | animation,keyframe,msteady
+> Tap a clip → Motion. || Clip दबाएँ → Motion।
+10,788,40,40 | ‹ Back | i | Goes back → the five groups come back || वापस जाता है → पाँचों समूह फिर दिखते हैं
+54,780,62,56 | Animation | i | How the clip comes in and goes out → In, Out and Combo || Clip कैसे आए और कैसे जाए → In, Out और Combo
+122,780,66,56 | Keyframe | i | Makes the clip move from one place to another → opens the Keyframe sheet || Clip को एक जगह से दूसरी जगह चलाता है → Keyframe की sheet खुलती है
+194,780,62,56 | Stabilize | i | Makes a shaky video steady → choose the strength and wait || हिलते video को स्थिर करता है → ताक़त चुनें और रुकें
+262,780,66,56 | Motion blur | i | Fast movement looks soft → move the ruler || तेज़ चाल मुलायम दिखती है → ruler चलाएँ
+
+# clippro | Bottom bar: Pro | नीचे की पट्टी: Pro | m12-group-pro:0,774,390,70 | mcurves,mmarkers,mfollow
+> Tap a clip → Pro. || Clip दबाएँ → Pro।
+10,788,40,40 | ‹ Back | i | Goes back → the five groups come back || वापस जाता है → पाँचों समूह फिर दिखते हैं
+53,780,72,56 | Color curves | i | Changes light and colour with a line → drag the points || एक रेखा से रोशनी और रंग बदलता है → बिंदु खींचें
+132,780,62,56 | Markers | i | Marks with names on the timeline → tap one to go there || Timeline पर नाम वाले निशान → दबाने से वहाँ पहुँचें
+200,780,66,56 | Scene cuts | i | Finds where the shot changes → cuts there || Shot कहाँ बदलता है ढूँढता है → वहीं काटता है
+272,780,62,56 | Reframe | i | Same video for 9:16, 1:1, 16:9 → opens the Ratio sheet || वही video 9:16, 1:1, 16:9 के लिए → Ratio की sheet खुलती है
 
 # sheet | Every sheet: common buttons | हर sheet: एक जैसे button | m3-filters:0,400,390,150 | filters
 > Open any tool. These are the same in all sheets. || कोई भी tool खोलें। ये हर sheet में एक जैसे हैं।
@@ -119,32 +150,32 @@
 303,471,75,30 | ✓ Done | i | Keeps the change and closes → the whole change is one Undo || बदलाव रखकर बंद करता है → पूरा बदलाव एक Undo में
 
 # filters | Filters | Filters | m3-filters:0,448,390,396 | filters
-> Select a clip → Filters. || Clip चुनें → Filters।
+> Select a clip → Look → Filters. || Clip चुनें → Look → Filters।
 10,518,380,28 | Groups | g | All, Warm, Cool, B&W, Vintage, Vivid → shows only that kind || All, Warm, Cool, B&W, Vintage, Vivid → सिर्फ़ वही तरह दिखाता है
 12,558,366,22 | Intensity | s | How strong the filter is → 0 is the original || Filter कितना तेज़ हो → 0 पर असली तस्वीर
 12,594,366,184 | Filter tiles | g | Each tile shows your own picture → yellow border and ✓ is the chosen one || हर tile पर आपकी ही तस्वीर → पीला border और ✓ वाला चुना हुआ है
 
 # effects | Effects | Effects | m3-effects:0,448,390,396 | effects
-> Select a clip → Effects. || Clip चुनें → Effects।
-10,518,380,28 | Groups | g | Trending, Video Effects, Glitch and more → Body Effects is Coming soon || Trending, Video Effects, Glitch और दूसरे → Body Effects अभी Coming soon है
+> Select a clip → Look → Effects. || Clip चुनें → Look → Effects।
+10,518,380,28 | Groups | g | Trending, Video Effects, Glitch and more → Body Effects need a person in the video || Trending, Video Effects, Glitch और दूसरे → Body Effects के लिए video में व्यक्ति चाहिए
 12,550,366,42 | Speed / Intensity | s | How strong or fast the effect is → changes while it plays || Effect कितना तेज़ हो → चलते-चलते बदलता है
 12,608,366,236 | Effect tiles | g | None and all effects → tap one, it plays at once || None और सारे effect → एक दबाएँ, तुरंत चलकर दिखता है
 
 # adjust | Adjust | Adjust | m3-adjust:0,490,390,354 | adjust
-> Select a clip → Adjust. || Clip चुनें → Adjust।
+> Select a clip → Look → Adjust. || Clip चुनें → Look → Adjust।
 30,564,340,74 | Control picker | g | Brightness, Contrast and 11 more → swipe; the one in the ring is chosen || Brightness, Contrast और 11 दूसरे → swipe करें; घेरे वाला चुना हुआ है
 28,650,344,30 | Ruler | s | −100 to +100; Sharpen and Vignette start from 0 → drag left or right || −100 से +100; Sharpen और Vignette 0 से शुरू → बाएँ या दाएँ खींचें
 180,690,40,18 | Value | v | The number now → 0 means no change || अभी का अंक → 0 मतलब कोई बदलाव नहीं
 301,713,73,28 | ↺ Reset | i | Brings back 0 → original look || वापस 0 करता है → असली रूप
 
 # opacity | Opacity | Opacity | m3-opacity:0,490,390,354 | opacity
-> Select a clip → Opacity. || Clip चुनें → Opacity।
+> Select a clip → Look → Opacity. || Clip चुनें → Look → Opacity।
 14,592,360,14 | See-through bar | v | From see-through to solid → only shows || आर-पार दिखने से पूरा दिखने तक → सिर्फ़ दिखाता है
 18,622,354,40 | Ruler | s | How much the clip can be seen → 0% hides it; sticks at 50% || Clip कितनी दिखे → 0% पर छिप जाती है; 50% पर चिपकता है
 301,692,73,28 | ↺ Reset | i | Back to 100% → fully visible || वापस 100% → पूरी दिखती है
 
 # removebg | Remove background | Background हटाना | m3-background | removebg
-> Select a clip → Remove background. || Clip चुनें → Remove background।
+> Select a clip → Look → Remove background. || Clip चुनें → Look → Remove background।
 46,56,82,82 | Colour dropper (ring) | i | Picks the colour to remove → drag it over the green || हटाने वाला रंग चुनता है → उसे हरे रंग पर खींचें
 16,332,352,18 | Seek bar | s | Moves to another moment → drag the dot || दूसरे पल पर ले जाता है → बिंदु खींचें
 180,362,30,22 | Play | i | Plays the result → tap to stop || नतीजा चलाकर दिखाता है → रोकने के लिए दबाएँ
@@ -168,7 +199,7 @@
 303,764,73,28 | ↺ Reset | i | Back to the normal length → 0.5s || सामान्य लंबाई पर वापस → 0.5s
 
 # crop | Crop | Crop | m3-crop | crop
-> Select a clip → Crop. || Clip चुनें → Crop।
+> Select a clip → Edit → Crop. || Clip चुनें → Edit → Crop।
 16,180,358,202 | Crop frame | i | What stays in the picture → drag corners and edges, pinch to zoom || तस्वीर में क्या रहेगा → कोने और किनारे खींचें, zoom के लिए pinch करें
 24,568,352,22 | Play and seek | s | See other moments with this crop → drag the dot || इसी crop के साथ दूसरे पल देखें → बिंदु खींचें
 12,667,378,53 | Shapes | g | Original, Free, 9:16, 16:9, 1:1, 4:5 → the frame takes that shape || Original, Free, 9:16, 16:9, 1:1, 4:5 → frame वही आकार लेता है
@@ -177,18 +208,18 @@
 303,801,73,28 | ↺ Reset | i | Full picture again → crop is removed || फिर से पूरी तस्वीर → crop हट जाता है
 
 # rotate | Rotate | Rotate | m3-rotate | rotate
-> Select a clip → Rotate. || Clip चुनें → Rotate।
+> Select a clip → Edit → Rotate. || Clip चुनें → Edit → Rotate।
 52,16,286,504 | Picture | i | Shows the turned picture → turn with two fingers || घूमी हुई तस्वीर दिखाता है → दो उँगली से घुमाएँ
 12,660,85,60 | 90° Left | i | Turns left by a quarter → four taps come back || बाईं ओर एक चौथाई घुमाता है → चार बार में वापस वहीं
 105,660,85,60 | 90° Right | i | Turns right by a quarter → four taps come back || दाईं ओर एक चौथाई घुमाता है → चार बार में वापस वहीं
 198,660,86,60 | Flip H | i | Left becomes right → like a mirror || बायाँ दायाँ हो जाता है → शीशे की तरह
 292,660,86,60 | Flip V | i | Top becomes bottom → upside down || ऊपर नीचे हो जाता है → उल्टा
 14,732,360,58 | Angle | s | −45° to +45° → makes a tilted video straight || −45° से +45° → टेढ़े video को सीधा करता है
-14,799,128,32 | Auto-Level | t | Will make the picture straight by itself → Coming soon || तस्वीर अपने आप सीधी करेगा → अभी Coming soon
+14,799,128,32 | Auto-Level | t | Makes the picture straight by itself → the angle changes || तस्वीर अपने आप सीधी करता है → कोण बदलता है
 303,801,73,28 | ↺ Reset | i | Back to 0° → all turns are removed || वापस 0° → सारे घुमाव हट जाते हैं
 
 # mask | Mask | Mask | m3-mask | mask
-> Select a clip → Mask. || Clip चुनें → Mask।
+> Select a clip → Look → Mask. || Clip चुनें → Look → Mask।
 283,54,32,32 | ↻ Rotate button | i | Turns the mask → drag it round; sticks at 0° and 90° || Mask घुमाता है → गोल-गोल खींचें; 0° और 90° पर चिपकता है
 184,76,24,24 | Size dot | i | Makes the mask taller or wider → drag it || Mask को लंबा या चौड़ा करता है → उसे खींचें
 184,208,24,24 | Centre | i | Moves the mask → drag anywhere inside || Mask खिसकाता है → अंदर कहीं से भी खींचें
@@ -202,7 +233,7 @@
 303,717,73,28 | ↺ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
 
 # volume | Volume | Volume | m4-volume:0,420,390,424 | volume
-> Select a clip → Volume. || Clip चुनें → Volume।
+> Select a clip → Sound → Volume. || Clip चुनें → Sound → Volume।
 14,486,362,80 | Volume | s | Loudness of the clip → 100% is the original, 200% double || Clip की आवाज़ → 100% असली, 200% दोगुनी
 14,576,362,62 | Fade In | s | The sound comes up slowly → 0 to 5 seconds || आवाज़ धीरे-धीरे आती है → 0 से 5 सेकंड
 14,644,362,62 | Fade Out | s | The sound goes away slowly → 0 to 5 seconds || आवाज़ धीरे-धीरे जाती है → 0 से 5 सेकंड
@@ -210,7 +241,7 @@
 303,722,73,28 | ↺ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
 
 # cleanup | Audio cleanup | Audio cleanup | m4-cleanup:0,404,390,360 | cleanup
-> Select a clip → Audio cleanup. || Clip चुनें → Audio cleanup।
+> Select a clip → Sound → Audio cleanup. || Clip चुनें → Sound → Audio cleanup।
 14,470,230,42 | Status | v | Tells if noise removal is on → green dot is on || शोर हटाना चालू है या नहीं → हरा बिंदु मतलब चालू
 253,475,116,32 | Compare | t | Plays the original sound → turn off to hear the clean one || असली आवाज़ सुनाता है → साफ़ वाली सुनने के लिए बंद करें
 14,521,362,52 | Wave | v | The cleaned sound → only shows || साफ़ की हुई आवाज़ → सिर्फ़ दिखाता है
@@ -220,48 +251,50 @@
 303,722,73,28 | ↺ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
 
 # voicefx | Voice effects | Voice effects | m4-voice:0,390,390,454 | voicefx
-> Select a clip → Voice effects. || Clip चुनें → Voice effects।
+> Select a clip → Sound → Voice effects. || Clip चुनें → Sound → Voice effects।
 10,452,344,28 | Groups | g | Preset, Funny, Synth, Sci-Fi, Ambient → shows that kind || Preset, Funny, Synth, Sci-Fi, Ambient → वही तरह दिखाता है
 12,494,366,214 | Voice tiles | g | Deep, Chipmunk, Robot, Echo and more → None brings the original back || Deep, Chipmunk, Robot, Echo और दूसरे → None से असली आवाज़ वापस
 14,794,362,48 | Pitch shift | s | Makes the voice thin or deep → −12 deep, +12 thin || आवाज़ पतली या भारी करता है → −12 भारी, +12 पतली
 303,763,73,28 | ↺ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
 
-# speed | Speed: Normal | Speed: Normal | m4-speed:0,404,390,300 | speed
-> Select a clip → Speed. || Clip चुनें → Speed।
+# speed | Speed: Normal | Speed: Normal | m4-speed:0,404,390,340 | speed
+> Select a clip → Edit → Speed. || Clip चुनें → Edit → Speed।
 50,470,100,26 | Normal tab | g | One speed for the whole clip → Curve is next to it || पूरी clip की एक ही रफ़्तार → Curve उसके पास है
 22,550,350,42 | Speed ruler | s | 0.1x slow to fast → 1x is normal || 0.1x धीमा से तेज़ तक → 1x सामान्य
-77,598,240,28 | Quick speeds | g | 0.5x, 1x, 2x, 5x → 10x is Coming soon || 0.5x, 1x, 2x, 5x → 10x अभी Coming soon है
+77,598,240,28 | Quick speeds | g | 0.5x, 1x, 2x, 5x, 10x → the clip gets shorter or longer || 0.5x, 1x, 2x, 5x, 10x → clip छोटी या लंबी होती है
 134,630,130,16 | Duration | v | Old length → new length || पुरानी लंबाई → नई लंबाई
-14,655,127,32 | Keep pitch | t | Voice stays the same when fast → off: the voice gets thin || तेज़ करने पर भी आवाज़ वही → बंद: आवाज़ पतली हो जाती है
-303,658,73,28 | ↺ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
+14,653,180,32 | Smooth slow motion | t | Makes new pictures in between so slow motion does not jump → only when the clip is slower than 1x || बीच की नई तस्वीरें बनाता है ताकि slow motion रुके नहीं → सिर्फ़ जब clip 1x से धीमी हो
+14,695,127,32 | Keep pitch | t | Voice stays the same when fast → off: the voice gets thin || तेज़ करने पर भी आवाज़ वही → बंद: आवाज़ पतली हो जाती है
+303,697,73,28 | ↺ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
 
-# curve | Speed: Curve | Speed: Curve | m4-curve:0,404,390,410 | speed
+# curve | Speed: Curve | Speed: Curve | m4-curve:0,404,390,440 | speed
 > Speed → Curve. || Speed → Curve।
 40,502,336,150 | Speed graph | i | Fast and slow inside one clip → drag a dot up for fast, down for slow || एक ही clip में तेज़ और धीमा → बिंदु ऊपर तेज़, नीचे धीमा
 40,660,90,28 | + Add point | i | One more dot at the playhead → more places to change || Playhead पर एक और बिंदु → बदलने की और जगह
 140,660,80,28 | − Remove | i | Removes the chosen dot → dim when no dot is chosen || चुना हुआ बिंदु हटाता है → कोई बिंदु न चुना हो तो धुंधला
 10,696,380,28 | Ready curves | g | Montage, Hero, Bullet, Jump cut and more → tap one to use it || Montage, Hero, Bullet, Jump cut और दूसरे → लगाने के लिए एक दबाएँ
-303,766,73,28 | ↺ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
-14,765,127,32 | Keep pitch | t | Voice stays the same when fast → off: the voice gets thin || तेज़ करने पर भी आवाज़ वही → बंद: आवाज़ पतली हो जाती है
+303,802,73,28 | ↺ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
+14,758,180,32 | Smooth slow motion | t | Makes new pictures in between so slow motion does not jump → only when the clip is slower than 1x || बीच की नई तस्वीरें बनाता है ताकि slow motion रुके नहीं → सिर्फ़ जब clip 1x से धीमी हो
+14,800,127,32 | Keep pitch | t | Voice stays the same when fast → off: the voice gets thin || तेज़ करने पर भी आवाज़ वही → बंद: आवाज़ पतली हो जाती है
 
 # reverse | Reverse | Reverse | m4-reverse:0,430,390,310 | reverse
-> Select a clip → Reverse. || Clip चुनें → Reverse।
+> Select a clip → Edit → Reverse. || Clip चुनें → Edit → Reverse।
 301,503,71,28 | Preview | i | Plays the reversed clip → from its start || उल्टी clip चलाता है → उसके शुरू से
-14,628,177,34 | Reverse audio | t | Sound also goes backwards → off: normal sound || आवाज़ भी उल्टी चलती है → बंद: सीधी आवाज़
+14,628,177,34 | Reverse audio | t | Sound goes backwards with the video → turn it off to keep the sound straight || Video के साथ आवाज़ भी उल्टी चलती है → बंद करें तो आवाज़ सीधी रहती है
 199,628,177,34 | Mute audio | t | No sound from this clip → only the picture || इस clip की आवाज़ बंद → सिर्फ़ तस्वीर
 14,682,144,34 | Original order | t | Plays forward again → nothing is lost || फिर से सीधा चलाता है → कुछ नहीं खोता
 303,685,73,28 | ↺ Reset | i | All settings here go back → as when nothing was changed || यहाँ की सारी setting वापस → जैसे कुछ बदला ही न हो
 
 # extract | Extract audio | Extract audio | m4-extract:0,430,390,320 | extract
-> Select a clip → Extract audio. || Clip चुनें → Extract audio।
+> Select a clip → Sound → Extract audio. || Clip चुनें → Sound → Extract audio।
 226,500,142,32 | Mute original | t | Stops the sound in the video → so you do not hear it twice || Video की आवाज़ बंद करता है → ताकि दो बार सुनाई न दे
-14,548,362,90 | Video and sound | v | Top: video, bottom: the separate sound → only shows || ऊपर video, नीचे अलग की हुई आवाज़ → सिर्फ़ दिखाता है
-62,650,180,28 | Format | g | AAC works → MP3 and WAV are Coming soon || AAC चलता है → MP3 और WAV अभी Coming soon हैं
-14,698,164,32 | Keep video audio | t | The video keeps its sound too → both play || Video में भी आवाज़ रहती है → दोनों चलती हैं
-258,699,118,28 | Undo extract | i | Puts it back as it was → the green strip goes away || पहले जैसा करता है → हरी पट्टी हट जाती है
+14,552,362,94 | Video and sound | v | Top: video, bottom: the separate sound → only shows || ऊपर video, नीचे अलग की हुई आवाज़ → सिर्फ़ दिखाता है
+62,660,208,28 | Format | g | Kind of sound file: AAC, WAV or MP3 → MP3 opens everywhere || आवाज़ की file किस तरह की बने: AAC, WAV या MP3 → MP3 हर जगह खुलती है
+14,706,164,34 | Keep video audio | t | The video keeps its sound too → both play || Video में भी आवाज़ रहती है → दोनों चलती हैं
+258,707,118,32 | Undo extract | i | Puts it back as it was → the green strip goes away || पहले जैसा करता है → हरी पट्टी हट जाती है
 
 # order | Rearrange | Rearrange | m4-order:0,495,390,290 | rearrange
-> Select a clip → Rearrange. || Clip चुनें → Rearrange।
+> Select a clip → Edit → Rearrange. || Clip चुनें → Edit → Rearrange।
 174,516,120,24 | Show numbers | t | Shows #1, #2 on the clips → only for seeing || Clip पर #1, #2 दिखाता है → सिर्फ़ देखने के लिए
 14,610,146,98 | Clip cards | i | All clips in order → hold one and drag it || सारी clips क्रम में → एक को दबाकर रखें और खींचें
 14,724,120,28 | Sort by name | i | Puts clips in A to Z order → by file name || Clips को A से Z क्रम में रखता है → file के नाम से
@@ -276,7 +309,7 @@
 14,450,376,28 | Tabs | g | Font, Style, Color, Animation, Bubble, Effects, Shadow → swipe for more || Font, Style, Color, Animation, Bubble, Effects, Shadow → और के लिए swipe करें
 14,484,362,34 | Search fonts | i | Finds a font by name → list gets short || नाम से font ढूँढता है → सूची छोटी होती है
 14,545,362,160 | Fonts on this phone | g | Sans, Serif, Mono, Script → ✓ is the chosen one || Sans, Serif, Mono, Script → ✓ वाला चुना हुआ है
-14,720,362,124 | More fonts | g | Other fonts → Coming soon || दूसरे font → अभी Coming soon
+14,720,362,124 | More fonts | g | More fonts, Hindi too → the text changes at once || और font, हिंदी वाले भी → text तुरंत बदलता है
 
 # textanim | Add Text: Animation | Add Text: Animation | m5-animation:0,350,390,440 | textfx
 > Text → Animation. || Text → Animation।
@@ -292,7 +325,7 @@
 14,804,362,20 | Padding | s | Space around the words → more makes a bigger box || शब्दों के चारों ओर जगह → ज़्यादा से बड़ा डिब्बा
 
 # titles | Titles: Style | Titles: Style | m5-titles-style:0,390,390,454 | titles
-> Select a clip → Titles. || Clip चुनें → Titles।
+> Select a clip → Edit → Titles. || Clip चुनें → Edit → Titles।
 10,446,370,30 | Tabs | g | Templates, Fonts, Style, Animation → start with Templates || Templates, Fonts, Style, Animation → Templates से शुरू करें
 12,489,330,28 | What to colour | g | Text color, Outline, Shadow, Background → the colours below go to it || Text color, Outline, Shadow, Background → नीचे का रंग इसी पर लगता है
 12,526,286,34 | Colours | g | Ready colours → tap a circle || तैयार रंग → गोला दबाएँ
@@ -404,15 +437,16 @@
 14,686,362,12 | Rainbow bar | s | Chooses the colour → drag || रंग चुनता है → खींचें
 14,716,362,20 | Opacity | s | How strong the colour is → 100% is full || रंग कितना गहरा → 100% मतलब पूरा
 
-# ratio | Aspect ratio | Aspect ratio | m9-ratio:0,470,390,290 | ratio
+# ratio | Aspect ratio | Aspect ratio | m9-ratio:0,470,390,340 | ratio,mfollow
 > Bottom bar → Ratio. || नीचे की पट्टी → Ratio।
 18,534,372,94 | Shapes | g | 9:16 Reels, 1:1 Post, 16:9 YouTube → Original is like your first video || 9:16 Reels, 1:1 Post, 16:9 YouTube → Original आपके पहले video जैसा
-14,654,180,34 | Fit (whole video) | i | Shows the whole video → empty sides may show || पूरा video दिखाता है → किनारे ख़ाली दिख सकते हैं
-195,655,178,31 | Fill (whole screen) | i | Fills the whole frame → sides may be cut || पूरा frame भरता है → किनारे कट सकते हैं
-14,698,362,46 | Apply to all clips | t | Fit or Fill on every clip → off: only this clip || हर clip पर Fit या Fill → बंद: सिर्फ़ यही clip
+14,632,362,46 | Follow the face | t | The frame moves with the person → wait the first time || Frame व्यक्ति के साथ चलता है → पहली बार थोड़ा रुकें
+14,710,180,34 | Fit (whole video) | i | Shows the whole video → empty sides may show || पूरा video दिखाता है → किनारे ख़ाली दिख सकते हैं
+195,711,178,32 | Fill (whole screen) | i | Fills the whole frame → sides may be cut || पूरा frame भरता है → किनारे कट सकते हैं
+14,754,362,46 | Apply to all clips | t | Fit or Fill on every clip → off: only this clip || हर clip पर Fit या Fill → बंद: सिर्फ़ यही clip
 
 # keyframe | Keyframe | Keyframe | m10-keys | keyframe,mtune
-> Select a clip → Keyframe. || Clip चुनें → Keyframe।
+> Select a clip → Motion → Keyframe. || Clip चुनें → Motion → Keyframe।
 146,104,100,166 | Path | v | Dashed line shows where the clip goes → from ◆ to ◆ || टूटी रेखा बताती है clip कहाँ जाएगी → ◆ से ◆ तक
 205,448,90,27 | + Add / − Remove ◆ | i | Keyframe at the playhead → adds or removes || Playhead पर keyframe → लगाता या हटाता है
 10,488,330,28 | Tabs | g | Position, Scale, Rotation, Opacity, Volume → what should change || Position, Scale, Rotation, Opacity, Volume → क्या बदलना है

@@ -99,6 +99,7 @@ internal fun MenuRow(menus: List<Pair<String, List<MenuEntry>>>) {
     var over by remember { mutableStateOf(-1) }
     var closed by remember { mutableStateOf(-1) }   // khule naam par dobara click = band (popup pehle hi band kar chuka hota hai)
     DisposableEffect(Unit) { onDispose { DeskLayout.menu = -1 } }
+    org.droidhubworld.timeline.preview.PanelBackHandler(DeskLayout.menu >= 0) { DeskLayout.menu = -1 }   // tablet ka Back
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp)) {
         menus.forEachIndexed { i, (title, items) ->
             val on = DeskLayout.menu == i
@@ -121,6 +122,7 @@ internal fun MenuRow(menus: List<Pair<String, List<MenuEntry>>>) {
 
 /**
  * Mouse ka daayan button (Mac par Ctrl + click bhi). `deep` = andar walon se pehle; false = tabhi jab andar kisi ne na liya ho.
+ * Tablet par: der tak dabao aur bina hilaye chhodo (hilane par khinchna, `mouseDrag`).
  * `onMenu` ko poori window me jagah milti hai; baayen wale kaam us click par nahi chalte.
  */
 @Composable
@@ -129,10 +131,26 @@ internal fun Modifier.rightClick(deep: Boolean = true, onMenu: (inside: Offset, 
     val box = remember { arrayOfNulls<LayoutCoordinates>(1) }
     return onGloballyPositioned { box[0] = it }.pointerInput(Unit) {
         awaitPointerEventScope {
+            var press: PointerInputChange? = null   // ungli jo abhi hili nahi
             var held = false   // chhodne tak neeche ke khinchne / click wale kaam kuchh na dekhein
             while (true) {
                 val e = awaitPointerEvent(if (deep) PointerEventPass.Initial else PointerEventPass.Main)
                 val change = e.changes.firstOrNull() ?: continue
+                if (change.type == PointerType.Touch) {
+                    val first = press
+                    when {
+                        e.type == PointerEventType.Press -> press = change.takeIf { e.changes.size == 1 && (deep || !change.isConsumed) }
+                        first == null -> Unit
+                        (change.position - first.position).getDistance() > viewConfiguration.touchSlop -> press = null
+                        e.type == PointerEventType.Release -> {
+                            press = null
+                            if (change.uptimeMillis - first.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) {
+                                change.consume(); act(change.position, box[0]?.takeIf { it.isAttached }?.localToWindow(change.position) ?: change.position)
+                            }
+                        }
+                    }
+                    continue
+                }
                 if (e.type == PointerEventType.Press && (deep || !change.isConsumed) && (e.buttons.isSecondaryPressed || DeskSystem.os == DeskOs.MAC && e.buttons.isPrimaryPressed && e.keyboardModifiers.isCtrlPressed)) {
                     held = true
                     act(change.position, box[0]?.takeIf { it.isAttached }?.localToWindow(change.position) ?: change.position)

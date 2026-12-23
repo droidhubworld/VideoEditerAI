@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.desktop
 
+import org.droidhubworld.timeline.host.AppHelp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,7 +28,6 @@ import org.droidhubworld.timeline.host.NativeMenu
 import org.droidhubworld.timeline.ui.Ed
 import org.droidhubworld.timeline.ui.EdIcon
 import org.droidhubworld.timeline.ui.Icon
-import org.droidhubworld.timeline.ui.mobile.LocalToolGrid
 
 /** Editor ke tukde (phone wale hi): desktop inhe sirf alag jagah rakhta hai, isliye dono me ek se option. */
 internal class DesktopSlots(
@@ -89,7 +89,7 @@ internal fun DesktopFrame(
                 }
                 if (inspector && stage) Splitter(false, { d -> DeskLayout.rightWidth = (right.value - d).coerceIn(280f, widest.value) }, onSized)
                 if (inspector) Box((if (stage || media) Modifier.width(right) else Modifier.weight(1f)).fillMaxHeight().deskPanel().locked(recording)) {
-                    CompositionLocalProvider(LocalToolGrid provides true) { slots.inspector() }
+                    slots.inspector()
                     slots.panelLayer()
                 }
             }
@@ -129,10 +129,15 @@ private fun Header(project: DesktopProject?, dirty: Boolean, export: MenuEntry, 
                 project.onNew?.let { Chip("＋ ${s.newProject}", onClick = it) }
             }
         }
-        Chip("${n[4]}  ▾", border = true, onClick = onSoon)
+        Box {
+            var open by remember { mutableStateOf(false) }
+            val names = spaces(s)
+            Chip("${names[DeskLayout.space]}  ▾", border = true) { open = true }
+            if (open) DropMenu(names.mapIndexed { i, name -> MenuEntry(name, checked = DeskLayout.space == i) { DeskLayout.workspace(i) } }, { open = false })
+        }
         Chip(n[5], Icon.Keyboard, onClick = onShortcuts)
         Chip(n[6], Icon.Gear, onClick = onSettings)
-        Box(Modifier.size(28.dp).clip(CircleShape).background(Ed.Field).border(1.dp, Ed.Line, CircleShape).clickable(onClick = onSoon), contentAlignment = Alignment.Center) { EdIcon(Icon.User, 16.dp, Ed.Dim) }
+        Box(Modifier.size(28.dp).clip(CircleShape).background(Ed.Field).border(1.dp, Ed.Line, CircleShape).clickable { project?.help?.invoke(AppHelp.ACCOUNT) ?: onSoon() }, contentAlignment = Alignment.Center) { EdIcon(Icon.User, 16.dp, Ed.Dim) }
         Text("${export.label}  ↗", Modifier.clip(RoundedCornerShape(7.dp)).background(if (export.enabled) Ed.Accent else Ed.Line)
             .clickable(enabled = export.enabled, onClick = export.onClick).padding(horizontal = 18.dp, vertical = 7.dp), color = Ed.Deep, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }

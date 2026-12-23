@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui
 
+import org.droidhubworld.timeline.ui.mobile.track.voiceName
 import androidx.compose.foundation.border
 import androidx.compose.ui.window.Dialog
 import org.droidhubworld.timeline.model.Filters
@@ -204,10 +205,7 @@ internal fun AudioTab(host: TimelineHost, timeline: Timeline, onChange: (Timelin
                 val shape = RoundedCornerShape(8.dp)
                 Row(Modifier.fillMaxWidth().background(Ed.Deep, shape).border(if (i == picked) 2.dp else 0.dp, if (i == picked) Ed.Accent else Ed.Deep, shape)
                     .padding(start = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val name = v.source.substringAfterLast('/')
-                    val title = if (name.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")) s.extractedAudio
-                        else if (name.startsWith("voice-")) s.voiceover else name.substringBeforeLast('.').replace(Regex("^\\d{13}-"), "")
-                    Text("♪ $title", Modifier.weight(1f), color = Ed.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("♪ " + voiceName(v, s), Modifier.weight(1f), color = Ed.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${TimelineModel.round1(v.start)}s → ${TimelineModel.round1(v.start + v.duration)}s", color = Ed.Text, fontSize = 11.sp)
                     IconBtn(Icon.Trash, { onChange(Voices.delete(timeline, i)); onRemoved() })
                 }

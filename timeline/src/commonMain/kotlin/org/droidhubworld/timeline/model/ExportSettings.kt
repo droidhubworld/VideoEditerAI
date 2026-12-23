@@ -10,8 +10,11 @@ import kotlin.math.ln
 data class ExportSettings(
     val height: Int = 1080, val fps: Int = 30, val bitrate: Int = 8, val codec: String = "h264",
     val ratio: String = "", val watermark: Boolean = true,
+    /** mp4 (hamesha banti hai), saath me mov / gif bhi. `codec` "prores" sirf mov me. */
+    val kind: String = "mp4", val audio: Boolean = true, val gpu: Boolean = false,
 ) {
-    fun encode() = "$height:$fps:$bitrate:$codec:${ratio.replace(':', '_')}:${if (watermark) 1 else 0}"   // ratio me ":" nahi (1_1)
+    fun encode() = "$height:$fps:$bitrate:$codec:${ratio.replace(':', '_')}:${if (watermark) 1 else 0}" +
+        if (kind == "mp4" && audio && !gpu) "" else ":$kind:${if (audio) 1 else 0}:${if (gpu) 1 else 0}"   // ratio me ":" nahi (1_1)
 
     /** Output ka (chaudai, unchai), dono ju-ft; `format` timeline ka "9:16" / "16:9". */
     fun size(format: String): Pair<Int, Int> {
@@ -32,6 +35,7 @@ data class ExportSettings(
 
     companion object {
         val HEIGHTS = listOf(480, 720, 1080, 2160, 4320)
+        val KINDS = listOf("mp4", "mov", "gif")
         val FPS = listOf(24, 25, 30, 50, 60)
         /** "Original": pehle video jaisa; lagate waqt `nearest` se badal jata hai. */
         const val ORIGINAL = "original"
@@ -51,9 +55,10 @@ data class ExportSettings(
                 p.getOrNull(0)?.toIntOrNull()?.takeIf { it in 240..4320 } ?: 1080,
                 p.getOrNull(1)?.toIntOrNull()?.takeIf { it in 15..120 } ?: 30,
                 p.getOrNull(2)?.toIntOrNull()?.coerceIn(1, 100) ?: 8,
-                p.getOrNull(3)?.takeIf { it == "h265" } ?: "h264",
+                p.getOrNull(3)?.takeIf { it == "h265" || it == "prores" } ?: "h264",
                 p.getOrNull(4)?.replace('_', ':')?.takeIf { it in RATIOS } ?: "",
                 p.getOrNull(5) != "0",
+                p.getOrNull(6)?.takeIf { it in KINDS } ?: "mp4", p.getOrNull(7) != "0", p.getOrNull(8) == "1",
             )
         }
     }

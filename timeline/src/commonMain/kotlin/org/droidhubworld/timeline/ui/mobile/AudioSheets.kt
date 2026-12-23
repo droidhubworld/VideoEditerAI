@@ -540,7 +540,7 @@ internal fun PhoneSoundSheet(desk: SoundDesk, link: AudioLink, onVolume: (Int) -
                     val v = now.history.present.voices[k]
                     scope.launch {
                         val path = host.resolve(now.history.present, v.source) ?: v.source
-                        val beats = host.beats(path).map { v.start + it - v.from }.filter { it >= v.start && it <= v.start + v.duration }
+                        val beats = BeatCache.now(host, path).map { v.start + it - v.from }.filter { it >= v.start && it <= v.start + v.duration }
                         val t = now.history.present
                         val next = Chapters.onBeats(t, beats, 1)
                         if (next == t) host.message(s.prop(Prop.AU_NO_BEATS))

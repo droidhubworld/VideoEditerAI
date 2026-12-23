@@ -124,7 +124,7 @@ Clip, overlay वीडियो और voiceover के आवाज़ / स�
 - **Audio cleanup:** खुलते ही शोर हटता है; Strength, भारी शोर की कटौती (40–200 Hz), साफ़ बोली, Compare (असली बनाम साफ़), Reset।
 - **Voice effects:** पाँच tab, तस्वीर वाले खाने, सुर −12 से +12।
 - **Extract audio:** आवाज़ अलग पट्टी पर; वीडियो की आवाज़ चालू / बंद; Undo extract।
-- **Speed:** Normal (ruler, तैयार बटन) और Curve (खींचने वाले बिंदु, तैयार curve)।
+- **Speed:** Normal (ruler, तैयार बटन) और Curve (खींचने वाले बिंदु, तैयार curve)। धीमी clip के लिए "Smooth slow motion" का switch दोनों tab में।
 - **Reverse:** खुलते ही उल्टी file; असली क्रम, आवाज़ बंद, Apply to All (सिर्फ़ clip)।
 - **Replace:** project के वीडियो / फ़ोटो की पंक्ति और Gallery; effects रखें, पुरानी आवाज़ रखें। (Overlay का Replace पहले जैसा।)
 - **Rearrange:** दबाकर खींचो, नंबर, नाम से लगाओ, पहले वाला क्रम। (पहले सिर्फ़ संदेश था।)
@@ -215,3 +215,26 @@ Code: `ui/mobile/TextSheets.kt`, wiring `ui/editor/EditorCore.kt`। Test: `jvmT
 - **Transition** अब cut के दोनों तरफ़ आधा-आधा (`Transitions.seconds(clips, i)`, `window`)। Preview, phone export (`JoinEffect.kt`) और `Tools/makereel.py` (`join`) तीनों में।
 - **Keyboard:** `adjustResize`, ताकि Android window न सरकाए (ऊपर सफ़ेद पट्टी आती थी)।
 - **Mask घुमाना** (clip और overlay): preview पर ↻ button, दो उँगली, Rotation slider (`MaskTurn`), ↻ 90°। सीधे कोण पर चिपकता है और कंपन। `ui/mobile/MaskSheet.kt`; desktop पर भी ↻ button।
+
+## 23 दिसंबर — बड़े "Coming soon" और emulator की जाँच
+- **More tools में:** Motion tracking, Sequences inside sequences, Multi-camera, Reframe। **Clip:** Motion blur, Face retouch, 10x, Auto-Level, WAV, और fonts। **Export:** MP4 / MOV / GIF, बिना आवाज़, upload।
+- **Phone पर अब भी नहीं:** Stabilize, Smooth slow motion (बड़ा ffmpeg चाहिए), MP3 (LAME चाहिए), Body Effects, filler words, online music, अनुवाद / Bilingual।
+- **ठीक हुआ:** clip चुनी हो तब भी ऊपर के Export / REC / ⋮ दबते हैं (`PhoneHomeTest.exportWhilePicked`); Back पहले चुनाव हटाता है; नया sticker / overlay playhead पर तुरंत दिखता है (`OverlayTest.addedOneShowsAtThePlayhead`)।
+- असली phone पर यह build install नहीं हुआ। Report: [test-report/index.html](test-report/index.html)।
+
+## 23 दिसंबर — पाँच समूह, बचे हुए औज़ार और गहरा-पीला रूप
+- **चुनी clip की पट्टी:** बाहर सिर्फ़ Split और Delete, फिर पाँच समूह: Edit, Look, Sound, Motion, Pro। ‹ से वापस। `ui/mobile/PhoneToolbars.kt`। नया औज़ार हमेशा किसी समूह में जाए।
+- **बने:** Stabilize, Smooth slow motion, MP3 (नया ffmpeg 8.1.4 + LAME, `scripts/build-ffmpeg-android.sh`), Body Effects, Follow the face, Remove filler words, Cloud projects।
+- **रफ़्तार:** phone की timeline का बड़ा code `ui/mobile/track/` की छोटी files में। कोई method 10,000 dex units से ऊपर न जाए (ऊपर गया तो phone उसे तेज़ नहीं बनाता)।
+- **हल्की playback copies** phone पर पहले से हमेशा चालू हैं।
+- **अब भी नहीं:** online music, अनुवाद / Bilingual, Color space / Keep skin tone, Sensitivity।
+
+## 23 दिसंबर — Color space, Sensitivity, Justify, Home templates (फ़ोन की जाँच बाक़ी)
+- **Presets sheet:** "Keep original clip tone" switch और Color space (दबाने पर अगला: Rec. 709 → Display P3 → Rec. 2020)।
+- **Timeline and beats sheet:** Sensitivity slider। **Text → Style:** चौथा kinara button, Justify।
+- **Home:** दो template card (auto captions वाला short, सिनेमैटिक रंग)।
+- **अब भी नहीं:** online music, अनुवाद / Bilingual।
+
+
+## 23 दिसंबर — Template gallery
+- Home → **All templates (1800)**: वही gallery जो desktop पर है। दबाओ → video/photo चुनो → editor में template लगा हुआ खुलता है। असली phone पर अभी नहीं जाँचा; template के साथ गाना नहीं लगता।

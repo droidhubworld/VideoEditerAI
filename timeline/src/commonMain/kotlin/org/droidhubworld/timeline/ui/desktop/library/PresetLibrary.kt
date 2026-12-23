@@ -86,7 +86,7 @@ internal fun ColumnScope.PresetLibrary(host: TimelineHost, state: DeskState, run
                 ), { menu = null })
             }
         }
-        if (tab == 1) wideItem { DashedButton(s.shelf(Shelf.IMPORT_LUT)) { host.message(s.comingSoon) } }
+        if (tab == 1) wideItem { DashedButton(s.shelf(Shelf.IMPORT_LUT)) { if (clip == null) host.message(s.shelf(Shelf.PICK_CLIP)) else run.pickLut { path -> run.now().let { now -> now.clips.getOrNull(target.clip)?.let { c -> run.edit(TimelineModel.update(now, target.clip, c.copy(lut = path))) } } } } }
     }
     HintBar(s.shelf(Shelf.HINT_PRESET))
     naming?.let { (name, done) -> RenameDialog(name, { if (it.isNotBlank()) done(it) }, title = if (name.isEmpty()) s.shelf(Shelf.PRESET_NAME) else null) { naming = null } }

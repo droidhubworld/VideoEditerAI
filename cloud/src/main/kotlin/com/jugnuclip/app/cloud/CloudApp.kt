@@ -1,5 +1,9 @@
 package com.jugnuclip.app.cloud
 
+import com.jugnuclip.app.cloud.social.Social
+import com.jugnuclip.app.cloud.social.PgSocialStore
+import com.jugnuclip.app.cloud.social.MemorySocialStore
+import com.jugnuclip.app.cloud.routes.socialRoutes
 import com.jugnuclip.app.cloud.config.Env
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -66,6 +70,8 @@ fun Application.cloudModule(
     maxDevices: Int = Env.get("CLOUD_MAX_DEVICES")?.toIntOrNull()?.coerceIn(1, 50) ?: 5,
     admin: AdminAuth = AdminAuth(Env.get("CLOUD_ADMIN_EMAIL"), Env.get("CLOUD_ADMIN_PASSWORD"), Env.get("CLOUD_SESSION_SECRET")),
     dailyLimit: Long = Env.get("CLOUD_DAILY_DOWNLOAD_BYTES")?.toLongOrNull() ?: 6_000_000_000L,
+    projectBytes: Long = Env.get("CLOUD_PROJECT_BYTES")?.toLongOrNull() ?: 1_000_000_000L,   // har user ke cloud projects ki jagah; 0 = band
+    social: Social? = null,   // test me nakli; warna YOUTUBE_* / META_* settings se
 ) {
     // Admin login chalu hai ya nahi, saaf bata do (chhota password chupchap band rakhta tha)
     if (!admin.enabled) environment.log.warn(
@@ -73,6 +79,7 @@ fun Application.cloudModule(
         else "admin login BAND hai: CLOUD_ADMIN_PASSWORD kam se kam 12 akshar ka hona chahiye (aur CLOUD_ADMIN_EMAIL bhi bhara ho)")
     val mirror = Mirror(dataDir)
     val editorLogs = com.jugnuclip.app.cloud.platform.EditorLogStore(File(dataDir, "editor-logs"))
+    val vault = com.jugnuclip.app.cloud.projects.ProjectVault(File(dataDir, "projects"), projectBytes)
     val catalog = Catalog(dataDir, mirror.items().associate { it.path to it.url })
     // Server chalte hi models ki backup copy dekh lo (peeche, server rukta nahi). CLOUD_MIRROR=false se band.
     if (Env.get("CLOUD_MIRROR") != "false" && mirror.items().isNotEmpty())
@@ -89,6 +96,8 @@ fun Application.cloudModule(
     val users: UserStore = if (pg != null) PgUserStore(pg) else FileUserStore(File(dataDir, "users.json"))
     val sessions: SessionStore = if (pg != null) PgSessionStore(pg) else FileSessionStore()
     val resets: ResetStore = if (pg != null) PgResetStore(pg) else MemoryResetStore()
+    val links = social ?: Social.fromEnv(if (pg != null) PgSocialStore(pg) else MemorySocialStore(), publicUrl, Env::get)
+    environment.log.info("video bhejna: " + if (!links.on) "band (CLOUD_SOCIAL_KEY aur CLOUD_PUBLIC_URL chahiye)" else links.providers.joinToString { it.id }.ifEmpty { "koi company set nahi" })
     environment.log.info(when {
         mailer == null -> "email band (MAIL_PROVIDER set nahi): 'password bhool gaye' chhupa rahega"
         publicUrl == null -> "email ${mailer.name} taiyar hai par CLOUD_PUBLIC_URL set nahi: 'password bhool gaye' band"
@@ -131,7 +140,9 @@ fun Application.cloudModule(
         clientRoutes(platform, hub, editorLogs) { id -> id?.let { users.get(it)?.plan } ?: "free" }
         adminRoutes(admin, users, keys, platform, hub, secureCookie, trustProxy, mailer, publicUrl, editorLogs)
         keyRoutes(keys, adminToken)
-        accountRoutes(users, sessions, keys, resets, mailer, publicUrl, secureCookie, trustProxy, maxDevices, onDelete = platform::deleteOwner)
+        accountRoutes(users, sessions, keys, resets, mailer, publicUrl, secureCookie, trustProxy, maxDevices, onDelete = { platform.deleteOwner(it); links.deleteOwner(it); vault.deleteOwner(it) })
+        projectRoutes(vault, platform, dailyLimit)
+        socialRoutes(links, secureCookie) { id -> id?.let { users.get(it)?.email } }
         // React web app (npm run build -> src/main/resources/web). /, /login, /signup, /account sab index.html se.
         singlePageApplication { useResources = true; filesPath = "web"; defaultPage = "index.html" }
     }

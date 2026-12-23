@@ -25,7 +25,7 @@ private class Film : TimelineHost {
         return s.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes
     }
     override suspend fun audioLength(path: String) = if ("song" in path) 120.0 else 69.0
-    override suspend fun beats(path: String) = List(40) { 1.0 + it * 3 }
+    override suspend fun beatLevels(path: String) = levelsOf(List(40) { 1.0 + it * 3 })
     override suspend fun pcm(path: String, from: Double, seconds: Double) = ByteArray((seconds * 8000).toInt() * 2).also { b ->
         for (i in 0 until b.size / 2) { val t = from + i / 8000.0; val v = (Math.sin(i * 0.3) * 32000 * Math.abs(Math.sin(t * 0.9)) * (if ((t / 7).toInt() % 3 == 2) 0.0 else 0.7)).toInt(); b[i * 2] = v.toByte(); b[i * 2 + 1] = (v shr 8).toByte() }
     }

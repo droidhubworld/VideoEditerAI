@@ -19,7 +19,7 @@ object Freeze {
         // kinare ke bahut paas: kaatne ke bajaye pehle ya baad me
         val cut = if (TimelineModel.canSplit(t, time)) TimelineModel.split(t, time) else t
         val index = if (cut === t && local < TimelineModel.MIN) i else i + 1
-        val camera = c.motion !in Effects.COLOR && c.motion !in Effects.SPATIAL
+        val camera = c.motion !in Effects.COLOR && c.motion !in Effects.SPATIAL && c.motion !in Effects.BODY
         // "in" / "out" ka zoom usi pal par ruka rahe
         val (zoom, x, y) = if (camera && c.zoom == 1.0 && c.crop == null) Effects.camera(c.motion, local / c.duration, local, false, c.strength) else Triple(1.0, .5, .5)
         val photo = c.copy(source = still, start = 0.0, speed = 1.0, curve = "", duration = SECONDS, texts = emptyList(), transition = "", original = "", effects = "",

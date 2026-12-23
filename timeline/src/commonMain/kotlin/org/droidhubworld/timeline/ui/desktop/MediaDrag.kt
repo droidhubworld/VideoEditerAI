@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.desktop
 
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
@@ -51,8 +52,8 @@ internal fun nearestCut(t: Timeline, second: Double): Int {
 internal fun Modifier.mouseDrag(key: Any, onStart: (Offset) -> Unit, onMove: (Offset) -> Unit, onEnd: (Boolean) -> Unit) = pointerInput(key) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        if (down.type != PointerType.Mouse) return@awaitEachGesture
-        val first = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+        // ungli se: soochi sarakti rahe, isliye der tak dabane ke baad hi uthta hai
+        val first = if (down.type != PointerType.Mouse) awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture else awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
         onStart(first.position)
         onEnd(drag(first.id) { onMove(it.position); it.consume() })
     }

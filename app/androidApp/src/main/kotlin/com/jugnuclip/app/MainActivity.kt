@@ -30,10 +30,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); ads?.resume() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // halka (safed) theme: status bar ke icon kaale dikhen (warna safed patti par gayab)
+        // app hamesha gahra hai: status bar ke icon safed
         enableEdgeToEdge(
-            statusBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
 
@@ -144,7 +144,8 @@ class MainActivity : ComponentActivity() {
                 exporter = { f -> com.jugnuclip.app.storage.GalleryExporter.save(applicationContext, f) != null }),
             "makereel" to com.jugnuclip.app.tools.makereel.MakeReelTool(paths, AndroidAudioEnergy::durationSeconds,
                 com.jugnuclip.app.tools.makereel.Media3ReelRenderer(applicationContext),
-                exporter = { f -> com.jugnuclip.app.storage.GalleryExporter.save(applicationContext, f) != null }),
+                exporter = { f -> com.jugnuclip.app.storage.GalleryExporter.save(applicationContext, f) != null },
+                ffmpeg = java.io.File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.canExecute() }),
             "captions" to CaptionsTool(paths, whisper),
             "@download" to ModelDownloadTool(paths, whisper, AppConfig.cloudUrl) { key.apiKey },
             "setup_tools" to NoopTool(),
@@ -177,7 +178,7 @@ class MainActivity : ComponentActivity() {
             kotlinx.coroutines.withContext(Dispatchers.Main) { many.launch("video/*") }
             d.await()
         }
-        // Timeline editor: videos + photos ek saath, project ke andar copy
+        // Video editor: videos + photos ek saath, project ke andar copy
         var mediaDone: kotlinx.coroutines.CompletableDeferred<List<android.net.Uri>>? = null
         val media = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> mediaDone?.complete(uris) }
         var micDone: CompletableDeferred<Boolean>? = null

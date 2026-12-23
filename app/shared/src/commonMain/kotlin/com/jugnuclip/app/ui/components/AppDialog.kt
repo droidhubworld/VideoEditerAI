@@ -11,7 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -32,17 +32,18 @@ fun AppDialog(
     tone: DialogTone = DialogTone.Primary, message: String? = null, confirmEnabled: Boolean = true, busy: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val iconBrush = if (tone == DialogTone.Danger) Brush.linearGradient(listOf(Color(0xFFE5384F), Brand.Orange)) else Brand.Main
+    val iconBrush = if (tone == DialogTone.Danger) SolidColor(Brand.Bad) else Brand.Main
     // pop animation
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val pop by animateFloatAsState(if (shown) 1f else 0.88f, spring(0.55f, Spring.StiffnessMedium), label = "pop")
+    val narrow = isPhone && !deskUi   // tablet par desktop jaisa 420 dp ka dialog
     // Phone: dialog screen ki 95% chaudai le (platform ki chhoti default chaudai band)
-    Dialog(onDismissRequest = { if (!busy) onDismiss() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !isPhone)) {
-        Box(Modifier.then(if (isPhone) Modifier.fillMaxWidth() else Modifier).graphicsLayer { scaleX = pop; scaleY = pop; alpha = if (shown) 1f else 0f }.padding(top = 34.dp), contentAlignment = Alignment.TopCenter) {
+    Dialog(onDismissRequest = { if (!busy) onDismiss() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !narrow)) {
+        Box(Modifier.then(if (narrow) Modifier.fillMaxWidth() else Modifier).graphicsLayer { scaleX = pop; scaleY = pop; alpha = if (shown) 1f else 0f }.padding(top = 34.dp), contentAlignment = Alignment.TopCenter) {
             Surface(
-                (if (isPhone) Modifier.fillMaxWidth(0.95f) else Modifier.widthIn(max = 420.dp).fillMaxWidth()), shape = RoundedCornerShape(26.dp), color = Color.White,
-                border = BorderStroke(2.dp, Brush.linearGradient(listOf(Brand.Cyan, Brand.Magenta, Brand.Amber))), shadowElevation = 24.dp,
+                (if (narrow) Modifier.fillMaxWidth(0.95f) else Modifier.widthIn(max = 420.dp).fillMaxWidth()), shape = RoundedCornerShape(26.dp), color = Brand.Card, contentColor = Brand.Ink,
+                border = BorderStroke(1.dp, Brand.Line), shadowElevation = 24.dp,
             ) {
                 Column(Modifier.padding(24.dp).padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Brand.Ink, textAlign = TextAlign.Center)
@@ -54,11 +55,11 @@ fun AppDialog(
                             contentPadding = PaddingValues(0.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                         ) {
                             Box(
-                                Modifier.fillMaxSize().background(if (confirmEnabled && !busy) iconBrush else Brush.horizontalGradient(listOf(Color(0xFFC9C4E6), Color(0xFFD9D4EE))), RoundedCornerShape(99.dp)),
+                                Modifier.fillMaxSize().background(if (confirmEnabled && !busy) iconBrush else SolidColor(Brand.Off), RoundedCornerShape(99.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp, color = Color.White)
-                                else Text(confirmText, color = Color.White, fontWeight = FontWeight.Bold)
+                                if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp, color = Brand.OnAccent)
+                                else Text(confirmText, color = if (confirmEnabled) Brand.OnAccent else Brand.Muted, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -66,9 +67,7 @@ fun AppDialog(
             }
             CloseCircle({ if (!busy) onDismiss() }, Modifier.align(Alignment.TopStart).padding(14.dp), enabled = !busy)
             Box(
-                Modifier.align(Alignment.TopCenter).offset(y = (-34).dp).size(68.dp).shadow(14.dp, RoundedCornerShape(20.dp), ambientColor = Brand.Magenta, spotColor = Brand.Magenta)
-                    .graphicsLayer { rotationX = 10f; rotationY = -12f; cameraDistance = 14f * density }
-                    .background(iconBrush, RoundedCornerShape(20.dp)),
+                Modifier.align(Alignment.TopCenter).offset(y = (-34).dp).size(68.dp).background(iconBrush, RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center,
             ) { Text(icon, style = MaterialTheme.typography.headlineMedium) }
         }

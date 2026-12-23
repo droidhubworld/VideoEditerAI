@@ -20,6 +20,10 @@ Used as a separate program, built without GPL or non-free parts.
 Source: https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
 License: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
 
+LAME 3.100 — LGPL 2 or later (MP3, inside FFmpeg)
+Source: https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+License: https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html
+
 ONNX Runtime — MIT, Copyright (c) Microsoft Corporation
 https://github.com/microsoft/onnxruntime
 
@@ -39,6 +43,10 @@ AndroidX, Media3, Jetpack Compose, Compose Multiplatform, Kotlin, kotlinx, Ktor 
 https://www.apache.org/licenses/LICENSE-2.0
 
 deadair.py (youtube-agent) — MIT, Copyright (c) 2026 Jake Schincariol
+
+Fonts: Hind, Rozha One, Teko, Khand, Yatra One, Inter, Bebas Neue, Montserrat, Playfair Display — SIL Open Font License 1.1
+https://github.com/google/fonts (license texts are included with the font files)
+https://openfontlicense.org
 
 MIT License: https://opensource.org/license/mit"""
 

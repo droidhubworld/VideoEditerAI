@@ -1,6 +1,8 @@
 package org.droidhubworld.timeline.preview
 
 import android.content.Context
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.OptIn
@@ -23,6 +25,19 @@ import kotlin.coroutines.resume
 fun forgetPreviewCache(context: Context, videos: List<String>) = PreviewProxies.forget(context, videos)
 
 /**
+ * File me sach me chalne wali video hai? Kuch phone / emulator ka encoder bina ek bhi frame diye khatam ho jata hai
+ * aur ffmpeg phir bhi 0 lautata hai: tab file me sirf aawaz hoti hai aur preview kaala dikhta hai.
+ */
+fun hasVideo(file: File): Boolean = runCatching {
+    val ex = MediaExtractor()
+    try {
+        ex.setDataSource(file.path)
+        val track = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+        track != null && run { ex.selectTrack(track); ex.sampleTime >= 0 }
+    } finally { ex.release() }
+}.getOrDefault(false)
+
+/**
  * Preview ke liye har clip ki halki (720p H.264) kati hui file, cache me. Sirf chalane ke liye:
  * final video hamesha asli file se banta hai.
  */
@@ -34,7 +49,7 @@ internal object PreviewProxies {
 
     fun file(context: Context, c: PlayClip): File {
         val src = File(c.path!!)
-        val id = "${if (ffmpeg(context) != null) "ff3" else "m3"}|${c.path}|${src.length()}|${src.lastModified()}|${c.start}|${c.duration * c.speed}"
+        val id = "${if (ffmpeg(context) != null) "ff4" else "m4"}|${c.path}|${src.length()}|${src.lastModified()}|${c.start}|${c.duration * c.speed}"
         val name = MessageDigest.getInstance("MD5").digest(id.toByteArray()).joinToString("") { "%02x".format(it) }
         // aage video ki pehchaan: project hatane par uski files mil jayein
         return File(dir(context), "${owner(c.path)}-$name.mp4")
@@ -91,11 +106,12 @@ internal object PreviewProxies {
         val part = File(out.path + ".part")
         val began = System.currentTimeMillis()
         fun finish(ok: Boolean): Boolean {
-            if (ok) Log.d(TAG, "preview file ${System.currentTimeMillis() - began} ms, ${part.length() / 1024} KB")
-            return ok && part.renameTo(out) || run { part.delete(); false }
+            if (!ok || !hasVideo(part)) { part.delete(); return false }
+            Log.d(TAG, "preview file ${System.currentTimeMillis() - began} ms, ${part.length() / 1024} KB")
+            return part.renameTo(out) || run { part.delete(); false }
         }
         // ffmpeg na chale to neeche Media3 wala raasta
-        ffmpeg(context)?.let { if (runFfmpeg(it, c, part)) return@withContext finish(true) }
+        ffmpeg(context)?.let { if (runFfmpeg(it, c, part) && finish(true)) return@withContext true }
         val item = MediaItem.Builder().setUri(Uri.fromFile(File(c.path!!))).setClippingConfiguration(
             MediaItem.ClippingConfiguration.Builder().setStartPositionMs((c.start * 1000).toLong())
                 .setEndPositionMs(((c.start + c.duration * c.speed) * 1000).toLong()).build()

@@ -5,7 +5,7 @@ import java.nio.file.Files
 import java.security.MessageDigest
 
 /**
- * Project hatane par uske liye bani cache hatao: thumbnail (`<appHome>/thumbs`) aur video ke paas bane cut out mask /
+ * Project hatane par uske liye bani cache hatao: thumbnail (`<appHome>/thumbs`), halki copy (`light`) aur video ke paas bane cut out mask /
  * frames. Ye sab dobara ban sakte hain; user ke video, photo, gaane aur bani hui video kabhi nahi chhoote.
  */
 object ProjectCaches {
@@ -17,7 +17,8 @@ object ProjectCaches {
     private fun owner(f: File) = hash(f.canonicalPath).take(16)
 
     /** Thumbnail ka naam: aage file ki pehchaan, taaki project hatane par mil jaye. */
-    fun thumbName(f: File, t: Double) = "${owner(f)}-${hash("${f.canonicalPath}|${f.lastModified()}|${f.length()}|$t").take(32)}.jpg"
+    fun thumbName(f: File, t: Double, width: Int = 360) = cacheName(f, if (width == 360) "$t" else "$t@$width", "jpg")
+    fun cacheName(f: File, what: String, ext: String) = "${owner(f)}-${hash("${f.canonicalPath}|${f.lastModified()}|${f.length()}|$what").take(32)}.$ext"
 
     /** `gone` suchi se hatne wala hai; `others` bache hue. Project ki json padhni hoti hai, isliye file-safai se pehle bulao. */
     fun forget(appHome: File, gone: AppProject, others: List<AppProject>) {
@@ -28,7 +29,7 @@ object ProjectCaches {
         val named = inside.filter { it.isFile && it.extension == "json" && it.length() < 5_000_000 }
             .flatMap { f -> PATH.findAll(runCatching { f.readText() }.getOrDefault("")).map { File(it.groupValues[1].replace("\\/", "/")) }.toList() }
         val owners = (inside + named).filter { it.isFile && it.extension.lowercase() in MEDIA }.map(::owner).toSet()
-        File(appHome, "thumbs").listFiles().orEmpty().forEach { thumb ->
+        listOf("thumbs", "light").flatMap { File(appHome, it).listFiles().orEmpty().toList() }.forEach { thumb ->
             // bina pehchaan wale (purane version ke) kisi ke ho sakte hain: cache hai, hata do
             if (others.isEmpty() || '-' !in thumb.name || thumb.name.substringBefore('-') in owners) thumb.delete()
         }

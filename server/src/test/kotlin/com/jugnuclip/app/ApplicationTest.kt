@@ -69,6 +69,12 @@ class ApplicationTest {
             val b = r.readRawBytes()
             val frames = (1 until b.size).count { b[it] == 0xD9.toByte() && b[it - 1] == 0xFF.toByte() }
             assertTrue(frames in 23..25, "frames=$frames")
+            // Preview quality: maangi chaudai (pehli JPEG ki); na maango to 360
+            fun width(jpeg: ByteArray) = javax.imageio.ImageIO.read(jpeg.inputStream()).width
+            assertEquals(360, width(b))
+            assertEquals(720, width(client.get("/preview-frames?path=${clip.path}&t=0.5&seconds=0.2&width=720").readRawBytes()))
+            assertEquals(240, width(client.get("/thumb?path=${clip.path}&t=1&w=240").readRawBytes()))
+            assertEquals(360, width(client.get("/thumb?path=${clip.path}&t=1").readRawBytes()))
         } finally { dir.deleteRecursively() }
     }
 
@@ -125,6 +131,28 @@ class ApplicationTest {
         val left = com.jugnuclip.app.routes.dropBefore(listOf(part(0.0, 10.0), part(5.0, 20.0, 2.0), part(0.0, 3.0)), 14.0)
         assertEquals(listOf(13.0 to 16.0, 0.0 to 3.0), left.map { it.start to it.duration })   // 4s aage, dugni speed = 8s
         assertEquals(listOf(0.0, 1.0), left.map { it.fadeIn })
+    }
+
+    @Test
+    fun lightCopyKeepsTheSameMoments() = testApplication {
+        application { module() }
+        val dir = java.nio.file.Files.createTempDirectory("light").toFile()
+        val home = java.io.File(Config.appHome, "light")
+        try {
+            // har second ka alag rang, taaki galat pal pakda jaye
+            fun make(name: String, size: String) = java.io.File(dir, name).also { out ->
+                assertEquals(0, ProcessBuilder(Config.ffmpegCmd(), "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=$size:r=30:d=4,geq=lum='floor(T)*60+20':cb=128:cr=128", "-c:v", "libx264", "-preset", "ultrafast", "-g", "250", out.path).inheritIO().start().waitFor())
+            }
+            val big = make("big.mp4", "1080x1920"); val small = make("small.mp4", "320x240")
+            client.post("/allow-folder?path=${dir.path}")
+            suspend fun copy(f: java.io.File) = client.post("/light-copy") { contentType(ContentType.Application.Json); setBody("""{"path":"${f.path}"}""") }.bodyAsText().trim().lines().last()
+            suspend fun grey(t: Double): Int { val b = client.get("/preview-frames?path=${big.path}&t=$t&seconds=0.1").readRawBytes(); val im = javax.imageio.ImageIO.read(b.inputStream()); return im.getRGB(im.width / 2, im.height / 2) and 255 }
+            val before = listOf(0.5, 1.5, 3.5).map { grey(it) }
+            assertEquals("ok", copy(small)); assertEquals(0, home.listFiles().orEmpty().size, "chhoti video ki copy nahi chahiye")
+            assertEquals("ok", copy(big)); val made = home.listFiles().orEmpty().single(); assertTrue(made.length() in 1..big.length() * 3)
+            listOf(0.5, 1.5, 3.5).map { grey(it) }.zip(before).forEach { (now, was) -> assertTrue(kotlin.math.abs(now - was) < 12, "$now $was") }
+            client.delete("/light-copy"); assertEquals(0, home.listFiles().orEmpty().size)
+        } finally { dir.deleteRecursively() }
     }
 
     @Test
@@ -302,7 +330,7 @@ class FormMemoryRouteTest {
             assertEquals(0, ProcessBuilder(Config.ffmpegCmd(), "-v", "error", "-f", "lavfi", "-i", "color=red:s=160x120:r=25:d=1.5", "-f", "lavfi", "-i", "color=blue:s=160x120:r=25:d=1.5",
                 "-f", "lavfi", "-i", "sine=duration=3", "-filter_complex", "[0][1]concat=n=2[v]", "-map", "[v]", "-map", "2:a", "-pix_fmt", "yuv420p", f.path).inheritIO().start().waitFor())
             client.post("/allow-folder?path=${dir.path}")
-            val lines = client.post("/reverse") { setBody("""{"path":"${f.path}","start":0.5,"seconds":2.5,"dest":"${dir.path}/input/raw"}""") }.bodyAsText().trim().lines()
+            val lines = client.post("/remake") { setBody("""{"path":"${f.path}","start":0.5,"seconds":2.5,"dest":"${dir.path}/input/raw"}""") }.bodyAsText().trim().lines()
             assertEquals("100", lines[lines.size - 2])
             val made = java.io.File(lines.last())
             assertTrue(made.isFile && made.parentFile.path.endsWith("input/raw") && made.parentFile.list()!!.size == 1, lines.toString())
@@ -311,8 +339,8 @@ class FormMemoryRouteTest {
                 .start().inputStream.readBytes().map { it.toInt() and 255 }
             assertTrue(pixel(0.2)[2] > 150 && pixel(0.2)[0] < 80, "shuru neela: ${pixel(0.2)}")
             assertTrue(pixel(2.2)[0] > 150 && pixel(2.2)[2] < 80, "ant laal: ${pixel(2.2)}")
-            assertEquals(HttpStatusCode.NotFound, client.post("/reverse") { setBody("""{"path":"/etc/hosts","seconds":1,"dest":"${dir.path}"}""") }.status)
-            assertEquals(HttpStatusCode.NotFound, client.post("/reverse") { setBody("""{"path":"${f.path}","seconds":1,"dest":"/etc"}""") }.status)
+            assertEquals(HttpStatusCode.NotFound, client.post("/remake") { setBody("""{"path":"/etc/hosts","seconds":1,"dest":"${dir.path}"}""") }.status)
+            assertEquals(HttpStatusCode.NotFound, client.post("/remake") { setBody("""{"path":"${f.path}","seconds":1,"dest":"/etc"}""") }.status)
         } finally { dir.deleteRecursively() }
     }
 

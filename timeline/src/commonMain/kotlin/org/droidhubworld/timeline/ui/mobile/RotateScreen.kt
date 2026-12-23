@@ -43,8 +43,8 @@ import kotlin.math.*
 /** -180..180; dono sire alag rehte hain (slider -180 par ruk sake). */
 private fun signed(degrees: Int) = (degrees % 360).let { if (it > 180) it - 360 else if (it < -180) it + 360 else it }
 
-/** Phone ki sheet: "sab par" ka haal, aur jo abhi nahi bana. */
-internal class PhoneRotate(val all: Boolean, val onAll: (Boolean) -> Unit, val onSoon: () -> Unit)
+/** Phone ki sheet: "sab par" ka haal aur apne aap seedha karna. */
+internal class PhoneRotate(val all: Boolean, val onAll: (Boolean) -> Unit, val onLevel: () -> Unit)
 
 /** Sabse paas ka 90° wala kadam. */
 private fun quarterOf(degrees: Int) = signed((degrees / 90.0).roundToInt() * 90)
@@ -107,7 +107,7 @@ internal fun RotateScreen(cropping: Boolean, clip: Clip, shape: Float?, format: 
                     val (mw, mh) = Framing.media(fw, fh, shape ?: (fw / fh))
                     val (spareX, spareY) = Framing.spare(fw, fh, mw, mh, rotate, z.toFloat())
                     fun moved(at: Double, by: Float, spare: Float) = if (spare < 1f) 0.5 else (at - by / spare).coerceIn(0.0, 1.0)
-                    change(c.copy(zoom = if (z <= 1.001) 1.0 else z, panX = moved(c.panX, pan.x, spareX), panY = moved(c.panY, pan.y, spareY), rotate = rotate))
+                    change(c.copy(zoom = if (z <= 1.001) 1.0 else z, panX = moved(c.panX, pan.x, spareX), panY = moved(c.panY, pan.y, spareY), rotate = rotate, follow = if (cropping) c.follow else ""))
                 }
             }) {
                 val (fw, fh) = stageSize(size.width, size.height, format)
@@ -171,7 +171,7 @@ internal fun RotateScreen(cropping: Boolean, clip: Clip, shape: Float?, format: 
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SheetPill(s.prop(Prop.PHONE_AUTO_LEVEL), phone.onSoon, on = false)
+                    SheetPill(s.prop(Prop.PHONE_AUTO_LEVEL), phone.onLevel, on = false)
                     Spacer(Modifier.weight(1f))
                     SheetPill("↺  " + s.reset, { quarter = 0; change(now.copy(rotate = 0, zoom = 1.0, panX = 0.5, panY = 0.5, place = Place.parse(now.place).copy(flipX = false, flipY = false).write())) })
                 }

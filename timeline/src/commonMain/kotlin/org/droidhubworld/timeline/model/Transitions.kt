@@ -42,16 +42,19 @@ object Transitions {
     /** Clip `i` aur usse pehli ke beech transition kul kitni der (aadha-aadha dono taraf); 0 = nahi. */
     fun seconds(clips: List<Clip>, i: Int): Double {
         val c = clips.getOrNull(i) ?: return 0.0; val before = clips.getOrNull(i - 1) ?: return 0.0
-        return seconds(c.transition, c.transitionSeconds, minOf(c.duration, before.duration))
+        return seconds(c.transition, c.transitionSeconds, minOf(c.duration, before.duration), c.transitionAt)
     }
+    /** Kataav ke pehle aur baad me kitna (jod = `seconds`). */
+    fun sides(at: String, seconds: Double) = when (at) { "start" -> 0.0 to seconds; "end" -> seconds to 0.0; else -> seconds / 2 to seconds / 2 }
+    fun sides(clips: List<Clip>, i: Int) = sides(clips.getOrNull(i)?.transitionAt.orEmpty(), seconds(clips, i))
     /** `shortest` = dono me se chhoti clip: har taraf uska aadha hi ja sakta hai (doosre kinare par bhi transition ho sakta hai). */
-    fun seconds(id: String, wanted: Double, shortest: Double) =
-        if (id in IDS && id.isNotEmpty()) minOf(wanted.coerceIn(MIN_SECONDS, MAX_SECONDS), shortest) else 0.0
+    fun seconds(id: String, wanted: Double, shortest: Double, at: String = "") =
+        if (id in IDS && id.isNotEmpty()) minOf(wanted.coerceIn(MIN_SECONDS, MAX_SECONDS), if (at.isEmpty()) shortest else shortest / 2) else 0.0
 
     /** Dikhane ke liye chalane ka hissa: transition aur dono taraf thoda. */
     fun window(t: Timeline, i: Int, around: Double = 0.0): Pair<Double, Double> {
-        val cut = TimelineModel.starts(t)[i]; val half = seconds(t.clips, i) / 2
-        return maxOf(0.0, cut - half - around) to minOf(t.totalSeconds, cut + half + around)
+        val cut = TimelineModel.starts(t)[i]; val (before, after) = sides(t.clips, i)
+        return maxOf(0.0, cut - before - around) to minOf(t.totalSeconds, cut + after + around)
     }
 
     /** Clip ki apni chaal ke saath. */

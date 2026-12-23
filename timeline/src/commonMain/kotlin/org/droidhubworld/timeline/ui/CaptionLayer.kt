@@ -41,7 +41,7 @@ internal fun CaptionLayer(frame: CaptionFrame?, style: CaptionStyle, modifier: M
         val base = TextStyle(
             fontSize = px.toSp(), fontWeight = FontWeight.Bold,
             fontStyle = if (style.italic) FontStyle.Italic else FontStyle.Normal,
-            fontFamily = when (style.font) { "serif" -> FontFamily.Serif; "mono" -> FontFamily.Monospace; else -> FontFamily.SansSerif },
+            fontFamily = textFamily(style.font),
         )
         val words = frame.words.map { measurer.measure(it, base, maxLines = 1, softWrap = false) }
         val gap = px * 0.28f

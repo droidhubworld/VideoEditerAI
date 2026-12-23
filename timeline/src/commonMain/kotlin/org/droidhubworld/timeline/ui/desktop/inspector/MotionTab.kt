@@ -69,7 +69,11 @@ internal fun ColumnScope.MotionTab(it: Subject, picture: ImageBitmap?, edits: Ed
     }
     Rule()
     Shade(it.off) { Anims(it, picture, edits, run) }
-    SoonRow(s.prop(Prop.MOTION_BLUR), run.soon)
+    if (it.animIn.isNotEmpty() || it.animOut.isNotEmpty()) SlideRow(s.prop(Prop.LENGTH), it.animSeconds, ClipAnim.RANGE.start..ClipAnim.RANGE.endInclusive, edits, "s", 1, rest = ClipAnim.SECONDS) { v -> it.animSeconds(v) }
+    if (it.clip != null && !it.photo) {
+        SlideRow(s.prop(Prop.MOTION_BLUR), (it.adjust["motionBlur"] ?: 0.0) * 100, 0.0..100.0, edits, "%", rest = 0.0) { v -> it.adjust("motionBlur", v / 100) }
+        Note(s.prop(Prop.BLUR_NOTE))
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -170,7 +174,7 @@ private fun ColumnScope.Anims(it: Subject, picture: ImageBitmap?, edits: Edits, 
     fun choose(id: String) {
         edits.once(when (tab) { 0 -> it.anims(id, if (both) "" else it.animOut); 1 -> it.anims(if (both) "" else it.animIn, id); else -> it.anims(id, "") })
         val end = it.start + it.duration
-        val from = if (tab == 1) maxOf(it.start, end - ClipAnim.seconds(it.duration) - 0.3) else it.start
+        val from = if (tab == 1) maxOf(it.start, end - ClipAnim.seconds(it.duration, it.animSeconds) - 0.3) else it.start
         if (id.isNotEmpty()) run.replay(from, minOf(from + if (tab == 2) 2.0 else 1.0, end - 0.02))
     }
     key(tab) {

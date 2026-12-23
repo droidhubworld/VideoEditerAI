@@ -51,12 +51,7 @@ class PhoneTextTest {
         check("asar", words.isNotEmpty(), words)
     }
 
-    /** Doosri clip chuno, patti ke ant ke paas "Titles". */
-    private fun Desk.titles() {
-        click(320f, 744f); move(200f, 808f)
-        scene.sendPointerEvent(PointerEventType.Scroll, position = Offset(200f, 808f), scrollDelta = Offset(130f, 0f), timeMillis = ns / 1_000_000, type = PointerType.Mouse)
-        ns += 30_000_000L; settle(30); click(298f, 808f); wait(200)
-    }
+    private fun Desk.titles() { click(320f, 744f); tool("Edit", "Titles") }
 
     @Test fun titlesSheet() = desk(two, w = 390, h = 844) {
         titles(); save("m5-titles")
@@ -86,6 +81,15 @@ class PhoneTextTest {
         desk(looks(*bent), w = 500, h = 1000) { save("m12-bent") }
         for (t in plates + bent) kotlin.test.assertEquals(t.look, TextLook.parse(t.look).write())
         java.io.File("build/shots/card-looks.txt").writeText((plates + bent).joinToString("\n") { it.text.replace("\n", "\\n") + "\t" + it.size + "\t" + it.look })
+    }
+
+    /** Justify: chhoti line ki khali jagah failti hai, ek shabd wali beech me. Export (rich.js) isi se milaya jata hai. */
+    @Test fun justified() {
+        val three = word("aaj ki taza khabar\nबिहार की कहानी\nShabd", .3, 90) { copy(align = 2, underline = true) }
+        val plain = word("aaj ki taza khabar\nबिहार की कहानी", .7, 90) { copy(align = -1) }
+        desk(looks(three, plain), w = 500, h = 1000) { save("m12-justify") }
+        kotlin.test.assertEquals(2, TextLook.parse(three.look).align)
+        java.io.File("build/shots/card-justify.txt").writeText(listOf(three, plain).joinToString("\n") { it.text.replace("\n", "\\n") + "\t" + it.size + "\t" + it.look })
     }
 
     @Test fun newTools() = desk(two, w = 390, h = 844) {

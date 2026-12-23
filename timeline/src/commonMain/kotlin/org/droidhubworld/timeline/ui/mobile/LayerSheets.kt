@@ -319,7 +319,7 @@ private fun MaskPane(layer: Overlay, change: ((Overlay) -> Overlay) -> Unit) {
     fun edit(set: (Mask) -> Mask) = change { o -> Mask.parse(o.mask)?.let { o.copy(mask = set(it).write()) } ?: o }
     SheetAmount(s.prop(Prop.PHONE_FEATHER), "${percent(mask?.feather ?: 0.0)}%", (mask?.feather ?: 0.0).toFloat(), { v -> edit { it.copy(feather = percent(v.toDouble()) / 100.0) } }, enabled = mask != null)
     MaskTurn(mask?.turn ?: 0.0, mask != null) { v -> edit { it.copy(turn = v) } }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SheetPill(s.prop(Prop.PHONE_INVERT_MASK), { edit { it.copy(reverse = !it.reverse) } }, on = mask?.reverse == true)
         SheetPill("↻  90°", { edit { it.copy(turn = Place.wrap(it.turn + 90)) } })
     }
@@ -519,11 +519,10 @@ private fun Animations(desk: LayerDesk, link: LayerLink, layer: Overlay, change:
         }, m, height = 52.dp) { Text((if (side == 2) LOOP_MARKS else IN_OUT_MARKS)[i], color = if (on) Mo.Pick else Mo.Text, fontSize = 16.sp, lineHeight = 20.sp) }
     }
     Spacer(Modifier.height(4.dp))
-    // lambai abhi tay hai (0.5s): badalna baad me
-    Box {
-        SheetAmount(s.prop(Prop.LY_DURATION), "${ClipAnim.seconds(layer.duration)}s", ((ClipAnim.seconds(layer.duration) - .2) / 2.8).toFloat(), {}, enabled = false)
-        Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { link.soon() })
-    }
+    // Loop poori lambai par chalta hai: tab ye nahi lagta
+    val long = ClipAnim.RANGE.endInclusive - ClipAnim.RANGE.start
+    SheetAmount(s.prop(Prop.LY_DURATION), "${TimelineModel.round1(ClipAnim.seconds(layer.duration, layer.animSeconds))}s", ((layer.animSeconds - ClipAnim.RANGE.start) / long).toFloat(),
+        { v -> change { o -> o.copy(animSeconds = TimelineModel.round1(ClipAnim.RANGE.start + v * long)) } }, enabled = side != 2)
     Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) { SheetPill(s.prop(Prop.LY_MORE_ANIM), { link.moreAnimations() }) }
 }
 
@@ -555,17 +554,4 @@ private fun Deleted(desk: LayerDesk, link: LayerLink) {
     val now by rememberUpdatedState(link)
     PaneDeleted(s.prop(Prop.LY_DELETED), s.prop(Prop.AU_DELETED_SUB), if (desk.steps.isEmpty()) null else ({ if (now.back(desk)) desk.tab = ST_OPACITY }),
         s.prop(Prop.LY_ST_TABS).substringBefore(',')) { desk.tab = ST_ADD }
-}
-
-/** Phone ki picked-overlay patti ke pehle tool (design ke chhe); `open` = sheet us tab par. */
-@Composable
-internal fun RowScope.LayerTools(sticker: Boolean, open: (Int) -> Unit) {
-    val s = LocalEditorLabels.current
-    val names = s.prop(if (sticker) Prop.LY_ST_TABS else Prop.LY_OV_TABS).split(',')
-    if (sticker) listOf(Icon.Sticker, Icon.Motion, Icon.Opacity, Icon.Crop).forEachIndexed { i, icon ->
-        MobileTool(icon, names.getOrElse(i) { "" }) { open(i) }
-    } else listOf(Icon.NoBackground, Icon.Join, Icon.Mask, Icon.Opacity, Icon.Replace, Icon.Crop).forEachIndexed { i, icon ->
-        MobileTool(icon, names.getOrElse(i) { "" }) { open(i + 1) }
-    }
-    ToolDivider()
 }

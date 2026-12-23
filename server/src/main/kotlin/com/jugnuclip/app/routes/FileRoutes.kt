@@ -12,10 +12,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.*
+import com.jugnuclip.app.projects.LightCopies
 import com.jugnuclip.app.config.AppSettings
 import com.jugnuclip.app.config.Config
 import com.jugnuclip.app.audio.AudioChain
 import com.jugnuclip.app.jobs.AudioProcess
+import com.jugnuclip.app.jobs.ClipRemake
 import com.jugnuclip.app.jobs.ClipReverse
 import com.jugnuclip.app.jobs.Jobs
 import com.jugnuclip.app.setup.Setup
@@ -53,6 +55,8 @@ private fun kindOf(f: File): String = when {
 
 /** Ek saath 2 se zyada ffmpeg nahi (scene editor ek saath bahut thumbnails maangta hai). */
 private val thumbGate = kotlinx.coroutines.sync.Semaphore(2)
+/** Preview ke frame ki maangi chaudai (View › Preview quality); na ho to 360. */
+private fun frameWidth(asked: String?) = (asked?.toIntOrNull() ?: 360).coerceIn(120, 1080)
 private val soundGate = kotlinx.coroutines.sync.Semaphore(2)
 
 /** Cache 500 files se zyada na ho: sabse purani hatao. */
@@ -161,9 +165,12 @@ fun Route.fileRoutes() {
         if (f == null || !f.isFile || kindOf(f) != "video") return@get call.error(HttpStatusCode.NotFound, "file nahi mili")
         val from = (q["t"]?.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
         val seconds = (q["seconds"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.05, DAY)
-        val speed = (q["speed"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.1, 5.0)
-        val cmd = listOf(Config.ffmpegCmd(), "-v", "error", "-ss", from.toString(), "-i", f.path, "-an",
-            "-vf", "setpts=(PTS-STARTPTS)/$speed,fps=24,scale=360:-2", "-t", seconds.toString(),
+        val speed = (q["speed"]?.toDoubleOrNull() ?: 1.0).coerceIn(0.1, 10.0)
+        val width = frameWidth(q["width"])
+        // halki copy 540 chaudi tak hi hai: usse zyada saaf chahiye to asli file
+        val source = if (width > 540) f else LightCopies.of(f)
+        val cmd = listOf(Config.ffmpegCmd(), "-v", "error", "-ss", from.toString(), "-i", source.path, "-an",
+            "-vf", "setpts=(PTS-STARTPTS)/$speed,fps=24,scale=$width:-2", "-t", seconds.toString(),
             "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "5", "pipe:1")
         call.respondOutputStream(ContentType.Application.OctetStream) {
             val p = ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.DISCARD).start()
@@ -199,7 +206,7 @@ fun Route.fileRoutes() {
                 val c = e.jsonObject
                 fun n(k: String, d: Double) = c[k]?.jsonPrimitive?.doubleOrNull ?: d
                 AudioPart(c["path"]?.jsonPrimitive?.contentOrNull?.let { safe(it) }?.takeIf { it.isFile && kindOf(it) == "video" },
-                    n("start", 0.0).coerceAtLeast(0.0), n("speed", 1.0).coerceIn(0.1, 5.0), n("duration", 1.0).coerceIn(0.05, DAY), n("volume", 1.0).coerceIn(0.0, 2.0), n("fadeIn", 0.0).coerceIn(0.0, 30.0), n("fadeOut", 0.0).coerceIn(0.0, 30.0), tune(c))
+                    n("start", 0.0).coerceAtLeast(0.0), n("speed", 1.0).coerceIn(0.1, 10.0), n("duration", 1.0).coerceIn(0.05, DAY), n("volume", 1.0).coerceIn(0.0, 2.0), n("fadeIn", 0.0).coerceIn(0.0, 30.0), n("fadeOut", 0.0).coerceIn(0.0, 30.0), tune(c))
             }
         }.getOrNull()
         if (parts.isNullOrEmpty()) return@post call.error(HttpStatusCode.BadRequest, "'clips' chahiye")
@@ -235,12 +242,13 @@ fun Route.fileRoutes() {
             return@get call.error(HttpStatusCode.NotFound, "file nahi mili")
         val t = call.request.queryParameters["t"]?.toDoubleOrNull() ?: 0.0
         val seek = if (kindOf(f) == "video") listOf("-ss", t.toString()) else emptyList()
+        val width = frameWidth(call.request.queryParameters["w"])
         // Disk cache: file ka path+badlav-samay+second se key; wahi frame dobara ffmpeg se nahi banta.
-        val cached = File(Config.appHome, "thumbs/${com.jugnuclip.app.projects.ProjectCaches.thumbName(f, t)}")
+        val cached = File(Config.appHome, "thumbs/${com.jugnuclip.app.projects.ProjectCaches.thumbName(f, t, width)}")
         if (cached.isFile) return@get call.respondBytes(cached.readBytes(), ContentType.Image.JPEG)
         val bytes = thumbGate.withPermit { withContext(Dispatchers.IO) {
             val p = ProcessBuilder(listOf(Config.ffmpegCmd(), "-v", "error") + seek +
-                listOf("-i", f.path, "-frames:v", "1", "-vf", "scale=360:-2", "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1"))
+                listOf("-i", f.path, "-frames:v", "1", "-vf", "scale=$width:-2", "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1"))
                 .redirectError(ProcessBuilder.Redirect.DISCARD).start()
             val out = p.inputStream.readBytes()
             if (!p.waitFor(20, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly()
@@ -253,8 +261,16 @@ fun Route.fileRoutes() {
         }
     }
 
-    // Clip ka ulta roop: har tukde ke baad pratishat ki line, aakhir me nayi file ka path (na bane to "failed")
-    post("/reverse") {
+    // Editor me narm chalne ke liye halki copy: pratishat ki lines, aakhir me "ok" / "failed"
+    post("/light-copy") {
+        val f = safe(call.bodyObject()?.get("path")?.jsonPrimitive?.contentOrNull)?.takeIf { it.isFile && kindOf(it) == "video" }
+            ?: return@post call.error(HttpStatusCode.NotFound, "file nahi mili")
+        call.respondTextWriter(ContentType.Text.Plain) { write((if (LightCopies.make(f) { write("$it\n"); flush() }) "ok" else "failed") + "\n") }
+    }
+    delete("/light-copy") { withContext(Dispatchers.IO) { LightCopies.clear() }; call.json(buildJsonObject { put("ok", true) }) }
+
+    // Clip se nayi file (`Remake`: ulta, sthir, narm slow motion, sirf aawaz): har tukde ke baad pratishat ki line, aakhir me nayi file ka path (na bane to "failed")
+    post("/remake") {
         val o = call.bodyObject()
         val f = safe(o?.get("path")?.jsonPrimitive?.contentOrNull)?.takeIf { it.isFile && kindOf(it) == "video" }
             ?: return@post call.error(HttpStatusCode.NotFound, "file nahi mili")
@@ -262,8 +278,9 @@ fun Route.fileRoutes() {
             ?: return@post call.error(HttpStatusCode.NotFound, outsideMsg())
         val start = (o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0).coerceAtLeast(0.0)
         val seconds = (o["seconds"]?.jsonPrimitive?.doubleOrNull ?: 0.0).coerceIn(0.05, 7200.0)
+        val how = o["how"]?.jsonPrimitive?.contentOrNull ?: "reverse"
         call.respondTextWriter(ContentType.Text.Plain) {
-            val made = ClipReverse.run(f, start, seconds, dest) { write("$it\n"); flush() }   // sunne wala chala gaya to yahin ruk jata hai
+            val made = ClipRemake.run(f, start, seconds, how, dest) { write("$it\n"); flush() }   // sunne wala chala gaya to yahin ruk jata hai
             write((made?.path ?: "failed") + "\n")
         }
     }

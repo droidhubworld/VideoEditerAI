@@ -1,5 +1,8 @@
 package com.jugnuclip.app.tools.makereel
 
+import com.jugnuclip.app.storage.ImportFile
+import com.jugnuclip.app.storage.ProjectStore
+import com.jugnuclip.app.storage.GalleryExporter
 import org.droidhubworld.timeline.model.CanvasBack
 import org.droidhubworld.timeline.model.textureBytes
 
@@ -27,6 +30,8 @@ class MakeReelTool(
     private val durationOf: (File) -> Double,
     private val renderer: ReelRenderer,
     private val exporter: (File) -> Boolean = { false },
+    /** App ka chhota ffmpeg (MOV, bina aawaz). */
+    private val ffmpeg: File? = null,
 ) : AndroidTool {
     override suspend fun run(args: List<String>, ctx: ToolContext): Int {
         val out0 = args.indexOf("--out").takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
@@ -49,7 +54,7 @@ class MakeReelTool(
 
         // Cut out wale scene / overlay ke mask (jo pehle ban chuke hain wo dobara nahi)
         val cutter = com.jugnuclip.app.cutout.CutoutMaker(paths, com.jugnuclip.app.config.AppConfig.cloudUrl)
-        val cuts = spec.scenes.indices.filter { spec.scenes[it].chroma == Cutout.MODE }.map { Triple(clips[it].file, clips[it].start, spec.scenes[it].duration * clips[it].speed) } +
+        val cuts = spec.scenes.indices.filter { spec.scenes[it].needsMask }.map { Triple(clips[it].file, clips[it].start, spec.scenes[it].duration * clips[it].speed) } +
             spec.overlays.filter { it.chroma == Cutout.MODE }.mapNotNull { o -> resolve(o.image, spec.raw, proj)?.let { Triple(it, o.from, o.duration * o.speed) } }
         for ((n, cut) in cuts.withIndex()) {
             ctx.emit(EngineEvent.Log(tr("Removing background ${n + 1}/${cuts.size}", "background हटा रहा हूँ ${n + 1}/${cuts.size}", "background हटा रहा हूँ ${n + 1}/${cuts.size}")))
@@ -85,12 +90,16 @@ class MakeReelTool(
         renderer.render(spec.copy(overlays = pictures, voices = voices, canvas = canvas), clips, music, final) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) }
         if (!final.isFile || final.length() == 0L) { ctx.emit(EngineEvent.Error(tr("The video was not created.", "वीडियो नहीं बनी।", "वीडियो बनी नहीं।"))); return 1 }
 
+        // compound clip editor ke andar ki cheez hai: gallery me nahi
+        if (org.droidhubworld.timeline.model.Compound.isOne(final.path)) { ctx.emit(EngineEvent.Progress("render", 100, 100, "", 0)); return 0 }
         ctx.emit(EngineEvent.Step(3, 3, tr("Saving to gallery", "गैलरी में रख रहा हूँ", "gallery में save कर रहा हूँ")))
         // gallery me project ke naam se (har project ki "final.mp4" alag dikhe)
-        val named = File(ctx.workDir.apply { mkdirs() }, "${proj.name}.mp4")
-        val saved = runCatching { final.copyTo(named, overwrite = true); exporter(named) }.getOrDefault(false)
+        val made = ffmpeg?.let { OtherKind.make(it, final, spec.export, total) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) } } ?: final
+        val title = runCatching { ProjectStore(paths).list().firstOrNull { File(it.path).name == proj.name }?.name }.getOrNull()   // folder ka naam to sirf ek ginti hai
+        val named = File(ctx.workDir.apply { mkdirs() }, "${ImportFile.safeName(title?.replace('/', '-') ?: proj.name)}.${made.extension}")
+        val saved = runCatching { made.copyTo(named, overwrite = true); exporter(named) }.getOrDefault(false)
         named.delete()
-        ctx.emit(EngineEvent.Log(if (saved) tr("Done: saved to gallery, Movies/JugnuClip/${proj.name}.mp4", "हो गया: गैलरी में Movies/JugnuClip/${proj.name}.mp4", "Done: gallery में Movies/JugnuClip/${proj.name}.mp4") else tr("Done: final.mp4 (could not save to gallery)", "हो गया: final.mp4 (गैलरी में नहीं रख पाया)", "Done: final.mp4 (gallery में save नहीं हुआ)")))
+        ctx.emit(EngineEvent.Log(if (saved) tr("Done: saved to gallery, ${GalleryExporter.folder(named)}/JugnuClip/${named.name}", "हो गया: गैलरी में ${GalleryExporter.folder(named)}/JugnuClip/${named.name}", "Done: gallery में ${GalleryExporter.folder(named)}/JugnuClip/${named.name}") else tr("Done: final.mp4 (could not save to gallery)", "हो गया: final.mp4 (गैलरी में नहीं रख पाया)", "Done: final.mp4 (gallery में save नहीं हुआ)")))
         return 0
     }
 

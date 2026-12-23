@@ -15,7 +15,10 @@ internal class Turned(private val degrees: Int, private val width: Int, private 
                       /** true = poori tasveer frame me baithe (kinare khali), false = frame bhare */
                       private val fit: Boolean = false,
                       /** Inspector ka azaad ghumav, palat aur khiskav */
-                      private val place: Place = Place()) : MatrixTransformation {
+                      private val place: Place = Place(),
+                      /** Frame chehre ke saath: (clip ka second, tasveer ka anupaat) -> pan */
+                      private val follow: ((Double, Float) -> Pair<Double, Double>)? = null) : MatrixTransformation {
+    private var first = Long.MIN_VALUE
     private var sourceWidth = 1
     private var sourceHeight = 1
 
@@ -32,7 +35,9 @@ internal class Turned(private val degrees: Int, private val width: Int, private 
         postScale(if (place.flipX) -1f else 1f, if (place.flipY) -1f else 1f)
         postRotate(-place.spin(degrees).toFloat())
         postScale(zoom, zoom)
-        val (x, y) = shift(sourceWidth, sourceHeight, width, height, degrees, zoom, panX, panY, place)
+        if (first == Long.MIN_VALUE) first = presentationTimeUs
+        val pan = follow?.invoke((presentationTimeUs - first) / 1e6, sourceWidth.toFloat() / sourceHeight)
+        val (x, y) = shift(sourceWidth, sourceHeight, width, height, degrees, zoom, pan?.first?.toFloat() ?: panX, pan?.second?.toFloat() ?: panY, place)
         postTranslate(x, -y)
         postScale(2f / width, 2f / height)
     }

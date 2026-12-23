@@ -57,7 +57,7 @@ private fun ColumnScope.Sliders(it: Subject, picture: ImageBitmap?, edits: Edits
         Text(s.filterLabel.replace('\n', ' '), Modifier.weight(0.34f), color = Ed.Dim, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1)
         PickBox(s.filterNames.getOrElse(filters.indexOf(it.filter).coerceAtLeast(0)) { "" }, filters.mapIndexed { i, id -> MenuEntry(s.filterNames.getOrElse(i) { id }, checked = id == it.filter) { edits.once(it.filter(id)) } }, Modifier.weight(0.66f))
     }
-    SoonRow(s.prop(Prop.LUT), run.soon)
+    if (it.clip != null) LutRows(it, edits, run)
     Rule()
     Head(s.prop(Prop.LIGHT))
     val less = if (it.over != null) Adjust.DETAIL else emptySet()   // overlay par ye chaar abhi nahi lagte
@@ -67,7 +67,7 @@ private fun ColumnScope.Sliders(it: Subject, picture: ImageBitmap?, edits: Edits
     if (it.over == null) {
         Rule()
         Head(s.prop(Prop.DETAILS))
-        row("sharpen"); row("vignette")
+        listOf("sharpen", "softness", "glow", "grain", "vignette").forEach { id -> row(id) }
     }
     Rule()
     Chip(s.applyAll.replace('\n', ' '), border = true) { edits.once(it.colorToAll()); run.say(s.prop(Prop.DONE_ALL)) }

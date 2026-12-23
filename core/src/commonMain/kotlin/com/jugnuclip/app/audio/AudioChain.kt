@@ -24,6 +24,9 @@ object AudioChain {
     )
     /** Goonj kam: jo sur haal ki sabse tez awaaz ke 30% se dheema ho use utna hi aur dabao (dheemi recording par bhi barabar). */
     private const val DRY = "clip(hypot(re,im)/max(0.0001,st(0,max(ld(0)*0.999998,hypot(re,im)))*0.3),0.08,1)"
+    /** Bolne wali aawaz aam taur par beech me (dono taraf ek jaisi) hoti hai: jo sur dono me ek jaisa nahi (gaana, bheed) use dabao, dono taraf beech wali do. */
+    private const val SAME = "pow(clip(2*(real(b,0)*real(b,1)+imag(b,0)*imag(b,1))/(1e-9+real(b,0)*real(b,0)+imag(b,0)*imag(b,0)+real(b,1)*real(b,1)+imag(b,1)*imag(b,1)),0,1),4)"
+    private const val ISOLATE = "aresample=44100,aformat=channel_layouts=stereo,afftfilt=real='(real(b,0)+real(b,1))/2*$SAME':imag='(imag(b,0)+imag(b,1))/2*$SAME':win_size=2048:overlap=0.75,highpass=f=110,lowpass=f=9000,afftdn=nr=18:nf=-32,volume=1.3"
     private val BANDS = listOf(60, 250, 1000, 4000, 16000)
 
     /** `tempo:x` (0.5..2); na ho to 1. */
@@ -35,6 +38,7 @@ object AudioChain {
         val tokens = effects.split(',').filter { it.isNotEmpty() }
         fun arg(name: String) = tokens.firstOrNull { it == name || it.startsWith("$name:") }?.let { it.substringAfter(':', "") }
         val out = mutableListOf<String>()
+        if (arg("isolate") != null) out += ISOLATE
         if (arg("dehum") != null) out += listOf(50, 100, 150).map { "bandreject=f=$it:width_type=q:w=6" }
         arg("clean")?.let { s ->
             val nr = ((s.toIntOrNull()?.coerceIn(0, 100) ?: 65) * 20.0 / 65).coerceIn(1.0, 40.0)

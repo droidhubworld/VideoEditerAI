@@ -50,6 +50,32 @@ class CloudApi(base: String) {
             o["ads"]?.jsonPrimitive?.booleanOrNull ?: true, o["adWaitSec"]?.jsonPrimitive?.intOrNull)
     }
 
+    fun social(method: String, path: String, key: String): String {
+        val r = call(method, "/v1/social$path", key)
+        if (r.status in 200..299) return r.body
+        throw CloudException(runCatching { Json.parseToJsonElement(r.body).jsonObject["error"]?.jsonPrimitive?.contentOrNull }.getOrNull() ?: "server: ${r.status}")
+    }
+
+    /** /v1/projects...; galti par CloudException(code = "login", "cloudFull", "changed" ...). */
+    fun projects(method: String, path: String, key: String, body: ByteArray?): ByteArray {
+        val c = URL("$base/v1/projects$path").openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = method; c.connectTimeout = 15_000; c.readTimeout = 300_000
+            c.setRequestProperty("X-Api-Key", key)
+            if (body != null) { c.doOutput = true; c.setFixedLengthStreamingMode(body.size); c.setRequestProperty("Content-Type", "application/octet-stream"); c.outputStream.use { it.write(body) } }
+            val code = c.responseCode
+            val bytes = (if (code >= 400) c.errorStream else c.inputStream)?.use { it.readBytes() } ?: ByteArray(0)
+            if (code in 200..299) return bytes
+            val why = if (code == 401) "login" else runCatching { Json.parseToJsonElement(bytes.decodeToString()).jsonObject["error"]!!.jsonPrimitive.content }.getOrDefault("server")
+            throw CloudException(why, why)
+        } catch (e: java.io.IOException) { throw CloudException("offline", "offline") } finally { c.disconnect() }
+    }
+
+    fun latest(key: String?): Pair<String, String>? = runCatching {
+        val o = Json.parseToJsonElement(call("GET", "/v1/version?platform=android", key).body).jsonObject
+        o["version"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotEmpty() }?.let { it to o["url"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+    }.getOrNull()
+
     fun logout(key: String): Boolean = runCatching { call("DELETE", "/api/app/key", key).status == 200 }.getOrDefault(false)
 
     /** `after` ke baad ki notifications: (id, title, body). */

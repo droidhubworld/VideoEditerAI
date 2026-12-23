@@ -7,7 +7,7 @@ import java.io.File
 
 /** User ki chuni file (content://) ko ऐप ke private `inputs/` me copy karo; wahi path aage tools ko jaata hai. */
 object ImportFile {
-    fun safeName(raw: String): String = raw.substringAfterLast('/').replace(Regex("""[^\p{L}\p{N}._ -]"""), "_").trim().ifEmpty { "file" }.takeLast(80)
+    fun safeName(raw: String): String = raw.substringAfterLast('/').replace(Regex("""[^\p{L}\p{M}\p{N}._ -]"""), "_").trim().ifEmpty { "file" }.takeLast(80)
 
     /** Kai uri project ke `destDir` me copy karo (destDir ऐप ke andar ho). Kitne safal hue wahi lautata hai. */
     fun copyAll(c: Context, uris: List<Uri>, destDir: File, paths: AppPaths): Int = copyFiles(c, uris, destDir, paths).size

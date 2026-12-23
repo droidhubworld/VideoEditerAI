@@ -59,7 +59,7 @@ Mac पर menu screen के ऊपर वाली पट्टी में; 
 |---|---|---|
 | File | New, Open, Recent ▸, Save, Save as, Import, Export, Project details, Quit | XML export |
 | Edit | Undo, Redo, Cut, Copy, Paste, Split, Delete, Duplicate, Select all, New blank scene | — |
-| View | Zoom in/out, Fit, Full screen, Safe zone और grid, Beat dots, Timecode में frame | Preview quality |
+| View | Zoom in/out, Fit, Full screen, Safe zone और grid, Beat dots, Timecode में frame, Preview quality | — |
 | Tools | Text, Sound, Sticker, Overlay, Captions, Voiceover, Canvas, Aspect ratio ▸, Autocut, Best Clips | Original / 4:3 / 21:9 / Fit-Fill, Pro tools ▸ |
 | Window | Project media, Preview, Inspector, Timeline (दिखाना / छिपाना), Reset layout | Workspace |
 | Help | Keyboard shortcuts, About | User guide, Tutorials, Report a problem, Updates |
@@ -344,3 +344,29 @@ Unsaved changes वाला dialog पहले से था। **Coming soon:
   - दृश्य: .cube LUT, Film grain, Softness, Glow radius, Anchor point, transition Start / End at cut (अभी हमेशा बीच में), Color space।
   - Export: MOV, GIF, ProRes, hardware acceleration, YouTube / Instagram।
   - download या फ़ैसला चाहिए: और fonts, online music, हिंदी अनुवाद / Bilingual, filler words।
+
+## 23 दिसंबर — बड़े "Coming soon" भी बने (ऊपर की सूची की जगह यही मानें)
+- **बने:** Motion tracking, Sequences inside sequences / compound clip, Multi-camera, Export queue, .fcpxml export, Stabilize, Smooth slow motion, Motion blur, Face retouch, Voice isolation, Formant, Auto-tune, .cube LUT, Film grain, Softness, Glow, Anchor point, Transition Start / End at cut, MOV / GIF / ProRes, बिना आवाज़ export, hardware acceleration, YouTube / Instagram / Facebook upload, Workspace, Account, guide, Report a problem, Check for updates, और fonts।
+- **Android tablet पर यही desktop UI** (`deskUi`, sw ≥ 600 dp): आड़ा और खड़ा दोनों। Tablet पर Export queue नहीं है, इसलिए वह औज़ार वहाँ छिपा है। Back पहले menu / panel / चुनाव बंद करता है।
+- **अब भी Coming soon:** नीचे के भाग की सूची मानें।
+- जाँच की report: [test-report/index.html](test-report/index.html)।
+
+## 23 दिसंबर — पाँच बड़े हिस्से, एक नाम, चार चीज़ों वाली पट्टी
+- **बने:** Body effects (Effects → Body effects), Follow the face (Pro tools → Reframe), Remove filler words (Pro tools → Edit by text), Smooth playback copies (Settings → Performance; शुरू में बंद), Cloud projects (Home पर बटन, project के ⋮ में "Save to cloud")।
+- **नाम:** हर जगह "Video editor"; "Timeline editor" नाम हटा।
+- **बाईं पट्टी:** 11 की जगह 4 चीज़ें। बाक़ी औज़ार Tools में।
+- **Login और tools का download** अब editing से पहले नहीं माँगे जाते; जिस काम को चाहिए वही माँगता है।
+- **रूप:** पूरे app में गहरा और पीला (`Brand.kt`)।
+- **अब भी Coming soon:** Preview quality, Color space / Keep skin tone, Sensitivity, Justify, Caption templates / Colour presets (Home), online music, हिंदी अनुवाद / Bilingual।
+
+## 23 दिसंबर — आख़िरी पाँच (Color space, Sensitivity, Justify, Preview quality, Home templates)
+- **View → Preview quality:** तेज़ (240) / सामान्य (360) / साफ़ (720)। रुका frame और चलता preview दोनों; export पर असर नहीं। phone / tablet पर यह menu नहीं दिखता (वहाँ अपना player पूरी सफ़ाई से चलाता है)।
+- **Audio → Beat Sync → Sensitivity:** 0–100% (50 = पहले जैसा); नाम पर दो बार click = 50। phone पर "Timeline and beats" sheet में।
+- **Text → Justify:** कई line हों तब; बीच की खाली जगह फैलती है, अक्षर नहीं। एक शब्द वाली line बीच में; घुमावदार text पर असर नहीं। preview, desktop export, Android export तीनों में।
+- **Preset (D25) → Color space:** Rec. 709 / Display P3 / Rec. 2020 (clip किस रंग-दायरे में बनी है; matrix से अंदाज़ा, HDR का tone map नहीं)।
+- **Preset (D25) → Keep original clip tone:** पहले से चालू। preset clip की अपनी setting के ऊपर लगता है; preset हटाने पर वही लौटती है।
+- **Home → Templates (D43):** "ऑटो-कैप्शन वाला शॉर्ट" (वीडियो चुनो → 9:16, पीला caption style, Captions panel खुला) और "सिनेमैटिक रंग" (वीडियो चुनो → preset लगा हुआ)। phone Home पर भी। D43 का तीसरा card (background blur guide) नहीं बना।
+- **अब भी Coming soon** (ऊपर की सूचियों की जगह यही मानें): online music, हिंदी अनुवाद / Bilingual, background blur guide।
+
+## 23 दिसंबर — Template gallery
+- **Home → Templates → All templates:** 1800 templates (45 मौक़े × 40 design), search और 7 समूह। दबाओ → video/photo चुनो → editor में लगा हुआ खुलता है। phone पर भी। गाना template के साथ नहीं लगता।

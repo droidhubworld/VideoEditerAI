@@ -20,7 +20,9 @@ import androidx.compose.ui.unit.sp
 import com.jugnuclip.app.engine.AppProject
 import com.jugnuclip.app.i18n.LocalStrings
 import com.jugnuclip.app.i18n.tr
-import com.jugnuclip.app.showToast
+import com.jugnuclip.app.ui.components.AppBackground
+import com.jugnuclip.app.ui.components.Brand
+import com.jugnuclip.app.ui.components.card
 
 /** Naye project ka shuruaati naap: naam, pixel, aur timeline ka format / export ratio. */
 internal data class HubPreset(val ratio: String, val name: String, val size: String)
@@ -29,19 +31,17 @@ internal data class HubPreset(val ratio: String, val name: String, val size: Str
 @Composable
 internal fun DesktopHub(
     projects: List<AppProject>?, hint: String, toolsMissing: Boolean, onSetup: () -> Unit, onNew: (HubPreset?) -> Unit,
-    onOpen: (AppProject) -> Unit, onEdit: (AppProject) -> Unit, onDelete: (AppProject) -> Unit,
+    onOpen: (AppProject) -> Unit, onEdit: (AppProject) -> Unit, onCloud: () -> Unit, onSave: (AppProject) -> Unit, onDelete: (AppProject) -> Unit,
+    onTemplate: (HomeTemplate) -> Unit,
 ) {
     val s = LocalStrings.current
     var query by remember { mutableStateOf("") }
-    val soonText = tr("Coming soon", "जल्द आ रहा है", "Jald aa raha hai")
-    val soon = { showToast(soonText) }
     val presets = listOf(
         HubPreset("16:9", "YouTube / Vlog", "1920×1080"), HubPreset("9:16", "Shorts / Reels", "1080×1920"), HubPreset("1:1", "Instagram Post", "1080×1080"),
     )
     val shown = projects.orEmpty().filter { it.name.contains(query.trim(), ignoreCase = true) }.sortedByDescending { it.updatedAt }
-    MaterialTheme(colorScheme = darkColorScheme(primary = DeskAccent, onPrimary = Color(0xFF17181A), surface = DeskBack, onSurface = DeskText)) {
-        CompositionLocalProvider(LocalContentColor provides DeskText) {
-            Column(Modifier.fillMaxSize().background(Color(0xFF151618)).verticalScroll(rememberScrollState()).padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    AppBackground {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text("✂ JugnuClip Pro", color = DeskAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -50,6 +50,7 @@ internal fun DesktopHub(
                     }
                     OutlinedTextField(query, { query = it }, Modifier.width(280.dp), singleLine = true,
                         placeholder = { Text(tr("Search projects…", "प्रोजेक्ट खोजें…", "Project khojein…"), color = DeskDim, fontSize = 13.sp) })
+                    OutlinedButton(onCloud) { Text("☁️  " + tr("Cloud projects", "क्लाउड प्रोजेक्ट", "Cloud projects")) }
                     Button({ onNew(null) }) { Text("+  " + s.homeNew, fontWeight = FontWeight.Bold) }
                 }
                 if (toolsMissing) Row(Modifier.fillMaxWidth().card().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -75,31 +76,32 @@ internal fun DesktopHub(
                 if (projects != null && shown.isEmpty()) Text(if (query.isBlank()) s.homeEmpty else tr("No project with this name", "इस नाम का कोई प्रोजेक्ट नहीं", "Is naam ka koi project nahi"), color = DeskDim, fontSize = 13.sp)
                 shown.chunked(3).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        row.forEach { p -> ProjectTile(p, Modifier.weight(1f), { onOpen(p) }, { onEdit(p) }, { onDelete(p) }) }
+                        row.forEach { p -> ProjectTile(p, Modifier.weight(1f), { onOpen(p) }, { onEdit(p) }, { onSave(p) }, { onDelete(p) }) }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-                Heading(tr("Templates and guides", "टेम्पलेट और गाइड", "Template aur guide"))
+                Heading(tr("Templates", "टेम्पलेट", "Templates"))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    listOf(tr("Caption templates", "कैप्शन टेम्पलेट", "Caption template"), tr("Colour presets", "कलर प्रीसेट", "Colour preset"), tr("Cloud projects", "क्लाउड प्रोजेक्ट", "Cloud project")).forEach { name ->
-                        Column(Modifier.weight(1f).card().clickable(onClick = soon).padding(16.dp)) {
-                            Text(name, fontSize = 13.sp)
-                            Text(soonText, color = DeskDim, fontSize = 11.sp)
+                    homeTemplates().forEach { t ->
+                        Row(Modifier.weight(1f).card().clickable { onTemplate(t) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Text(t.icon, fontSize = 22.sp)
+                            Column {
+                                Text(t.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(t.hint, color = DeskDim, fontSize = 12.sp)
+                            }
                         }
                     }
                 }
             }
-        }
     }
 }
-
-private fun Modifier.card() = clip(RoundedCornerShape(10.dp)).background(DeskBack).border(1.dp, DeskField, RoundedCornerShape(10.dp))
 
 @Composable
 private fun Heading(text: String) = Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
 
+/** Ek project ki patti: naam, tareekh, aur "⋮" me kholna / seedha editor / hatana. Desktop aur phone dono ka Home. */
 @Composable
-private fun ProjectTile(p: AppProject, modifier: Modifier, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+internal fun ProjectTile(p: AppProject, modifier: Modifier, onOpen: () -> Unit, onEdit: () -> Unit, onSave: () -> Unit, onDelete: () -> Unit) {
     val s = LocalStrings.current
     var menu by remember { mutableStateOf(false) }
     Row(modifier.card().clickable(onClick = onOpen).padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,7 +115,8 @@ private fun ProjectTile(p: AppProject, modifier: Modifier, onOpen: () -> Unit, o
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text(tr("Open", "खोलें", "Kholein")) }, { menu = false; onOpen() })
                 if (p.path.isNotBlank()) DropdownMenuItem({ Text(s.tl.title) }, { menu = false; onEdit() })
-                DropdownMenuItem({ Text(s.projDelete, color = Color(0xFFFF7B72)) }, { menu = false; onDelete() })
+                if (p.path.isNotBlank()) DropdownMenuItem({ Text(tr("Save to cloud", "क्लाउड पर सेव करें", "Cloud par save karein")) }, { menu = false; onSave() })
+                DropdownMenuItem({ Text(s.projDelete, color = Brand.Bad) }, { menu = false; onDelete() })
             }
         }
     }

@@ -146,18 +146,13 @@ object Mix {
         else -> t.voices.filter { track(t, it) == track }.maxOfOrNull { it.volume }
     } ?: 0.0
 
-    private fun hush(volume: Double, before: Double, quiet: Boolean) = when {
-        quiet && volume > 0.0 -> 0.0 to volume
-        !quiet && volume <= 0.0 -> (before.takeIf { it > 0.0 } ?: 1.0) to 0.0
-        else -> volume to before
-    }
     private fun quiet(t: Timeline, track: Track) = when (track) {
         Track.VIDEO -> t.clips.all { it.volume <= 0.0 }; Track.OVERLAY -> t.overlays.all { it.volume <= 0.0 }
         else -> t.voices.filter { track(t, it) == track }.all { it.muted }
     }
     private fun mute(t: Timeline, track: Track, on: Boolean) = when (track) {
-        Track.VIDEO -> t.copy(clips = t.clips.map { c -> hush(c.volume, c.preMute, on).let { c.copy(volume = it.first, preMute = it.second) } })
-        Track.OVERLAY -> t.copy(overlays = t.overlays.map { o -> hush(o.volume, o.preMute, on).let { o.copy(volume = it.first, preMute = it.second) } })
+        Track.VIDEO -> t.copy(clips = t.clips.map { it.hush(on) })
+        Track.OVERLAY -> t.copy(overlays = t.overlays.map { it.hush(on) })
         else -> t.copy(voices = t.voices.map { if (track(t, it) == track) it.copy(muted = on) else it })
     }
 

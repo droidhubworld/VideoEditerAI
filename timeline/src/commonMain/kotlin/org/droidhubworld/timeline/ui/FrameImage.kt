@@ -38,7 +38,7 @@ private object FrameCache {
     private val big = LinkedHashMap<String, ImageBitmap>()
     private val slots = Semaphore(2)   // ek saath zyada decoder kholne se video atakti hai
 
-    fun key(path: String, t: Double, exact: Boolean, full: Boolean) = "$path@$t${if (exact) "x" else ""}${if (full) "f" else ""}"
+    fun key(path: String, t: Double, exact: Boolean, full: Boolean) = "$path@$t${if (exact) "x" else ""}${if (full) "f${PreviewQuality.width}" else ""}"
     fun peek(key: String) = small[key] ?: big[key]
 
     suspend fun load(host: TimelineHost, path: String, t: Double, exact: Boolean, full: Boolean): ImageBitmap? {
@@ -46,7 +46,7 @@ private object FrameCache {
         peek(key)?.let { return it }
         return slots.withPermit {
             peek(key) ?: runCatching {
-                val bytes = if (exact) host.exactFrame(path, t) else host.frame(path, t)
+                val bytes = if (exact) host.exactFrame(path, t) else if (full) host.previewFrame(path, t) else host.frame(path, t)
                 withContext(Dispatchers.Default) { bytes.decodeToImageBitmap().let { if (full) it else shrink(it) } }
             }.getOrNull()?.also {
                 val map = if (full) big else small
@@ -104,7 +104,7 @@ internal fun rememberFrame(host: TimelineHost, path: String?, seconds: Double, e
     val ready = path?.let { FrameCache.peek(FrameCache.key(it, t, exact, full)) }
     var shown by remember(path) { mutableStateOf<ImageBitmap?>(null) }
     if (ready != null) SideEffect { shown = ready }
-    LaunchedEffect(path, t) {
+    LaunchedEffect(path, t, if (full) PreviewQuality.width else 0) {
         if (path == null) { shown = null; return@LaunchedEffect }
         if (ready != null) return@LaunchedEffect
         if (shown != null) delay(120)   // tezi se scrub: beech ke frame mat banao

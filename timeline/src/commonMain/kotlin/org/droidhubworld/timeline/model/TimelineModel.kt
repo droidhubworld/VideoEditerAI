@@ -97,7 +97,8 @@ object TimelineModel {
     /** `length` = video overlay ki file kitni lambi (tasveer ke liye 0). */
     fun addOverlay(r: Timeline, source: String, at: Double, width: Double = 0.5, length: Double = 0.0): Timeline {
         val total = r.totalSeconds
-        val start = round1(at.coerceIn(0.0, maxOf(0.0, total - 1.0)))
+        val here = at.coerceIn(0.0, maxOf(0.0, total - 1.0))
+        val start = round1(here).let { if (it > here + 1e-6) round1(it - 0.1) else it }   // playhead se aage nahi: warna jodte hi dikhti nahi
         val duration = round1(minOf(if (length > 0) length else 3.0, total - start).coerceAtLeast(MIN))
         val o = Overlay(source, start, duration, width = width, total = length)
         return putOverlay(r, o)
@@ -232,23 +233,61 @@ object TimelineModel {
     /** Playhead par kaato: text pehle tukde me rehta hai, doosra wahi video aage se chalata hai. */
     fun split(r: Timeline, t: Double): Timeline {
         if (!canSplit(r, t)) return r
-        val i = sceneAt(r, t); val s = r.clips[i]
-        val local = round1(t - starts(r)[i])
-        var a = s.copy(duration = local, fadeOut = 0.0, keys = Keys.slice(s.keys, 0.0, local), sound = SoundTune.slice(s.sound, 0.0, local))
-        var b = s.copy(start = round1(sourceTime(s, local)), duration = round1(s.duration - local), texts = emptyList(), transition = "", fadeIn = 0.0,
-            keys = Keys.slice(s.keys, local, s.duration), sound = SoundTune.slice(s.sound, local, s.duration))
-        if (s.curve.isNotEmpty()) {   // curve bhi do hisson me
-            val span = s.duration * s.speed
-            val u = SpeedCurve.source(s.curve, local / s.duration)
-            fun part(c: Clip, from: Double, to: Double): Clip {
-                val curve = SpeedCurve.slice(s.curve, from, to)
-                val average = SpeedCurve.average(curve)
-                return c.copy(curve = curve, speed = average, duration = maxOf(MIN, span * (to - from) / average))
-            }
-            a = part(a, 0.0, u)
-            b = part(b.copy(start = s.start + span * u), u, 1.0)
-        }
+        val i = sceneAt(r, t)
+        val (a, b) = halves(r.clips[i], round1(t - starts(r)[i]), ::round1)
         return r.copy(clips = r.clips.toMutableList().also { it[i] = a; it.add(i + 1, b) })
+    }
+
+    private fun halves(s: Clip, local: Double, tidy: (Double) -> Double): Pair<Clip, Clip> {
+        val a = s.copy(duration = local, fadeOut = 0.0, keys = Keys.slice(s.keys, 0.0, local), sound = SoundTune.slice(s.sound, 0.0, local))
+        val b = s.copy(start = tidy(sourceTime(s, local)), duration = tidy(s.duration - local), texts = emptyList(), transition = "", fadeIn = 0.0,
+            keys = Keys.slice(s.keys, local, s.duration), sound = SoundTune.slice(s.sound, local, s.duration))
+        if (s.curve.isEmpty()) return a to b
+        // curve bhi do hisson me
+        val span = s.duration * s.speed
+        val u = SpeedCurve.source(s.curve, local / s.duration)
+        fun part(c: Clip, from: Double, to: Double): Clip {
+            val curve = SpeedCurve.slice(s.curve, from, to)
+            val average = SpeedCurve.average(curve)
+            return c.copy(curve = curve, speed = average, duration = maxOf(MIN, span * (to - from) / average))
+        }
+        return part(a, 0.0, u) to part(b.copy(start = s.start + span * u), u, 1.0)
+    }
+
+    /**
+     * Timeline ka chhota tukda (`MIN` se chhota bhi) theek usi jagah se hatao, 0.1 par gol kiye bina. Baaki sab utna peechhe;
+     * dono taraf `MIN` na bache, ya tukda do clips par ho, to null.
+     */
+    fun snip(r: Timeline, from: Double, to: Double): Timeline? {
+        val i = sceneAt(r, (from + to) / 2); val s = r.clips.getOrNull(i) ?: return null
+        val began = starts(r)[i]; val gone = to - from
+        val first = from - began; val rest = began + s.duration - to
+        if (gone <= 0 || first < -.02 || rest < -.02) return null
+        fun cent(v: Double) = (v * 100).roundToInt() / 100.0
+        val parts = when {
+            first < .05 -> if (rest < MIN) return null else listOf(halves(s, s.duration - rest, ::cent).second.copy(texts = s.texts, transition = s.transition))
+            rest < .05 -> if (first < MIN) return null else listOf(halves(s, first, ::cent).first)
+            first < MIN || rest < MIN -> return null
+            else -> listOf(halves(s, first, ::cent).first, halves(s, s.duration - rest, ::cent).second)
+        }
+        fun moved(t: Double) = if (t >= to - 1e-6) t - gone else minOf(t, from)
+        // tukde ke beech bolti awaaz bhi utni kate; gaana chalta rahe
+        val voices = r.voices.flatMap { v ->
+            val end = v.start + v.duration
+            when {
+                Ducking.isMusic(r, v) -> listOf(v)
+                end <= from + 1e-6 -> listOf(v)
+                v.start >= to - 1e-6 -> listOf(v.copy(start = moved(v.start)))
+                else -> listOfNotNull(
+                    (from - v.start).takeIf { it >= .1 }?.let { v.copy(duration = it, total = v.length, fadeOut = 0.0, sound = SoundTune.slice(v.sound, 0.0, it)) },
+                    (end - to).takeIf { it >= .1 }?.let { d -> v.copy(start = from, from = v.from + (to - v.start), duration = d, total = v.length, fadeIn = 0.0, sound = SoundTune.slice(v.sound, to - v.start, v.duration)) },
+                )
+            }
+        }
+        return r.copy(clips = r.clips.take(i) + parts + r.clips.drop(i + 1), voices = voices,
+            overlays = if (r.linked) r.overlays.map { it.copy(start = moved(it.start)) } else r.overlays,
+            captions = r.captions.mapNotNull { c -> val a = moved(c.start); val b = moved(c.end); if (b - a < .15) null else c.copy(start = a, end = b) },
+            markers = r.markers.filterNot { it > from && it < to }.map(::moved))
     }
 
     /** Aakhir me nayi clips. */

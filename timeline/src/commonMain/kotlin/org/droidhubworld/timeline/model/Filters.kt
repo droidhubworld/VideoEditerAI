@@ -10,6 +10,19 @@ object Filters {
     /** `adjust` me filter kitna halka: 0 = poora, -1 = bilkul nahi (preset ki "tezi"). */
     const val MIX = "filterMix"
 
+    /** Clip ka colour space (`adjust` me): 0 = Rec. 709, .5 = Display P3, 1 = Rec. 2020. Sirf rang ke mool bindu (SDR); HDR ka tone map nahi. */
+    const val SPACE = "colorSpace"
+    private val SPACES = listOf(0.0, .5, 1.0)
+    val SPACE_NAMES = listOf("Rec. 709", "Display P3", "Rec. 2020")
+    fun space(adjust: Map<String, Double>) = SPACES.indexOf(adjust[SPACE] ?: 0.0).coerceAtLeast(0)
+    fun spaced(adjust: Map<String, Double>, n: Int) = if (n == 0) adjust - SPACE else adjust + (SPACE to SPACES[n])
+    /** Chaude colour space ke rang -> Rec. 709 (linear matrix, yahan seedha gamma wale maan par: andaaza). */
+    private fun toRec709(space: Float) = when {
+        space > .75f -> floatArrayOf(1.6605f, -.5876f, -.0728f, -.1246f, 1.1329f, -.0083f, -.0182f, -.1006f, 1.1187f)
+        space > .25f -> floatArrayOf(1.2249f, -.2247f, 0f, -.0420f, 1.0419f, 0f, -.0197f, -.0786f, 1.0979f)
+        else -> null
+    }
+
     private fun gain(r: Float, g: Float, b: Float) = floatArrayOf(r, 0f, 0f, 0f, g, 0f, 0f, 0f, b)
 
     private fun saturation(s: Float): FloatArray {
@@ -31,7 +44,8 @@ object Filters {
         val warm = v("warmth") * .15f
         val tint = v("tint")
         val blue = v("blueTone")
-        return times(gain(light * (1 + warm) * (1 + .1f * tint) * (1 - .05f * blue), light * (1 - .15f * tint), light * (1 - warm) * (1 + .1f * tint) * (1 + .2f * blue)), m)
+        val out = times(gain(light * (1 + warm) * (1 + .1f * tint) * (1 - .05f * blue), light * (1 - .15f * tint), light * (1 - warm) * (1 + .1f * tint) * (1 + .2f * blue)), m)
+        return toRec709(v(SPACE))?.let { times(out, it) } ?: out   // sabse pehle lagta hai
     }
 
     private fun times(a: FloatArray, b: FloatArray) = FloatArray(9) { i -> (0..2).sumOf { k -> (a[i / 3 * 3 + k] * b[k * 3 + i % 3]).toDouble() }.toFloat() }

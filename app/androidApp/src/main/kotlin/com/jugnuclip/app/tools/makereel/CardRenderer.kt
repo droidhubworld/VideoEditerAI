@@ -54,19 +54,21 @@ class CardRenderer(private val width: Int, private val height: Int, private val 
 
     /** `ui/TextPaint.kt` (preview) ka Android roop: dabba, chamak, chhaya, rekha, bharav. */
     private inner class Shape(private val line: SpecLine, private val look: TextLook) {
-        private val lines = (if (look.caps) line.text.uppercase() else line.text).split('\n')
+        private val lines = TextRich.lines(line.text, look)
         private val ink = textInk(line.color).toInt()
         private val fade = textFade(line.color, look)
         private val pen = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            typeface = Typeface.create(when (look.font) { "serif" -> Typeface.SERIF; "mono" -> Typeface.MONOSPACE; "script" -> Typeface.create("cursive", Typeface.NORMAL); else -> Typeface.DEFAULT },
-                (if (look.bold) Typeface.BOLD else 0) or (if (look.italic) Typeface.ITALIC else 0))
+            typeface = org.droidhubworld.timeline.ui.typefaceOf(look.font, look.bold, look.italic)
             textSize = line.size.toFloat(); strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
         }
         private val widths: List<Float>
+        private val gaps: List<Float>   // justify: har khali jagah me itna aur
         init {
             val most = width - 90f; val now = lines.maxOf { pen.measureText(it) }
             if (now > most) pen.textSize = line.size * most / now
-            widths = lines.map { pen.measureText(it) }
+            val own = lines.map { pen.measureText(it) }; val full = own.max()
+            gaps = lines.mapIndexed { i, s -> TextRich.stretch(look, s, own[i], full) }
+            widths = own.mapIndexed { i, w -> if (gaps[i] > 0f) full else w }
         }
         private val size = pen.textSize
         private val row = size * TextRich.LINE.toFloat()
@@ -111,9 +113,15 @@ class CardRenderer(private val width: Int, private val height: Int, private val 
             }
             val typed = TextRich.typed(lines, shown)
             var shift = 0f   // glitch ki parchhai
-            // draw: matn, baayan x, beech ka y, chaudai
-            fun each(draw: (String, Float, Float, Float) -> Unit) = lines.forEachIndexed { i, s ->
-                val x = left + (wide - widths[i]) * (look.align + 1) / 2f + shift
+            // justify me shabd alag-alag bante hain (`Paint.setWordSpacing` Android 10 se pehle nahi)
+            fun put(s: String, x: Float, y: Float, gap: Float) {
+                if (gap <= 0f) { canvas.drawText(s, x, y, pen); return }
+                var from = 0
+                s.split(' ').forEachIndexed { k, word -> if (word.isNotEmpty()) canvas.drawText(word, x + pen.measureText(s, 0, from) + gap * k, y, pen); from += word.length + 1 }
+            }
+            // draw: matn, baayan x, beech ka y, chaudai, justify ki jagah
+            fun each(draw: (String, Float, Float, Float, Float) -> Unit) = lines.forEachIndexed { i, s ->
+                val x = left + (wide - widths[i]) * TextRich.side(look.align) + shift
                 if (look.arc != 0.0) {
                     val radius = TextRich.radius(look.arc, wide); val y = top + (if (look.arc < 0) sag else 0f) + row * (i + .5f)
                     var from = 0
@@ -121,21 +129,21 @@ class CardRenderer(private val width: Int, private val height: Int, private val 
                         if (typed[i] in 0 until end) break
                         val bit = s.substring(from, end); val w = pen.measureText(bit)
                         val (dx, dy, turn) = TextRich.bend(radius, x + pen.measureText(s, 0, from) + w / 2)
-                        canvas.save(); canvas.translate(dx, y + dy); canvas.rotate(turn); draw(bit, -w / 2, 0f, w); canvas.restore()
+                        canvas.save(); canvas.translate(dx, y + dy); canvas.rotate(turn); draw(bit, -w / 2, 0f, w, 0f); canvas.restore()
                         from = end
                     }
                     return@forEachIndexed
                 }
                 val mid = top + row * (i + .5f)
                 val stop = typed[i]
-                if (stop < 0) draw(s, x, mid, widths[i])
-                else if (stop > 0) { canvas.save(); canvas.clipRect(-9999f, -9999f, x + pen.measureText(s, 0, stop), 9999f); draw(s, x, mid, widths[i]); canvas.restore() }
+                if (stop < 0) draw(s, x, mid, widths[i], gaps[i])
+                else if (stop > 0) { canvas.save(); canvas.clipRect(-9999f, -9999f, x + pen.measureText(s, 0, stop) + gaps[i] * s.take(stop).count { it == ' ' }, 9999f); draw(s, x, mid, widths[i], gaps[i]); canvas.restore() }
             }
             val edge = look.stroke?.let { 2 * it.width.toFloat() } ?: 0f
-            fun coat(color: Int, brush: List<Pair<Float, Long>>?, outline: Boolean) = each { s, x, mid, w ->
+            fun coat(color: Int, brush: List<Pair<Float, Long>>?, outline: Boolean) = each { s, x, mid, w, gap ->
                 pen.color = color; pen.style = if (outline) Paint.Style.STROKE else Paint.Style.FILL; pen.strokeWidth = edge
                 pen.shader = brush?.let { b -> LinearGradient(0f, mid - .6f * size, 0f, mid + .6f * size, b.map { it.second.toInt() }.toIntArray(), b.map { it.first }.toFloatArray(), Shader.TileMode.CLAMP) }
-                canvas.drawText(s, x, mid + lift, pen)
+                put(s, x, mid + lift, gap)
                 if (look.underline) {
                     val grow = if (outline) edge / 2 else 0f
                     pen.shader = null; pen.style = Paint.Style.FILL; if (brush != null) pen.color = brush.last().second.toInt()
@@ -152,10 +160,10 @@ class CardRenderer(private val width: Int, private val height: Int, private val 
             pen.clearShadowLayer()
             coat(ink, fade, false)
             val sweep = (since - .5f) / 1.2f
-            if (line.color == "gold" && look.second.isEmpty() && sweep > 0f && sweep < 1f) each { s, x, mid, w ->
+            if (line.color == "gold" && look.second.isEmpty() && sweep > 0f && sweep < 1f) each { s, x, mid, w, gap ->
                 val c = x + w * (-1.26f + 3.52f * CardAnim.bezier(.42f, 0f, .58f, 1f, sweep)); val half = w * .31f
                 pen.shader = LinearGradient(c - half, 0f, c + half, 0f, intArrayOf(0x00FFFFFF, 0xF2FFFFFF.toInt(), 0x00FFFFFF), null, Shader.TileMode.CLAMP)
-                canvas.drawText(s, x, mid + lift, pen)
+                put(s, x, mid + lift, gap)
             }
             pen.shader = null
         }

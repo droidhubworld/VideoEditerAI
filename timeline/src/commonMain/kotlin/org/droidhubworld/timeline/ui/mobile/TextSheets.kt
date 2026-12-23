@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.droidhubworld.timeline.ui.desktop.inspector.alignLines
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.*
@@ -42,7 +44,6 @@ import kotlin.math.*
 
 private val Line = Color(0xFF3A3A44)
 private val Card = Color(0xFF26262E)
-private val Cyan = Color(0xFF38BDF8)
 
 private val SWATCHES = listOf("#FFFFFF", "#FFF1C9", "#FFD60A", "#FF8A00", "#FF3B30", "#FF6F61", "#FF75A0", "#FF2D87", "#D426D9", "#8332D9", "#4F46C8",
     "#00B8E6", "#009999", "#30C45A", "#A0D020", "#8A8A1A", "#7A4A30", "#3A3A3A", "#000000")
@@ -50,8 +51,6 @@ internal val FEW = listOf("#FFFFFF", "#FFD60A", "#FF8A00", "#FF3B30", "#D426D9",
 private val SHADES = listOf("#000000", "#2A2A2A", "#1B2A4A", "#7A4A20", "#6A1A2A", "#0F4A4A", "#FFFFFF")
 private val GRADIENTS = listOf("#FF8A5C" to "#FF2D87", "#6FD3FF" to "#2D5BFF", "#FF4DB8" to "#35E6FF", "#B6F36A" to "#0F8A4A", "#FF3B30" to "#35E6FF")
 /** Download wale font (abhi nahi aaye). */
-private val MORE_FONTS = listOf("Hind", "Rozha One", "Teko", "Khand", "Yatra One", "Inter", "Bebas Neue", "Montserrat", "Playfair Display")
-
 /** `hex` ko `amount` (0..2, 1 = waisa hi) se ujla ya gehra. */
 private fun lit(hex: String, amount: Float): String {
     val c = textInk(hex)
@@ -85,14 +84,14 @@ private fun Sample(item: TextItem, modifier: Modifier = Modifier) = BoxWithConst
     Canvas(Modifier.fillMaxSize()) { drawRichText(shape, center) }
 }
 
-/** Font: phone me jo hain, aur aane wale. */
+/** Font: phone wale aur app ke apne (`Fonts`). */
 @Composable
-private fun FontTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit, soon: () -> Unit) {
+private fun FontTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit) {
     val s = LocalEditorLabels.current
     var query by remember { mutableStateOf("") }
     PaneSearch(query, s.prop(Prop.TX_SEARCH)) { query = it }
     fun fits(name: String) = query.isBlank() || name.contains(query.trim(), ignoreCase = true)
-    val names = s.prop(Prop.FONT_SANS, TextLook.FONTS.size)
+    val names = s.fontNames(TextLook.FONTS)
     Text(s.prop(Prop.TX_INSTALLED), Modifier.padding(horizontal = 14.dp, vertical = 4.dp), color = Mo.Sub, fontSize = 11.sp)
     TextLook.FONTS.forEachIndexed { i, id ->
         if (fits(names[i])) Row(Modifier.fillMaxWidth().clickable { change { t -> t.styled { it.copy(font = id) } } }.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -100,13 +99,6 @@ private fun FontTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit, so
             Text(names[i], Modifier.width(96.dp), color = if (on) Mo.Pick else Mo.Text, fontSize = 12.sp, maxLines = 1)
             Text("नमस्ते / Hello", Modifier.weight(1f), color = if (on) Mo.Pick else Mo.Text, fontSize = 16.sp, fontFamily = textFamily(id), maxLines = 1)
             if (on) Text("✓", color = Mo.Pick, fontSize = 14.sp)
-        }
-    }
-    Text(s.prop(Prop.TX_MORE_FONTS), Modifier.padding(horizontal = 14.dp, vertical = 4.dp), color = Mo.Sub, fontSize = 11.sp)
-    MORE_FONTS.filter(::fits).forEach { name ->
-        Row(Modifier.fillMaxWidth().clickable(onClick = soon).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(name, Modifier.weight(1f), color = Mo.Dim, fontSize = 12.sp, maxLines = 1)
-            Text("⤓", color = Mo.Dim, fontSize = 16.sp)
         }
     }
 }
@@ -117,13 +109,12 @@ private fun StyleTab(item: TextItem, change: ((TextItem) -> TextItem) -> Unit) {
     val look = item.style
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         fun look(next: (TextLook) -> TextLook) = change { it.styled(next) }
+        @Composable fun cell(on: Boolean, click: () -> Unit, inside: @Composable () -> Unit) =
+            Box(Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(8.dp)).background(if (on) Mo.Pick.copy(alpha = .16f) else Card).clickable(onClick = click), contentAlignment = Alignment.Center) { inside() }
         @Composable fun key(text: String, on: Boolean, style: TextStyle = TextStyle(), click: () -> Unit) =
-            Box(Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(8.dp)).background(if (on) Mo.Pick.copy(alpha = .16f) else Card).clickable(onClick = click), contentAlignment = Alignment.Center) {
-                Text(text, style = style.copy(color = if (on) Mo.Pick else Mo.Text, fontSize = 14.sp))
-            }
-        key("⇤", look.align == -1) { look { it.copy(align = -1) } }
-        key("≡", look.align == 0) { look { it.copy(align = 0) } }
-        key("⇥", look.align == 1) { look { it.copy(align = 1) } }
+            cell(on, click) { Text(text, style = style.copy(color = if (on) Mo.Pick else Mo.Text, fontSize = 14.sp)) }
+        // baayen, beech, daayen, justify
+        for (side in -1..2) cell(look.align == side, { look { it.copy(align = side) } }) { Canvas(Modifier.size(15.dp)) { alignLines(if (look.align == side) Mo.Pick else Mo.Text, side) } }
         key("B", look.bold, TextStyle(fontWeight = FontWeight.Black)) { look { it.copy(bold = !it.bold) } }
         key("I", look.italic, TextStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)) { look { it.copy(italic = !it.italic) } }
         key("U", look.underline, TextStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)) { look { it.copy(underline = !it.underline) } }
@@ -326,7 +317,7 @@ private fun Words(line: Int, item: TextItem, fresh: Boolean, change: ((TextItem)
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Line, RoundedCornerShape(10.dp)).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(field, { next -> val typed = next.text != field.text; field = next; if (typed) change { it.copy(text = next.text) } },
             Modifier.weight(1f).padding(vertical = 10.dp).onFocusChanged { if (it.isFocused && fresh) all = true }, maxLines = 2,
-            textStyle = TextStyle(Mo.Text, 14.sp, lineHeight = 19.sp), cursorBrush = SolidColor(Cyan),
+            textStyle = TextStyle(Mo.Text, 14.sp, lineHeight = 19.sp), cursorBrush = SolidColor(Mo.Pick),
             decorationBox = { inner -> Box { if (field.text.isEmpty()) Text(s.prop(Prop.TX_HINT), color = Mo.Dim, fontSize = 14.sp); inner() } })
         Box(Modifier.size(32.dp).clip(CircleShape).clickable { change { it.copy(text = "") } }, contentAlignment = Alignment.Center) { Text("✕", color = Mo.Sub, fontSize = 13.sp) }
     }
@@ -354,7 +345,7 @@ internal fun PhoneAddTextSheet(line: Int, item: TextItem, fresh: Boolean, change
         key(tab) {
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
                 when (tab) {
-                    0 -> FontTab(item, change, soon)
+                    0 -> FontTab(item, change)
                     1 -> StyleTab(item, change)
                     2 -> ColorTab(item, change)
                     3 -> MotionTab(item, change)
@@ -398,7 +389,7 @@ internal fun PhoneTitlesSheet(
                             PaneTile(names[i], false, { onTemplate(style, words) }, m) { Sample(style.lines.first().copy(text = words.first(), size = 130), Modifier.fillMaxSize()) }
                         }
                     }
-                    1 -> FontTab(item, change, soon)
+                    1 -> FontTab(item, change)
                     2 -> {
                         SheetChips(s.prop(Prop.TX_STYLE_PARTS).split(','), part) { part = it }
                         val now = when (part) { 0 -> item.color; 1 -> look.stroke?.color; 2 -> look.shade?.color; else -> look.plate?.color }.orEmpty()
@@ -529,8 +520,8 @@ internal fun TextHandles(
             val (centre, size) = boxes.getOrNull(line) ?: return@Canvas
             rotate((texts[line].style.turn).toFloat(), centre) {
                 val at = Offset(centre.x - size.width / 2, centre.y - size.height / 2)
-                drawRect(Cyan, at, size, style = Stroke(1.5.dp.toPx()))
-                for (x in listOf(0f, size.width)) for (y in listOf(0f, size.height)) { drawCircle(Cyan, 6.dp.toPx(), at + Offset(x, y)); drawCircle(Color.White, 3.dp.toPx(), at + Offset(x, y)) }
+                drawRect(Mo.Pick, at, size, style = Stroke(1.5.dp.toPx()))
+                for (x in listOf(0f, size.width)) for (y in listOf(0f, size.height)) { drawCircle(Mo.Pick, 6.dp.toPx(), at + Offset(x, y)); drawCircle(Color.White, 3.dp.toPx(), at + Offset(x, y)) }
                 val knob = centre + turner(size, 14.dp.toPx())
                 drawCircle(Color.White, 9.dp.toPx(), knob)
                 drawArc(Color.Black, -60f, 290f, false, knob - Offset(5.dp.toPx(), 5.dp.toPx()), Size(10.dp.toPx(), 10.dp.toPx()), style = Stroke(1.5.dp.toPx()))

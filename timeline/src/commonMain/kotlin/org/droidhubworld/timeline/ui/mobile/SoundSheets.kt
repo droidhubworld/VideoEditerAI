@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.model.Remake
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -135,9 +136,9 @@ internal fun PhoneCleanupSheet(
             StatusRow(s.prop(if (on) Prop.PHONE_NR_READY else Prop.PHONE_NR_OFF), on) {
                 if (on) SheetPill(s.prop(Prop.PHONE_COMPARE), onCompare, on = comparing)
             }
-            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(10.dp)).background(PaneFill).padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(10.dp)).background(PaneFill).padding(horizontal = 8.dp, vertical = 6.dp)) {
                 Wave(host, path, from, seconds, Mo.Pick, Modifier.fillMaxWidth().height(40.dp))
-                Text(s.prop(Prop.PHONE_CLEANED), Modifier.align(Alignment.BottomStart), color = Mo.Dim, fontSize = 9.sp)
+                Text(s.prop(Prop.PHONE_CLEANED), color = Mo.Dim, fontSize = 9.sp)
             }
             RulerRow(s.prop(Prop.PHONE_STRENGTH), "$strength%", strength / 100f, "0%", "100%") { strength = (it * 100).roundToInt(); touched = true }
             RulerRow(s.prop(Prop.PHONE_HIGHPASS), "$hz Hz", (hz - 40) / 160f, "40 Hz", "200 Hz") { hz = (40 + it * 160).roundToInt() / 5 * 5; touched = true }
@@ -193,7 +194,7 @@ internal fun PhoneVoiceSheet(
 /** Aawaz alag patti par ja chuki hai; yahan sirf video ki aawaz chaalu / band aur wapas lena. */
 @Composable
 internal fun PhoneExtractSheet(
-    host: TimelineHost, path: String?, from: Double, seconds: Double, muted: Boolean, onMuted: (Boolean) -> Unit, onSoon: () -> Unit,
+    host: TimelineHost, path: String?, from: Double, seconds: Double, muted: Boolean, onMuted: (Boolean) -> Unit, format: String, onFormat: (String) -> Unit,
     onUndo: () -> Unit, onDone: () -> Unit,
 ) {
     val s = LocalEditorLabels.current
@@ -207,17 +208,18 @@ internal fun PhoneExtractSheet(
                     }
                     Text(s.prop(Prop.PHONE_VIDEO_TRACK), Modifier.align(Alignment.CenterStart).padding(start = 4.dp).clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = .55f)).padding(horizontal = 6.dp, vertical = 2.dp), color = Color.White, fontSize = 10.sp)
                 }
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Teal.copy(alpha = .18f)).border(1.dp, Teal, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 4.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Teal.copy(alpha = .18f)).border(1.dp, Teal, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 4.dp)) {
                     Wave(host, path, from, seconds, Teal, Modifier.fillMaxWidth().height(30.dp))
-                    Text("${s.prop(Prop.PHONE_EXTRACTED)} · ${clockOf(seconds)}", Modifier.align(Alignment.BottomStart), color = Color.White, fontSize = 10.sp)
+                    Text("${s.prop(Prop.PHONE_EXTRACTED)} · ${clockOf(seconds)}", color = Color.White, fontSize = 10.sp)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(s.prop(Prop.PHONE_FORMAT), color = Mo.Sub, fontSize = 12.sp)
-                listOf("AAC", "MP3", "WAV").forEachIndexed { i, name ->
+                Remake.AUDIO.forEach { type ->
+                    val on = type == format
                     val shape = RoundedCornerShape(16.dp)
-                    Text(name, Modifier.clip(shape).border(1.dp, if (i == 0) Mo.Pick else Color(0xFF3A3A44), shape).clickable { if (i > 0) onSoon() }.padding(horizontal = 14.dp, vertical = 6.dp),
-                        color = if (i == 0) Mo.Pick else Mo.Dim, fontSize = 12.sp)
+                    Text(type.uppercase(), Modifier.clip(shape).border(1.dp, if (on) Mo.Pick else Color(0xFF3A3A44), shape).clickable { if (!on) onFormat(type) }.padding(horizontal = 14.dp, vertical = 6.dp),
+                        color = if (on) Mo.Pick else Mo.Dim, fontSize = 12.sp)
                 }
             }
             BottomRow {

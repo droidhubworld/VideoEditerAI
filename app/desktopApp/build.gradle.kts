@@ -34,6 +34,9 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "JugnuClip"
             packageVersion = "1.0.0"
+            // Installer me sirf chuni hui Java modules jati hain: ye na hon to bani hui app me login, cloud aur log bhejna
+            // `NoClassDefFoundError: java/net/http/HttpClient` se tootte hain (gradle `run` me nahi dikhta). Soochi: `suggestRuntimeModules`.
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "jdk.jfr", "jdk.unsupported")
             macOS {
                 iconFile.set(project.file("icons/JugnuClip.icns"))
                 bundleID = "com.jugnuclip.app"

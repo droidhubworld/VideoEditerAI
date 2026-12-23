@@ -36,7 +36,7 @@ data class CaptionOwn(val size: Double = 1.0, val font: String = "", val color: 
         const val NONE = "-"
         const val SMALL = 0.6
         const val BIG = 1.8
-        val FONTS = listOf("sans", "serif", "mono")
+        val FONTS = listOf("sans", "serif", "mono") + Fonts.IDS
         fun parse(text: String): CaptionOwn {
             val m = text.split(',').associate { it.substringBefore('=') to it.substringAfter('=', "") }
             return CaptionOwn((m["s"]?.toDoubleOrNull() ?: 1.0).coerceIn(SMALL, BIG), m["f"].orEmpty(), m["c"].orEmpty(), m["a"].orEmpty(), m["o"].orEmpty(), m["b"].orEmpty(), m["d"] == "1")

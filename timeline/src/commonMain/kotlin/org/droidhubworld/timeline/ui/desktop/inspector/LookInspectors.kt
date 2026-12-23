@@ -69,10 +69,8 @@ internal fun EffectInspector(state: DeskState, run: DeskCommands, at: Picked) {
             NameBar(s.effectName(id))
             Shade(Rest.EFFECT in it.resting) {
                 SlideRow(s.intensity, strength * 100, 0.0..100.0, edits, "%", rest = 100.0, color = Ed.Accent) { v -> it.put({ c -> c.copy(strength = v / 100) }, { o -> o.copy(strength = v / 100) }) }
-                SoonRow(s.prop(Prop.SOFTNESS), run.soon)
-                SoonRow(s.prop(Prop.GLOW_RADIUS), run.soon)
-                SoonRow(s.prop(Prop.GRAIN), run.soon)
             }
+            if (it.over == null) listOf("softness", "glow", "grain").forEach { id -> it.slider(id, name(id), edits) }
             Rule()
             // ye clip ke apne rang hain: effect band karne par bhi rehte hain
             Head(s.prop(Prop.LIGHT))
@@ -87,7 +85,8 @@ internal fun EffectInspector(state: DeskState, run: DeskCommands, at: Picked) {
     }
 }
 
-internal fun EditorLabels.effectName(id: String) = effectNames.getOrNull(Effects.IDS.indexOf(id)) ?: motionName(id)
+/** Har effect ka naam; body effects ke naam library ki soochi se. */
+internal fun EditorLabels.effectName(id: String) = Effects.body(id).takeIf { it > 0 }?.let { shelf(Shelf.B_GLOW, Effects.BODY.size)[it - 1] } ?: effectNames.getOrNull(Effects.IDS.indexOf(id)) ?: motionName(id)
 internal fun EditorLabels.transitionName(id: String) = transitionNames.getOrElse(Transitions.IDS.indexOf(id)) { id }
 
 /** Preset ka naam (`Clip.preset`), ya purane project me sirf filter ka. */
@@ -109,17 +108,17 @@ internal fun TransitionInspector(state: DeskState, run: DeskCommands, at: Picked
     val timeline = state.timeline
     val clip = timeline.clips[at.clip]
     val edits = rememberEdits(state, run, at)
-    fun same(c: Clip) = c.transition == clip.transition && c.transitionSeconds == clip.transitionSeconds && c.ease == clip.ease && Rest.TRANSITION in c.rest == Rest.TRANSITION in clip.rest
+    fun same(c: Clip) = c.transition == clip.transition && c.transitionSeconds == clip.transitionSeconds && c.ease == clip.ease && c.transitionAt == clip.transitionAt && Rest.TRANSITION in c.rest == Rest.TRANSITION in clip.rest
     // nishaan lage rehne tak har badlav sab jodon par
     var all by remember(at, clip.transition) { mutableStateOf(clip.transition.isNotEmpty() && timeline.clips.size > 2 && timeline.clips.drop(1).all(::same)) }
     fun put(change: (Clip) -> Clip): (Timeline) -> Timeline = { t ->
         val next = t.clips.getOrNull(at.clip)?.let(change)
-        if (next == null) t else t.copy(clips = t.clips.mapIndexed { i, c -> if (i == at.clip) next else if (all && i > 0) c.copy(transition = next.transition, transitionSeconds = next.transitionSeconds, ease = next.ease, rest = Rest.set(c.rest, Rest.TRANSITION, Rest.TRANSITION in next.rest)) else c })
+        if (next == null) t else t.copy(clips = t.clips.mapIndexed { i, c -> if (i == at.clip) next else if (all && i > 0) c.copy(transition = next.transition, transitionSeconds = next.transitionSeconds, ease = next.ease, transitionAt = next.transitionAt, rest = Rest.set(c.rest, Rest.TRANSITION, Rest.TRANSITION in next.rest)) else c })
     }
     val empty = clip.transition.isEmpty()
     val on = Rest.TRANSITION !in clip.rest
     fun play() { val (from, till) = Transitions.window(timeline, at.clip, .4); run.replay(from, till - .02) }
-    val reset = { edits.once(put { it.copy(transitionSeconds = Transitions.SECONDS, ease = "", rest = Rest.set(it.rest, Rest.TRANSITION, false)) }) }
+    val reset = { edits.once(put { it.copy(transitionSeconds = Transitions.SECONDS, ease = "", transitionAt = "", rest = Rest.set(it.rest, Rest.TRANSITION, false)) }) }
     DeskInspector(s.prop(Prop.TRANSITION_TITLE), run.deselect, if (empty) null else reset, emptyList(), { if (!empty) Tip(s.prop(Prop.ON_HINT)) { OnOff(on) { v -> edits.once(put { it.copy(rest = Rest.set(it.rest, Rest.TRANSITION, !v)) }) } } }) {
         key(at) { DeskBody {
             if (empty) { Note(s.prop(Prop.PICK_TRANSITION)); return@DeskBody }
@@ -130,8 +129,8 @@ internal fun TransitionInspector(state: DeskState, run: DeskCommands, at: Picked
                 if (real > 0 && real < clip.transitionSeconds - .05) Note(s.prop(Prop.SHORT_CLIP) + " ${plain(real, 1)}s")
                 Head(s.prop(Prop.CUT_ALIGN))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(Prop.CUT_START, Prop.CUT_CENTER, Prop.CUT_END).forEach { w ->
-                        if (w == Prop.CUT_CENTER) Pick(s.prop(w), true, Modifier.weight(1f)) {} else Pick(s.prop(w), false, Modifier.weight(1f).alpha(.55f), run.soon)
+                    listOf("start" to Prop.CUT_START, "" to Prop.CUT_CENTER, "end" to Prop.CUT_END).forEach { (at, w) ->
+                        Pick(s.prop(w), clip.transitionAt == at, Modifier.weight(1f)) { edits.once(put { it.copy(transitionAt = at) }); play() }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -172,8 +171,17 @@ internal fun PresetInspector(host: TimelineHost, state: DeskState, run: DeskComm
                 it.slider("brightness", s.prop(Prop.EXPOSURE), edits)
                 it.slider("contrast", name("contrast"), edits)
                 it.slider("saturation", name("saturation"), edits)
-                SoonRow(s.prop(Prop.COLOR_SPACE), run.soon, "Rec. 709")
-                SoonRow(s.prop(Prop.KEEP_TONE), run.soon)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Name(s.prop(Prop.COLOR_SPACE))
+                    val now = Filters.space(it.over?.adjust ?: it.clip?.adjust.orEmpty())
+                    PickBox(Filters.SPACE_NAMES[now], Filters.SPACE_NAMES.mapIndexed { n, space ->
+                        MenuEntry(space, checked = n == now) { edits.once(it.put({ c -> c.copy(adjust = Filters.spaced(c.adjust, n)) }, { o -> o.copy(adjust = Filters.spaced(o.adjust, n)) })) }
+                    }, Modifier.weight(0.66f))
+                }
+                CheckRow(s.prop(Prop.KEEP_TONE), PresetMark.keeps(it.over?.under ?: it.clip?.under.orEmpty())) { on ->
+                    val own = preset ?: Preset("")
+                    edits.once(it.put({ c -> PresetMark.keep(c, own, on) }, { o -> PresetMark.keep(o, own, on) }))
+                }
                 if (it.over == null) OutlineButton(s.prop(Prop.OPEN_WHEELS), icon = Icon.Palette) { run.tracks.select(at.clip); DeskLayout.color = 2; DeskLayout.open(Inspect.ADJUST) }
             }
         } }

@@ -71,6 +71,6 @@ internal fun ColumnScope.StickerTab(it: Subject, picture: ImageBitmap?, edits: E
             }
         }
         BlendRow(it, edits)
-        SoonRow(s.prop(Prop.ANCHOR), run.soon)
+        AnchorRow()
     }
 }

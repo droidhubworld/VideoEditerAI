@@ -12,6 +12,11 @@ class OverlayTest {
         assertTrue(o.shows(7.5)); assertFalse(o.shows(8.0))
     }
 
+    /** Trim ke baad playhead 15.38 jaisi jagah hota hai: 15.4 par bani cheez jodte hi nahi dikhti thi. */
+    @Test fun addedOneShowsAtThePlayhead() {
+        for (at in listOf(1.38, 1.96, 2.0, 2.04, 0.0)) assertTrue(TimelineModel.addOverlay(t, "logo.png", at).overlays.single().shows(at), "$at")
+    }
+
     @Test fun overlappingOnesGetTheirOwnLane() {
         val list = listOf(Overlay("a", 0.0, 3.0), Overlay("b", 0.0, 1.0), Overlay("c", 3.0, 1.0), Overlay("d", 0.5, 1.0))
         assertEquals(listOf(0, 1, 0, 2), TimelineModel.overlayLanes(list))

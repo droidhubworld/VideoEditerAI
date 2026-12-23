@@ -14,7 +14,7 @@ if [ $# -gt 0 ]; then
   ./gradlew :timeline:jvmTest "${T[@]}" --rerun --console=plain -i > check.log 2>&1
 else
   # --parallel nahi: sab ek saath chalne par screen wale test (samay par tike) bojh me fail hote the
-  ./gradlew :timeline:jvmTest :app:shared:jvmTest :server:test :app:desktopApp:test :app:androidApp:assembleDebug :app:androidApp:testDebugUnitTest --continue --console=plain -i > check.log 2>&1
+  ./gradlew :timeline:jvmTest :app:shared:jvmTest :core:jvmTest :server:test :cloud:test :app:desktopApp:test :app:androidApp:assembleDebug :app:androidApp:testDebugUnitTest --continue --console=plain -i > check.log 2>&1
 fi
 CODE=$?
 grep -E "^ *RESULT FAIL|^e:|^BUILD|What went wrong|FAILED$|AssertionError" check.log | sed "s#file://$COPY/##" | head -40

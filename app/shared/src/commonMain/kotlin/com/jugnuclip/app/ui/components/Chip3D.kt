@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * FilterChip ki jagah: chuna hua = rangeen gradient goli + safed likhawat; na chuna = safed goli, halka kinara.
+ * FilterChip ki jagah: chuna hua = peeli goli + gehri likhawat; na chuna = gehri goli, halka kinara.
  * Hover par halka ubharta hai (purana dhundhla bhura dabba nahi). Signature FilterChip jaisi hi: (selected, onClick, label).
  */
 @Composable
@@ -32,18 +32,16 @@ fun Chip3D(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit
     val src = remember { MutableInteractionSource() }
     val hovered by src.collectIsHoveredAsState(); val pressed by src.collectIsPressedAsState()
     val lift by animateFloatAsState(if (pressed) 0.96f else if (hovered) 1.05f else 1f, spring(0.6f, Spring.StiffnessMedium), label = "chip")
-    val border by animateColorAsState(if (hovered) Brand.Violet else Color(0xFFD9D0F7), label = "chipBorder")
+    val border by animateColorAsState(if (hovered) Brand.Accent else Brand.Line, label = "chipBorder")
     val shape = RoundedCornerShape(99.dp)
     Box(
         modifier.graphicsLayer { scaleX = lift; scaleY = lift }
-            .shadow(if (selected) 8.dp else if (hovered) 5.dp else 1.dp, shape, ambientColor = Brand.Magenta, spotColor = Brand.Violet)
-            .then(if (selected) Modifier.background(Brand.Main, shape) else Modifier.background(Color.White, shape))
-            .then(if (selected) Modifier else Modifier.background(Color.Transparent, shape))
+            .then(if (selected) Modifier.background(Brand.Main, shape) else Modifier.background(Brand.Field, shape))
             .hoverable(src).clickable(interactionSource = src, indication = null, onClick = onClick),
     ) {
         Surface(color = Color.Transparent, border = if (selected) null else BorderStroke(1.5.dp, border), shape = shape) {
             Box(Modifier.padding(horizontal = 18.dp, vertical = 9.dp)) {
-                CompositionLocalProvider(LocalContentColor provides if (selected) Color.White else Brand.Ink) {
+                CompositionLocalProvider(LocalContentColor provides if (selected) Brand.OnAccent else Brand.Ink) {
                     ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)) { label() }
                 }
             }

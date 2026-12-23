@@ -2,32 +2,29 @@ package org.droidhubworld.timeline.preview
 
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.asComposeRenderEffect
-import org.jetbrains.skia.ImageFilter
-import org.jetbrains.skia.RuntimeEffect
-import org.jetbrains.skia.RuntimeShaderBuilder
+import androidx.compose.ui.graphics.skiaImageFilter
+import org.droidhubworld.timeline.model.Lut
+import org.jetbrains.skia.*
 
-// DetailEffect.android.kt wala hi shader
-private val effect by lazy {
-    RuntimeEffect.makeForShader("""
-uniform shader content;
-uniform float highlights; uniform float shadows; uniform float sharpen;
-half4 main(float2 p) {
-    half4 c = content.eval(p);
-    float3 x = float3(c.rgb);
-    if (sharpen > 0.0) x += sharpen * 0.6 * (4.0 * x - float3(content.eval(p + float2(1.5, 0.0)).rgb) - float3(content.eval(p - float2(1.5, 0.0)).rgb)
-        - float3(content.eval(p + float2(0.0, 1.5)).rgb) - float3(content.eval(p - float2(0.0, 1.5)).rgb));
-    x = clamp(x, 0.0, 1.0);
-    x += shadows * 0.6 * x * (1.0 - x) * (1.0 - x) + highlights * 0.6 * x * x * (1.0 - x);
-    return half4(half3(clamp(x, 0.0, 1.0)), c.a);
-}
-""")
-}
+private val effect by lazy { RuntimeEffect.makeForShader(DETAIL_SHADER) }
+private val lutShader by lazy { RuntimeEffect.makeForShader(LUT_SHADER) }
 
-internal actual fun detailEffect(highlights: Float, shadows: Float, sharpen: Float): RenderEffect? {
-    if (highlights == 0f && shadows == 0f && sharpen == 0f) return null
+internal actual fun detailEffect(d: Detail, unit: Float, seed: Float, under: RenderEffect?): RenderEffect? {
+    if (d.none) return null
     return runCatching {
         val builder = RuntimeShaderBuilder(effect)
-        builder.uniform("highlights", highlights); builder.uniform("shadows", shadows); builder.uniform("sharpen", sharpen)
-        ImageFilter.makeRuntimeShader(builder, "content", null).asComposeRenderEffect()
+        d.numbers.forEach { (name, v) -> builder.uniform(name, v) }
+        builder.uniform("unit", unit); builder.uniform("seed", seed)
+        ImageFilter.makeRuntimeShader(builder, "content", under?.skiaImageFilter).asComposeRenderEffect()
     }.getOrNull()
 }
+
+internal actual fun lutEffect(lut: Lut, under: RenderEffect?): RenderEffect? = runCatching {
+    val n = lut.size
+    val map = Bitmap().apply { allocPixels(ImageInfo(n * n, n, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)) }
+    map.installPixels(lutPixels(lut).let { p -> ByteArray(p.size * 4) { (p[it / 4] shr (it % 4 * 8)).toByte() } })
+    val builder = RuntimeShaderBuilder(lutShader)
+    builder.uniform("n", n.toFloat())
+    builder.child("table", Image.makeFromBitmap(map).makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, SamplingMode.LINEAR))
+    ImageFilter.makeRuntimeShader(builder, "content", under?.skiaImageFilter).asComposeRenderEffect()
+}.getOrNull()

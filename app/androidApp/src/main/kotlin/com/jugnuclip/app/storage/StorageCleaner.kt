@@ -21,6 +21,8 @@ internal class StorageCleaner(private val home: File, private val cache: File, p
         return files().filter { f ->
             val folder = f.parentFile ?: return@filter false
             if (folder.parentFile?.name == ".cutout8") folder.name !in used
+            // undo se wapas aa sakta hai: ek din baad
+            else if (folder.parentFile?.name == "compound") folder.name !in used && now - f.lastModified() > DAY
             else now - f.lastModified() > DAY && made(f) && f.name !in used
         }.toList()
     }
@@ -30,10 +32,8 @@ internal class StorageCleaner(private val home: File, private val cache: File, p
         val beside = f.parentFile?.listFiles().orEmpty().filter { it != f && it.isFile }
         REVERSED.matchEntire(f.name)?.let { m -> return beside.any { it.nameWithoutExtension == m.groupValues[1] } }
         GIF.matchEntire(f.name)?.let { m -> return beside.any { it.name.equals(m.groupValues[1] + ".gif", true) } }
-        CLEANED.matchEntire(f.name)?.let { m ->
-            return beside.any { it.nameWithoutExtension == m.groupValues[1] && it.length() == m.groupValues[2].toLongOrNull() }
-        }
-        return false
+        // aawaz badli hui file (`AudioCleaner.target`): <asli naam>_<effects>_<asli size>
+        return f.extension in setOf("m4a", "mp4") && beside.any { f.nameWithoutExtension.startsWith(it.nameWithoutExtension + "_") && f.nameWithoutExtension.endsWith("_${it.length()}") }
     }
 
     fun clean(): Long {
@@ -48,7 +48,5 @@ internal class StorageCleaner(private val home: File, private val cache: File, p
         val CACHE = listOf("timeline-preview", "share", "gif", "reverse")
         val REVERSED = Regex("(.+)_rev_\\d{10,}\\.mp4")
         val GIF = Regex("(.+)_gif\\.mp4")
-        private const val FX = "(?:clean|alien|ghost|helium|monster|deep|high|echo|robot|phone|cave|megaphone)"
-        val CLEANED = Regex("(.+)_$FX(?:-$FX)*_(\\d+)\\.(?:m4a|mp4)")
     }
 }

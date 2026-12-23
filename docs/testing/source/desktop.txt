@@ -6,7 +6,16 @@ S Search a project by name. || Project को नाम से खोजें�
 S Open the ⋮ of a test project and look at the options. || Test project का ⋮ खोलें और option देखें।
 P The editor opens with the chosen frame shape. || Editor चुने हुए frame के आकार में खुलता है।
 O New project, 16:9, 9:16, 1:1, Search projects, Open, Editor, Delete
-C Caption templates, Colour presets, Cloud projects
+## cloud | Cloud projects | Cloud projects | at=p9-hub:1030,50,175,40 | open=p9-cloud:480,150,440,600 | new
+W Home → Cloud projects. To send one: ⋮ of a project → Save to cloud. Login is needed. On the phone it is the same. || Home → Cloud projects। भेजने के लिए: project का ⋮ → Save to cloud। Login चाहिए। Phone पर भी यही है।
+S Save a small test project to the cloud and watch the percent. || एक छोटा test project cloud पर save करें और percent देखें।
+S Close the box in the middle with ✕, then save again. || बीच में ✕ से बंद करें, फिर दोबारा save करें।
+S Open Cloud projects on another device with the same login and tap Open. || उसी login से दूसरे device पर Cloud projects खोलें और Open दबाएँ।
+S Change it there, save it to the cloud, then save the old one from the first device. || वहाँ बदलें, cloud पर save करें, फिर पहले device से पुराना वाला save करें।
+P The second time it goes on from where it stopped. || दूसरी बार वहीं से आगे चलता है जहाँ रुका था।
+T The project opens with all clips, sounds and changes. || Project सारी clip, आवाज़ और बदलावों के साथ खुलता है।
+B Before the other device's work is replaced, the app asks. || दूसरे device का काम बदलने से पहले app पूछता है।
+O Cloud projects, Save to cloud, Open, Delete, Replace
 ## header | Header: name, Auto save, New, Export | Header: नाम, Auto save, New, Export | at=p3-media:6,33,1268,42 | open=p3-media
 W The top bar of the editor. || Editor की सबसे ऊपर की पट्टी।
 S Change something with Auto save on. || Auto save चालू रखकर कुछ बदलें।
@@ -14,13 +23,14 @@ S Turn Auto save off and change something again. || Auto save बंद कर�
 S Tap the ← arrow with unsaved changes. || बिना save बदलाव के साथ ← तीर दबाएँ।
 P "Auto-saved" changes to "Unsaved changes". Going back asks what to do. || "Auto-saved" बदलकर "Unsaved changes" हो जाता है। वापस जाने पर पूछा जाता है।
 O Back, Auto save, New, Shortcuts, Settings, Export
-## settings | Settings and shortcuts | Settings और shortcuts | at=p3-media:932,42,184,26 | open=p9-settings:518,317,464,280
+## settings | Settings and shortcuts | Settings और shortcuts | at=p3-media:932,42,184,26 | open=p9-settings:518,376,464,250
 W Header → Settings or Shortcuts, on the right. || Header → Settings या Shortcuts, दाईं ओर।
 S Open Settings and switch Auto save. || Settings खोलें और Auto save बदलें।
+S Turn on Smooth playback copies and open a project with a large 4K video. || Smooth playback copies चालू करें और बड़े 4K video वाला project खोलें।
 S Open Shortcuts and try five keys from the list. || Shortcuts खोलें और सूची के पाँच key आज़माएँ।
 S Close with the round ✕ on the left. || बाईं ओर के गोल ✕ से बंद करें।
 P Keys match your computer: ⌘ on Mac, Ctrl on Windows and Ubuntu. || Key आपके computer के हिसाब से हैं: Mac पर ⌘, Windows और Ubuntu पर Ctrl।
-C Hardware acceleration, Smooth playback copies
+O Smooth playback copies
 ## missing | Missing media | खोई हुई file | at=p9-missing:439,300,521,222
 W This box opens by itself when a file of the project was moved. || Project की कोई file हटाई गई हो तो यह डिब्बा अपने आप खुलता है।
 S Close the project and move one test video to another folder. || Project बंद करें और एक test video दूसरे folder में ले जाएँ।
@@ -36,8 +46,7 @@ S Use New, Save, Save as, Open and Recent projects. || New, Save, Save as, Open 
 S Use Import media and Project details. || Import media और Project details चलाएँ।
 P Save as makes a new project and the old one stays. || Save as से नया project बनता है और पुराना रहता है।
 L Import puts the files in Project media. || Import से file Project media में आती हैं।
-O New project, Open project, Recent projects, Save, Save as, Import media, Export video, Project details, Quit
-C XML export
+O New project, Open project, Recent projects, Save, Save as, Import media, Export video, Project details, Quit, XML export
 ## edit | Edit menu and copy / paste | Edit menu और copy / paste | at=p2-menu1:58,6,30,24 | open=p2-menu1:45,0,215,350
 W Menu bar → Edit. || Menu bar → Edit।
 S Select a clip, Cut it, go to the end and Paste. || Clip चुनें, Cut करें, अंत पर जाएँ और Paste करें।
@@ -62,16 +71,14 @@ S Open each thing in Tools. || Tools की हर चीज़ खोलें�
 S Window: turn each panel off and on, then Reset layout. || Window: हर panel बंद और चालू करें, फिर Reset layout।
 S Help: open Keyboard shortcuts and About. || Help: Keyboard shortcuts और About खोलें।
 L Panels hide and come back at the same width. || Panel छिपते हैं और उसी चौड़ाई में वापस आते हैं।
-O Text, Sound, Sticker, Overlay, Captions, Voiceover, Background, Aspect ratio, Autocut, Best Clips, Pro tools, Project media, Preview, Inspector, Timeline, Reset layout, Keyboard shortcuts, About
-C Workspace, User guide, Video tutorials, Report a problem, Check for updates
+O Text, Sound, Sticker, Overlay, Captions, Voiceover, Background, Aspect ratio, Autocut, Best Clips, Pro tools, Project media, Preview, Inspector, Timeline, Reset layout, Keyboard shortcuts, About, Workspace, User guide, Video tutorials, Report a problem, Check for updates
 ## rightclick | Right click on a clip | Clip पर right click | at=p2-clip:564,296,259,344 | open=p2-clip
 W Right click any clip on the timeline. || Timeline की किसी भी clip पर right click करें।
 S Use each line of the menu, with Undo after each. || Menu की हर line चलाएँ, हर बार बाद में Undo करें।
 S Right click an empty place too. || ख़ाली जगह पर भी right click करें।
 T Ripple delete closes the gap. Detach audio makes a separate sound strip. || Ripple delete से ख़ाली जगह भर जाती है। Detach audio से आवाज़ की अलग पट्टी बनती है।
 R Clip properties opens the Inspector. || Clip properties से Inspector खुलता है।
-O Split, Detach audio, Freeze frame, Replace clip, Link / unlink tracks, Cut, Copy, Paste, Duplicate, Ripple delete, Clip properties
-C Create compound clip
+O Split, Detach audio, Freeze frame, Replace clip, Link / unlink tracks, Cut, Copy, Paste, Duplicate, Ripple delete, Clip properties, Create compound clip
 ## dfreeze | Freeze frame | Freeze frame | at=p2-clip:564,380,259,26 | new
 W Right click on a video clip → Freeze frame. Key: Shift+F. || Video clip पर right click → Freeze frame। Key: Shift+F।
 S Put the playhead on the picture you want to hold. || Playhead को उस तस्वीर पर रखें जिसे रोकना है।
@@ -100,7 +107,7 @@ S Tap the lock and try to move a clip. || ताला दबाएँ और cl
 S Tap the eye of the overlay track. || Overlay track की आँख दबाएँ।
 P The sound or overlay of that track goes off. || उस track की आवाज़ या overlay बंद हो जाता है।
 T A locked track has lines on it and cannot be changed. || बंद ताले वाले track पर धारियाँ आती हैं और वह बदलता नहीं।
-C Eye of Video 1
+O Eye of Video 1
 ## dtrim | Trim, move and clip pictures | Trim, खिसकाना और clip की तस्वीरें | at=p2-clip:462,597,104,60 | open=p2-clip:0,480,1280,320
 W Yellow edges of the selected clip. || चुनी हुई clip के पीले किनारे।
 S Drag the left edge, then the right edge. || बायाँ किनारा खींचें, फिर दायाँ।
@@ -170,7 +177,6 @@ P The effect plays on that clip. || उस clip पर effect चलता ह�
 T The name shows on the Effects track. || Effects track पर उसका नाम दिखता है।
 R The Effect inspector opens. || Effect inspector खुलता है।
 O Slow zoom in, Slow zoom out, Slow pan L, Slow pan R, Slow pan U, Slow pan D, Camera shake, Night vision, X-ray, Vivid, Teal & orange, Nostalgia, Infrared film, Flashes, Blurred, Aura, Edge blur, Fisheye, Glass, Prism, Mirror, Ghost image, Light leak, Lens flare, Old film, Film cuts, Torn paper, Crumpled paper, Tiles, Magnify, Spin, Stretch blur, Thermal, Retro TV, 1994, 3D glasses
-C Body effects
 ## transitions | Transitions | Transitions | at=p3-media:12,319,112,31 | open=p3-transitions0:6,80,384,384
 W Left panel → Transitions. || बायाँ panel → Transitions।
 S Drag a transition between two clips. || Transition को दो clip के बीच खींचें।
@@ -186,8 +192,7 @@ S Put it on another clip. Open another project and look for it. || उसे द
 S Try Color, Filters and Bundles. || Color, Filters और Bundles आज़माएँ।
 P The other clip gets the same look. || दूसरी clip वैसी ही दिखती है।
 L Your preset is there in every project. || आपका preset हर project में मिलता है।
-O My presets, Color, Filters, Bundles, Save, Rename, Delete, Favourite
-C .cube LUT, Audio preset
+O My presets, Color, Filters, Bundles, Save, Rename, Delete, Favourite, .cube LUT, Audio preset
 
 # desktop video 🎬 #ec4899 | Right panel: video clip | दायाँ panel: video clip
 ## basic | Basic | Basic | at=p4-BASIC:1095,120,398,30 | open=p4-BASIC:1095,81,398,820
@@ -199,8 +204,7 @@ S Turn OFF, then ON. Tap Reset. || OFF करें, फिर ON। Reset द�
 P Everything changes at once. OFF shows the clip as you added it. || सब तुरंत बदलता है। OFF से clip वैसी दिखती है जैसी जोड़ी थी।
 R Numbers and sliders move together. One drag is one Undo. || नंबर और slider साथ चलते हैं। एक बार खींचना एक Undo है।
 X The exported video is the same. || Export किया video वैसा ही है।
-O ON / OFF, Reset, Delete clip, Scale, Position X, Position Y, Rotation, Rotate 90°, Flip left-right, Flip up-down, Opacity, Add keyframe, Volume, Fade In, Fade Out
-C Anchor point, Stabilize, Face retouch
+O ON / OFF, Reset, Delete clip, Scale, Position X, Position Y, Rotation, Rotate 90°, Flip left-right, Flip up-down, Opacity, Add keyframe, Volume, Fade In, Fade Out, Anchor point, Stabilize, Face retouch
 ## moretools | More tools | More tools | at=p4-BASIC:1095,742,398,124
 W Tap a video clip → Basic → at the bottom. || Video clip दबाएँ → Basic → सबसे नीचे।
 S Open each tool and finish it once. || हर tool खोलें और एक बार पूरा करें।
@@ -216,8 +220,7 @@ S Choose a clip animation from In, Out and Combo. || In, Out और Combo से
 P The clip moves smoothly. A line shows the path. || Clip smooth चलती है। एक रेखा रास्ता दिखाती है।
 T White ◆ marks show on the clip. || Clip पर सफ़ेद ◆ निशान दिखते हैं।
 X The exported video has the same movement. || Export किए video में वही चाल है।
-O Scale, Position X, Position Y, Rotation, Opacity, Linear, Ease-In, Ease-Out, Ease In-Out, Bounce, Custom, Reset curve, In, Out, Combo
-C Motion blur
+O Scale, Position X, Position Y, Rotation, Opacity, Linear, Ease-In, Ease-Out, Ease In-Out, Bounce, Custom, Reset curve, In, Out, Combo, Motion blur
 ## dadjust | Adjust: Color, Curves, Wheels | Adjust: Color, Curves, Wheels | at=p4-ADJUST:1255,120,70,30 | open=p4-ADJUST:1095,81,398,820
 W Tap a video clip → right panel → Adjust. || Video clip दबाएँ → दायाँ panel → Adjust।
 S Tap Auto color enhance, then move every slider. || Auto color enhance दबाएँ, फिर हर slider चलाएँ।
@@ -225,8 +228,7 @@ S Curves: drag the line, double click a point to remove it. || Curves: रेख
 S Wheels: drag in Shadows, Midtones and Highlights. || Wheels: Shadows, Midtones और Highlights में खींचें।
 P Colours and light change at once. || रंग और रोशनी तुरंत बदलते हैं।
 X The exported video has the same colours. || Export किए video में वही रंग हैं।
-O Auto color enhance, Filters, Warmth, Tint, Brightness, Contrast, Highlights, Shadows, White point, Black point, Saturation, Skin tone, Blue tone, Sharpen, Vignette, RGB, Red, Green, Blue, Midtones, Overall saturation, Apply to all
-C Color LUT
+O Auto color enhance, Filters, Warmth, Tint, Brightness, Contrast, Highlights, Shadows, White point, Black point, Saturation, Skin tone, Blue tone, Sharpen, Vignette, RGB, Red, Green, Blue, Midtones, Overall saturation, Apply to all, Color LUT
 ## dspeed | Speed and ramping | Speed और ramping | at=p4-SPEED:1332,120,68,30 | open=p4-SPEED:1095,81,398,520
 W Tap a video clip → right panel → Speed. || Video clip दबाएँ → दायाँ panel → Speed।
 S Set 0.5x, then 2x. Write a length yourself. || 0.5x करें, फिर 2x। लंबाई ख़ुद लिखें।
@@ -234,10 +236,9 @@ S Turn on Reverse video. || Reverse video चालू करें।
 S Choose each ramping preset and drag the graph. || हर ramping preset चुनें और graph खींचें।
 P The video plays at the new speed and the voice keeps its pitch. || Video नई रफ़्तार से चलता है और आवाज़ का सुर वही रहता है।
 T The clip gets shorter or longer. || Clip छोटी या लंबी होती है।
-O Multiplier, Duration, Reverse video, Highlight, Montage, Jump cut, Flash in, Flash out, Hero, Bullet, Pulse, Slow end, Custom, Apply to all
+O Multiplier, Duration, Reverse video, Highlight, Montage, Jump cut, Flash in, Flash out, Hero, Bullet, Pulse, Slow end, Custom, Apply to all, Smooth slow motion
 S Turn Keep audio pitch off at 2x and play. || 2x पर Keep audio pitch बंद करके चलाएँ।
 P Off: the voice gets thinner when fast. || बंद: तेज़ चलने पर आवाज़ पतली होती है।
-C Smooth slow motion
 ## dmask | Mask | Mask | at=p4-MASK:1410,120,68,30 | open=p4-MASK:1095,81,398,720
 W Tap a video clip → right panel → Mask. || Video clip दबाएँ → दायाँ panel → Mask।
 S Tap each shape. || हर आकार दबाएँ।
@@ -246,7 +247,7 @@ S Drag the white ↻ button on the preview to rotate the mask. || Mask घुम
 S Drag the outline on the preview. Turn on Invert mask. || Preview पर रेखा खींचें। Invert mask चालू करें।
 P Only the part inside the shape shows. || सिर्फ़ आकार के अंदर का हिस्सा दिखता है।
 X The exported video has the same shape. || Export किए video में वही आकार है।
-O Liner, Mirror, Circle, Rectangle, Rounded, Heart, Star, Diamond, Triangle, Hexagon, Cross, Flower, Size, Width, Feather, Rotation, Position X, Position Y, Invert mask
+O Linear, Mirror, Circle, Rectangle, Rounded, Heart, Star, Diamond, Triangle, Hexagon, Cross, Flower, Size, Width, Feather, Rotation, Position X, Position Y, Invert mask
 
 # desktop others 🧩 #f97316 | Right panel: text, sticker and others | दायाँ panel: text, sticker और बाक़ी
 ## doverlay | Overlay: all tabs and Blend mode | Overlay: सारे tab और Blend mode | at=p11-blend-list:1095,415,398,40 | open=p11-blend-list:1095,81,398,720 | new
@@ -283,8 +284,7 @@ S Change Scale, Opacity, Position, Rotation and Flip. || Scale, Opacity, Positio
 S Choose each Blend mode and an animation. || हर Blend mode और एक animation चुनें।
 P The sticker changes at once. || Sticker तुरंत बदलता है।
 X The exported video is the same. || Export किया video वैसा ही है।
-O Scale, Opacity, Position, Rotation, Flip, Blend mode, Animation, Reset, Delete sticker
-C Anchor point
+O Scale, Opacity, Position, Rotation, Flip, Blend mode, Animation, Reset, Delete sticker, Anchor point
 ## transins | Transition inspector | Transition inspector | at=p5-transition:1095,81,398,40 | open=p5-transition:1095,81,398,510
 W Tap the icon between two clips. || दो clip के बीच का निशान दबाएँ।
 S Change Duration and Ease curve. || Duration और Ease curve बदलें।
@@ -292,10 +292,9 @@ S Tap "Apply to all cuts" and Play / pause. || "Apply to all cuts" और Play /
 S Tap Delete transition. || Delete transition दबाएँ।
 P The transition plays with the new time. || Transition नए समय के साथ चलता है।
 T Delete leaves a plain cut. || Delete से सादा cut रह जाता है।
-O Duration, Ease curve, Apply to all cuts, Play / pause, Delete transition
+O Duration, Ease curve, Apply to all cuts, Play / pause, Delete transition, Start at cut, End at cut
 S Choose a 2s transition and move the playhead slowly over the cut. || 2s का transition चुनें और playhead को cut के ऊपर धीरे-धीरे चलाएँ।
 P It starts 1 second before the cut and ends 1 second after it. || यह cut से 1 सेकंड पहले शुरू होता है और 1 सेकंड बाद ख़त्म होता है।
-C Start at cut, End at cut
 ## fxins | Effect and preset inspector | Effect और preset inspector | at=p5-effect:1095,81,398,40 | open=p5-effect:1095,81,398,510
 W Tap an effect or preset on the Effects track. || Effects track पर effect या preset दबाएँ।
 S Change Intensity from 0 to 100%. || Intensity 0 से 100% तक बदलें।
@@ -303,8 +302,8 @@ S Change Warmth, Vignette and Color tint. || Warmth, Vignette और Color tint 
 S Turn OFF and ON. Remove it. || OFF और ON करें। हटाएँ।
 P At 0% the picture is the original. || 0% पर तस्वीर असली रहती है।
 T After removing, the name goes away from the track. || हटाने पर track से नाम चला जाता है।
-O Intensity, Warmth, Vignette, Color tint, Exposure, Contrast, Saturation, Open color wheels, Remove preset
-C Softness, Glow radius, Film grain, Color space
+O Intensity, Warmth, Vignette, Color tint, Exposure, Contrast, Saturation, Open color wheels, Remove preset, Softness, Glow radius, Film grain
+C Color space
 
 # desktop daudio 🎵 #10b981 | Right panel: sound | दायाँ panel: आवाज़
 ## abasic | Audio: Basic | Audio: Basic | at=p6-basic:1095,120,90,30 | open=p6-basic:1095,81,398,510
@@ -314,8 +313,7 @@ S Set Fade in and Fade out to 2s, then try Linear, Smooth and Fast. || Fade in �
 S Turn on Noise reduction. Change Speed. || Noise reduction चालू करें। Speed बदलें।
 P You hear every change while playing. || चलाते समय हर बदलाव सुनाई देता है।
 T The strip gets shorter or longer with Speed. || Speed से पट्टी छोटी या लंबी होती है।
-O Volume, Fade in, Fade out, Linear, Smooth, Fast, Noise reduction, Show beat dots, Speed
-C Voice isolation
+O Volume, Fade in, Fade out, Linear, Smooth, Fast, Noise reduction, Show beat dots, Speed, Voice isolation
 ## dtune | Volume points and left / right | Volume के बिंदु और बायाँ / दायाँ | at=p6-tune:1095,300,398,100 | open=p6-tune:0,630,1500,260 | new
 W Tap a sound or a video clip → right panel → Basic → Volume here. || आवाज़ या video clip दबाएँ → दायाँ panel → Basic → Volume here।
 S Tap ◇ at the start, move the playhead and set Volume here to 20%. || शुरू में ◇ दबाएँ, playhead आगे ले जाएँ और Volume here को 20% करें।
@@ -346,11 +344,10 @@ W Tap a sound → right panel → Voice. || आवाज़ दबाएँ → 
 S Tap each voice and listen. || हर आवाज़ दबाएँ और सुनें।
 S Change Pitch and Mix. || Pitch और Mix बदलें।
 P The voice changes. "Original" brings it back. || आवाज़ बदलती है। "Original" से वापस आती है।
-O Original, Alien, Chipmunk, Ghost, Helium, Monster, Robot, Deep, Echo, Phone, Cave, Megaphone, Pitch, Mix
-C Formant, Auto-tune
+O Original, Alien, Chipmunk, Ghost, Helium, Monster, Robot, Deep, Echo, Phone, Cave, Megaphone, Pitch, Mix, Formant, Auto-tune
 
 # desktop dback 🌈 #f43f5e | Background and dropper | Background और dropper
-## bback | Background: Blur, Color, Gradient, Image | Background: Blur, Color, Gradient, Image | at=p8-marks:1106,395,376,34 | open=p7-gradient:1095,81,398,510
+## bback | Background: Blur, Color, Gradient, Image | Background: Blur, Color, Gradient, Image | at=p8-marks:1106,240,376,34 | open=p7-gradient:1095,81,398,510
 W Select nothing → right panel → Background. || कुछ न चुनें → दायाँ panel → Background।
 S First make the clip smaller so the background shows. || पहले clip को छोटा करें ताकि background दिखे।
 S Blur: each button and the slider. || Blur: हर बटन और slider।
@@ -412,7 +409,7 @@ X The exported video has the same movement. || Export किए video में 
 O Whole line, One word at a time, Typing, Fade in, Pop in, Slide up, Bounce, Zoom in, Fade out, Pop out, Slide down, Zoom out, Pulse, Shake, Wave, Glow
 
 # desktop dpro ⚡ #6366f1 | Pro tools | Pro tools
-## markers | Markers and chapters | Markers और chapters | at=p8-marks:1106,439,376,34 | open=p11-markers:1095,81,398,510
+## markers | Markers and chapters | Markers और chapters | at=p8-marks:1106,284,376,34 | open=p11-markers:1095,81,398,510
 W Select nothing → right panel → Pro tools → Markers and chapters. || कुछ न चुनें → दायाँ panel → Pro tools → Markers and chapters।
 S Add a marker at the playhead and give it a name. || Playhead पर marker लगाएँ और नाम दें।
 S Tap Markers on the beat. || Markers on the beat दबाएँ।
@@ -450,16 +447,53 @@ W Pro tools → Edit by text. Captions are needed. || Pro tools → Edit by text
 S Tap the scissors on one line, then Undo. || एक line की कैंची दबाएँ, फिर Undo करें।
 T That part of the video goes away and the gap closes. || Video का वह हिस्सा हट जाता है और ख़ाली जगह भर जाती है।
 P The rest of the captions stay in time. || बाक़ी captions सही समय पर रहते हैं।
-C Remove filler words
+## fillers | Remove filler words | फ़ालतू शब्द हटाना | at=p12-fillers:1106,258,376,32 | open=p12-fillers:1095,81,398,360 | new
+W Pro tools → Edit by text. Captions with words like "umm" or "hmm" are needed. || Pro tools → Edit by text। Captions में "umm" या "hmm" जैसे शब्द होने चाहिए।
+S Tap one word in the list to hear it. || सूची में एक शब्द दबाकर सुनें।
+S Tap the scissors on one word, or "Remove filler words". || एक शब्द की कैंची दबाएँ, या "Remove filler words" दबाएँ।
+T Only those words are cut out and the rest joins. One Undo brings all of them back. || सिर्फ़ वे शब्द कटते हैं और बाक़ी जुड़ जाता है। एक Undo से सब वापस आते हैं।
+P A word that is not written in the captions is not found. || जो शब्द captions में नहीं लिखा, वह नहीं मिलता।
+O Remove filler words
+## bodyfx | Body effects | Body effects | at=p12-body-cards:298,88,74,28 | open=p12-body-glow | new
+W Left panel → Effects → Body effects. || बायाँ panel → Effects → Body effects।
+S Select a clip with a person and tap an effect. The first time, wait until the person is found. || व्यक्ति वाली clip चुनें और effect दबाएँ। पहली बार व्यक्ति मिलने तक रुकें।
+S Play, then export the video. || चलाएँ, फिर video export करें।
+P The effect follows the edge of the person. || Effect व्यक्ति के किनारे के साथ चलता है।
+X The exported video looks the same as the preview. || Export किया video preview जैसा ही दिखता है।
+O Body Outline Glow, AI Clone Trail, Lightning Aura, Cyber Hologram, Fairy Sparkles, Neon Trail Dance
+## follow | Follow the face | चेहरे के साथ frame | at=p12-follow:1106,218,376,24 | open=p12-follow | new
+W Pro tools → Reframe for other sizes → Follow the face. || Pro tools → Reframe for other sizes → Follow the face।
+S Take a wide video where a person walks and choose 9:16. || चौड़ा video लें जिसमें व्यक्ति चलता हो, और 9:16 चुनें।
+S Turn on Follow the face and play. || Follow the face चालू करें और चलाएँ।
+P The person stays in view the whole time. Moving it by hand turns this off. || व्यक्ति पूरे समय दिखता रहता है। हाथ से खिसकाने पर यह बंद हो जाता है।
+X The exported video follows the person too. || Export किए video में भी frame व्यक्ति के साथ चलता है।
+O Follow the face
 ## reframe | Reframe for other sizes | दूसरे आकार के लिए reframe | at=p11-list:1106,397,376,34 | open=p11-reframe:1095,81,398,220
 W Pro tools → Reframe for other sizes. || Pro tools → Reframe for other sizes।
 S Tap 9:16, 1:1, 4:5 and 16:9. || 9:16, 1:1, 4:5 और 16:9 दबाएँ।
 P The frame changes and the picture stays in the middle. || Frame बदलता है और तस्वीर बीच में रहती है।
-O 9:16, 1:1, 4:5, 16:9
-C Follow the face, Export queue, Smooth editing copies, Sequences inside sequences, Motion tracking, Multi-cam
+O 9:16, 1:1, 4:5, 16:9, Export queue, Sequences inside sequences, Motion tracking, Multi-cam
+## ptrack | Motion tracking | Motion tracking | at=p11-list:1106,565,376,26 | open=p11-list:1095,81,398,510 | new
+W Select a sticker or overlay → Pro tools → Motion tracking. || Sticker या overlay चुनें → Pro tools → Motion tracking।
+S Put the sticker on something that moves and start tracking. || Sticker को किसी चलती चीज़ पर रखें और tracking शुरू करें।
+S Play the video from the start. || Video शुरू से चलाएँ।
+P The sticker moves with that thing. || Sticker उस चीज़ के साथ चलता है।
+T Keyframes come on the sticker. || Sticker पर keyframe आ जाते हैं।
+X The sticker moves the same way in the exported video. || Export किए video में sticker वैसे ही चलता है।
+## pnest | Many clips as one, multi-camera | कई clip की एक, multi-camera | at=p11-list:1106,521,376,34 | open=p11-list:1095,81,398,510 | new
+W Pro tools → Sequences inside sequences, or Multi-camera. || Pro tools → Sequences inside sequences, या Multi-camera।
+S Join two clips into one, play it, then open it again. || दो clip को एक बनाएँ, चलाएँ, फिर दोबारा खोलें।
+S For Multi-camera take two videos of the same event with sound. || Multi-camera के लिए एक ही मौक़े के आवाज़ वाले दो video लें।
+P Both cameras run together and you choose which one shows. || दोनों camera साथ चलते हैं और आप चुनते हैं कि कौन सा दिखे।
+R One Undo brings the old clips back. || एक Undo से पुरानी clip वापस आती हैं।
+## pqueue | Export queue | Export की क़तार | at=p11-list:1106,441,376,34 | open=p9-export:368,253,762,494 | new
+W Export → Add to queue. See the list in Pro tools → Export queue. || Export → Add to queue। सूची Pro tools → Export queue में।
+S Add the same project two times with different sizes. || एक ही project को दो अलग size में जोड़ें।
+R The videos are made one after another. || Video एक के बाद एक बनते हैं।
+X Both files are in the chosen folder and play. || दोनों file चुने हुए folder में हैं और चलती हैं।
 
 # desktop dexport 📤 #84cc16 | Export | Export
-## dexport | Export and progress | Export और progress | at=p3-media:1167,39,97,30 | open=p9-export:368,190,765,530
+## dexport | Export and progress | Export और progress | at=p3-media:1167,39,97,30 | open=p9-export:368,253,762,494
 W Yellow Export button, top right. || ऊपर दाएँ पीला Export बटन।
 S Choose Resolution, Frame rate, Aspect ratio, Codec and Quality. || Resolution, Frame rate, Aspect ratio, Codec और Quality चुनें।
 S Tap Export now. || Export now दबाएँ।
@@ -467,5 +501,15 @@ S Stop it once, then start again. || एक बार रोकें, फिर
 S Open the folder and play the video. || Folder खोलें और video चलाएँ।
 P The progress shows %, time spent and time left. || Progress में %, बीता समय और बचा समय दिखता है।
 X Picture, text, stickers, sound and length are the same as in the preview. || तस्वीर, text, stickers, आवाज़ और लंबाई preview जैसी ही हैं।
-O Resolution, Frame rate, Aspect ratio, H.264, H.265, Quality, Watermark, Export now, Stop, Open folder, Details
-C MOV, GIF, ProRes, Export without audio, Hardware acceleration, Upload to YouTube, Send to Instagram
+O Resolution, Frame rate, Aspect ratio, H.264, H.265, Quality, Watermark, Export now, Stop, Open folder, Details, MOV, GIF, ProRes, Export without audio, Hardware acceleration, Upload to YouTube, Send to Instagram
+## dkinds | Export: other file kinds | Export: file के और रूप | at=p9-export:836,427,278,32 | open=p9-export:368,253,762,494 | new
+W Export → Format. || Export → Format।
+S Export the same short project as MP4, MOV, GIF and ProRes. || एक ही छोटा project MP4, MOV, GIF और ProRes में export करें।
+S Turn Include audio off and export once more. || Include audio बंद करके एक बार और export करें।
+X Every file opens and plays. GIF has no sound. ProRes and GIF files are very big. || हर file खुलती और चलती है। GIF में आवाज़ नहीं होती। ProRes और GIF की file बहुत बड़ी होती है।
+O MP4, MOV, GIF, ProRes, Include audio, Hardware acceleration
+## dupload | Send to YouTube, Instagram, Facebook | YouTube, Instagram, Facebook पर भेजना | at=p3-media:1167,39,97,30 | new
+W File menu → Upload, or the Upload button after an export. || File menu → Upload, या export के बाद Upload बटन।
+S First add your own developer keys: see docs/social-upload/index.html. || पहले अपनी developer key डालें: docs/social-upload/index.html देखें।
+S Sign in, write a title and send a short test video as private. || Sign in करें, title लिखें और एक छोटा test video private रखकर भेजें।
+R The video shows in your account. Without keys the app tells what is missing. || Video आपके account में दिखता है। Key न हों तो app बताता है कि क्या कम है।

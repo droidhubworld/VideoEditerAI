@@ -19,4 +19,4 @@ import com.jugnuclip.app.i18n.*
 import com.jugnuclip.app.model.CheckResult
 import com.jugnuclip.app.model.allRequiredOk
 
-enum class Screen { Setup, Check, Home, Project, Keywords, Text2Reel, BestClips, Editor, MakeReel, Autocut, Settings, Clips, Timeline }
+enum class Screen { Setup, Check, Home, Project, Keywords, Text2Reel, BestClips, Editor, MakeReel, Autocut, Settings, Clips, Timeline, Tools }

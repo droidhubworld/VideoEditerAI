@@ -62,6 +62,15 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), ed
     }
 
     /** App ko bataye: is khate ka plan. "free" ho tabhi app me vigyapan; koi bhi kharida hua plan = vigyapan nahi. */
+    // App ka naya version: APP_VERSION_DESKTOP / APP_VERSION_ANDROID aur APP_DOWNLOAD_URL; na bhare hon to khaali
+    get("/v1/version") {
+        val android = call.request.queryParameters["platform"] == "android"
+        call.json(buildJsonObject {
+            put("version", com.jugnuclip.app.cloud.config.Env.get(if (android) "APP_VERSION_ANDROID" else "APP_VERSION_DESKTOP").orEmpty())
+            put("url", com.jugnuclip.app.cloud.config.Env.get("APP_DOWNLOAD_URL")?.takeIf { it.startsWith("https://") }.orEmpty())
+        })
+    }
+
     get("/v1/plan") {
         val plan = planOf(call.attributes.getOrNull(OwnerKey)?.userId)
         val ads = platform.adSettings()

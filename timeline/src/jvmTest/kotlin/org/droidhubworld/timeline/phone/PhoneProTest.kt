@@ -66,7 +66,7 @@ class PhoneProTest {
 
     @Test fun keyLook() = desk(one.copy(clips = listOf(one.clips[0].copy(keys = "0,-0.2,0.2,1,0,1,cubeinout;3,0.2,-0.2,1.2,0,1,"))), w = 390, h = 844) {
         click(232f, 743f); wait(400); save("m10-clip")
-        wheel(300f, 808f, 100f); save("m10-clip-end")
+        tool("Motion", "Keyframe"); save("m10-clip-end")
     }
 
     @Test fun trackLook() = desk(layered, w = 390, h = 844) {
@@ -130,7 +130,7 @@ class PhoneProTest {
     @Test fun ratioWorks() = desk(one, w = 390, h = 844) {
         tool(7); click(209f, 565f); save("m9-ratio-square")
         check("1:1", ExportSettings.parse(now.export).ratio == "1:1" && now.format == "9:16", now.export)
-        click(100f, 671f); wait(500); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
+        tap("Fit (whole video)"); wait(500); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
         click(289f, 565f); wait(300); save("m9-ratio-wide"); check("16:9", now.format == "16:9" && now.clips[0].zoom > .95, now.clips[0])
         cross(502f); check("cross = kuch nahi", now == one && history.past.isEmpty(), now)
     }

@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.desktop
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.model.ExportSettings
+import org.droidhubworld.timeline.ui.editor.PlaybackCopies
 import org.droidhubworld.timeline.ui.*
 import org.droidhubworld.timeline.ui.desktop.inspector.*
 import org.droidhubworld.timeline.ui.desktop.library.*
@@ -29,12 +31,15 @@ import kotlin.math.roundToInt
 @Composable
 internal fun DeskExport(
     initial: ExportSettings, seconds: Double, maxHeight: Int, format: String, project: DesktopProject?,
-    onChange: (ExportSettings) -> Unit, onClose: () -> Unit, onExport: () -> Unit, onSoon: () -> Unit, preview: @Composable BoxScope.() -> Unit,
+    onChange: (ExportSettings) -> Unit, onClose: () -> Unit, onExport: () -> Unit, host: TimelineHost, preview: @Composable BoxScope.() -> Unit,
 ) {
     val s = LocalEditorLabels.current
     val now = initial.copy(height = initial.height.coerceAtMost(maxHeight))
+    /** Export dabate waqt bhi: kuch na badla ho to bhi wahi settings project me likhi jayein jo yahan dikh rahi hain. */
     fun set(x: ExportSettings) = onChange(x)
-    fun soon(label: String) = MenuEntry(label, soon = true, onClick = onSoon)
+    val scope = rememberCoroutineScope()
+    var place by remember { mutableStateOf(host.recall("export.place").orEmpty()) }   // "" = project ka folder
+    fun put(folder: String) { place = folder; host.keep("export.place", folder) }
     val (w, h) = now.size(format)
     val mb = now.megabytes(seconds)
     val free = remember(project?.folder) { project?.folder?.let { DeskShot.freeSpace?.invoke(it) } }
@@ -44,14 +49,17 @@ internal fun DeskExport(
                 Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(8.dp)).background(Ed.Deep), contentAlignment = Alignment.Center, content = preview)
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Ed.Field).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (project != null) {
-                        Fact(s.prop(Prop.EXP_NAME), "final.mp4")
-                        Fact(s.prop(Prop.EXP_PLACE), project.folder)
+                        Fact(s.prop(Prop.EXP_NAME), if (place.isEmpty()) "final.${now.kind}" else "${project.name}.${now.kind}")
+                        Fact(s.prop(Prop.EXP_PLACE), if (project.touch) "Movies/JugnuClip" else place.ifEmpty { project.folder })   // tablet: file gallery me jati hai
                     }
                     Fact(s.prop(Prop.EXP_SIZE), if (mb < 1) "<1 MB" else if (mb >= 1000) "~${(mb / 100).roundToInt() / 10.0} GB" else "~${mb.roundToInt()} MB")
                     Fact(s.prop(Prop.EXP_TIME), timecode(seconds))
                     Fact(s.aspectRatio, "${now.ratio.ifEmpty { format }} ($w×$h)")
                 }
-                SoonRow(s.prop(Prop.EXP_CHANGE), onSoon)
+                project?.pickFolder?.let { pick -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlineButton(s.prop(Prop.EXP_CHANGE), Modifier.weight(1f), Icon.Folder) { scope.launch { pick()?.let(::put) } }
+                    if (place.isNotEmpty()) Chip(s.reset, border = true) { put("") }
+                } }
                 if (free != null && free < (mb * 3 + 200) * 1_000_000) Text("⚠ " + s.prop(Prop.EXP_LOWDISK), color = Ed.Accent, fontSize = 12.sp)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -66,10 +74,10 @@ internal fun DeskExport(
                     fun name(r: String) = r.ifEmpty { s.prop(Prop.EXP_SAME) }
                     PickBox(name(now.ratio), ExportSettings.RATIOS.map { r -> MenuEntry(name(r), checked = now.ratio == r) { set(now.copy(ratio = r)) } })
                 }
-                Line(s.prop(Prop.EXP_FORMAT)) { PickBox("MP4", listOf(MenuEntry("MP4", checked = true) {}, soon("MOV"), soon("GIF"))) }
+                Line(s.prop(Prop.EXP_FORMAT)) { PickBox(now.kind.uppercase(), ExportSettings.KINDS.map { k -> MenuEntry(k.uppercase(), checked = now.kind == k) { set(now.copy(kind = k, codec = if (k != "mov" && now.codec == "prores") "h264" else now.codec)) } }) }
                 Line(s.prop(Prop.EXP_CODEC)) {
-                    PickBox(if (now.codec == "h265") "HEVC / H.265" else "H.264 / AAC",
-                        listOf(MenuEntry("H.264 / AAC", checked = now.codec == "h264") { set(now.copy(codec = "h264")) }, MenuEntry("HEVC / H.265", checked = now.codec == "h265") { set(now.copy(codec = "h265")) }, soon("ProRes 422")))
+                    PickBox(when (now.codec) { "h265" -> "HEVC / H.265"; "prores" -> "ProRes 422"; else -> "H.264 / AAC" },
+                        listOf(MenuEntry("H.264 / AAC", checked = now.codec == "h264") { set(now.copy(codec = "h264")) }, MenuEntry("HEVC / H.265", checked = now.codec == "h265") { set(now.copy(codec = "h265")) }, MenuEntry("ProRes 422 (MOV)", checked = now.codec == "prores") { set(now.copy(codec = "prores", kind = "mov")) }))
                 }
                 val good = ExportSettings.recommended(now.height, now.fps)
                 val levels = listOf(Prop.EXP_LOW to maxOf(1, good / 2), Prop.EXP_MEDIUM to good, Prop.EXP_HIGH to minOf(100, good * 2))
@@ -78,11 +86,15 @@ internal fun DeskExport(
                         levels.map { (name, rate) -> MenuEntry(s.prop(name) + " · $rate Mbps", checked = now.bitrate == rate) { set(now.copy(bitrate = rate)) } })
                 }
                 SwitchRow(s.prop(Prop.EXP_MARK), now.watermark, Modifier.fillMaxWidth()) { set(now.copy(watermark = it)) }
-                for (name in listOf(Prop.EXP_AUDIO, Prop.EXP_GPU, Prop.EXP_UPLOAD, Prop.EXP_SOCIAL)) SoonRow(s.prop(name), onSoon)
+                SwitchRow(s.prop(Prop.EXP_AUDIO), now.audio, Modifier.fillMaxWidth()) { set(now.copy(audio = it)) }
+                SwitchRow(s.prop(Prop.EXP_GPU), now.gpu, Modifier.fillMaxWidth()) { set(now.copy(gpu = it)) }
+                if (now.kind == "gif") Note(s.prop(Prop.EXP_GIF_NOTE))
+                project?.upload?.let { Note(s.prop(Prop.EXP_AFTER)) }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-            AccentButton("↗  " + s.prop(Prop.EXP_NOW), onExport)
+            project?.onQueue?.let { add -> OutlineButton(s.prop(Prop.EXP_QUEUE), Modifier.width(190.dp)) { set(now); onClose(); add() } }   // chaudai na do to poori jagah le kar Export ko bahar dhakel deta hai
+            AccentButton("↗  " + s.prop(Prop.EXP_NOW)) { set(now); onExport() }
         }
     }
 }
@@ -105,7 +117,7 @@ private fun Line(name: String, control: @Composable () -> Unit) = Row(verticalAl
 
 /** Settings (D39): aam baatein, bhasha aur jagah (app deta hai), shortcut, performance. */
 @Composable
-internal fun DeskSettings(project: DesktopProject?, onShortcuts: () -> Unit, onSoon: () -> Unit, onClose: () -> Unit) {
+internal fun DeskSettings(project: DesktopProject?, onShortcuts: () -> Unit, copies: PlaybackCopies?, onClose: () -> Unit) {
     val s = LocalEditorLabels.current
     DeskDialog(s.deskItems.split(',')[6], onClose, 460.dp) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -117,7 +129,7 @@ internal fun DeskSettings(project: DesktopProject?, onShortcuts: () -> Unit, onS
             OutlineButton(s.deskItems.split(',')[5], icon = Icon.Keyboard, onClick = onShortcuts)
             Rule()
             Head(s.prop(Prop.SET_PERF))
-            for (name in listOf(Prop.EXP_GPU, Prop.SET_PROXY)) SoonRow(s.prop(name), onSoon)
+            copies?.Rows()
         }
     }
 }

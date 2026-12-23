@@ -22,7 +22,7 @@ import com.jugnuclip.app.model.CheckResult
 import com.jugnuclip.app.model.allRequiredOk
 
 @Composable
-fun SettingsScreen(engine: Engine, serverUrl: String) {
+fun SettingsScreen(engine: Engine, serverUrl: String, onOpen: (Screen) -> Unit) {
     val s = LocalStrings.current
     val language = LocalLanguage.current
     ScreenScaffold(s.settingsTitle, icon = "⚙️") {
@@ -46,7 +46,8 @@ fun SettingsScreen(engine: Engine, serverUrl: String) {
         LaunchedEffect(Unit) { runCatching { engine.settings() }.onSuccess { url = it.cloudUrl; fixed = it.cloudUrlFixed; keySaved = it.apiKeySet; share = it.shareKeywords != false; usage = it.shareUsage } }
         Text(s.settingsCloud, style = MaterialTheme.typography.titleMedium)
         if (!fixed) OutlinedTextField(url, { url = it; saved = false }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(s.setupServerUrl) })
-        LoginForKey(engine, url, keySaved) { keySaved = it }
+        val session = LocalSession.current
+        LoginForKey(engine, url, keySaved) { keySaved = it; session.loggedIn = it }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Switch(share, { share = it; saved = false })
             Text(s.settingsShare, Modifier.weight(1f))
@@ -64,7 +65,26 @@ fun SettingsScreen(engine: Engine, serverUrl: String) {
             if (saved && !com.jugnuclip.app.ui.components.isPhone) Text("✓ ${s.saved}", style = MaterialTheme.typography.labelMedium)   // phone par Toast
         }
         StorageSection(engine)
+        Text(tr("Setup and help", "सेटअप और मदद", "Setup aur madad"), style = MaterialTheme.typography.titleMedium)
+        ActionCard("⬇️", s.navSetup, "", Modifier.fillMaxWidth()) { onOpen(Screen.Setup) }
+        ActionCard("🩺", s.navCheck, "", Modifier.fillMaxWidth()) { onOpen(Screen.Check) }
+        ActionCard("🔑", s.navKeywords, "", Modifier.fillMaxWidth()) { onOpen(Screen.Keywords) }
+        ShareSection()
         LegalLinks(url)
         LicensesLink()
     }
+}
+
+/** Phone: ऐप aur uske auzaar doosre phone ko dena / lena (desktop par host nahi hota, to kuchh nahi dikhta). */
+@Composable
+private fun ShareSection() {
+    val host = com.jugnuclip.app.share.AppShare.host ?: return
+    var sending by remember { mutableStateOf(false) }
+    var receiving by remember { mutableStateOf(false) }
+    if (sending) SendModelsDialog { sending = false }
+    if (receiving) ReceiveModelsDialog { receiving = false }
+    Text(tr("Share", "साझा करो", "Share"), style = MaterialTheme.typography.titleMedium)
+    ActionCard("📲", tr("Share app", "ऐप साझा करो", "App share करो"), "", Modifier.fillMaxWidth()) { host.shareApp() }
+    ActionCard("📤", tr("Send tools to another phone", "दूसरे फ़ोन को औज़ार भेजो", "दूसरे phone को tools भेजो"), "", Modifier.fillMaxWidth()) { sending = true }
+    ActionCard("📥", tr("Receive tools from another phone", "दूसरे फ़ोन से औज़ार लो", "दूसरे phone से tools लो"), "", Modifier.fillMaxWidth()) { receiving = true }
 }

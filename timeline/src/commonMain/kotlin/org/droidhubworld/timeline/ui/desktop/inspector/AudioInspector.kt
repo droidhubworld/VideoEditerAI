@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,7 +37,7 @@ internal fun AudioInspector(host: TimelineHost, state: DeskState, run: DeskComma
     val tab = DeskLayout.soundTab
     fun put(change: (Voice) -> Voice): (Timeline) -> Timeline = { t -> t.copy(voices = t.voices.mapIndexed { k, o -> if (k == i) change(o) else o }) }
     fun sound(change: (AudioFx.Fx) -> AudioFx.Fx) = run.sound(change)
-    fun resetBeats() { BeatCache.every = 1; DeskLayout.dot = 0; DeskLayout.beats = true; DeskLayout.snap = true }
+    fun resetBeats() { BeatCache.every = 1; BeatCache.tune(0.5f); DeskLayout.dot = 0; DeskLayout.beats = true; DeskLayout.snap = true }
     val reset = {
         when (tab) {
             0 -> { edits.once(put { it.copy(volume = 1.0, fadeIn = 0.0, fadeOut = 0.0, sound = "") }); if (fx.tempo != 1.0) sound { it.copy(tempo = 1.0) } }
@@ -99,7 +100,7 @@ private fun ColumnScope.SoundBasic(v: Voice, fx: AudioFx.Fx, edits: Edits, put: 
     Head(s.prop(Prop.ENHANCEMENT))
     Noise(fx, sound)
     SwitchRow(s.prop(Prop.SHOW_DOTS), DeskLayout.beats) { DeskLayout.beats = it }
-    SoonRow(s.prop(Prop.ISOLATION), run.soon)
+    SwitchRow(s.prop(Prop.ISOLATION), fx.isolate) { on -> sound { it.copy(isolate = on) } }
     Rule()
     Head(s.prop(Prop.SPEED))
     ApplySlider(s.prop(Prop.SPEED), fx.tempo, 0.5..2.0, "x", 1, 1.0) { x -> sound { it.copy(tempo = x) } }
@@ -152,7 +153,11 @@ private fun ColumnScope.BeatTab(host: TimelineHost, state: DeskState, run: DeskC
         val next = cuts.fold(run.now()) { t, at -> TimelineModel.split(t, at) }
         if (next != run.now()) run.edit(next) else run.say(s.prop(Prop.NO_BEATS))
     }
-    SoonRow(s.prop(Prop.SENSITIVITY), run.soon)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Name(s.prop(Prop.SENSITIVITY), { BeatCache.tune(0.5f) })
+        Rail(BeatCache.sensitivity, Modifier.weight(0.66f), zero = 0.5f, onBegin = {}) { BeatCache.tune(it) }
+        Text("${(BeatCache.sensitivity * 100).roundToInt()}%", Modifier.width(38.dp), color = Ed.Text, fontSize = 11.sp, textAlign = TextAlign.Center)
+    }
 }
 
 /** Awaaz ka naam jaisa timeline par. */
@@ -201,8 +206,9 @@ private fun ColumnScope.VoiceTab(fx: AudioFx.Fx, run: DeskCommands, sound: ((Aud
     Rule()
     Head(s.prop(Prop.TUNING))
     ApplySlider(s.prop(Prop.PITCH_SHIFT), fx.pitch.toDouble(), -12.0..12.0) { x -> sound { it.copy(pitch = x.roundToInt()) } }
-    SoonRow(s.prop(Prop.FORMANT), run.soon)
+    ApplySlider(s.prop(Prop.FORMANT), fx.formant.toDouble(), -6.0..6.0) { x -> sound { it.copy(formant = x.roundToInt()) } }
     ApplySlider(s.prop(Prop.MIX), fx.mix.toDouble(), 0.0..100.0, "%", rest = 100.0, enabled = fx.voice.isNotEmpty() || fx.pitch != 0) { x -> sound { it.copy(mix = x.roundToInt()) } }
-    SoonRow(s.prop(Prop.AUTOTUNE), run.soon)
+    SwitchRow(s.prop(Prop.AUTOTUNE), fx.tune) { on -> sound { it.copy(tune = on) } }
+    Note(s.prop(Prop.TUNE_NOTE))
     Note(s.prop(Prop.SPEED_NOTE))
 }

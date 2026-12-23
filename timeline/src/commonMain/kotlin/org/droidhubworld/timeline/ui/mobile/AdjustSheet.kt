@@ -42,6 +42,9 @@ private val TRACKS = mapOf(
     "skinTone" to listOf(GREY, GREY), "sharpen" to listOf(GREY, GREY), "vignette" to listOf(GREY, GREY),
 )
 
+/** Adjust khulte hi kaun si cheez beech me ho; lagte hi khali. */
+internal object AdjustAt { var id by mutableStateOf("") }
+
 /** Upar chizon ki sarakne wali qataar, neeche chuni hui ka slider (-100..100). */
 @Composable
 internal fun AdjustSheet(values: Map<String, Double>, all: Boolean, onValue: (String, Double) -> Unit, onAll: (Boolean) -> Unit, onDone: () -> Unit, ids: List<String> = Adjust.IDS) {
@@ -62,6 +65,8 @@ internal fun ColumnScope.AdjustBody(values: Map<String, Double>, onValue: (Strin
         info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - mid) }?.index ?: list.firstVisibleItemIndex
     } }
     val picked = ids[centre.coerceIn(ids.indices)]
+    // kisi khaas cheez (Face retouch, Motion blur) ke button se khula ho to wahi beech me
+    LaunchedEffect(AdjustAt.id) { val i = ids.indexOf(AdjustAt.id); if (i >= 0) { list.scrollToItem(i); AdjustAt.id = "" } }
     val value = ((values[picked] ?: 0.0) * 100).roundToInt()
     fun set(v: Int) = onValue(picked, v.coerceIn(if (picked in Adjust.ONE_SIDED) 0 else -100, 100) / 100.0)
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp, end = 8.dp, bottom = 2.dp).offset(x = (-4).dp)) {

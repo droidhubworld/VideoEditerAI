@@ -209,6 +209,21 @@ class CloudClient(baseUrl: String, private val apiKey: String?) {
         catch (e: Exception) { throw CloudException("live jud nahi paya: ${e.cause?.message ?: e.message}") }
     }
 
+    /** /v1/social...: jaisa jawab waisa hi aage (status, body). */
+    fun social(method: String, path: String): Pair<Int, String> {
+        val r = send(req("/v1/social$path").method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString())
+        return r.statusCode() to r.body()
+    }
+
+    /** /v1/projects...: jaisa jawab waisa hi aage. */
+    fun projects(method: String, path: String, body: ByteArray?): Pair<Int, ByteArray> {
+        val r = send(req("/v1/projects$path").timeout(Duration.ofMinutes(5)).header("Content-Type", "application/octet-stream")
+            .method(method, if (body == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.ofByteArray())
+        return r.statusCode() to r.body()
+    }
+
+    fun latest(platform: String): JsonObject? = send(req("/v1/version?platform=$platform").GET().build(), HttpResponse.BodyHandlers.ofString()).takeIf { it.statusCode() == 200 }?.let { Json.parseToJsonElement(it.body()).jsonObject }
+
     fun suggest(body: JsonObject): Boolean {
         val r = send(req("/v1/keywords/suggest").header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.discarding())

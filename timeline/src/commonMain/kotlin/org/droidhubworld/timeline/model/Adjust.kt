@@ -2,13 +2,13 @@ package org.droidhubworld.timeline.model
 
 /** Adjust sheet ki cheezein, isi kram me. */
 object Adjust {
-    val IDS = listOf("brightness", "contrast", "highlights", "shadows", "whitePoint", "blackPoint", "saturation", "warmth", "tint", "skinTone", "blueTone", "sharpen", "vignette")
+    val IDS = listOf("brightness", "contrast", "highlights", "shadows", "whitePoint", "blackPoint", "saturation", "warmth", "tint", "skinTone", "blueTone", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur")
 
     /** Sirf 0..1; baaki -1..1. */
-    val ONE_SIDED = setOf("sharpen", "vignette")
+    val ONE_SIDED = setOf("sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur")
 
     /** Ye color matrix se nahi hote; shader / alag filter. */
-    val DETAIL = setOf("highlights", "shadows", "sharpen", "vignette")
+    val DETAIL = setOf("highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur")
 
     /** Highlights / shadows ki curve (0..1 -> 0..1). Shader aur makereel.py me yahi sutra. */
     fun curve(x: Float, highlights: Float, shadows: Float) = (x + shadows * .6f * x * (1 - x) * (1 - x) + highlights * .6f * x * x * (1 - x)).coerceIn(0f, 1f)

@@ -1,6 +1,8 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -20,7 +22,7 @@ internal const val MORE_CURVES = 1
 internal const val MORE_MARKERS = 3
 internal const val MORE_DUCK = 4
 internal const val MORE_SCENES = 5
-private val TOOLS = listOf(null, null, null, ProTool.MARKERS, ProTool.DUCKING, ProTool.SCENES, ProTool.MIXER, ProTool.SCOPES, ProTool.TEXT_EDIT)
+private val TOOLS = listOf(null, null, null, ProTool.MARKERS, ProTool.DUCKING, ProTool.SCENES, ProTool.MIXER, ProTool.SCOPES, ProTool.TEXT_EDIT, ProTool.NESTED, ProTool.MULTICAM)
 
 /** Desktop ke panne phone par: ungli ke liye thode bade. */
 private const val FINGER = 1.2f
@@ -40,7 +42,7 @@ internal fun PhoneMoreSheet(desk: ProDesk, link: ProLink) {
             key(desk.tab) {
                 DeskBody {
                     val tool = TOOLS[desk.tab]
-                    if (tool != null) ProBody(tool, ProSeat(link.host, timeline, link.time, clip, { now.history.present }, { now.host.message(it) }, { now.soon() }, { now.onSeek(it) }, null), edits)
+                    if (tool != null) ProBody(tool, ProSeat(link.host, timeline, link.time, clip, { now.history.present }, { now.host.message(it) }, { now.soon() }, { now.onSeek(it) }, null, jobs = now.jobs), edits)
                     else if (clip !in timeline.clips.indices) Note(s.prop(Prop.MAIN_ONLY))
                     else Subject(timeline, clip, -1, link.time, null).let { if (desk.tab == MORE_CURVES) CurveEditor(it, edits, 2.2f) else Wheels(it, edits) }
                 }
@@ -76,7 +78,15 @@ private fun ColumnScope.PresetPane(desk: ProDesk, link: ProLink) {
     val preset = PresetMark.find(on, mine)
     val level = PresetMark.level(mark)
     SheetAmount(s.intensity, "${(level * 100).toInt()}%", level.toFloat(), { v -> if (preset != null) now.commit(desk, put({ PresetMark.level(it, preset, v.toDouble()) }, { PresetMark.level(it, preset, v.toDouble()) })) }, enabled = preset != null)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp)) { SheetPill("＋ " + s.shelf(Shelf.SAVE_PRESET), { naming = true }) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SheetPill("＋ " + s.shelf(Shelf.SAVE_PRESET), { naming = true })
+        val keeps = PresetMark.keeps(over?.under ?: clip?.under.orEmpty())
+        val own = preset ?: Preset("")
+        SheetPill(s.prop(Prop.KEEP_TONE), { now.step(desk, put({ PresetMark.keep(it, own, !keeps) }, { PresetMark.keep(it, own, !keeps) })) }, on = keeps)
+        val space = Filters.space(over?.adjust ?: clip?.adjust.orEmpty())
+        val next = (space + 1) % Filters.SPACE_NAMES.size   // har dabane par agla
+        SheetPill("${s.prop(Prop.COLOR_SPACE)}: ${Filters.SPACE_NAMES[space]}", { now.step(desk, put({ it.copy(adjust = Filters.spaced(it.adjust, next)) }, { it.copy(adjust = Filters.spaced(it.adjust, next)) })) })
+    }
     if (naming) RenameDialog("", { name ->
         val made = over?.let { Presets.of(name, it) } ?: clip?.let { Presets.of(name, it) }
         if (name.isNotBlank() && made != null) { mine = mine.filter { it.name != name } + made; host.keep("presets", Presets.encode(mine)); host.message(s.shelf(Shelf.PRESET_SAVED)) }

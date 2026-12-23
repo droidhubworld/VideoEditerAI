@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JugnuClip: जाँच की report</title>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d1c22;--sub:#5d5b66;--line:#e3e0d8;--gold:#b98900;--ok:#1b7f4b;--warn:#b35c00;--bad:#b3261e;--soft:#fff6d6}
+@media(prefers-color-scheme:dark){:root{--bg:#131317;--card:#1d1d23;--ink:#ecebf0;--sub:#a4a2ae;--line:#33333d;--gold:#ffd60a;--ok:#5fd394;--warn:#ffb25c;--bad:#ff8a80;--soft:#2b2712}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Sans Devanagari","Kohinoor Devanagari",system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:32px 16px 80px}h1{font-size:32px;line-height:1.3;margin:0 0 6px}h2{font-size:24px;margin:46px 0 12px;line-height:1.35}h3{font-size:19px;margin:0 0 4px}
+p{margin:8px 0}.sub{color:var(--sub)}a{color:var(--gold)}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:20px 0;padding:12px 0;border-block:1px solid var(--line)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:620px;background:var(--card)}th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}th{font-size:15px;color:var(--sub)}
+.ok{color:var(--ok);font-weight:600}.warn{color:var(--warn);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}.item p{margin:4px 0}
+.note{background:var(--soft);border-radius:10px;padding:12px 16px;margin:16px 0}
+.pics{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:14px 0}figure{margin:0}figcaption{font-size:14px;color:var(--sub);margin-top:4px}img{max-width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
+.pics .p{width:200px}.pics .w{width:100%}li{margin:5px 0}
+</style></head><body><main>
+<h1>JugnuClip: जाँच की report</h1>
+<p class="sub">23 दिसंबर 2026 · Desktop (Mac), Android phone emulator, Android tablet emulator</p>
+<p><b>सार:</b> तीनों जगह editor खुलता है, clip जुड़ती है और export की हुई file सही निकलती है। जाँच में 14 गड़बड़ियाँ मिलीं और ठीक हुईं। आख़िरी code पर अपने-आप चलने वाले <b>482 tests में 0 fail</b> हैं। Editor का सबसे बड़ा काम अब नया feature नहीं, <b>उसे सरल बनाना</b> है: नाम, रंग-रूप और औज़ारों की लंबी पट्टी।</p>
+<div class="note"><b>असली phone पर यह build अभी नहीं डाला।</b> Phone और tablet के समय emulator के हैं, जो Mac की ताक़त से चलते हैं; असली phone पर अलग होंगे। Report सुबह 8 बजे तैयार नहीं थी: रात में एक जाँच क़रीब 5 घंटे अटकी रही।</div>
+<nav><a href="#result">नतीजा</a><a href="#export">Export</a><a href="#fixed">ठीक हुआ</a><a href="#ui">UI आसान कैसे हो</a><a href="#opt">तेज़ और हल्का</a><a href="#left">जो नहीं जाँचा / नहीं बना</a><a href="#you">आपसे चाहिए</a></nav>
+
+<h2 id="result">किस पर क्या जाँचा</h2>
+<div class="wrap"><table><tr><th>हिस्सा</th><th>Desktop</th><th>Phone emulator</th><th>Tablet emulator (Android 15)</th></tr>
+<tr><td>कौन सा UI</td><td>Desktop वाला</td><td>Phone वाला</td><td class="ok">Desktop वाला, आड़ा और खड़ा दोनों</td></tr>
+<tr><td>नया project, video जोड़ना</td><td class="ok">ठीक</td><td class="ok">ठीक</td><td class="ok">ठीक (दो video एक साथ)</td></tr>
+<tr><td>Library: Audio, Voiceover, Text, Stickers, Effects, Transitions, Presets</td><td class="ok">सब खुले</td><td class="ok">सब खुले</td><td class="ok">सब खुले; sticker जोड़ा</td></tr>
+<tr><td>Clip के औज़ार</td><td class="ok">Inspector के सब tab</td><td class="ok">पट्टी का हर बटन खोला; Stabilize पर "Coming soon"</td><td class="ok">पाँचों tab, उँगली से trim</td></tr>
+<tr><td>Pro tools</td><td class="ok">सब panel खुले और बंद हुए</td><td class="ok">Markers, Scene cuts, Curves, Reframe</td><td class="ok">Motion tracking और Multi-camera असल में चलाए</td></tr>
+<tr><td>Play, Undo, Back</td><td class="ok">ठीक</td><td class="ok">ठीक</td><td class="ok">ठीक</td></tr>
+<tr><td>App बंद हुआ (crash)</td><td class="ok">नहीं</td><td class="ok">नहीं</td><td class="ok">नहीं</td></tr></table></div>
+<div class="pics"><figure class="w"><img src="img/tablet.webp" alt="Tablet पर desktop वाला editor"><figcaption>Tablet आड़ा: वही desktop वाला editor</figcaption></figure>
+<figure class="p" style="width:260px"><img src="img/tablet-port.webp" alt="खड़ा tablet"><figcaption>Tablet खड़ा</figcaption></figure><figure class="p"><img src="img/phone-filters.webp" alt="Phone पर Filters"><figcaption>Phone: Filters</figcaption></figure><figure class="p"><img src="img/phone-export.webp" alt="Phone पर Export"><figcaption>Phone: Export</figcaption></figure></div>
+
+<h2 id="export">Export</h2>
+<div class="wrap"><table><tr><th>कहाँ</th><th>क्या निकाला</th><th>नतीजा</th></tr>
+<tr><td>Desktop, app से</td><td>26 सेकंड, 1080p MP4</td><td><span class="ok">ठीक</span>, क़रीब 18 सेकंड में; 26.2 MB (अंदाज़ा 26 MB)</td></tr>
+<tr><td>Desktop, export engine</td><td>MP4 1080p, MP4 720p 60 fps, H.265, MOV, ProRes, GIF, बिना आवाज़, hardware वाला, चौकोर</td><td><span class="ok">सब बने</span>; 9 सेकंड का ProRes 182 MB, GIF 13.8 MB</td></tr>
+<tr><td>Phone</td><td>42 सेकंड: MP4, MOV (बिना आवाज़), GIF</td><td><span class="ok">तीनों बने</span>; MOV 18 सेकंड, GIF 33 सेकंड में। <span class="warn">GIF 62.6 MB, app ने 43 MB बताया था</span></td></tr>
+<tr><td>Tablet</td><td>42 सेकंड MP4; फिर trim, sticker और tracking वाला 37.4 सेकंड MP4</td><td><span class="ok">दोनों ठीक</span>, 14 से 16 सेकंड में; लंबाई और आवाज़ सही, sticker चीज़ के साथ चलता है</td></tr></table></div>
+<p>आवाज़ के काम (साफ़ करना, आवाज़ अलग करना, गूँज हटाना, robot, pitch), उल्टा video, स्थिर करना और smooth slow motion desktop engine से चलाकर देखे: सब ने सही file बनाई।</p>
+
+<h2 id="fixed">जाँच में मिली और ठीक की गई गड़बड़ियाँ</h2>
+<ol>
+<li><b>Phone:</b> clip चुनी हो तो ऊपर के Export, REC और ⋮ बटन नहीं दबते थे।</li>
+<li><b>Phone:</b> clip चुनी हो और Back दबाएँ तो सीधे editor से बाहर। अब पहले चुनाव हटता है।</li>
+<li><b>Tablet:</b> Back खुला menu, effect या Pro tools का panel छोड़कर सीधे बाहर ले जाता था। अब एक-एक क़दम पीछे जाता है।</li>
+<li><b>Tablet:</b> खड़ी screen पर ऊपर दो पट्टियाँ और दो Save दिखते थे।</li>
+<li><b>Tablet:</b> project के नाम की जगह "87cf4ce1" जैसा code दिखता था।</li>
+<li><b>Tablet:</b> login में keyboard password के डिब्बे को ढक देता था।</li>
+<li><b>Tablet:</b> छोटे dialog पूरी चौड़ाई में फैल जाते थे।</li>
+<li><b>Tablet:</b> Pro tools में "Export queue" ख़ाली खुलती थी; वहाँ से हटाई।</li>
+<li><b>सब जगह:</b> trim के बाद जोड़ा sticker उसी पल नहीं दिखता था, क्योंकि वह playhead से ज़रा आगे बैठता था।</li>
+<li><b>सब जगह:</b> "＋ New project" में Video editor बंद रहता था, जब तक Text to Reel न चलाएँ।</li>
+<li><b>Desktop:</b> कुछ हिस्से खुलते ही error आता था, क्योंकि app में एक ज़रूरी टुकड़ा नहीं था।</li>
+<li><b>Desktop:</b> क़तार वाला बटन आने पर Export बटन बाहर धकेल दिया जाता था।</li>
+<li><b>Desktop:</b> export के बाद भी "View progress" बटन पड़ा रहता था; progress के शब्द चुनी भाषा में नहीं थे।</li>
+<li><b>Desktop:</b> Pro tools और Background बहुत नीचे छिपे थे; अब ऊपर हैं। Window भी छोटी खुलती थी।</li></ol>
+
+<h2 id="ui">UI आसान कैसे हो</h2>
+<p>असर के हिसाब से क्रम में। पहले पाँच से सबसे ज़्यादा उलझन घटेगी।</p>
+<div class="item"><h3>1. तीन मिलते-जुलते नाम</h3><p>"Timeline editor", "Video editor" और "Scene editor" अलग-अलग जगह दिखते हैं; पहले दो एक ही चीज़ हैं।</p><p><b>करें:</b> हर जगह सिर्फ़ "Video editor"। Scene editor को Text to Reel के अंदर रखें।</p></div>
+<div class="item"><h3>2. बाईं पट्टी में 11 चीज़ें</h3><p>System check, Tools setup और Keywords रोज़ के काम नहीं हैं, फिर भी बराबर जगह लेते हैं।</p><p><b>करें:</b> चार रखें: Home, Video editor, Smart tools (Text to Reel, Best Clips, Autocut), Settings। बाक़ी Settings के अंदर।</p></div>
+<div class="item"><h3>3. Phone पर clip की पट्टी में क़रीब 35 बटन</h3><p>एक ही लंबी पंक्ति है; पीछे के औज़ार ज़्यादातर लोग नहीं ढूँढ पाएँगे।</p><p><b>करें:</b> पाँच समूह: Edit, Look, Sound, Motion, Pro। सबसे ज़्यादा काम आने वाले छह बटन बाहर।</p></div>
+<div class="item"><h3>4. पहली बार में बहुत रुकावट</h3><p>Login, फिर क़रीब 190 MB का download, तब जाकर editing।</p><p><b>करें:</b> पहले editing करने दें। Download तब माँगें जब कोई caption या आवाज़ वाला औज़ार खोले।</p></div>
+<div class="item"><h3>5. दो अलग रूप</h3><p>Editor और Home गहरे रंग के हैं; project, Text to Reel और export की screen चमकीली बैंगनी। लगता है दो अलग app हैं।</p><p><b>करें:</b> सब जगह editor वाला गहरा और पीला रूप।</p></div>
+<div class="pics"><figure class="p"><img src="img/phone-project.webp" alt="Project screen"><figcaption>Project screen: बैंगनी रूप</figcaption></figure><figure class="p"><img src="img/phone-more.webp" alt="More सूची"><figcaption>More: लंबी सूची, ऊपर status bar के नीचे घुसती है</figcaption></figure><figure class="p"><img src="img/phone-run.webp" alt="Export चलते समय"><figcaption>Export के समय ad और अलग रूप</figcaption></figure></div>
+<div class="wrap"><table><tr><th>और सुधार</th><th>क्या करें</th></tr>
+<tr><td>हर नई clip पर "Slow zoom out" अपने आप लगता है</td><td>हाथ से जोड़ी clip पर कोई effect न लगे</td></tr>
+<tr><td>Audio cleanup और Extract audio खोलते ही लग जाते हैं</td><td>पहले बताएँ क्या होगा, फिर "Apply"</td></tr>
+<tr><td>"Coming soon" वाले card Home पर जगह लेते हैं</td><td>जब तक न बनें, छिपा दें</td></tr>
+<tr><td>बिना project के Timeline editor लगभग ख़ाली काली screen है</td><td>हाल के project और "नया" बटन दिखाएँ</td></tr>
+<tr><td>Phone के Export में हरा बटन और सफ़ेद घेरे, बाक़ी जगह पीला</td><td>एक ही पीला रंग</td></tr>
+<tr><td>Motion blur और Retouch के slider का 0 बीच में है, जबकि घटाने का कोई मतलब नहीं</td><td>0 बाईं ओर से शुरू</td></tr>
+<tr><td>Export की क़तार सिर्फ़ Pro tools में दिखती है</td><td>Export बटन के पास "2 बाक़ी" जैसी गिनती</td></tr>
+<tr><td>Export चलते समय editor ग़ायब, पीछे ख़ाली screen</td><td>पीछे editor धुँधला दिखता रहे</td></tr>
+<tr><td>System check tablet को "phone" कहता है; कम RAM पर "Required" लिखता है</td><td>सही नाम, और "धीमा चल सकता है"</td></tr>
+<tr><td>सिर्फ़ icon वाले बटनों का नाम screen reader को नहीं मिलता</td><td>हर icon को नाम दें</td></tr></table></div>
+
+<h2 id="opt">तेज़ और हल्का कैसे हो</h2>
+<ul>
+<li><b>Editor का code दो बहुत बड़े टुकड़ों में है</b> (<code>EditorCore.kt</code>, <code>MobileTimeline.kt</code>)। Android timeline वाले टुकड़े को इतना बड़ा होने से पूरा तेज़ नहीं बना पाता। इसे बाँटना सबसे काम का सुधार है, ख़ासकर सस्ते phone पर।</li>
+<li><b>GIF:</b> छोटा size, 10 से 12 fps और 15 सेकंड की चेतावनी रखें; अंदाज़ा भी ठीक करें।</li>
+<li><b>ProRes:</b> चुनते ही बताएँ कि file बहुत बड़ी होगी।</li>
+<li><b>बड़े (4K) video:</b> editing के लिए हल्की copy ("Smooth playback copies") अभी नहीं बनी; पुराने computer पर इससे फ़र्क पड़ेगा।</li>
+<li><b>Desktop app दो बार खुल जाता है:</b> दोनों एक ही project बदल सकते हैं। दूसरी बार खोलने पर पहली window सामने आए।</li>
+<li><b>Export का आख़िरी चरण</b> % नहीं दिखाता; लगता है अटक गया।</li></ul>
+
+<h2 id="left">जो नहीं जाँचा, जो नहीं बना</h2>
+<h3>नहीं जाँचा</h3>
+<ul><li>असली phone और असली tablet; Windows और Ubuntu।</li><li>YouTube, Instagram और Facebook पर असली upload: आपकी developer key चाहिए।</li>
+<li>Desktop app में right-click वाले menu, और clip चुनकर tracking, multi-camera, compound clip हाथ से। इनके सिर्फ़ अपने-आप वाले tests पास हैं।</li>
+<li>Tablet पर MOV और GIF export, compound clip, और voiceover recording।</li>
+<li>असली लोगों वाले video पर Face retouch और tracking कितने सटीक हैं; जाँच बनावटी video पर हुई।</li></ul>
+<h3>अभी "Coming soon"</h3>
+<ul><li>Phone और tablet: Stabilize, smooth slow motion, MP3 में आवाज़ निकालना।</li><li>Body effects, चेहरे के साथ चलने वाला frame, filler शब्द हटाना, Cloud projects, preview quality, smooth playback copies, Color space।</li><li>Online music, हिंदी अनुवाद और दो भाषा वाले captions: आपके फ़ैसले तक रुके हैं।</li></ul>
+<h3>छोटी कमी</h3>
+<ul><li>Overlay को दो उँगली से बड़ा करने पर दोनों उँगली उसी तस्वीर पर होनी चाहिए।</li><li>Multi-camera के बाद video छोटा हो जाए तो उससे आगे का sticker timeline पर बचा रहता है।</li></ul>
+
+<h2 id="you">आपसे चाहिए</h2>
+<ol><li>असली phone पर install की इजाज़त।</li><li>Tools को cloud पर भेजने की इजाज़त। इसके बिना दूसरे computers पर नए export नहीं चलेंगे।</li><li>Phone के Stabilize और slow motion के लिए ffmpeg 8.1.4 का source (क़रीब 12 MB, ffmpeg.org), और MP3 के लिए LAME।</li><li>Upload के लिए developer account: <a href="../social-upload/index.html">पूरे steps यहाँ</a>।</li></ol>
+<p>हर option को ख़ुद जाँचने की guide: <a href="../testing/index.html">testing guide</a>।</p>
+</main></body></html>

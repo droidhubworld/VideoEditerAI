@@ -17,7 +17,18 @@ class DesktopProject(
     val save: (suspend (String, String) -> String?)? = null,
     /** Settings dialog ka app wala hissa: bhasha, jagah saaf karna. */
     val settings: (@androidx.compose.runtime.Composable () -> Unit)? = null,
+    /** Folder chunne ka system panel (export ki jagah); null = yahan nahi. */
+    val pickFolder: (suspend () -> String?)? = null,
+    /** Is project ko export ki qataar me jodo, aur qataar ki soochi. */
+    val onQueue: (() -> Unit)? = null, val queue: (@androidx.compose.runtime.Composable () -> Unit)? = null,
+    /** Bani video bhejna (YouTube, Instagram, Facebook), app ke "madad" wale dialog. */
+    val upload: (() -> Unit)? = null, val help: (AppHelp) -> Unit = {},
+    /** Tablet: ungli se chalta hai. */
+    val touch: Boolean = false,
 )
+
+/** Desktop ke wo button jinka dialog app deta hai. */
+enum class AppHelp { GUIDE, REPORT, UPDATES, ACCOUNT, CLOUD }
 
 /** Finder se files editor par daalna: desktop app ye deta hai (doosre platform par null). */
 object FileDrop {

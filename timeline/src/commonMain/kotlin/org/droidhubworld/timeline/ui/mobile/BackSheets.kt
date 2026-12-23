@@ -231,6 +231,7 @@ internal fun PhoneRatioSheet(desk: ProDesk, link: ProLink) {
                     }
                 }
             }
+            PaneToggle(s.prop(Prop.PRO_FOLLOW_FACE), s.prop(Prop.FOLLOW_SUB), timeline.clips.getOrNull(link.clip)?.let { Follow.of(it).isNotEmpty() } == true) { now.jobs?.follow(now.clip) }
             PaneHead(s.prop(Prop.RT_FIT))
             val zoom = timeline.clips.getOrNull(link.clip)?.zoom ?: 1.0
             PaneSegments(s.prop(Prop.RT_FITS).split(','), if (desk.fit ?: (zoom < 1.0)) 0 else 1) { i -> scope.launch { now.fit(desk, i == 0) { k, _ -> all || k == now.clip } } }

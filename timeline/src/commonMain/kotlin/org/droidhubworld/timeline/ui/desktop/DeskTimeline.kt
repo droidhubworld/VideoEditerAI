@@ -1,5 +1,11 @@
 package org.droidhubworld.timeline.ui.desktop
 
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
@@ -33,7 +39,8 @@ import androidx.compose.ui.graphics.Path
 import org.droidhubworld.timeline.ui.desktop.inspector.presetName
 import org.droidhubworld.timeline.ui.desktop.inspector.transitionName
 import org.droidhubworld.timeline.ui.*
-import org.droidhubworld.timeline.ui.mobile.KeyMarks
+import org.droidhubworld.timeline.ui.desktop.inspector.effectName
+import org.droidhubworld.timeline.ui.mobile.track.KeyMarks
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -69,6 +76,20 @@ private class Trim(val left: Boolean, val px: Float)
 private class Move(val index: Int, val px: Float, val py: Float = 0f)
 private class Edge(val index: Int, val left: Boolean, val px: Float)
 
+/** Mouse se abhi kya khinch raha hai (null = kuchh nahi). */
+@Stable
+private class DeskPull {
+    var trim by mutableStateOf<Trim?>(null)
+    var clipMove by mutableStateOf<Move?>(null)
+    var overMove by mutableStateOf<Move?>(null)
+    var overEdge by mutableStateOf<Edge?>(null)
+    var voiceMove by mutableStateOf<Move?>(null)
+    var voiceEdge by mutableStateOf<Edge?>(null)
+    var voiceFade by mutableStateOf<Triple<Int, Boolean, Double>?>(null)   // fade ka gola khinch rahe: patti, shuru wala?, second
+    var textMove by mutableStateOf<Pair<Int, Float>?>(null)   // chuna hua text: -1 baayan kinara, 0 poora, 1 daayan; pixel
+    var laneMove by mutableStateOf<Move?>(null)
+}
+
 /** Kisi cheez ka sirf utna hissa jo khidki ke aas-paas hai: `x`, `w` dp me; `skip` = shuru ka kitna dp chhoda. */
 private class Span(val x: Float, val w: Float, val skip: Float)
 
@@ -97,15 +118,7 @@ internal fun DeskTimeline(
     val clock by rememberUpdatedState(time)
     var from by remember { mutableStateOf(0.0) }        // baayen kinare par kaunsa second
     var view by remember { mutableStateOf(800f) }       // samay wale hisse ki chaudai (dp)
-    var trim by remember { mutableStateOf<Trim?>(null) }
-    var clipMove by remember { mutableStateOf<Move?>(null) }
-    var overMove by remember { mutableStateOf<Move?>(null) }
-    var overEdge by remember { mutableStateOf<Edge?>(null) }
-    var voiceMove by remember { mutableStateOf<Move?>(null) }
-    var voiceEdge by remember { mutableStateOf<Edge?>(null) }
-    var voiceFade by remember { mutableStateOf<Triple<Int, Boolean, Double>?>(null) }   // fade ka gola khinch rahe: patti, shuru wala?, second
-    var textMove by remember { mutableStateOf<Pair<Int, Float>?>(null) }   // chuna hua text: -1 baayan kinara, 0 poora, 1 daayan; pixel
-    var laneMove by remember { mutableStateOf<Move?>(null) }
+    val pull = remember { DeskPull() }   // abhi kya khinch raha hai
 
     val sticky by rememberUpdatedState(snap)
     val dots by rememberUpdatedState(snap && beats)
@@ -202,10 +215,10 @@ internal fun DeskTimeline(
     }
 
     val lanes = TimelineModel.overlayLanes(timeline.overlays)
-    val shown = trim?.let { trimmed(timeline, it) }
-        ?: textMove?.let { textMoved(timeline, it) }
-        ?: overMove?.let { overlayMoved(timeline, it, lanes) }
-        ?: overEdge?.let { overlayResized(timeline, it, lanes) }
+    val shown = pull.trim?.let { trimmed(timeline, it) }
+        ?: pull.textMove?.let { textMoved(timeline, it) }
+        ?: pull.overMove?.let { overlayMoved(timeline, it, lanes) }
+        ?: pull.overEdge?.let { overlayResized(timeline, it, lanes) }
         ?: timeline
     val shownLanes = TimelineModel.overlayLanes(shown.overlays)
     val laneCount = maxOf((shownLanes.maxOrNull() ?: -1) + 1, 1)
@@ -269,8 +282,9 @@ internal fun DeskTimeline(
     /** Peele kinare: khinch kar chhota / bada. */
     @Composable
     fun handle(x: Float, onLeft: Boolean, key: Any, onStart: () -> Unit, onBy: (Float) -> Unit, onEnd: (Boolean) -> Unit) {
+        val edge = if (DeskLayout.touch) 20f else 9f   // ungli ke liye chauda
         val start by rememberUpdatedState(onStart); val by by rememberUpdatedState(onBy); val end by rememberUpdatedState(onEnd)
-        Box(Modifier.zIndex(3f).offset(x = (if (onLeft) x - 9f else x).dp).width(9.dp).fillMaxHeight().padding(vertical = 2.dp)
+        Box(Modifier.zIndex(3f).offset(x = (if (onLeft) x - edge else x).dp).width(edge.dp).fillMaxHeight().padding(vertical = 2.dp)
             .clip(if (onLeft) RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp) else RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp))
             .background(Ed.Accent).pointerHoverIcon(PointerIcon.Hand).pointerInput(key) {
                 detectHorizontalDragGestures(onDragStart = { start() }, onDragEnd = { end(true) }, onDragCancel = { end(false) }) { change, dx -> change.consume(); by(dx) }
@@ -290,11 +304,11 @@ internal fun DeskTimeline(
         }) {
             ids.forEach { i -> key(i) {
                 val saved = shown.voices[i]
-                val v = (voiceEdge?.takeIf { it.index == i }?.let { voiceTrimmed(shown, it) } ?: saved).let { o ->
-                    voiceFade?.takeIf { it.first == i }?.let { f -> if (f.second) o.copy(fadeIn = f.third) else o.copy(fadeOut = f.third) } ?: o
+                val v = (pull.voiceEdge?.takeIf { it.index == i }?.let { voiceTrimmed(shown, it) } ?: saved).let { o ->
+                    pull.voiceFade?.takeIf { it.first == i }?.let { f -> if (f.second) o.copy(fadeIn = f.third) else o.copy(fadeOut = f.third) } ?: o
                 }
                 val on = all || i == voicePick
-                val by = voiceMove?.takeIf { it.index == i }?.let { ((voiceStart(shown, saved, it.px) - saved.start) * pps).toFloat() } ?: 0f
+                val by = pull.voiceMove?.takeIf { it.index == i }?.let { ((voiceStart(shown, saved, it.px) - saved.start) * pps).toFloat() } ?: 0f
                 val part = span(v.start, v.duration)
                 val x = left(v.start) + by
                 val w = wide(v.duration)
@@ -307,9 +321,9 @@ internal fun DeskTimeline(
                     .pointerInput(i) { detectTapGestures { if (voicePick != i) actions.pickVoice(i) } }
                     .pointerInput(i, saved, pps) {
                         detectHorizontalDragGestures(
-                            onDragStart = { voiceMove = Move(i, 0f) }, onDragCancel = { voiceMove = null },
-                            onDragEnd = { val px = voiceMove?.px ?: 0f; voiceMove = null; actions.moveVoice(i, voiceStart(current, saved, px)) },
-                        ) { change, dx -> change.consume(); voiceMove = voiceMove?.let { Move(i, it.px + dx) } }
+                            onDragStart = { pull.voiceMove = Move(i, 0f) }, onDragCancel = { pull.voiceMove = null },
+                            onDragEnd = { val px = pull.voiceMove?.px ?: 0f; pull.voiceMove = null; actions.moveVoice(i, voiceStart(current, saved, px)) },
+                        ) { change, dx -> change.consume(); pull.voiceMove = pull.voiceMove?.let { Move(i, it.px + dx) } }
                     }) {
                     if (beats) {
                         Waveform(host, host.resolve(shown, v.source), part.skip, part.w, pps, v.duration, v.volume.toFloat()) { v.from + it }
@@ -342,14 +356,14 @@ internal fun DeskTimeline(
                         var from = 0.0; var moved = 0f
                         fun value() = TimelineModel.round1((from + (if (start) moved else -moved) / density / pps).coerceIn(0.0, most))
                         fun put() = current.copy(voices = current.voices.mapIndexed { k, o -> if (k != i) o else if (start) o.copy(fadeIn = value()) else o.copy(fadeOut = value()) })
-                        detectHorizontalDragGestures(onDragStart = { from = live; moved = 0f; voiceFade = null }, onDragEnd = { voiceFade?.let { actions.commit(put()) }; voiceFade = null }, onDragCancel = { voiceFade = null }) { change, dx ->
-                            change.consume(); moved += dx; voiceFade = Triple(i, start, value())
+                        detectHorizontalDragGestures(onDragStart = { from = live; moved = 0f; pull.voiceFade = null }, onDragEnd = { pull.voiceFade?.let { actions.commit(put()) }; pull.voiceFade = null }, onDragCancel = { pull.voiceFade = null }) { change, dx ->
+                            change.consume(); moved += dx; pull.voiceFade = Triple(i, start, value())
                         }
                     })
                 }
                 if (i == voicePick && !shut) for (onLeft in listOf(true, false)) handle(if (onLeft) x else x + w, onLeft, listOf(i, onLeft, saved, pps),
-                    onStart = { voiceEdge = Edge(i, onLeft, 0f) }, onBy = { dx -> voiceEdge = voiceEdge?.let { Edge(i, onLeft, it.px + dx) } },
-                    onEnd = { keep -> voiceEdge?.takeIf { keep }?.let { e -> voiceTrimmed(current, e)?.let { actions.trimVoice(i, it) } }; voiceEdge = null })
+                    onStart = { pull.voiceEdge = Edge(i, onLeft, 0f) }, onBy = { dx -> pull.voiceEdge = pull.voiceEdge?.let { Edge(i, onLeft, it.px + dx) } },
+                    onEnd = { keep -> pull.voiceEdge?.takeIf { keep }?.let { e -> voiceTrimmed(current, e)?.let { actions.trimVoice(i, it) } }; pull.voiceEdge = null })
             } }
         }
     }
@@ -372,7 +386,7 @@ internal fun DeskTimeline(
                 event.changes.forEach { it.consume() }
             }
         }
-    }) {
+    }.touchPan({ pan(it) }) { actions.zoom((zoom * it).coerceIn(deskZoomMin(current.totalSeconds, view), DESK_ZOOM_MAX)) }) {
         Column(Modifier.fillMaxSize()) {
             // samay ki patti
             Row(Modifier.fillMaxWidth().height(RULER)) {
@@ -404,7 +418,7 @@ internal fun DeskTimeline(
                 track(EMPTY, Icon.Sparkle, s.effects.replace('\n', ' ')) {
                     shown.clips.forEachIndexed { i, c ->
                         val on = listOfNotNull(
-                            c.motion.takeIf { it.isNotEmpty() && it != "none" }?.let { s.effectNames.getOrNull(Effects.IDS.indexOf(it)) ?: s.motionName(it) },
+                            c.motion.takeIf { it.isNotEmpty() && it != "none" }?.let { s.effectName(it) },
                             s.presetName(c.preset, c.filter).ifEmpty { null },
                         )
                         val lit = part != null && part.clip == i && (part.part == Part.EFFECT || part.part == Part.PRESET)
@@ -429,17 +443,17 @@ internal fun DeskTimeline(
                         // naam pakad kar upar / neeche khincho: patti ka kram
                         head = Modifier.pointerInput(lane, laneCount) {
                             detectVerticalDragGestures(
-                                onDragStart = { laneMove = Move(lane, 0f) },
-                                onDragEnd = { laneMove?.let { actions.commit(TimelineModel.moveLane(current, it.index, (it.index - (it.py / density / LANE).roundToInt()).coerceIn(0, laneCount - 1))) }; laneMove = null },
-                                onDragCancel = { laneMove = null },
-                            ) { change, dy -> change.consume(); laneMove = laneMove?.let { Move(it.index, 0f, it.py + dy) } }
+                                onDragStart = { pull.laneMove = Move(lane, 0f) },
+                                onDragEnd = { pull.laneMove?.let { actions.commit(TimelineModel.moveLane(current, it.index, (it.index - (it.py / density / LANE).roundToInt()).coerceIn(0, laneCount - 1))) }; pull.laneMove = null },
+                                onDragCancel = { pull.laneMove = null },
+                            ) { change, dy -> change.consume(); pull.laneMove = pull.laneMove?.let { Move(it.index, 0f, it.py + dy) } }
                         },
                         buttons = {
                             HeadButton(if (off) Icon.EyeOff else Icon.Eye, off) { actions.flag(TimelineModel.setLaneHidden(current, lane, !off)) }
                             if (sounded.isEmpty()) HeadGap() else {
                                 val quiet = sounded.all { shown.overlays[it].volume <= 0.0 }
                                 HeadButton(if (quiet) Icon.Mute else Icon.Speaker, quiet) {
-                                    actions.flag(current.copy(overlays = current.overlays.mapIndexed { k, o -> if (k !in sounded) o else if (quiet) o.copy(volume = o.preMute.takeIf { it > 0.0 } ?: 1.0, preMute = 0.0) else o.copy(volume = 0.0, preMute = o.volume) }))
+                                    actions.flag(current.copy(overlays = current.overlays.mapIndexed { k, o -> if (k in sounded) o.hush(!quiet) else o }))
                                 }
                             }
                             LockButton(shut) { actions.clear(); actions.flag(current.copy(overlays = current.overlays.mapIndexed { k, o -> if (k in inLane) o.copy(locked = !shut) else o })) }
@@ -452,7 +466,7 @@ internal fun DeskTimeline(
                             val part = span(o.start, o.duration)
                             val shape = RoundedCornerShape(6.dp)
                             val picture = rememberOverlayPicture(host, shown, o.source, o.from)
-                            val lift = overMove?.takeIf { it.index == i }
+                            val lift = pull.overMove?.takeIf { it.index == i }
                             Box(Modifier.offset(x = part.x.dp).width(part.w.dp).fillMaxHeight().padding(vertical = 2.dp).alpha(if (o.hidden) .4f else 1f).clip(shape).background(OVERLAY_BACK)
                                 .border(if (on) 2.dp else 1.dp, if (on) Ed.Accent else Color(0x33FFFFFF), shape)
                                 .pointerHoverIcon(PointerIcon.Hand)
@@ -460,10 +474,10 @@ internal fun DeskTimeline(
                                 .pointerInput(i) { detectTapGestures { if (overlay != i) actions.pickOverlay(i) } }
                                 .pointerInput(i, timeline.overlays, pps) {
                                     detectDragGestures(
-                                        onDragStart = { actions.pickOverlay(i); overMove = Move(i, 0f) },
-                                        onDragEnd = { overMove?.let { actions.commit(overlayMoved(current, it, TimelineModel.overlayLanes(current.overlays)).let { r -> r.overlays.getOrNull(it.index)?.let { n2 -> TimelineModel.placeOverlay(r, it.index, n2, true) } ?: r }) }; overMove = null },
-                                        onDragCancel = { overMove = null },
-                                    ) { change, by -> change.consume(); overMove = overMove?.let { Move(i, it.px + by.x, it.py + by.y) } }
+                                        onDragStart = { actions.pickOverlay(i); pull.overMove = Move(i, 0f) },
+                                        onDragEnd = { pull.overMove?.let { actions.commit(overlayMoved(current, it, TimelineModel.overlayLanes(current.overlays)).let { r -> r.overlays.getOrNull(it.index)?.let { n2 -> TimelineModel.placeOverlay(r, it.index, n2, true) } ?: r }) }; pull.overMove = null },
+                                        onDragCancel = { pull.overMove = null },
+                                    ) { change, by -> change.consume(); pull.overMove = pull.overMove?.let { Move(i, it.px + by.x, it.py + by.y) } }
                                 }) {
                                 Row(Modifier.fillMaxSize().then(stick(part)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     if (picture != null) Image(picture, null, Modifier.width(34.dp).fillMaxHeight(), contentScale = ContentScale.Crop)
@@ -473,13 +487,13 @@ internal fun DeskTimeline(
                                 if (on && lift == null) Box(Modifier.matchParentSize().offset(x = -part.skip.dp)) { KeyMarks(o.keys, pps, o.start, time) }
                             }
                             if (i == overlay) for (onLeft in listOf(true, false)) handle(if (onLeft) x else x + w, onLeft, listOf(i, onLeft, timeline.overlays, pps),
-                                onStart = { overEdge = Edge(i, onLeft, 0f) }, onBy = { dx -> overEdge = overEdge?.let { Edge(i, onLeft, it.px + dx) } },
-                                onEnd = { keep -> overEdge?.takeIf { keep }?.let { e -> actions.commit(overlayResized(current, e, TimelineModel.overlayLanes(current.overlays))) }; overEdge = null })
+                                onStart = { pull.overEdge = Edge(i, onLeft, 0f) }, onBy = { dx -> pull.overEdge = pull.overEdge?.let { Edge(i, onLeft, it.px + dx) } },
+                                onEnd = { keep -> pull.overEdge?.takeIf { keep }?.let { e -> actions.commit(overlayResized(current, e, TimelineModel.overlayLanes(current.overlays))) }; pull.overEdge = null })
                         } }
                     }
                 }
                 // har text apni patti par: chuna hua peela, kinare khinchne se uska samay
-                for (line in 0 until words) track(28, Icon.Letter, if (words > 1) "${n[2]} ${line + 1}" else n[2]) {
+                for (line in 0 until words) track(28, Icon.Letter, if (words > 1) "${n[2]} ${line + 1}" else n[2], buttons = { if (line == 0) RowEye(shown, Rows.TEXT) { actions.flag(current.toggleRow(Rows.TEXT)) } }) {
                     shown.clips.forEachIndexed { i, c ->
                         val t = c.texts.getOrNull(line)?.takeIf { it.text.isNotEmpty() || part == Picked(Part.TEXT, i, line = line) } ?: return@forEachIndexed
                         val look = remember(t.look) { t.style }
@@ -490,18 +504,18 @@ internal fun DeskTimeline(
                         val area = span(from, length)
                         val lit = part == Picked(Part.TEXT, i, line = line)
                         val drag = if (!lit) Modifier else Modifier.pointerInput(part, timeline.clips, pps) {
-                            detectHorizontalDragGestures(onDragStart = { textMove = 0 to 0f }, onDragCancel = { textMove = null }, onDragEnd = { textMove?.let { actions.commit(textMoved(current, it)) }; textMove = null }) { change, dx -> change.consume(); textMove = textMove?.let { it.first to it.second + dx } }
+                            detectHorizontalDragGestures(onDragStart = { pull.textMove = 0 to 0f }, onDragCancel = { pull.textMove = null }, onDragEnd = { pull.textMove?.let { actions.commit(textMoved(current, it)) }; pull.textMove = null }) { change, dx -> change.consume(); pull.textMove = pull.textMove?.let { it.first to it.second + dx } }
                         }
                         Box(Modifier.offset(x = area.x.dp).width(area.w.dp).fillMaxHeight().padding(vertical = 2.dp, horizontal = 1.dp).clip(RoundedCornerShape(5.dp)).background(if (lit || all) Ed.Accent else Color(0xFF6C4AD8))
                             .pointerHoverIcon(PointerIcon.Hand).then(drag).clickable { actions.text(i, line) }.padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
                             Text(t.text.replace('\n', ' '), stick(area), color = if (lit || all) Ed.Deep else Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (lit) for (onLeft in listOf(true, false)) handle(if (onLeft) left(from) else left(from) + wide(length), onLeft, listOf(part, onLeft, timeline.clips, pps),
-                            onStart = { textMove = (if (onLeft) -1 else 1) to 0f }, onBy = { dx -> textMove = textMove?.let { it.first to it.second + dx } },
-                            onEnd = { keep -> textMove?.takeIf { keep }?.let { actions.commit(textMoved(current, it)) }; textMove = null })
+                            onStart = { pull.textMove = (if (onLeft) -1 else 1) to 0f }, onBy = { dx -> pull.textMove = pull.textMove?.let { it.first to it.second + dx } },
+                            onEnd = { keep -> pull.textMove?.takeIf { keep }?.let { actions.commit(textMoved(current, it)) }; pull.textMove = null })
                     }
                 }
-                if (said) track(28, Icon.Captions, s.captions) {
+                if (said) track(28, Icon.Captions, s.captions, buttons = { RowEye(shown, Rows.CAPTIONS) { actions.flag(current.toggleRow(Rows.CAPTIONS)) } }) {
                     shown.captions.forEachIndexed { i, c -> if (c.end >= lowSec && c.start <= highSec) Box(Modifier.offset(x = left(c.start).dp).width(wide(c.end - c.start).dp).fillMaxHeight().padding(vertical = 2.dp, horizontal = 1.dp)
                         .clip(RoundedCornerShape(5.dp)).background(Color(0xFF2E6FB7)).pointerHoverIcon(PointerIcon.Hand).clickable { actions.caption(i) }.padding(horizontal = 5.dp), contentAlignment = Alignment.CenterStart) {
                         Text(c.text, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -511,18 +525,18 @@ internal fun DeskTimeline(
                 val videos = shown.clips.filter { it.source.substringAfterLast('.').lowercase() !in PHOTO }
                 val quietVideo = videos.isNotEmpty() && videos.all { it.volume <= 0.0 }
                 fun muteVideo() {
-                    actions.flag(current.copy(clips = current.clips.map { c -> if (c.source.substringAfterLast('.').lowercase() in PHOTO) c else if (quietVideo) c.copy(volume = c.preMute.takeIf { it > 0.0 } ?: 1.0, preMute = 0.0) else c.copy(volume = 0.0, preMute = c.volume) }))
+                    actions.flag(current.copy(clips = current.clips.map { c -> if (c.source.substringAfterLast('.').lowercase() in PHOTO) c else c.hush(!quietVideo) }))
                 }
                 fun lockVideo() { actions.clear(); actions.flag(current.copy(videoLocked = !current.videoLocked)) }
                 track(VIDEO, Icon.Film, "${s.video} 1", locked = shown.videoLocked, buttons = {
-                    HeadButton(Icon.Eye, true, actions.soon)
+                    RowEye(shown, Rows.VIDEO) { actions.flag(current.toggleRow(Rows.VIDEO)) }
                     if (videos.isEmpty()) HeadGap() else HeadButton(if (quietVideo) Icon.Mute else Icon.Speaker, quietVideo, ::muteVideo)
                     LockButton(shown.videoLocked, ::lockVideo)
                 }) {
                     shown.clips.forEachIndexed { i, c -> key(i) {
                         val area = span(starts[i], c.duration)
                         val on = all || i == selected
-                        val move = clipMove?.takeIf { it.index == i }
+                        val move = pull.clipMove?.takeIf { it.index == i }
                         if (move != null || starts[i] <= highSec && starts[i] + c.duration >= lowSec) {
                             val shape = RoundedCornerShape(6.dp)
                             // click: playhead wahin jahan dabaya (clip ke shuru me nahi koodta)
@@ -534,10 +548,10 @@ internal fun DeskTimeline(
                                 .pointerInput(i, timeline.clips.size, pps) {
                                     // khincho = kram badlo
                                     detectHorizontalDragGestures(
-                                        onDragStart = { clipMove = Move(i, 0f) },
-                                        onDragEnd = { clipMove?.let { m -> val to = TimelineModel.dropIndex(current, m.index, sec(m.px)); if (to != m.index) { actions.commit(TimelineModel.move(current, m.index, to)); actions.moved(to) } }; clipMove = null },
-                                        onDragCancel = { clipMove = null },
-                                    ) { change, dx -> change.consume(); clipMove = clipMove?.let { Move(i, it.px + dx) } }
+                                        onDragStart = { pull.clipMove = Move(i, 0f) },
+                                        onDragEnd = { pull.clipMove?.let { m -> val to = TimelineModel.dropIndex(current, m.index, sec(m.px)); if (to != m.index) { actions.commit(TimelineModel.move(current, m.index, to)); actions.moved(to) } }; pull.clipMove = null },
+                                        onDragCancel = { pull.clipMove = null },
+                                    ) { change, dx -> change.consume(); pull.clipMove = pull.clipMove?.let { Move(i, it.px + dx) } }
                                 }) {
                                 val path = host.resolve(shown, c.source)
                                 // pehla frame: patti ki chaudai isi ke aakaar se; baaki aane tak yahi dikhta hai (khali neela nahi)
@@ -567,7 +581,7 @@ internal fun DeskTimeline(
                         }
                     } }
                     // do clips ke beech transition; chuni clip par kinare
-                    for (i in 1..shown.clips.lastIndex) if (i != selected && i != selected + 1 && clipMove == null && minOf(wide(shown.clips[i - 1].duration), wide(shown.clips[i].duration)) >= 40f && starts[i] in lowSec.toDouble()..highSec.toDouble()) {
+                    for (i in 1..shown.clips.lastIndex) if (i != selected && i != selected + 1 && pull.clipMove == null && minOf(wide(shown.clips[i - 1].duration), wide(shown.clips[i].duration)) >= 40f && starts[i] in lowSec.toDouble()..highSec.toDouble()) {
                         val set = shown.clips[i].transition.isNotEmpty()
                         if (part == Picked(Part.TRANSITION, i)) {
                             // chuna hua: poora samay gherta peela dabba, naam ke saath
@@ -588,9 +602,9 @@ internal fun DeskTimeline(
                     }
                     shown.clips.getOrNull(selected)?.let { c ->
                         for (onLeft in listOf(true, false)) handle(left(starts[selected] + if (onLeft) 0.0 else c.duration), onLeft, listOf(selected, onLeft, timeline.clips, pps),
-                            onStart = { trim = Trim(onLeft, 0f) }, onBy = { dx -> trim = trim?.let { Trim(it.left, it.px + dx) } },
+                            onStart = { pull.trim = Trim(onLeft, 0f) }, onBy = { dx -> pull.trim = pull.trim?.let { Trim(it.left, it.px + dx) } },
                             onEnd = { keep ->
-                                trim?.takeIf { keep }?.let { t ->
+                                pull.trim?.takeIf { keep }?.let { t ->
                                     val result = trimmed(current, t)
                                     actions.commit(result)
                                     result.clips.getOrNull(selected)?.let { done ->
@@ -598,7 +612,7 @@ internal fun DeskTimeline(
                                         actions.seek(if (t.left) at else (at + done.duration - 0.01).coerceAtLeast(at))
                                     }
                                 }
-                                trim = null
+                                pull.trim = null
                             })
                     }
                     Box(Modifier.offset(x = (left(shown.totalSeconds) + 12f).dp).align(Alignment.CenterStart).size(30.dp).clip(RoundedCornerShape(8.dp)).background(Ed.Field)
@@ -670,6 +684,10 @@ private fun Now(time: () -> Double) = Text(timecode(time()), color = Ed.Text, fo
 private fun HeadButton(icon: Icon, dim: Boolean, onClick: () -> Unit) =
     Box(Modifier.width(24.dp).height(26.dp).clip(RoundedCornerShape(5.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) { EdIcon(icon, 14.dp, if (dim) Ed.Dim else Ed.Text) }
 
+/** Poori patti ki aankh (`Timeline.hiddenRows`). */
+@Composable
+private fun RowEye(t: Timeline, row: String, onClick: () -> Unit) = (row in t.hiddenRows).let { off -> HeadButton(if (off) Icon.EyeOff else Icon.Eye, off, onClick) }
+
 /** Jo button is patti par nahi hota uski jagah, taaki sab ek seedh me rahein. */
 @Composable
 private fun HeadGap() = Spacer(Modifier.width(24.dp))
@@ -687,5 +705,28 @@ private fun MarkerFlag(x: Float, at: Double, time: () -> Double) {
     Row(Modifier.zIndex(1f).offset(x = x.dp, y = 2.dp).height(15.dp).clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)).background(Ed.Accent).padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         EdIcon(Icon.Flag, 9.dp, Ed.Deep)
         if (here) Text(timecode(at), color = Ed.Deep, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
+    }
+}
+
+/** Tablet: khali jagah khinch kar timeline khiskao (`onPan` dp me), do ungli se zoom. Mouse par kuchh nahi. */
+@Composable
+private fun Modifier.touchPan(onPan: (Float) -> Unit, onZoom: (Float) -> Unit): Modifier {
+    val pan by rememberUpdatedState(onPan); val zoom by rememberUpdatedState(onZoom)
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (down.type != PointerType.Touch) return@awaitEachGesture
+            val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over -> change.consume(); pan(-over / density) } ?: return@awaitEachGesture
+            horizontalDrag(first.id) { pan(-(it.position.x - it.previousPosition.x) / density); it.consume() }
+        }
+    }.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                if (e.changes.count { it.pressed && it.type == PointerType.Touch } < 2) continue
+                val by = e.calculateZoom(); if (by != 1f) zoom(by)
+                e.changes.forEach { it.consume() }
+            }
+        }
     }
 }

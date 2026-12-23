@@ -72,7 +72,8 @@ private fun OwnLook(timeline: Timeline, edits: Edits) {
     fun set(change: (CaptionOwn) -> CaptionOwn): (Timeline) -> Timeline = { it.copy(captionStyle = Captions.withOwn(it.captionStyle.ifEmpty { style }, change)) }
     fun ink(c: Long) = "#" + (c and 0xFFFFFF).toString(16).padStart(6, '0').uppercase()
     Head(s.prop(Prop.CP_OWN)) { if (Captions.own(style) != CaptionOwn()) Pick(s.reset, false) { edits.once(set { CaptionOwn() }) } }
-    SegmentTabs(s.prop(Prop.FONT_SANS, 3), CaptionOwn.FONTS.indexOf(look.font)) { i -> edits.once(set { it.copy(font = CaptionOwn.FONTS[i]) }) }
+    val names = s.fontNames(CaptionOwn.FONTS)
+    PickBox(names[CaptionOwn.FONTS.indexOf(look.font).coerceAtLeast(0)], CaptionOwn.FONTS.mapIndexed { i, id -> MenuEntry(names[i], checked = id == look.font) { edits.once(set { it.copy(font = id) }) } })
     SlideRow(s.prop(Prop.SIZE), look.size * 100, CaptionOwn.SMALL * 100..CaptionOwn.BIG * 100, edits, "%", rest = 100.0) { v -> set { it.copy(size = v / 100) } }
     ColorRow(s.prop(Prop.TEXT_COLOR), ink(look.color), TEXT_INKS, edits) { c -> set { it.copy(color = c) } }
     @Composable fun part(name: Prop, now: Long?, first: String, put: CaptionOwn.(String) -> CaptionOwn) {

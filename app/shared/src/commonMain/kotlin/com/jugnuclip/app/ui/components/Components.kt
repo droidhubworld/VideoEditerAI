@@ -112,28 +112,21 @@ fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String?
     var playing by remember { mutableStateOf(false) }
     if (playing && playable != null) PlayerScreen(playable) { playing = false }
     val (statusText, badge) = when (runner.status) {
-        "running" -> s.statusRunning to ("⏳" to Brand.Main)
-        "done" -> s.statusDone to ("✅" to androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1FC8A4), Color(0xFF2F9E5B))))
-        "stopped" -> s.statusStopped to ("⏹" to androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF8A84A8), Color(0xFF625B80))))
-        else -> s.statusFailed to ("⚠️" to androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFE5384F), Brand.Orange)))
+        "running" -> s.statusRunning to ("⏳" to Brand.Field)
+        "done" -> s.statusDone to ("✅" to Brand.Field)
+        "stopped" -> s.statusStopped to ("⏹" to Brand.Field)
+        else -> s.statusFailed to ("⚠️" to Brand.Field)
     }
-    Surface(
-        Modifier.widthIn(max = 760.dp).fillMaxWidth().shadow(20.dp, RoundedCornerShape(26.dp), ambientColor = Brand.Violet, spotColor = Brand.Violet),
-        shape = RoundedCornerShape(26.dp), color = Color.White,
-        border = BorderStroke(2.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Brand.Cyan, Brand.Magenta, Brand.Amber))),
-    ) {
-      Box {
-        FancyBackground(Modifier.matchParentSize()) {}
-        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    CompositionLocalProvider(LocalContentColor provides Brand.Ink) {
+        Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().card(16).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(
-                    Modifier.size(52.dp).shadow(10.dp, RoundedCornerShape(16.dp), ambientColor = Brand.Magenta, spotColor = Brand.Magenta)
-                        .graphicsLayer { rotationX = 10f; rotationY = -12f; cameraDistance = 14f * density }.background(badge.second, RoundedCornerShape(16.dp)),
+                    Modifier.size(48.dp).background(badge.second, RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center,
                 ) { Text(badge.first, fontSize = 24.sp) }
                 Column(Modifier.weight(1f)) {
                     Text(statusText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
-                        color = if (runner.status == "failed") Color(0xFFE5384F) else Brand.Ink)
+                        color = if (runner.status == "failed") Brand.Bad else Brand.Ink)
                     if (runner.running && !compact) ElapsedLine(runner)
                 }
                 if (runner.running) PillButton(s.stop, { com.jugnuclip.app.ui.state.RunGuard.leave {} }, danger = true)
@@ -141,7 +134,7 @@ fun RunPanel(runner: JobRunner, onOpenFolder: (() -> Unit)?, resultLine: String?
                 else if (runner.status == "done" && playable != null) PillButton(s.play, { playing = true }, filled = true)
                 else if (runner.status == "done" && onOpenFolder != null && !isPhone) PillButton(s.openFolder, onOpenFolder, filled = true)
             }
-            runner.step?.let { Text(s.stepOf(it.step, it.of) + "  ·  " + it.text, style = MaterialTheme.typography.bodyMedium, color = Brand.Muted) }
+            runner.step?.let { Text(s.stepOf(it.step, it.of) + "  ·  " + stepText(it.text), style = MaterialTheme.typography.bodyMedium, color = Brand.Muted) }
             val p = runner.progress
             // kaam poora ho gaya to patti / percentage ki zaroorat nahi
             if (p != null && runner.status != "done") {
@@ -169,36 +162,35 @@ val pct = (p.fraction * 100f).coerceIn(0f, 100f).toInt()
                 else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.weight(1f)) { GradientBar(p.fraction, runner.running) }
                     // percentage ki gradient goli
-                    Box(Modifier.widthIn(min = 64.dp).shadow(6.dp, RoundedCornerShape(99.dp), ambientColor = Brand.Magenta, spotColor = Brand.Magenta).background(Brand.Main, RoundedCornerShape(99.dp)).padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-                        Text("$pct%", color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall)
+                    Box(Modifier.widthIn(min = 64.dp).background(Brand.Main, RoundedCornerShape(99.dp)).padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                        Text("$pct%", color = Brand.OnAccent, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall)
                     }
                     // download ki raftaar (sirf download ke dauran)
                     if (isDownload && runner.running && speed > 0.0) Box(
-                        Modifier.border(BorderStroke(1.5.dp, Color(0xFFBFEBDD)), RoundedCornerShape(99.dp)).background(Color(0xFFEAFBF5), RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                        Modifier.border(BorderStroke(1.5.dp, Brand.Line), RoundedCornerShape(99.dp)).background(Brand.Field, RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text("⬇ " + fmtSpeed(speed), color = Color(0xFF127A5A), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+                    ) { Text("⬇ " + fmtSpeed(speed), color = Brand.Good, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
                     // bacha hua samay percentage ke bagal me (halki safed goli)
                     if (p.etaSeconds > 0 && runner.running) Box(
-                        Modifier.border(BorderStroke(1.5.dp, Color(0xFFD9D0F7)), RoundedCornerShape(99.dp)).background(Color.White, RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                        Modifier.border(BorderStroke(1.5.dp, Brand.Line), RoundedCornerShape(99.dp)).background(Brand.Field, RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text("⏱ " + s.timeLeft(fmtEta(p.etaSeconds)), color = Brand.Violet, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+                    ) { Text("⏱ " + s.timeLeft(fmtEta(p.etaSeconds)), color = Brand.Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
                 }
                 Text(if (compact) "${p.done} / ${p.total} ${p.label}" else "${p.label}  ${p.done}/${p.total}",
                     style = MaterialTheme.typography.bodySmall, color = Brand.Muted)
             } else if (runner.running) GradientBar(null, true)
             runner.spinning?.let { Text("⏳ $it", style = MaterialTheme.typography.bodySmall, color = Brand.Muted) }
-            if (runner.status == "done" && resultLine != null && !isPhone) Text("✅ ${s.resultReady}: $resultLine", color = Color(0xFF1D7A46), fontWeight = FontWeight.SemiBold)
-            if (runner.status == "failed") runner.error?.let { Text(friendlyError(it, s), color = Color(0xFFE5384F)) }
+            if (runner.status == "done" && resultLine != null && !isPhone) Text("✅ ${s.resultReady}: $resultLine", color = Brand.Good, fontWeight = FontWeight.SemiBold)
+            if (runner.status == "failed") runner.error?.let { Text(friendlyError(it, s), color = Brand.Bad) }
             if (runner.log.isNotEmpty() && !compact) {
                 Text(s.logTitle, style = MaterialTheme.typography.labelLarge, color = Brand.Muted)
                 val state = rememberLazyListState()
                 LaunchedEffect(runner.log.size) { if (runner.log.isNotEmpty()) state.scrollToItem(runner.log.size - 1) }
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 180.dp).background(Color(0xFF1B1535), RoundedCornerShape(16.dp)).padding(12.dp), state = state) {
-                    items(runner.log.toList()) { Text(it, style = MaterialTheme.typography.bodySmall, color = Color(0xFFDCD6FF)) }
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 180.dp).background(Brand.Back, RoundedCornerShape(16.dp)).padding(12.dp), state = state) {
+                    items(runner.log.toList()) { Text(it, style = MaterialTheme.typography.bodySmall, color = Brand.Muted) }
                 }
             }
         }
-      }
     }
 }
 
@@ -217,21 +209,19 @@ private fun GradientBar(fraction: Float?, animated: Boolean) {
     val slide by t.animateFloat(-0.4f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1300, easing = androidx.compose.animation.core.LinearEasing)), label = "slide")
     val shown by androidx.compose.animation.core.animateFloatAsState((fraction ?: 0f).coerceIn(0f, 1f), label = "frac")
     // clip: chalta hua dhabba patri ke bahar kabhi na jaye
-    BoxWithConstraints(Modifier.fillMaxWidth().height(18.dp).clip(shape)) {
-        val track = Modifier.matchParentSize().background(Color(0xFFE4DDFB), shape)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(10.dp).clip(shape)) {
+        val track = Modifier.matchParentSize().background(Brand.Line, shape)
         Box(track)
         val fillW = if (fraction != null) maxWidth * shown else maxWidth * 0.4f
         val fillX = if (fraction != null) 0.dp else maxWidth * slide
         Box(Modifier.offset(x = fillX).fillMaxHeight().width(fillW).clip(shape).background(Brand.Main)) {
-            // ooper ki chamak
-            Box(Modifier.align(Alignment.TopCenter).padding(horizontal = 6.dp, vertical = 3.dp).fillMaxWidth().height(5.dp).background(Color.White.copy(alpha = 0.35f), shape))
             if (animated) {
                 androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
                     // tirchhi pattiyan: har 28px par, stripe se khisakti hui
                     val gap = 28.dp.toPx(); val shift = stripe * gap
                     var x = -gap * 2 + shift
                     while (x < size.width + gap) {
-                        drawLine(Color.White.copy(alpha = 0.20f), androidx.compose.ui.geometry.Offset(x, size.height), androidx.compose.ui.geometry.Offset(x + size.height, 0f), strokeWidth = 9.dp.toPx())
+                        drawLine(Color.White.copy(alpha = 0.20f), androidx.compose.ui.geometry.Offset(x, size.height), androidx.compose.ui.geometry.Offset(x + size.height, 0f), strokeWidth = 7.dp.toPx())
                         x += gap
                     }
                     // chamak ki lehar
@@ -271,8 +261,8 @@ private fun ElapsedLine(runner: JobRunner) {
     LaunchedEffect(runner.log.size, runner.progress?.done, runner.step?.step) { lastChange = kotlin.time.TimeSource.Monotonic.markNow() }
     val idle = lastChange.elapsedNow().inWholeSeconds
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("⏲ ${s.elapsedLabel}: ${clock(secs)}", style = MaterialTheme.typography.labelLarge, color = Brand.Violet, fontWeight = FontWeight.Bold)
-        if (idle >= 60) Text(s.stalledWarn.replace("%s", idle.toString()), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB3261E))
+        Text("⏲ ${s.elapsedLabel}: ${clock(secs)}", style = MaterialTheme.typography.labelLarge, color = Brand.Accent, fontWeight = FontWeight.Bold)
+        if (idle >= 60) Text(s.stalledWarn.replace("%s", idle.toString()), style = MaterialTheme.typography.bodySmall, color = Brand.Bad)
     }
 }
 
@@ -294,9 +284,9 @@ private fun clock(total: Long): String {
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun RunChips(p: com.jugnuclip.app.model.EngineEvent.Progress, runner: JobRunner, isDownload: Boolean, speed: Double, s: com.jugnuclip.app.i18n.Strings) {
     if (isDownload && runner.running && speed > 0.0) Box(
-        Modifier.border(BorderStroke(1.5.dp, Color(0xFFBFEBDD)), RoundedCornerShape(99.dp)).background(Color(0xFFEAFBF5), RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
-    ) { Text("⬇ " + fmtSpeed(speed), color = Color(0xFF127A5A), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+        Modifier.border(BorderStroke(1.5.dp, Brand.Line), RoundedCornerShape(99.dp)).background(Brand.Field, RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+    ) { Text("⬇ " + fmtSpeed(speed), color = Brand.Good, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
     if (p.etaSeconds > 0 && runner.running) Box(
-        Modifier.border(BorderStroke(1.5.dp, Color(0xFFD9D0F7)), RoundedCornerShape(99.dp)).background(Color.White, RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
-    ) { Text("⏱ " + s.timeLeft(fmtEta(p.etaSeconds)), color = Brand.Violet, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+        Modifier.border(BorderStroke(1.5.dp, Brand.Line), RoundedCornerShape(99.dp)).background(Brand.Field, RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+    ) { Text("⏱ " + s.timeLeft(fmtEta(p.etaSeconds)), color = Brand.Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 }

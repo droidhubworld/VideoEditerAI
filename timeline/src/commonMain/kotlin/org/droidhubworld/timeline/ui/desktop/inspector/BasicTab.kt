@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.desktop.inspector
 
+import org.droidhubworld.timeline.ui.desktop.library.CheckRow
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -46,7 +47,7 @@ internal fun ColumnScope.BasicTab(it: Subject, edits: Edits, run: DeskCommands) 
             Glyph(s.prop(Prop.FLIP_X), it.place.flipX, onClick = { edits.once(it.flip(true)) }) { c -> arrows(c, true) }
             Glyph(s.prop(Prop.FLIP_Y), it.place.flipY, onClick = { edits.once(it.flip(false)) }) { c -> arrows(c, false) }
         }
-        SoonRow(s.prop(Prop.ANCHOR), run.soon)
+        AnchorRow()
         Rule()
         Head(s.opacity.replace('\n', ' '))
         SlideRow(s.opacity.replace('\n', ' '), it.opacity * 100, 0.0..100.0, edits, "%", rest = 100.0, key = mark, enabled = it.ready) { v -> it.opacity(v / 100) }
@@ -65,8 +66,8 @@ internal fun ColumnScope.BasicTab(it: Subject, edits: Edits, run: DeskCommands) 
     }
     Rule()
     Head(s.prop(Prop.STABLE))
-    if (!it.photo) SoonRow(s.prop(Prop.STABLE_ROW), run.soon)
-    SoonRow(s.prop(Prop.RETOUCH), run.soon)
+    if (!it.photo) CheckRow(s.prop(Prop.STABLE_ROW), Remake.has(it.remade, Remake.STEADY), Ed.Accent) { run.remake(Remake.STEADY, Remake.STEADY) }
+    if (it.clip != null) SlideRow(s.prop(Prop.RETOUCH), (it.adjust["retouch"] ?: 0.0) * 100, 0.0..100.0, edits, "%", rest = 0.0) { v -> it.adjust("retouch", v / 100) }
     Rule()
     Head(s.prop(Prop.MORE))
     MoreTools(it, run)

@@ -1,5 +1,7 @@
 package com.jugnuclip.app.tools.makereel
 
+import org.droidhubworld.timeline.model.Lut
+import org.droidhubworld.timeline.model.Follow
 import org.droidhubworld.timeline.model.Framing
 import org.droidhubworld.timeline.model.Grade
 import org.droidhubworld.timeline.model.Mask
@@ -130,11 +132,12 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         // Inspector ki azaad jagah (`place`) crop ke saath bhi
         val place = Place.parse(s.place)
         val free = s.place.isNotEmpty()
-        val placed = free || s.crop == null && (s.rotate != 0 || s.panX != 0.5 || s.panY != 0.5 || s.zoom < 1)
+        val placed = free || s.follows || s.crop == null && (s.rotate != 0 || s.panX != 0.5 || s.panY != 0.5 || s.zoom < 1)
         val back = org.droidhubworld.timeline.model.CanvasBack.parse(spec.canvas)   // Canvas: kinaron par rang / dhundhla (None = purana kaala)
         // Crop screen ka dabba: pehle kato, ghumao, phir poora frame me bithao (kinare kaale)
         val part = listOfNotNull(s.crop?.let { c -> Crop((2 * c.x - 1).toFloat(), (2 * (c.x + c.w) - 1).toFloat().coerceAtMost(1f), (1 - 2 * (c.y + c.h)).toFloat().coerceAtLeast(-1f), (1 - 2 * c.y).toFloat()) })
-        fun turned() = Turned(s.rotate, w, h, s.zoom.toFloat(), s.panX.toFloat(), s.panY.toFloat(), fit = s.crop != null, place)
+        fun turned() = Turned(s.rotate, w, h, s.zoom.toFloat(), s.panX.toFloat(), s.panY.toFloat(), fit = s.crop != null, place,
+            if (s.follows) { local, shape -> followPan(s, c, local, shape, w, h) } else null)
         val framed: List<Effect> = part + when {
             back != null && (s.crop != null || placed) -> listOf(CanvasFrame(if (s.crop != null && !free) Turned(s.rotate, w, h, 1f, 0.5f, 0.5f, fit = true) else turned(), back))
             s.crop != null && !free -> listOfNotNull(
@@ -145,7 +148,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             else -> listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
         }
         val moving = s.animIn.isNotEmpty() || s.animOut.isNotEmpty() || s.keys.isNotEmpty()
-        fun poseAt(seconds: Double) = Keys.pose(s.animIn, s.animOut, s.keys, seconds, s.duration)
+        fun poseAt(seconds: Double) = Keys.pose(s.animIn, s.animOut, s.keys, seconds, s.duration, animSeconds = s.animSeconds)
         val slide = object : MatrixTransformation {
             private var first = C.TIME_UNSET
             override fun getMatrix(presentationTimeUs: Long): Matrix {
@@ -168,7 +171,8 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         val video = listOf(
             *listOfNotNull(ChromaKey.parse(s.chroma)?.let(::ChromaEffect)).toTypedArray(),   // asli rang par, sabse pehle
             *graded.toTypedArray(),
-            *listOfNotNull(if (s.chroma == Cutout.MODE) MatteEffect(c.file.path) { local -> c.start + if (c.curve.isEmpty()) local * c.speed else SpeedCurve.source(c.curve, local / s.duration) * s.duration * c.speed } else null).toTypedArray(),
+            *listOfNotNull(if (s.chroma == Cutout.MODE) MatteEffect(c.file.path) { local -> c.source(local, s.duration) } else null,
+                Fx.body(s.motion).takeIf { it > 0 }?.let { kind -> bodyExport(kind, s.strength.toFloat(), c.file.path) { local -> c.source(local, s.duration) } }).toTypedArray(),
             *listOfNotNull(Mask.parse(s.mask)?.let(::ShapeEffect)).toTypedArray(),   // cut out ki tarah, asli tasveer par
             *framed.toTypedArray(), camera,
             *listOfNotNull(if (!placed && s.zoom != 1.0) crop else null).toTypedArray(),
@@ -182,12 +186,13 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                 // rang-sudhaar se pehle, taaki dono taraf ke ruke frame par bhi wahi lage
                 before?.let { transitionOverlay(w, h, s, it.first, it.second) }?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) },
                 after?.let { (next, clip) ->
-                    val length = Transitions.seconds(next.transition, next.transitionSeconds, minOf(next.duration, s.duration))
-                    if (length > 0) JoinEffect(next.transition, next.ease, s.duration, length) { still(w, h, next, clip, end = false) } else null
+                    val length = Transitions.seconds(next.transition, next.transitionSeconds, minOf(next.duration, s.duration), next.transitionAt)
+                    val lead = Transitions.sides(next.transitionAt, length).first
+                    if (lead > 0) JoinEffect(next.transition, next.ease, s.duration, length, lead) { still(w, h, next, clip, end = false) } else null
                 },
             ).toTypedArray(),
             Contrast(.08f), HslAdjustment.Builder().adjustSaturation(12f).build(),
-            *listOfNotNull(detail(s.adjust)).toTypedArray(),
+            *listOfNotNull(if (s.lut.isEmpty()) null else cubeLut(s.lut), detail(s.adjust), s.adjust["motionBlur"]?.takeIf { it > 0 }?.let { TrailEffect(it.toFloat()) }).toTypedArray(),
             *listOfNotNull(PixelEffect.of(s.motion, s.strength)).toTypedArray(),   // pixel effect (blur, fisheye, VHS...)
             OverlayEffect(ImmutableList.of<TextureOverlay>(text)),
             // overlay tasveer video ke rang-sudhaar aur text ke baad: sabse upar
@@ -226,10 +231,15 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         return SingleColorLut.createFromCube(Array(n) { x -> Array(n) { y -> IntArray(n) { z -> Color.rgb(v(r, x), v(g, y), v(b, z)) } } })
     }
 
-    private fun detail(adjust: Map<String, Double>): DetailEffect? {
-        fun v(id: String) = (adjust[id] ?: 0.0).toFloat()
-        return if (listOf("highlights", "shadows", "sharpen", "vignette").all { v(it) == 0f }) null else DetailEffect(v("highlights"), v("shadows"), v("sharpen"), v("vignette"))
+    /** `.cube` file; kharab / gayab ho to kuchh nahi (preview bhi yahi karta hai). */
+    private fun cubeLut(lut: String): SingleColorLut? {
+        val it = runCatching { Lut.parse(File(Lut.path(lut)).readText()) }.getOrNull()?.mixed(Lut.amount(lut)) ?: return null
+        val n = it.size
+        fun v(r: Int, g: Int, b: Int, k: Int) = (it.table[(b * n * n + g * n + r) * 3 + k] * 255 + .5f).toInt()
+        return SingleColorLut.createFromCube(Array(n) { r -> Array(n) { g -> IntArray(n) { b -> Color.rgb(v(r, g, b, 0), v(r, g, b, 1), v(r, g, b, 2)) } } })
     }
+
+    private fun detail(adjust: Map<String, Double>) = if (DetailEffect.needed(adjust)) DetailEffect(adjust) else null
 
     /** Overlay patti ke kram me: lagataar seedhi wali ek parde par, `Blend` wali har ek alag (apne neeche ke sab se milti hai). */
     private fun pictureEffects(spec: ReelSpec, from: Double, duration: Double, sheets: Map<String, Bitmap>): List<Effect> {
@@ -266,7 +276,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                     // crop + Effects (preview wala hi ganit)
                     val window = Overlay(o.image, o.start, o.duration, zoom = o.zoom, panX = o.panX, panY = o.panY, motion = o.motion, crop = o.crop, strength = o.strength).window(t)
                     val cut = o.crop ?: CropRect()
-                    val pose = Keys.pose(o.animIn, o.animOut, o.keys, t - o.start, o.duration)
+                    val pose = Keys.pose(o.animIn, o.animOut, o.keys, t - o.start, o.duration, animSeconds = o.animSeconds)
                     val width = o.width * w * pose.scale
                     val height = width * (picture.height * cut.h).toFloat() / (picture.width * cut.w).toFloat()
                     val left = o.x * w - width / 2 + pose.dx * w; val top = o.y * h - height / 2 + pose.dy * h
@@ -333,7 +343,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         val look = Overlay(o.image, o.start, o.duration, zoom = o.zoom, panX = o.panX, panY = o.panY, motion = o.motion, crop = o.crop, strength = o.strength)
         return (0..(o.duration * 30).toInt()).maxOf { k ->
             val t = o.start + k / 30.0
-            val scale = Keys.pose(o.animIn, o.animOut, o.keys, k / 30.0, o.duration).scale
+            val scale = Keys.pose(o.animIn, o.animOut, o.keys, k / 30.0, o.duration, animSeconds = o.animSeconds).scale
             kotlin.math.ceil(o.width * w * scale / look.window(t).w).toInt()
         }.coerceAtLeast(2)
     }
@@ -362,8 +372,9 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
     }
 
     private fun transitionOverlay(w: Int, h: Int, s: SpecScene, prev: SpecScene, clip: SceneClip): BitmapOverlay? {
-        val length = Transitions.seconds(s.transition, s.transitionSeconds, minOf(s.duration, prev.duration))
-        if (length <= 0.0) return null
+        val length = Transitions.seconds(s.transition, s.transitionSeconds, minOf(s.duration, prev.duration), s.transitionAt)
+        val (done, rest) = Transitions.sides(s.transitionAt, length)
+        if (rest <= 0.0) return null
         // tasveerein zaroorat par hi: bahut transition hon to saari ek saath memory na bharen
         val old by lazy { still(w, h, prev, clip, end = true) }
         val canvasBitmap by lazy { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }
@@ -374,7 +385,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             private var first = C.TIME_UNSET
             override fun getBitmap(presentationTimeUs: Long): Bitmap {
                 if (first == C.TIME_UNSET) first = presentationTimeUs
-                val p = (.5 + (presentationTimeUs - first).coerceAtLeast(0) / 1e6 / length).toFloat()   // pehla aadha pichhli clip me ho chuka
+                val p = ((done + (presentationTimeUs - first).coerceAtLeast(0) / 1e6) / length).toFloat()   // pehla hissa pichhli clip me ho chuka
                 val old = if (p < 1f) old else null
                 if (old == null) return empty
                 canvasBitmap.eraseColor(Color.TRANSPARENT)
@@ -401,6 +412,11 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             }
         }
     }
+
+    /** Scene ke `local` second par video ka second. */
+    private fun SceneClip.source(local: Double, duration: Double) = start + if (curve.isEmpty()) local * speed else SpeedCurve.source(curve, local / duration) * duration * speed
+
+    private fun followPan(s: SpecScene, c: SceneClip, local: Double, shape: Float, w: Int, h: Int) = Follow.pan(Follow.at(s.follow, c.source(local, s.duration)), shape, w.toFloat(), h.toFloat(), s.zoom)
 
     /** Scene ka pehla ya aakhri (`end`) frame, waise hi kata, zoom, filter aur keyframe laga hua. */
     private fun still(w: Int, h: Int, s: SpecScene, c: SceneClip, end: Boolean): Bitmap? {
@@ -430,7 +446,8 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             postTranslate(w / 2f, h / 2f)
             val crop = s.zoom.toFloat()
             postScale(crop, crop, w / 2f, h / 2f)
-            val (dx, dy) = Turned.shift(source.width, source.height, w, h, s.rotate, crop, s.panX.toFloat(), s.panY.toFloat(), place)
+            val (px, py) = if (s.follows) followPan(s, c, if (end) s.duration else 0.0, source.width.toFloat() / source.height, w, h) else s.panX to s.panY
+            val (dx, dy) = Turned.shift(source.width, source.height, w, h, s.rotate, crop, px.toFloat(), py.toFloat(), place)
             postTranslate(dx, dy)
             postScale(z, z, w / 2f, h / 2f)
             postTranslate((z - 1) * (1 - 2 * x) * w / 2f, (z - 1) * (1 - 2 * y) * h / 2f)

@@ -47,7 +47,7 @@ fun ClipsScreen(engine: Engine, project: AppProject, onBack: () -> Unit, onDone:
                     runner.start("text2reel", listOf(src, "--out", project.path, "--format", reel.format, "--raw", raw, "--yes"))
                 }.onFailure { err = it.message }
             }
-        }) { Text(s.clipsFind + "  ▶", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White) }
+        }) { Text(s.clipsFind + "  ▶", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold) }
         err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         RunPanel(runner, onOpenFolder = null)
     }

@@ -3,10 +3,11 @@ package com.jugnuclip.app.ui.components
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-/** Poore ऐप ka rangeen (login jaisa) palette; theme se alag, taaki 3D cards/buttons har jagah ek jaise dikhen. */
+/** Poore ऐप ka ek hi roop: gehra peeche, peela mukhya rang (editor jaisa). Kisi screen ka apna rang nahi. */
 object Brand {
-    val Indigo = Color(0xFF3A1FA8); val Violet = Color(0xFF6D3DF0); val Magenta = Color(0xFFD6409F)
-    val Orange = Color(0xFFFF8A3D); val Cyan = Color(0xFF34C8F5); val Amber = Color(0xFFFFC83D)
-    val Ink = Color(0xFF1B1535); val Muted = Color(0xFF625B80); val Bg = Color(0xFFF7F5FF)
-    val Main = Brush.linearGradient(listOf(Violet, Magenta, Orange))
+    val Back = Color(0xFF151618); val Card = Color(0xFF1E2023); val Field = Color(0xFF2A2D31); val Line = Color(0xFF3A3D42)
+    val Accent = Color(0xFFFFD60A); val AccentDeep = Color(0xFFFFB300); val OnAccent = Color(0xFF17181A)
+    val Ink = Color(0xFFECEDEE); val Muted = Color(0xFF9AA0A6)
+    val Good = Color(0xFF7BD88F); val Bad = Color(0xFFFF7B72); val Off = Color(0xFF3A3D42)
+    val Main = Brush.linearGradient(listOf(Accent, AccentDeep))
 }

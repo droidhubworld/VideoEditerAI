@@ -156,9 +156,19 @@ class HttpEngine(baseUrl: String, private val token: String? = null, private val
         return r.body()
     }
 
+    override var previewWidth = 360
+
+    override suspend fun frameAt(path: String, seconds: Double) = previewFrame(path, seconds)
+
+    override suspend fun previewFrame(path: String, seconds: Double): ByteArray {
+        val r = client.get("$base/thumb") { auth(); parameter("path", path); parameter("t", seconds); parameter("w", previewWidth) }
+        if (!r.status.isSuccess()) throw EngineException("preview frame HTTP ${r.status.value}")
+        return r.body()
+    }
+
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {
         client.prepareGet("$base/preview-frames") {
-            auth(); parameter("path", path); parameter("t", from); parameter("seconds", seconds); parameter("speed", speed)
+            auth(); parameter("path", path); parameter("t", from); parameter("seconds", seconds); parameter("speed", speed); parameter("width", previewWidth)
             timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }   // jab tak clip chale
         }.execute { r ->
             if (!r.status.isSuccess()) throw EngineException("preview HTTP ${r.status.value}")
@@ -173,7 +183,7 @@ class HttpEngine(baseUrl: String, private val token: String? = null, private val
         }
     }
 
-    override val canReverse get() = true
+    override fun canRemake(how: String) = true
     override val canMakeFiles get() = true
 
     override suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? =
@@ -182,8 +192,12 @@ class HttpEngine(baseUrl: String, private val token: String? = null, private val
     override suspend fun still(dest: String, path: String, seconds: Double): String? =
         madeFile("$base/still", buildJsonObject { put("dest", dest); put("path", path); put("seconds", seconds) }) {}
 
-    override suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? =
-        madeFile("$base/reverse", buildJsonObject { put("dest", dest); put("path", path); put("start", start); put("seconds", seconds) }, onProgress)
+    override suspend fun remake(dest: String, path: String, start: Double, seconds: Double, how: String, onProgress: (Int) -> Unit): String? =
+        madeFile("$base/remake", buildJsonObject { put("dest", dest); put("path", path); put("start", start); put("seconds", seconds); put("how", how) }, onProgress)
+
+    override val lightCopies get() = true
+    override suspend fun lightCopy(path: String, onProgress: (Int) -> Unit) = madeFile("$base/light-copy", buildJsonObject { put("path", path) }, onProgress) == "ok"
+    override suspend fun dropLightCopies() { ok(client.delete("$base/light-copy") { auth() }) }
 
     /** Server beech-beech me pratishat bhejta hai, aakhir me nayi file ka path. Rad karne par server bhi rukta hai. */
     private suspend fun madeFile(url: String, body: JsonObject, onProgress: (Int) -> Unit): String? =
@@ -245,7 +259,7 @@ class HttpEngine(baseUrl: String, private val token: String? = null, private val
     }
 
     /** Pehle 10 minute ke beat; ek-ek minute mangwa kar (poora gaana yaad me nahi). */
-    override suspend fun beats(path: String): List<Double> {
+    override suspend fun beatLevels(path: String): List<Float> {
         val meter = org.droidhubworld.timeline.model.Beats.Meter(8000)
         for (minute in 0 until 10) {
             val bytes = pcm(path, minute * 60.0, 60.0) ?: break
@@ -253,7 +267,7 @@ class HttpEngine(baseUrl: String, private val token: String? = null, private val
             meter.feed(mono, mono.size)
             if (mono.size < 8000 * 59) break
         }
-        return org.droidhubworld.timeline.model.Beats.find(meter.levels)
+        return meter.levels
     }
 
     override suspend fun mediaDuration(path: String): Double? =
@@ -289,6 +303,23 @@ class HttpEngine(baseUrl: String, private val token: String? = null, private val
             val id = o["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
             com.jugnuclip.app.model.Notice(id, o["title"]?.jsonPrimitive?.contentOrNull.orEmpty(), o["body"]?.jsonPrimitive?.contentOrNull.orEmpty())
         }
+
+    override suspend fun report(text: String) = runCatching { post("/report", buildJsonObject { put("text", text) }.toString()) }.isSuccess
+    override suspend fun latest() = runCatching { Json.parseToJsonElement(get("/version")).jsonObject.let { o ->
+        version = o["now"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        o["latest"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotEmpty() }?.let { it to o["url"]?.jsonPrimitive?.contentOrNull.orEmpty() } } }.getOrNull()
+    private var version = ""
+    override val appVersion get() = version
+    override suspend fun cloudProjects(method: String, path: String, body: ByteArray?): ByteArray {
+        val r = client.request("$base/cloud-projects$path") {
+            this.method = HttpMethod(method); auth()
+            if (body != null) { contentType(ContentType.Application.OctetStream); setBody(body) }
+            timeout { requestTimeoutMillis = 300_000; socketTimeoutMillis = 300_000 }
+        }
+        if (r.status.isSuccess()) return r.body()
+        ok(r); return ByteArray(0)
+    }
+    override suspend fun social(method: String, path: String): String = ok(client.request("$base/social$path") { this.method = HttpMethod(method); auth() })
 
     override suspend fun saveSettings(cloudUrl: String?, apiKey: String?, shareKeywords: Boolean?, shareUsage: Boolean?, toolsParent: String?, workspace: String?) {
         val body = buildJsonObject {

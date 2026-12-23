@@ -181,7 +181,7 @@ private fun OwnLook(desk: ProDesk, link: ProLink) {
     val own = Captions.own(style); val look = Captions.style(style)
     fun set(change: (CaptionOwn) -> CaptionOwn) { val t = now.history.present; desk.style = Captions.withOwn(t.captionStyle.ifEmpty { desk.style }, change); if (t.captions.isNotEmpty()) now.commit(desk, t.copy(captionStyle = desk.style)) }
     var part by remember { mutableStateOf(0) }
-    SheetChips(s.prop(Prop.FONT_SANS, 3), CaptionOwn.FONTS.indexOf(look.font)) { i -> set { it.copy(font = CaptionOwn.FONTS[i]) } }
+    SheetChips(s.fontNames(CaptionOwn.FONTS), CaptionOwn.FONTS.indexOf(look.font)) { i -> set { it.copy(font = CaptionOwn.FONTS[i]) } }
     PaneAmount(s.prop(Prop.SIZE), look.size * 100, CaptionOwn.SMALL * 100..CaptionOwn.BIG * 100, "${(look.size * 100).roundToInt()}%") { v -> set { it.copy(size = v.roundToInt() / 100.0) } }
     SheetChips(listOf(Prop.TEXT_COLOR, Prop.CAP_HIGHLIGHT, Prop.CAP_OUTLINE, Prop.PLATE).map { s.prop(it) }, part) { part = it }
     fun ink(c: Long?) = c?.let { "#" + (it and 0xFFFFFF).toString(16).padStart(6, '0').uppercase() }.orEmpty()

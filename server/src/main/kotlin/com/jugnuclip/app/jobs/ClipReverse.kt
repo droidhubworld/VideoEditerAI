@@ -12,7 +12,7 @@ import kotlin.math.ceil
  * memory me rakhta hai, isliye chhote tukde ulte karke aakhri se pehle tak jode jate hain.
  */
 internal object ClipReverse {
-    fun run(source: File, start: Double, seconds: Double, dest: File, progress: (Int) -> Unit): File? {
+    fun run(source: File, start: Double, seconds: Double, dest: File, straight: Boolean = false, progress: (Int) -> Unit): File? {
         dest.mkdirs()
         val info = mediaInfo(source).lineSequence().firstOrNull { "Video:" in it } ?: return null
         val fps = Regex("([0-9.]+) fps").find(info)?.groupValues?.get(1)?.toDoubleOrNull()?.takeIf { it in 5.0..120.0 } ?: 30.0
@@ -35,7 +35,7 @@ internal object ClipReverse {
             }
             val list = File(work, "list.txt").apply { writeText(made.joinToString("") { "file '${it.path}'\n" }) }
             val join = arrayOf("-f", "concat", "-safe", "0", "-i", list.path)
-            val done = if (hasAudio(source)) ffmpeg(*join, "-ss", "$start", "-t", "$seconds", "-i", source.path, "-map", "0:v", "-map", "1:a:0", "-af", "areverse",
+            val done = if (hasAudio(source)) ffmpeg(*join, "-ss", "$start", "-t", "$seconds", "-i", source.path, "-map", "0:v", "-map", "1:a:0", "-af", if (straight) "anull" else "areverse",
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", "-f", "mp4", part.path)
             else ffmpeg(*join, "-c", "copy", "-movflags", "+faststart", "-f", "mp4", part.path)
             progress(100)

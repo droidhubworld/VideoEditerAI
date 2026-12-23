@@ -61,7 +61,7 @@ export const PAGES_COPY = {
         },
         {
           num: "04",
-          title: "Non-destructive scene timeline editor",
+          title: "Non-destructive video editor",
           body: "You always stay in control. Adjust clip durations, trim start and end points, reorder scenes, tweak playback speed, and re-export as many times as you need.",
           meta: "Frame-accurate trims · Undo/redo history · H.264 export",
           bullets: [
@@ -203,7 +203,7 @@ export const PAGES_COPY = {
         },
         {
           num: "04",
-          title: "Non-destructive सीन टाइमलाइन एडिटर",
+          title: "Non-destructive वीडियो एडिटर",
           body: "पूरा नियंत्रण हमेशा आपके पास रहता है। क्लिप की लंबाई, ट्रिम, क्रम और रफ़्तार बदलें और जितनी बार चाहें दोबारा एक्सपोर्ट करें।",
           meta: "सटीक ट्रिमिंग · Undo/redo · H.264 एक्सपोर्ट",
           bullets: [

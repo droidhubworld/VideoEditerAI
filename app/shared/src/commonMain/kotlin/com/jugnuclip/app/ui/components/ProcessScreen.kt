@@ -27,7 +27,7 @@ import androidx.compose.ui.window.DialogProperties
 fun ProcessScreen(title: String, onClose: () -> Unit, panel: @Composable () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         Column(
-            Modifier.fillMaxSize().background(Color(0xFFF4F0FF)).windowInsetsPadding(WindowInsets.safeDrawing)
+            Modifier.fillMaxSize().background(Brand.Back).windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -43,13 +43,13 @@ fun ProcessScreen(title: String, onClose: () -> Unit, panel: @Composable () -> U
 
 /**
  * Progress panel kahan dikhe: `ownScreen` (phone) ho to alag [ProcessScreen] par, aur band karne ke baad "View progress" button;
- * warna wahi jagah. `show` ko Start dabate hi true karo.
+ * warna wahi jagah. `keepButton` = false: kaam poora hone par button bhi hate (editor me wo hamesha upar ki jagah gherta rehta tha). `show` ko Start dabate hi true karo.
  */
 @Composable
-fun RunSection(title: String, runner: JobRunner, ownScreen: Boolean, show: MutableState<Boolean>, panel: @Composable () -> Unit) {
+fun RunSection(title: String, runner: JobRunner, ownScreen: Boolean, show: MutableState<Boolean>, keepButton: Boolean = true, panel: @Composable () -> Unit) {
     if (!ownScreen) panel()
     else if (runner.status != "idle") {
-        PillButton(LocalStrings.current.job.viewProgress, { show.value = true }, filled = true)
+        if (keepButton || runner.running) PillButton(LocalStrings.current.job.viewProgress, { show.value = true }, filled = true)
         if (show.value) ProcessScreen(title, { RunGuard.leave { show.value = false } }, panel)
     }
 }

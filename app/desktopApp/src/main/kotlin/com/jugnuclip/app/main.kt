@@ -4,7 +4,9 @@ import com.jugnuclip.app.config.*
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.KeyShortcut
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.MenuBar
@@ -12,6 +14,7 @@ import androidx.compose.ui.window.MenuScope
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import androidx.compose.ui.window.WindowPosition
 import com.jugnuclip.app.ui.state.QuitGuard
 import org.droidhubworld.timeline.host.*
 import java.awt.Desktop
@@ -54,13 +57,19 @@ fun main() {
             onCloseRequest = QuitGuard::quit,
             title = "JugnuClip",
             icon = androidx.compose.ui.res.painterResource("icon.png"),
-            state = rememberWindowState(size = DpSize(1100.dp, 780.dp)),
+            state = rememberWindowState(size = remember { roomy() }, position = WindowPosition(Alignment.Center)),
         ) {
             if (NativeMenu.available) MenuBar { NativeMenu.shape.forEachIndexed { m, (title, items) -> Menu(title) { Items(items, listOf(m)) } } }
             App(serverUrl = "http://127.0.0.1:$port", token = token)
             DesktopToastHost()
         }
     }
+}
+
+/** Shuruaati khidki: screen ka 92%, par 1600x1000 se badi nahi. Chhoti khidki me daayan panel do-teen khane hi dikha pata tha. */
+private fun roomy(): DpSize {
+    val b = runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull() ?: return DpSize(1100.dp, 780.dp)
+    return DpSize((b.width * 0.92f).coerceIn(1000f, 1600f).dp, (b.height * 0.92f).coerceIn(700f, 1000f).dp)
 }
 
 /**

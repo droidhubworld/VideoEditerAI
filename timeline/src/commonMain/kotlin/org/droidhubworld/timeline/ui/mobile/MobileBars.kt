@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.ui.*
-import org.droidhubworld.timeline.ui.editor.EditClipboard
 
 /** Preview ke upar daayen tairti hui: save (agar baaki), export, ⋮. Alag patti nahi: preview poori screen ke upar tak. */
 @Composable
@@ -62,44 +61,35 @@ internal fun MobileTopBar(
     }
 }
 
-/** Neeche ke tools; chuni clip ho to baayen "chhodo" wala gol button. */
-/** Tool-patti ka scroll, popup khulne-band hone par bhi wahin rahe (PopupHost har patti ke liye alag deta hai). */
 /** Debug-log ke liye: abhi ki timeline (tool tap ke samay). */
 internal val LocalLogTimeline = androidx.compose.runtime.compositionLocalOf<org.droidhubworld.timeline.model.Timeline?> { null }
 
+/** Tool-patti ka scroll, popup khulne-band hone par bhi wahin rahe (PopupHost har patti ke liye alag deta hai). */
 internal val LocalToolbarScroll = androidx.compose.runtime.compositionLocalOf<androidx.compose.foundation.ScrollState?> { null }
-
-/** Desktop ke inspector me wahi tools lakeer ki jagah jaali me. */
-internal val LocalToolGrid = androidx.compose.runtime.compositionLocalOf { false }
 
 /** Main menu me har tool ki chaudai (0 = apne aap). */
 private val LocalToolWidth = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** `back` = samooh ke andar: ⌄ ki jagah ‹. Oonchai hamesha ek: naam ek line ka ho ya do ka, timeline upar-neeche na uchhle. */
 @Composable
-internal fun MobileToolbar(onCollapse: (() -> Unit)?, fit: Int = 0, tools: @Composable RowScope.() -> Unit) {
-    if (LocalToolGrid.current) {
-        // inspector ke andar: band karna aur scroll inspector sambhalta hai
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) { tools() }
-        return
-    }
-    Row(Modifier.fillMaxWidth().background(Mo.Surface).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun MobileToolbar(onCollapse: (() -> Unit)?, fit: Int = 0, back: Boolean = false, tools: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().height(64.dp).background(Mo.Surface), verticalAlignment = Alignment.CenterVertically) {
         if (onCollapse != null) Box(Modifier.padding(start = 10.dp).size(40.dp).clip(CircleShape).background(Mo.Bg).clickable(onClick = onCollapse), contentAlignment = Alignment.Center) {
-            EdIcon(Icon.Down, 22.dp, Mo.Text)
+            EdIcon(if (back) Icon.Back else Icon.Down, 22.dp, Mo.Text)
         }
         val scroll = LocalToolbarScroll.current ?: rememberScrollState()
         // pehle `fit` tool bina scroll ke dikhen; 45dp se tang nahi (usse chhote phone par scroll).
         // Chaudai window se: yahan BoxWithConstraints patti badalne ke animation me crash karata hai ("LayoutNode not found in RectList")
         val window = LocalWindowInfo.current.containerSize.width
-        val each = if (fit > 0) with(LocalDensity.current) { maxOf(45.dp, (window / density).dp / fit) } else 0.dp
+        val each = if (fit > 0) with(LocalDensity.current) { maxOf(43.dp, ((window / density).dp - if (onCollapse != null) 52.dp else 0.dp) / fit) } else 0.dp
         CompositionLocalProvider(LocalToolWidth provides each) {
-            SmallText { Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.Top, content = tools) }
+            SmallText { Row(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll), verticalAlignment = Alignment.Top, content = tools) }
         }
     }
 }
 
 @Composable
-internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, soon: Boolean = false, onClick: () -> Unit) {
+internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, soon: Boolean = false, group: Boolean = false, onClick: () -> Unit) {
     val labels = LocalEditorLabels.current
     val timelineNow = LocalLogTimeline.current
     val tapped = {
@@ -108,42 +98,13 @@ internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, soon
     }
     val color = if (!enabled) Mo.Dim.copy(alpha = 0.45f) else if (soon) Mo.Dim else Mo.Text
     val width = LocalToolWidth.current
-    Column((if (width > 0.dp) Modifier.width(width) else Modifier.widthIn(min = 70.dp)).clickable(enabled = enabled, onClick = tapped).padding(horizontal = if (width > 0.dp) 1.dp else 6.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        EdIcon(icon, 22.dp, color)
-        Text(label, color = color, fontSize = if (width <= 0.dp) 11.sp else if (width < 47.dp) 9.sp else 10.sp, lineHeight = 13.sp, maxLines = if (soon) 3 else 2, textAlign = TextAlign.Center)
+    Column((if (width > 0.dp) Modifier.width(width) else Modifier.widthIn(min = 70.dp)).clickable(enabled = enabled, onClick = tapped).padding(horizontal = if (width > 0.dp) 1.dp else 6.dp, vertical = 0.dp).fillMaxHeight().padding(top = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        // samooh ka button: halki peeli peeth, taaki seedhe kaam wale button se alag dikhe
+        if (group) Box(Modifier.size(34.dp, 24.dp).clip(RoundedCornerShape(8.dp)).background(Mo.Pick.copy(alpha = .16f)), contentAlignment = Alignment.Center) { EdIcon(icon, 18.dp, Mo.Pick) }
+        else EdIcon(icon, 22.dp, color)
+        Text(label, color = color, fontSize = if (width <= 0.dp) 11.sp else if (width < 47.dp) 9.sp else 10.sp, lineHeight = 12.5.sp, maxLines = 2, textAlign = TextAlign.Center)
     }
-}
-
-/** Freeze frame, Copy, Paste: chuni cheez ke har toolbar me ek jaise. `freeze` null = us cheez me rukne wala kuch nahi. */
-@Composable
-internal fun RowScope.ClipboardTools(freeze: (() -> Unit)?, copy: () -> Unit, paste: () -> Unit) {
-    val s = LocalEditorLabels.current
-    val n = s.menuItems.split(',')
-    if (freeze != null) MobileTool(Icon.Camera, s.word(Word.FREEZE), onClick = freeze)
-    MobileTool(Icon.Copy, n[11], onClick = copy)
-    MobileTool(Icon.Folder, n[12], !EditClipboard.isEmpty, onClick = paste)
-}
-
-/** Chuni clip / overlay ke "aur" tool: `open` ko `PhoneMoreSheet` ka tab milta hai. */
-@Composable
-internal fun RowScope.MoreTools(main: Boolean, video: Boolean, open: (Int) -> Unit, reframe: () -> Unit) {
-    val s = LocalEditorLabels.current
-    val names = s.prop(Prop.MO_TABS).split(',')
-    ToolDivider()
-    MobileTool(Icon.Palette, names[MORE_PRESETS]) { open(MORE_PRESETS) }
-    if (main) MobileTool(Icon.Curve, s.prop(Prop.MO_CURVES)) { open(MORE_CURVES) }
-    MobileTool(Icon.Flag, names[MORE_MARKERS]) { open(MORE_MARKERS) }
-    if (main && video) MobileTool(Icon.Film, names[MORE_SCENES]) { open(MORE_SCENES) }
-    MobileTool(Icon.Crop, s.prop(Prop.MO_REFRAME), onClick = reframe)
-}
-
-/** Jo abhi bane nahi: dhundhle, dabane par "jald aayega". */
-@Composable
-internal fun RowScope.SoonTools(names: String, onSoon: () -> Unit) {
-    ToolDivider()
-    val mark = LocalEditorLabels.current.soonShort
-    names.split(',').forEach { MobileTool(Icon.Sparkle, "${it.replace('\n', ' ')}\n$mark", soon = true, onClick = onSoon) }
 }
 
 /** Tools ke samooh ke beech patli lakeer. */

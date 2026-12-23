@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.ui.desktop.inspector
 
+import org.droidhubworld.timeline.ui.desktop.library.CheckRow
+import org.droidhubworld.timeline.ui.editor.ProJobs
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,11 +36,11 @@ import org.droidhubworld.timeline.ui.desktop.library.OutlineButton
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.math.roundToInt
 
-/** Pro tools (D50–D61): pehle saat chalte hain, baaki "Coming soon". */
-internal enum class ProTool(val title: Prop, val ready: Boolean = true) {
+/** Pro tools (D50–D61). */
+internal enum class ProTool(val title: Prop) {
     MARKERS(Prop.PRO_MARKERS), DUCKING(Prop.PRO_DUCKING), SCENES(Prop.PRO_SCENES), MIXER(Prop.PRO_MIXER), SCOPES(Prop.PRO_SCOPES),
-    TEXT_EDIT(Prop.PRO_TEXT_EDIT), REFRAME(Prop.PRO_REFRAME), BATCH(Prop.PRO_BATCH, false), PROXY(Prop.PRO_PROXY, false),
-    NESTED(Prop.PRO_NESTED, false), TRACKING(Prop.PRO_TRACKING, false), MULTICAM(Prop.PRO_MULTICAM, false),
+    TEXT_EDIT(Prop.PRO_TEXT_EDIT), REFRAME(Prop.PRO_REFRAME), BATCH(Prop.PRO_BATCH), PROXY(Prop.PRO_PROXY),
+    NESTED(Prop.PRO_NESTED), TRACKING(Prop.PRO_TRACKING), MULTICAM(Prop.PRO_MULTICAM),
 }
 
 /** Pro tool ko editor se jo chahiye; desktop ka Inspector aur phone ki sheet dono yahi dete hain. */
@@ -47,6 +49,7 @@ internal class ProSeat(
     val now: () -> Timeline, val say: (String) -> Unit, val soon: () -> Unit, val seek: (Double) -> Unit,
     /** File save karna (naam, likhawat); null = yahan nahi ho sakta. */
     val save: (suspend (String, String) -> String?)?,
+    val overlay: Int = -1, val jobs: ProJobs? = null, val all: Boolean = false,
 )
 
 @Composable
@@ -57,6 +60,10 @@ internal fun ProBody(tool: ProTool, seat: ProSeat, edits: Edits) = when (tool) {
     ProTool.MIXER -> Mixer(seat, edits)
     ProTool.SCOPES -> Scopes(seat)
     ProTool.TEXT_EDIT -> TextEdit(seat, edits)
+    ProTool.TRACKING -> Tracking(seat)
+    ProTool.NESTED -> Nested(seat)
+    ProTool.MULTICAM -> Cameras(seat, edits)
+    ProTool.PROXY -> seat.jobs?.copies?.Rows() ?: Unit
     else -> Unit
 }
 
@@ -65,17 +72,25 @@ internal fun ProInspector(host: TimelineHost, state: DeskState, run: DeskCommand
     val s = LocalEditorLabels.current
     val tool = ProTool.entries.getOrNull(DeskLayout.pro - 1)
     val edits = rememberEdits(state, run, "pro")
-    val seat = ProSeat(host, state.timeline, state.time, state.selected, run.now, run.say, run.soon, run.tracks.seek, state.project?.save)
+    val seat = ProSeat(host, state.timeline, state.time, state.selected, run.now, run.say, run.soon, run.tracks.seek, state.project?.save, state.overlay, run.jobs, state.all)
     DeskInspector(s.prop(tool?.title ?: Prop.PRO_TITLE), { DeskLayout.pro = if (tool == null) -1 else 0 }, null, emptyList()) {
         DeskBody {
             when (tool) {
                 null -> ProTool.entries.forEachIndexed { i, t ->
-                    if (t.ready) OutlineButton(s.prop(t.title)) { DeskLayout.pro = i + 1 } else SoonRow(s.prop(t.title), run.soon)
+                    if (t == ProTool.BATCH && state.project?.onQueue == null) return@forEachIndexed   // tablet par qataar nahi
+                    OutlineButton(s.prop(t.title)) { DeskLayout.pro = i + 1 }
                 }
                 ProTool.REFRAME -> {
                     Note(s.prop(Prop.PRO_REFRAME_NOTE))
                     Cards(listOf("9:16", "1:1", "4:5", "16:9"), 2) { _, r, m -> Pick(r, ExportSettings.parse(state.timeline.export).ratio.ifEmpty { state.timeline.format } == r, m) { run.setRatio(r) } }
-                    SoonRow(s.prop(Prop.PRO_FOLLOW_FACE), run.soon)
+                    val at = if (state.selected in state.timeline.clips.indices) state.selected else TimelineModel.sceneAt(state.timeline, state.time)
+                    SwitchRow(s.prop(Prop.PRO_FOLLOW_FACE), state.timeline.clips.getOrNull(at)?.let { Follow.of(it).isNotEmpty() } == true) { run.jobs?.follow(at) }
+                    Note(s.prop(Prop.FOLLOW_SUB))
+                }
+                ProTool.BATCH -> state.project?.let { p ->
+                    Note(s.prop(Prop.EXP_QUEUE_NOTE))
+                    p.onQueue?.let { add -> OutlineButton(s.prop(Prop.EXP_QUEUE), icon = Icon.Plus) { edits.once { it.copy(export = ExportSettings.parse(it.export).encode()) }; add() } }
+                    p.queue?.invoke()
                 }
                 else -> ProBody(tool, seat, edits)
             }
@@ -97,7 +112,7 @@ private fun MarkerTool(seat: ProSeat, edits: Edits) {
         else if (!busy) {
             busy = true
             scope.launch {
-                val beats = seat.host.beats(path).map { voice.start + it - voice.from }.filter { it >= voice.start && it <= voice.start + voice.duration }
+                val beats = BeatCache.now(seat.host, path).map { voice.start + it - voice.from }.filter { it >= voice.start && it <= voice.start + voice.duration }
                 if (beats.isEmpty()) seat.say(s.prop(Prop.PRO_NOTHING)) else edits.once { Chapters.onBeats(it, beats, 4) }
                 busy = false
             }
@@ -298,5 +313,52 @@ private fun TextEdit(seat: ProSeat, edits: Edits) {
             }, size = 14.dp) }
         }
     }
-    SoonRow(s.prop(Prop.PRO_FILLERS), seat.soon)
+    val hits = remember(lines) { Fillers.find(lines) }
+    OutlineButton(s.prop(Prop.PRO_FILLERS) + if (hits.isEmpty()) "" else " (${hits.size})", icon = Icon.Scissors) { seat.jobs?.fillers(hits) }
+    if (hits.isEmpty()) return
+    Note(s.prop(Prop.FILL_NOTE))
+    hits.forEach { h ->
+        Row(Modifier.fillMaxWidth().clip(BOX).background(Ed.Field).border(1.dp, EDGE, BOX).clickable { seat.seek(maxOf(0.0, h.from - .3)) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(timecode(h.from, false), color = Ed.Dim, fontSize = 10.sp)
+            Text(h.word, Modifier.weight(1f), color = Ed.Text, fontSize = 12.sp)
+            Tip(s.prop(Prop.PRO_FILLERS)) { IconBtn(Icon.Scissors, { seat.jobs?.fillers(listOf(h)) }, size = 14.dp) }
+        }
+    }
+}
+
+@Composable
+private fun Tracking(seat: ProSeat) {
+    val s = LocalEditorLabels.current
+    var resize by remember { mutableStateOf(true) }
+    Note(s.prop(Prop.TRACK_NOTE))
+    CheckRow(s.prop(Prop.TRACK_SIZE), resize, Ed.Accent) { resize = !resize }
+    OutlineButton(s.prop(Prop.TRACK_START), icon = Icon.Keyframe) { seat.jobs?.track(seat.overlay, seat.time, resize) }
+}
+
+@Composable
+private fun Nested(seat: ProSeat) {
+    val s = LocalEditorLabels.current
+    val t = seat.timeline
+    // I / O nishaan ke beech ki clips; na hon to sab chuni hui, warna jo chuni hai
+    val a = DeskLayout.markIn; val b = DeskLayout.markOut
+    val range = if (a != null && b != null) { val st = TimelineModel.starts(t); val hit = t.clips.indices.filter { st[it] < b - .05 && st[it] + t.clips[it].duration > a + .05 }; if (hit.isEmpty()) IntRange.EMPTY else hit.first()..hit.last() }
+        else if (seat.all) t.clips.indices else if (seat.selected in t.clips.indices) seat.selected..seat.selected else IntRange.EMPTY
+    val open = range.first == range.last && t.clips.getOrNull(range.first)?.let { Compound.isOne(it.source) } == true
+    Note(s.prop(Prop.COMP_NOTE))
+    if (!range.isEmpty()) Note("${range.last - range.first + 1} × ${s.prop(Prop.COMP_CLIPS)}")
+    OutlineButton(s.prop(if (open) Prop.COMP_OPEN else Prop.COMP_MAKE), icon = Icon.Elements) { seat.jobs?.fold(range) }
+}
+
+@Composable
+private fun Cameras(seat: ProSeat, edits: Edits) {
+    val s = LocalEditorLabels.current
+    val t = seat.timeline
+    val cams = t.cams.keys.toList()
+    Note(s.prop(if (cams.isEmpty()) Prop.CAM_NOTE else Prop.CAM_CUT))
+    if (cams.isEmpty()) OutlineButton(s.prop(Prop.CAM_SYNC), icon = Icon.Wave) { seat.jobs?.cameras() }
+    else {
+        val now = Multicam.camera(t, seat.time)
+        Cards(cams, 2) { n, source, m -> Pick("${s.prop(Prop.CAM_NAME)} ${n + 1}", source == now, m) { edits.once { Multicam.cut(it, seat.time, source) } } }
+        OutlineButton(s.prop(Prop.CAM_AGAIN), icon = Icon.Undo) { edits.once { it.copy(cams = emptyMap()) } }
+    }
 }

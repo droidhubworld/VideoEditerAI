@@ -29,8 +29,10 @@ object Beats {
         }
     }
 
-    fun find(levels: List<Float>): List<Double> {
+    /** `sensitivity` 0..1 (0.5 = aam): zyada par halke beat bhi, kam par sirf zor wale. */
+    fun find(levels: List<Float>, sensitivity: Float = 0.5f): List<Double> {
         if (levels.size < 3) return emptyList()
+        val k = 1.5f - sensitivity.coerceIn(0f, 1f)
         val loud = FloatArray(levels.size) { ln(1f + 100f * levels[it]) }
         val rise = FloatArray(levels.size) { if (it == 0) 0f else maxOf(0f, loud[it] - loud[it - 1]) }
         val around = (1.0 / HOP).toInt()
@@ -38,12 +40,12 @@ object Beats {
         val out = ArrayList<Double>()
         for (i in rise.indices) {
             val v = rise[i]
-            if (v < 0.05f) continue
+            if (v < 0.05f * k) continue
             if ((maxOf(0, i - near)..minOf(rise.lastIndex, i + near)).any { rise[it] > v }) continue
             val from = maxOf(0, i - around); val to = minOf(rise.size, i + around)
             var mean = 0f; for (k in from until to) mean += rise[k]; mean /= (to - from)
             var spread = 0f; for (k in from until to) spread += abs(rise[k] - mean); spread /= (to - from)
-            if (v < mean + 2f * spread) continue
+            if (v < mean + 2f * k * spread) continue
             val at = i * HOP
             if (out.isEmpty() || at - out.last() >= GAP) out += at
         }

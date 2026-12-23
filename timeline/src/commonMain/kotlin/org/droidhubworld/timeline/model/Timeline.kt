@@ -55,6 +55,12 @@ data class Clip(
     /** Sirf ek cheez band (yaad rehti hai): `Rest`. */
     val rest: String = "",
     val sound: String = "",   // `SoundTune`
+    val animSeconds: Double = ClipAnim.SECONDS,   // aane / jaane ki animation kitni lambi
+    val transitionAt: String = "",   // kataav ke kis taraf: "" dono, "start" baad me, "end" pehle
+    val lut: String = "",   // `Lut`: .cube file ka path
+    val remade: String = "",   // `Remake`: is clip se bani nayi file (sthir, narm slow motion) aur wapas jaane ka raasta
+    val follow: String = "",   // `Follow`: frame chehre ke saath chale
+    val under: String = "",   // `PresetMark`: preset lagne se pehle ki apni setting
 )
 
 /**
@@ -93,6 +99,9 @@ data class Overlay(
     val strength: Double = 1.0, val preset: String = "", val rest: String = "",   // `Clip` jaise hi
     val blend: String = "",   // `Blend`: neeche ki tasveer se kaise mile
     val sound: String = "",   // `SoundTune`
+    val animSeconds: Double = ClipAnim.SECONDS,   // `Clip` jaisa
+    val remade: String = "",
+    val under: String = "",   // `Clip.under` jaisa
 ) {
     fun shows(t: Double) = t >= start - 1e-6 && t < start + duration - 1e-6
 }
@@ -140,6 +149,10 @@ data class Timeline(
     val shelf: Map<String, String> = emptyMap(),
     /** Poore mix me achanak tez awaaz dabao. */
     val limiter: Boolean = false,
+    /** Kaun si pattiyan chhupi hain (`Rows`): preview aur final video dono me nahi. */
+    val hiddenRows: String = "",
+    /** `Multicam`: camere ki file -> pehli se kitne second aage. */
+    val cams: Map<String, Double> = emptyMap(),
 ) {
     val totalSeconds get() = clips.sumOf { it.duration }
 }

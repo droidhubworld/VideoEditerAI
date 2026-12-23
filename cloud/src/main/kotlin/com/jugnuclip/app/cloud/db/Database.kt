@@ -71,6 +71,9 @@ object Database {
         """
         CREATE TABLE settings (key text PRIMARY KEY, value text NOT NULL);
         """,
+        """
+        CREATE TABLE social_links (owner text NOT NULL, provider text NOT NULL, secret text NOT NULL, PRIMARY KEY (owner, provider));
+        """,
     )
 
     fun migrate(ds: DataSource) = ds.connection.use { c ->

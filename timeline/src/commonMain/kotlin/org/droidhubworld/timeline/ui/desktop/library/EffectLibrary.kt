@@ -14,6 +14,7 @@ import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.*
 import org.droidhubworld.timeline.ui.desktop.*
+import org.droidhubworld.timeline.ui.desktop.inspector.effectName
 import org.droidhubworld.timeline.ui.mobile.EffectThumb
 import org.droidhubworld.timeline.ui.mobile.VoiceFxArt
 
@@ -62,17 +63,19 @@ internal fun ColumnScope.EffectLibrary(host: TimelineHost, state: DeskState, run
     fun <T> List<T>.sorted(name: (T) -> String) = if (sort == 1) sortedBy { name(it).lowercase() } else this
     fun has(name: String) = query.isBlank() || name.contains(query.trim(), ignoreCase = true)
     SearchRow(query, { query = it }, s.shelf(Shelf.FIND_EFFECTS), cardSorting(sort) { sort = it })
+    val target = state.target()
+    val picture = rememberTargetPicture(host, state.timeline, target)
+    val applied = (state.timeline.overlays.getOrNull(target.overlay)?.motion ?: state.timeline.clips.getOrNull(target.clip)?.motion ?: "none").ifEmpty { "none" }
+    fun apply(id: String, to: Target) {
+        if (to.none) return host.message(s.emptyHint)
+        fun put() = change(run, to, Part.EFFECT, { it.copy(motion = id, strength = 1.0, rest = Rest.set(it.rest, Rest.EFFECT, false)) }, { it.copy(motion = if (id == "none") "" else id, strength = 1.0, rest = Rest.set(it.rest, Rest.EFFECT, false)) })
+        val jobs = run.jobs
+        if (jobs == null) put() else jobs.body(id, listOfNotNull(run.now().clips.getOrNull(to.clip)), ::put)
+    }
     when (tab) {
         0 -> {
             PillChips(listOf(s.allStyles) + s.shelf(Shelf.TRENDING, 6), chip) { chip = it }
-            val target = state.target()
-            val picture = rememberTargetPicture(host, state.timeline, target)
-            val applied = (state.timeline.overlays.getOrNull(target.overlay)?.motion ?: state.timeline.clips.getOrNull(target.clip)?.motion ?: "none").ifEmpty { "none" }
-            fun apply(id: String, to: Target) {
-                if (to.none) return host.message(s.emptyHint)
-                change(run, to, Part.EFFECT, { it.copy(motion = id, strength = 1.0, rest = Rest.set(it.rest, Rest.EFFECT, false)) }, { it.copy(motion = if (id == "none") "" else id, strength = 1.0, rest = Rest.set(it.rest, Rest.EFFECT, false)) })
-            }
-            fun name(id: String) = if (id == "none") s.shelf(Shelf.NO_EFFECT) else s.effectNames.getOrElse(Effects.IDS.indexOf(id)) { id }
+            fun name(id: String) = if (id == "none") s.shelf(Shelf.NO_EFFECT) else s.effectName(id)
             val shown = Effects.IDS.filter { id -> (id == "none" && query.isBlank()) || id != "none" && (chip == 0 || id in Shelves.EFFECTS[chip - 1]) && has(name(id)) }.let { all -> all.filter { it == "none" } + all.filter { it != "none" }.sorted(::name) }
             if (shown.isEmpty()) PaneNote(s.deskNotes.split('|')[10])
             CardGrid {
@@ -96,11 +99,9 @@ internal fun ColumnScope.EffectLibrary(host: TimelineHost, state: DeskState, run
             } }
         }
         else -> {
-            val names = s.shelf(Shelf.B_GLOW, 6)
-            CardGrid { items(names.filter(::has).sorted { it }, key = { it }) { name ->
-                ArtCard(name, ratio = 1.4f, ready = false, below = true, onClick = { host.message(s.comingSoon) }) {
-                    EdIcon(if (names.indexOf(name) == 1) Icon.Copy else if (names.indexOf(name) == 4) Icon.Sparkle else Icon.User, 32.dp, Ed.Head)
-                }
+            CardGrid { items(Effects.BODY.filter { has(s.effectName(it)) }.sorted { s.effectName(it) }, key = { it }) { id ->
+                val card = DragCard(s.effectName(id), Aim.CLIP, picture = { Look(picture, id, false) }) { at -> apply(id, Target(clipAt(run.now(), at), -1)) }
+                ArtCard(s.effectName(id), on = id == applied && !target.none, plus = true, modifier = Modifier.cardDrag(drag, card), onClick = { apply(if (id == applied) "none" else id, target) }) { over -> Look(picture, id, over) }
             } }
         }
     }

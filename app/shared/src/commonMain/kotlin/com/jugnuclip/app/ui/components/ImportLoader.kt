@@ -50,9 +50,9 @@ fun ImportLoaderHost() {
     if (!ImportLoader.visible) return
     val s = LocalStrings.current
     Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxWidth(0.95f).widthIn(max = 420.dp), shape = RoundedCornerShape(24.dp), color = Color.White) {
+        Surface(Modifier.fillMaxWidth(0.95f).widthIn(max = 420.dp), shape = RoundedCornerShape(24.dp), color = Brand.Card) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                CircularProgressIndicator(color = Brand.Violet)
+                CircularProgressIndicator(color = Brand.Accent)
                 Text(s.preparingVideos, style = MaterialTheme.typography.titleSmall, color = Brand.Ink)
                 AdSlot(AdSize.Medium, onLoaded = ImportLoader::adLoaded)
             }

@@ -42,7 +42,7 @@ internal fun BusyDialog(title: String, note: String, percent: Int, onCancel: () 
                     val at = Offset(w / 2, w / 2)
                     val ring = Size(size.width - w, size.height - w)
                     drawArc(Color(0xFF5F5F5F), 0f, 360f, false, at, ring, style = Stroke(w))
-                    drawArc(Color(0xFFFF3B47), -90f, percent.coerceIn(0, 100) * 3.6f, false, at, ring, style = Stroke(w))
+                    drawArc(Mo.Pick, -90f, percent.coerceIn(0, 100) * 3.6f, false, at, ring, style = Stroke(w))
                 }
                 Text("${percent.coerceIn(0, 100)}%", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             }

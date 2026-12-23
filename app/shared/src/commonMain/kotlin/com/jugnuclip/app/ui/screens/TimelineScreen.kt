@@ -1,10 +1,15 @@
 package com.jugnuclip.app.ui.screens
 
+import com.jugnuclip.app.ui.components.deskUi
+import com.jugnuclip.app.ui.state.exportArgs
+import com.jugnuclip.app.ui.state.ExportQueue
 import com.jugnuclip.app.ui.components.AdSize
 import com.jugnuclip.app.ui.components.AdSlot
 import org.droidhubworld.timeline.host.LocalAdSlot
 import org.droidhubworld.timeline.host.DesktopProject
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -42,6 +47,8 @@ fun TimelineScreen(
     engine: Engine, project: String?, onBack: (() -> Unit)? = null,
     /** Desktop ke menu: doosra project kholna, aur Autocut / Best Clips par jana. */
     onOpenProject: ((String) -> Unit)? = null, onAutocut: (() -> Unit)? = null, onBestClips: (() -> Unit)? = null,
+    /** Auzaar lage hain? Nahi to download poochh kar false (captions; desktop par export bhi). */
+    toolsGate: suspend () -> Boolean = { true },
 ) {
     val s = LocalStrings.current
     val scope = rememberCoroutineScope()
@@ -91,12 +98,13 @@ fun TimelineScreen(
 
     // ---- desktop ka File menu ----
     var recent by rememberForm("desktop.recent", "")
-    var mine by remember { mutableStateOf<List<String>>(emptyList()) }
-    if (!isPhone) LaunchedEffect(proj, history != null) {
-        if (proj.isBlank() || history == null) return@LaunchedEffect
-        recent = (listOf(proj) + recent.lines()).filter { it.isNotBlank() }.distinct().take(12).joinToString("\n")
-        mine = runCatching { engine.myProjects().map { it.path } }.getOrDefault(emptyList())
+    var mine by remember { mutableStateOf<Map<String, String>>(emptyMap()) }   // project ka folder -> user ka diya naam
+    if (deskUi) LaunchedEffect(proj, history != null) {
+        if (proj.isNotBlank() && history == null) return@LaunchedEffect
+        if (proj.isNotBlank()) recent = (listOf(proj) + recent.lines()).filter { it.isNotBlank() }.distinct().take(12).joinToString("\n")
+        mine = runCatching { engine.myProjects().associate { it.path.trimEnd('/') to it.name } }.getOrDefault(emptyMap())
     }
+    fun nameOf(path: String) = mine[path.trimEnd('/')] ?: path.substringAfterLast('/')   // tablet par folder ka naam id hota hai
     /** Doosre project par jane se pehle (auto save chalu ho to) aakhri badlav likh do. */
     fun openProject(path: String) {
         scope.launch {
@@ -122,12 +130,12 @@ fun TimelineScreen(
         AppDialog(tr("Save changes?", "बदलाव सहेजें?", "Badlav save karein?"), "💾", tr("Save", "सहेजें", "Save karo"),
             onConfirm = { scope.launch { if (save()) { quitting = null; go() } } }, onDismiss = { quitting = null },
             message = error ?: tr("This project has changes that are not saved yet.", "इस प्रोजेक्ट के कुछ बदलाव अभी सहेजे नहीं गए हैं।", "Is project ke kuchh badlav abhi save nahi hue hain.")) {
-            TextButton({ quitting = null; go() }) { Text(tr("Quit without saving", "बिना सहेजे बंद करें", "Bina save kiye band karo"), color = Color(0xFFB3261E)) }
+            TextButton({ quitting = null; go() }) { Text(tr("Quit without saving", "बिना सहेजे बंद करें", "Bina save kiye band karo"), color = Brand.Bad) }
         }
     }
 
-    fun export() { scope.launch { if (save()) { showProcess.value = true; runner.start("makereel", listOf(proj)) } } }
-    val host = remember(engine, proj) { AppTimelineHost(engine, proj) }
+    fun export() { scope.launch { if (save() && (isPhone || toolsGate())) { showProcess.value = true; runner.start("makereel", exportArgs(proj)) } } }
+    val host = remember(engine, proj) { AppTimelineHost(engine, proj, toolsGate) }
 
     // phone ka editor: notification patti chhupa kar poori screen (video banate waqt editor nahi dikhta, tab patti wapas)
     val fullScreen = isPhone && history != null && !runner.running
@@ -135,36 +143,44 @@ fun TimelineScreen(
         if (fullScreen) SystemBars.hideStatus?.invoke(true)
         onDispose { SystemBars.hideStatus?.invoke(false) }
     }
-    CompositionLocalProvider(LocalContentColor provides EditorText, LocalEditorLabels provides editorLabels(s), LocalAdSlot provides { AdSlot(AdSize.Medium) }) {
+    CompositionLocalProvider(LocalContentColor provides EditorText, LocalEditorLabels provides remember(s) { editorLabels(s) }, LocalAdSlot provides { AdSlot(AdSize.Medium) }) {
     // full screen me status bar ki jagah kabhi na gino: swipe par wo thodi der dikhti hai aur poori screen hilti thi
     Column(Modifier.fillMaxSize().background(EditorBackground).windowInsetsPadding(if (fullScreen) WindowInsets.navigationBars.union(WindowInsets.ime) else WindowInsets.safeDrawing)) {
         val canCreate = MultiPick.handler != null && !runner.running
         val newVideo: (() -> Unit)? = if (canCreate) ({ creating = true }) else null
         // phone par editor ki apni upari patti hai; header sirf jab abhi kuch khula nahi
         // desktop par editor khula ho to header editor ke andar (design wali patti)
-        if (history == null || !isPhone && runner.running) TimelineHeader(proj.substringAfterLast('/'), history, { scope.launch { save() } }, onBack, onNew = newVideo, autoSave = autoSave == "on", onAutoSave = onAutoSave)
+        if (history == null || deskUi && runner.running) TimelineHeader(nameOf(proj), history, { scope.launch { save() } }, onBack, onNew = newVideo, autoSave = autoSave == "on", onAutoSave = onAutoSave)
         if (creating) NewTimelineDialog(engine, { creating = false }) { folder, reel ->
             creating = false; error = null
             if (!isPhone && onOpenProject != null) return@NewTimelineDialog openProject(folder)
             proj = folder
             set(History(reel.toTimeline()))
         }
-        if (project.isNullOrBlank() && history == null) Surface(Modifier.fillMaxWidth().padding(8.dp), shape = RoundedCornerShape(12.dp)) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PathField(engine, s.fieldProject, proj, { proj = it; history = null }, folder = true)
-                Btn3D(s.load, ::load, enabled = proj.isNotBlank(), small = true)
-            }
+        if (project.isNullOrBlank() && history == null) EditorStart(newVideo, recent.lines().filter { it.isNotBlank() }.take(8).map { nameOf(it) to { openProject(it) } }) {
+            PathField(engine, s.fieldProject, proj, { proj = it; history = null }, folder = true)
+            Btn3D(s.load, ::load, enabled = proj.isNotBlank(), small = true)
         }
-        error?.let { Text(it, Modifier.padding(8.dp), color = Color(0xFFF2605A)) }
+        error?.let { Text(it, Modifier.padding(8.dp), color = Brand.Bad) }
         val openResult: () -> Unit = { scope.launch { runCatching { engine.openFolder(proj) } } }
-        val panel: @Composable () -> Unit = { RunPanel(runner, onOpenFolder = openResult, resultLine = "$proj/final.mp4") }
-        if (isPhone) RunSection(s.tl.title, runner, ownScreen = true, showProcess, panel)
+        var helping by remember { mutableStateOf<org.droidhubworld.timeline.host.AppHelp?>(null) }
+        helping?.let { HelpDialog(it, engine) { helping = null } }
+        var uploading by remember(proj) { mutableStateOf(false) }
+        val session = com.jugnuclip.app.ui.state.LocalSession.current
+        val upload: () -> Unit = { session.need { scope.launch { if (runCatching { engine.mediaDuration("$proj/final.mp4") }.getOrNull() != null) uploading = true
+            else showToast(tr("Export the video first", "पहले वीडियो export करें", "Pehle video export karein")) } } }
+        if (uploading) UploadDialog(engine, "$proj/final.mp4", nameOf(proj), history?.present?.totalSeconds, history?.present?.format != "16:9") { uploading = false }
+        val panel: @Composable () -> Unit = {
+            RunPanel(runner, onOpenFolder = openResult, resultLine = "$proj/final.mp4")
+            if (!deskUi && runner.status == "done") PillButton(tr("Upload to YouTube, Instagram, Facebook", "YouTube, Instagram, Facebook पर डालें", "YouTube, Instagram, Facebook par daalein"), { upload() }, filled = true)
+        }
+        if (!deskUi) RunSection(s.tl.title, runner, ownScreen = true, showProcess, keepButton = false, panel = panel)
         else if (runner.status != "idle") {
             // desktop: chhota gehra dialog; "Details" se log wala poora panel
             var details by remember { mutableStateOf(false) }
-            PillButton(s.job.viewProgress, { showProcess.value = true }, filled = true)
+            if (runner.running) PillButton(s.job.viewProgress, { showProcess.value = true }, filled = true)
             if (showProcess.value && details) ProcessScreen(s.tl.title, { details = false }, panel)
-            else if (showProcess.value) DeskProgressDialog(runner, "$proj/final.mp4", openResult, { details = true }, { showProcess.value = false })
+            else if (showProcess.value) DeskProgressDialog(runner, "$proj/final.mp4", openResult, upload, { details = true }, { showProcess.value = false })
         }
 
         // khuli timeline ki jo file apni jagah par nahi: dhoondho ya chhodo
@@ -187,16 +203,31 @@ fun TimelineScreen(
         // encoder ko memory nahi milti aur export "Codec exception" se fail ho jata hai
         if (runner.running) return@Column
         key(proj) { TimelineEditor(h, ::set, host, ::export, exportEnabled = !runner.running, modifier = Modifier.weight(1f),
-            onBack = onBack.takeIf { isPhone }, // auto save chalu ho to Save button tabhi jab save na ho paya ho
-            onSave = if (isPhone && (autoSave != "on" || error != null)) ({ scope.launch { save() } }) else null, onNew = newVideo.takeIf { isPhone },
+            onBack = onBack.takeIf { !deskUi }, // auto save chalu ho to Save button tabhi jab save na ho paya ho
+            onSave = if (!deskUi && (autoSave != "on" || error != null)) ({ scope.launch { save() } }) else null, onNew = newVideo.takeIf { !deskUi },
             autoSave = autoSave == "on", onAutoSave = onAutoSave,
-            project = if (isPhone) null else DesktopProject(proj.substringAfterLast('/'),
-                onSave = { scope.launch { error = null; if (save()) showToast(s.saved) } }, onBack, newVideo, autoSave == "on", onAutoSave,
-                onOpen = if (onOpenProject == null) null else ({ scope.launch { nativePick(true, null, proj, tr("Open project", "प्रोजेक्ट खोलें", "Project kholo"))?.let(::openProject) } }),
-                onSaveAs = if (onOpenProject == null) null else ({ savingAs = true }), onQuit = QuitGuard::quit,
-                recent = (recent.lines() + mine).filter { it.isNotBlank() && it != proj }.distinct().take(10).map { p -> p.substringAfterLast('/') to { openProject(p) } },
+            project = if (!deskUi) null else DesktopProject(touch = isPhone, name = nameOf(proj),
+                onSave = { scope.launch { error = null; if (save()) showToast(s.saved) } }, onBack = onBack, onNew = newVideo, autoSave = autoSave == "on", onAutoSave = onAutoSave,
+                // tablet par sab app ke andar rahta hai: folder chunna, window band karna, qataar nahi
+                onOpen = if (isPhone || onOpenProject == null) null else ({ scope.launch { nativePick(true, null, proj, tr("Open project", "प्रोजेक्ट खोलें", "Project kholo"))?.let(::openProject) } }),
+                onSaveAs = if (isPhone || onOpenProject == null) null else ({ savingAs = true }), onQuit = if (isPhone) null else QuitGuard::quit,
+                recent = (recent.lines() + mine.keys).filter { it.isNotBlank() && it != proj }.distinct().take(10).map { p -> nameOf(p) to { openProject(p) } },
                 onAutocut = onAutocut, onBestClips = onBestClips, folder = proj, settings = { DeskAppSettings(engine) },
-                save = { name, text -> val path = "$proj/$name"; runCatching { engine.writeText(path, text) }.map { path }.getOrNull() })) }
+                pickFolder = if (isPhone) null else ({ nativePick(true, null, proj, tr("Where to put the video", "वीडियो कहाँ रखनी है", "Video kahan rakhni hai"))?.also { runCatching { engine.allowFolder(it) } } }),
+                onQueue = if (isPhone) null else ({ scope.launch { if (save()) showToast(if (ExportQueue.add(engine, proj)) tr("Added to the export queue", "एक्सपोर्ट की कतार में जोड़ा", "Export queue me joda") else tr("Already in the queue", "पहले से कतार में है", "Pehle se queue me hai")) } }),
+                queue = if (isPhone) null else ({ ExportQueueList() }), upload = upload, help = { helping = it },
+                save = if (isPhone) null else ({ name, text -> val path = "$proj/$name"; runCatching { engine.writeText(path, text) }.map { path }.getOrNull() }))) }
     }
     }
 }
+
+/** Bina project ke editor: naya video, haal ke project, ya folder kholna (khali kaali screen ki jagah). */
+@Composable
+private fun EditorStart(onNew: (() -> Unit)?, recent: List<Pair<String, () -> Unit>>, folder: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp).widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        onNew?.let { ActionCard("+", tr("New video", "नया वीडियो", "Naya video"), LocalStrings.current.tl.homeQuickHint, Modifier.fillMaxWidth(), strong = true, onClick = it) }
+        if (recent.isNotEmpty()) Text(tr("Recent projects", "हाल के प्रोजेक्ट", "Haal ke project"), fontWeight = FontWeight.Bold)
+        recent.forEach { (name, open) -> ActionCard("🎬", name, "", Modifier.fillMaxWidth(), onClick = open) }
+        Text(tr("Open a project folder", "प्रोजेक्ट का फ़ोल्डर खोलें", "Project ka folder kholein"), fontWeight = FontWeight.Bold)
+        folder()
+    }

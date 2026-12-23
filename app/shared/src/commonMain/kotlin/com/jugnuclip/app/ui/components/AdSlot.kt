@@ -34,8 +34,8 @@ fun AdSlot(size: AdSize, modifier: Modifier = Modifier, onLoaded: () -> Unit = {
     androidx.compose.runtime.LaunchedEffect(Unit) { onLoaded() }
     Box(
         modifier.fillMaxWidth().height(size.height.dp)
-            .background(Color.White.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
-            .border(BorderStroke(1.dp, Color(0xFFD9D0F7)), RoundedCornerShape(14.dp)),
+            .background(Brand.Field, RoundedCornerShape(14.dp))
+            .border(BorderStroke(1.dp, Brand.Line), RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center,
-    ) { Text("Ad", style = MaterialTheme.typography.labelMedium, color = Color(0xFF8A84A8)) }
+    ) { Text("Ad", style = MaterialTheme.typography.labelMedium, color = Brand.Muted) }
 }

@@ -1,5 +1,6 @@
 package com.jugnuclip.app.ui.screens
 
+import com.jugnuclip.app.ui.components.*
 import com.jugnuclip.app.ui.components.OutlinedTextField
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -50,7 +51,7 @@ fun SetupScreen(engine: Engine, onDone: () -> Unit) {
     ScreenScaffold(s.setupTitle, icon = "⬇️") {
         Text(if (phone && phase == 3) s.setupReadyPhone else if (phone) s.setupIntroPhone else s.setupIntro)
         // Tools kahan lagenge (Mac ya external drive) + us drive par kitni jagah hai
-        if (!phone) Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp), color = androidx.compose.ui.graphics.Color(0xFFF1EBFF)) {
+        if (!phone) Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp), color = Brand.Field) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("💾 ${s.setupLocation}", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

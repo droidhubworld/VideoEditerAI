@@ -42,7 +42,6 @@ import kotlin.math.roundToInt
 /** Screen par poori tasveer ki jagah aur naap (pixel). */
 private class Stage(val left: Double, val top: Double, val w: Double, val h: Double)
 
-private val PICKED = Color(0xFF3DDC97)
 private val CARD = Color(0xFF1C1D1F)
 
 /** Neeche ke anupaat: null = asli (poora), 0 = azaad. */
@@ -284,7 +283,7 @@ internal fun CropScreen(
                     val cardW = if (r > 1.3f) 82.dp else 62.dp
                     val cardH = if (r < 0.7f) 82.dp else if (r < 0.9f) 70.dp else 62.dp
                     val shape = RoundedCornerShape(14.dp)
-                    Box(Modifier.size(cardW, cardH).clip(shape).background(CARD).border(if (on) 2.dp else 0.dp, if (on) Color.White else Color.Transparent, shape), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(cardW, cardH).clip(shape).background(CARD).border(if (on) 2.dp else 0.dp, if (on) Mo.Pick else Color.Transparent, shape), contentAlignment = Alignment.Center) {
                         Canvas(Modifier.size(28.dp)) {
                             val iw = if (r >= 1) size.width else size.width * r
                             val ih = if (r >= 1) size.height / r else size.height
@@ -297,7 +296,7 @@ internal fun CropScreen(
                             if (id == "original") drawLine(Color.White, Offset(size.width * .34f, size.height * .34f), Offset(size.width * .66f, size.height * .66f), 2.dp.toPx(), StrokeCap.Round)
                         }
                     }
-                    Text(name, color = if (on) PICKED else Mo.Dim, fontSize = 11.sp, maxLines = 1)
+                    Text(name, color = if (on) Mo.Pick else Mo.Dim, fontSize = 11.sp, maxLines = 1)
                 }
             }
         }

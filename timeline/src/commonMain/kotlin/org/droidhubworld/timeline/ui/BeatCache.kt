@@ -11,7 +11,19 @@ import org.droidhubworld.timeline.model.Timeline
 /** Har gaane ke beat ek hi baar nikalte hain. */
 internal object BeatCache {
     private val found = mutableStateMapOf<String, List<Double>>()
+    private val heard = HashMap<String, List<Float>>()   // gaane ke bass level: sensitivity badalne par aawaz dobara na padhni pade
     private val running = HashSet<String>()
+
+    /** 0..1; 0.5 = aam. Badalte hi saare gaano ke beat dobara nikalte hain. */
+    var sensitivity by mutableStateOf(0.5f)
+        private set
+
+    fun tune(to: Float) {
+        val next = to.coerceIn(0f, 1f)
+        if (next == sensitivity) return
+        sensitivity = next
+        heard.forEach { (path, levels) -> found[path] = Beats.find(levels, next) }
+    }
 
     /** Apni record ki hui aawaz (voiceover) me beat nahi dhoondhte. */
     fun path(host: TimelineHost, timeline: Timeline, source: String) =
@@ -25,11 +37,19 @@ internal object BeatCache {
     /** Dikhane aur chipakne wale beat. */
     fun of(path: String?): List<Double> = raw(path).let { all -> if (every <= 1) all else all.filterIndexed { i, _ -> i % every == 0 } }
 
-    fun forget(path: String) { found.remove(path) }
+    fun forget(path: String) { found.remove(path); heard.remove(path) }
 
     suspend fun load(host: TimelineHost, path: String) {
         if (path in found || !running.add(path)) return
-        try { found[path] = host.beats(path) } finally { running.remove(path) }
+        try { keep(path, host.beatLevels(path)) } finally { running.remove(path) }
+    }
+
+    private fun keep(path: String, levels: List<Float>) { heard[path] = levels; found[path] = Beats.find(levels, sensitivity) }
+
+    /** Beat abhi chahiye (nishan lagane ko): yaad hon to wahi, warna aawaz padho. */
+    suspend fun now(host: TimelineHost, path: String): List<Double> {
+        if (raw(path).isEmpty()) keep(path, host.beatLevels(path))
+        return raw(path)
     }
 
     /** Timeline ki saari (chalu) aawazon ke beat, timeline ke second me. */

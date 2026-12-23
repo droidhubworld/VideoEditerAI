@@ -81,8 +81,8 @@ object Keys {
     }
 
     /** Animation In/Out aur keyframes dono milakar (preview aur render yahi). `moving` false = animation chhodo. */
-    fun pose(animIn: String, animOut: String, keys: String, t: Double, duration: Double, moving: Boolean = true): AnimPose {
-        val anim = if (moving) ClipAnim.pose(animIn, animOut, t, duration) else AnimPose()
+    fun pose(animIn: String, animOut: String, keys: String, t: Double, duration: Double, moving: Boolean = true, animSeconds: Double = ClipAnim.SECONDS): AnimPose {
+        val anim = if (moving) ClipAnim.pose(animIn, animOut, t, duration, animSeconds) else AnimPose()
         if (keys.isEmpty()) return anim
         val k = value(parse(keys), t)
         return AnimPose((anim.alpha * k.alpha).toFloat().coerceIn(0f, 1f), (anim.scale * k.scale).toFloat().coerceAtLeast(0.01f),

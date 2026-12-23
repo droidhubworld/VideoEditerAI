@@ -23,21 +23,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.LocalEditorLabels
 import org.droidhubworld.timeline.model.Effects
+import org.droidhubworld.timeline.preview.alphaBitmap
+import org.droidhubworld.timeline.preview.bodyEffect
 import org.droidhubworld.timeline.preview.fxEffect
+import org.droidhubworld.timeline.ui.desktop.inspector.effectName
+import kotlin.math.hypot
 import org.droidhubworld.timeline.ui.*
 
 private const val COLUMNS = 4
 
 /** Effects ki grid: har tile par usi tasveer par effect. Jo bane nahi wo dhundhle, chunne par "jald aayega". */
 @Composable
-internal fun EffectsSheet(picture: ImageBitmap?, picked: String, all: Boolean, onAll: (Boolean) -> Unit, onPick: (String) -> Unit, onSoon: () -> Unit, onDone: () -> Unit) {
+internal fun EffectsSheet(picture: ImageBitmap?, picked: String, all: Boolean, onAll: (Boolean) -> Unit, onPick: (String) -> Unit, onSoon: () -> Unit, onDone: () -> Unit, body: Boolean = false) {
     val s = LocalEditorLabels.current
     val seconds by rememberInfiniteTransition().animateFloat(0f, 2f, infiniteRepeatable(tween(2000, easing = LinearEasing)))
     SheetCard(s.effects.replace('\n', ' '), all, onAll, onDone) {
         Column(Modifier.fillMaxWidth().heightIn(max = 262.dp).verticalScroll(rememberScrollState()).padding(top = 12.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Effects.IDS.withIndex().chunked(COLUMNS).forEach { row ->
+            (if (body) Effects.IDS + Effects.BODY else Effects.IDS).chunked(COLUMNS).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { (i, id) ->
+                    row.forEach { id ->
                         val soon = id in Effects.PENDING
                         val on = picked == id || (id == "none" && picked.isEmpty())
                         Column(Modifier.weight(1f).clickable(interactionSource = null, indication = null) { if (soon) onSoon() else onPick(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -48,9 +52,9 @@ internal fun EffectsSheet(picture: ImageBitmap?, picked: String, all: Boolean, o
                                     val line = 2.dp.toPx()
                                     drawCircle(Color.White, size.width / 2 - line, style = androidx.compose.ui.graphics.drawscope.Stroke(line))
                                     drawLine(Color.White, Offset(size.width * .2f, size.height * .3f), Offset(size.width * .8f, size.height * .7f), line)
-                                } else if (picture != null) EffectThumb(picture, id, if (id in Effects.MOTION || id == "flash" || Effects.kind(id) > 0) seconds else 0f, soon)
+                                } else if (picture != null) EffectThumb(picture, id, if (Effects.moves(id)) seconds else 0f, soon)
                             }
-                            Text(s.effectNames.getOrElse(i) { id }, Modifier.padding(top = 6.dp), color = if (soon) Mo.Dim else Color.White, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(s.effectName(id), Modifier.padding(top = 6.dp), color = if (soon) Mo.Dim else Color.White, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
@@ -58,6 +62,16 @@ internal fun EffectsSheet(picture: ImageBitmap?, picked: String, all: Boolean, o
             }
         }
     }
+}
+
+/** Body effect ke namoone ka insaan (sar aur kandhe): asli mask lagane par banta hai. */
+private val SOMEONE by lazy {
+    val w = 96; val h = 96
+    alphaBitmap(w, h, IntArray(w * h) { i ->
+        val x = (i % w + .5f) / w - .5f; val y = (i / w + .5f) / h
+        val head = hypot(x / .15f, (y - .34f) / .19f); val chest = hypot(x / .32f, (y - 1f) / .46f)
+        ((1.06f - minOf(head, chest)) / .06f).coerceIn(0f, 1f).let { (it * 255).toInt() }
+    })
 }
 
 /** `picture` par effect ka ek pal. */
@@ -68,9 +82,10 @@ internal fun EffectThumb(picture: ImageBitmap, id: String, seconds: Float, soon:
         ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
             m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f)))
     }
-    val kind = Effects.kind(id)
+    val kind = Effects.kind(id); val body = Effects.body(id)
     Image(picture, null, Modifier.fillMaxSize().clipToBounds().graphicsLayer {
         if (kind > 0) renderEffect = fxEffect(kind, (seconds * 15).toInt() / 15f, size.width, size.height)   // pixel effect usi tile par
+        if (body > 0) renderEffect = bodyEffect(body, (seconds * 15).toInt() / 15f, size.width, size.height, 1f, SOMEONE)
         if (id in Effects.MOTION) {
             val (z, x, y) = Effects.camera(id, seconds / 2.0, seconds.toDouble(), punch = false)
             // tile chhoti hai, isliye harkat thodi badhakar

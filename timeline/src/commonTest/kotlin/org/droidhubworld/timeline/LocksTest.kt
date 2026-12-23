@@ -31,5 +31,7 @@ class LocksTest {
         assertEquals(emptyList(), Markers.toggle(one, 2.03, 0.05).markers)
     }
 
+    @Test fun pulledSoundStaysExtracted() = assertEquals(listOf(Sound.AUDIO, Sound.AUDIO, Sound.MUSIC, Sound.MUSIC),
+        listOf("x/camA_audio_1798006279288.mp3", "x/camA_audio-mp3_1798006279288.mp3", "x/my_audio_mix.mp3", "x/1798006279288-song.mp3").map { Locks.sound(Voice(it)) })
     @Test fun soundsFindTheirTrack() = assertEquals(listOf(Sound.VOICE, Sound.AUDIO, Sound.MUSIC), listOf("x/voice-1.wav", "x/a.MP4", "x/voice.mp3").map { Locks.sound(Voice(it)) })
 }

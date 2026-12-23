@@ -25,7 +25,7 @@ data class TextGlow(val color: String = "#35E6FF", val size: Double = 40.0)
  */
 data class TextLook(
     val font: String = "", val bold: Boolean = true, val italic: Boolean = false, val underline: Boolean = false, val caps: Boolean = false,
-    /** -1 baayen, 0 beech, 1 daayen (kai line ho to). */
+    /** -1 baayen, 0 beech, 1 daayen, 2 justify (kai line ho to). */
     val align: Int = 0,
     /** Neeche ka rang (gradient); "" = ek hi rang. */
     val second: String = "", val opacity: Double = 1.0,
@@ -60,7 +60,7 @@ data class TextLook(
     }
 
     companion object {
-        val FONTS = listOf("", "serif", "mono", "script")
+        val FONTS = listOf("", "serif", "mono", "script") + Fonts.IDS
         private fun r(v: Double): String { val n = round(v * 10000) / 10000 + 0.0; return if (n == round(n)) "${n.toLong()}" else "$n" }
 
         fun parse(text: String): TextLook {
@@ -69,7 +69,7 @@ data class TextLook(
             fun n(k: String, i: Int = 0) = m[k]?.split(':')?.getOrNull(i)?.toDoubleOrNull()
             fun c(k: String) = m[k]?.substringBefore(':')?.takeIf { it.length == 7 && it[0] == '#' && it.drop(1).toLongOrNull(16) != null }
             return TextLook(
-                m["f"].orEmpty(), m["b"] != "0", m["i"] == "1", m["u"] == "1", m["c"] == "1", (n("a") ?: 0.0).toInt().coerceIn(-1, 1),
+                m["f"].orEmpty(), m["b"] != "0", m["i"] == "1", m["u"] == "1", m["c"] == "1", (n("a") ?: 0.0).toInt().coerceIn(-1, 2),
                 c("g").orEmpty(), (n("o") ?: 1.0).coerceIn(0.0, 1.0),
                 c("s")?.let { TextStroke(it, n("s", 1) ?: 8.0) },
                 if (m["d"] == "0") null else c("d")?.let { TextShade(it, n("d", 1) ?: 18.0, n("d", 2) ?: 6.0, n("d", 3) ?: 90.0, n("d", 4) ?: 0.8) } ?: TextShade(),
@@ -124,6 +124,16 @@ object TextRich {
 
     /** Peechhe ka halka andhera tabhi jab koi text beech ki kataar me ho. */
     fun scrim(texts: List<TextItem>) = texts.any { it.text.isNotEmpty() && !it.style.placed }
+
+    /** Screen par dikhne wali lines. Justify me line ke siron ki khali jagah hata dete hain. */
+    fun lines(text: String, look: TextLook) = (if (look.caps) text.uppercase() else text).split('\n').map { if (look.align == 2) it.trim() else it }
+    /** Justify: `own` chaudi line ko `full` tak failane ke liye har khali jagah me itna aur. Ek hi shabd ya mude (arc) text par 0. */
+    fun stretch(look: TextLook, line: String, own: Float, full: Float): Float {
+        val spaces = if (look.align == 2 && look.arc == 0.0) line.count { it == ' ' } else 0
+        return if (spaces == 0) 0f else maxOf(0f, full - own) / spaces
+    }
+    /** Bachi chaudai ka kitna hissa line ke baayen (justify me failayi line me kuchh bachta nahi, baaki beech me). */
+    fun side(align: Int) = if (align == 2) .5f else (align + 1) / 2f
 
     /** Mude text ka ghera (`wide` = sabse chaudi line); sirf `arc` != 0 par. */
     fun radius(arc: Double, wide: Float) = (wide / (arc * PI / 180)).toFloat()

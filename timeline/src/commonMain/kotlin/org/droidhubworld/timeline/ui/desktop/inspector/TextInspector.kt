@@ -98,7 +98,7 @@ internal fun rememberEdits(state: DeskState, run: DeskCommands, key: Any): Edits
 private fun ColumnScope.Basic(p: TextPick, state: DeskState, edits: Edits, run: DeskCommands) {
     val s = LocalEditorLabels.current
     Words(p, edits)
-    val fonts = s.prop(Prop.FONT_SANS, 4)
+    val fonts = s.fontNames(TextLook.FONTS)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Name(s.prop(Prop.FONT))
         PickBox(fonts[TextLook.FONTS.indexOf(p.look.font).coerceAtLeast(0)], TextLook.FONTS.mapIndexed { i, id -> MenuEntry(fonts[i], checked = id == p.look.font) { edits.once(p.look { it.copy(font = id) }) } }, Modifier.weight(0.66f))
@@ -113,8 +113,8 @@ private fun ColumnScope.Basic(p: TextPick, state: DeskState, edits: Edits, run: 
         Spacer(Modifier.weight(1f))
         // ek hi line ho to kinare ka matlab nahi
         val many = '\n' in p.item.text
-        s.prop(Prop.LEFT, 3).forEachIndexed { i, name -> Glyph(name, many && l.align == i - 1, many, { edits.once(p.look { it.copy(align = i - 1) }) }) { c -> lines(c, i - 1) } }
-        Glyph(s.prop(Prop.JUSTIFY), onClick = run.soon) { c -> lines(c.copy(alpha = .5f), 2) }
+        s.prop(Prop.LEFT, 3).forEachIndexed { i, name -> Glyph(name, many && l.align == i - 1, many, { edits.once(p.look { it.copy(align = i - 1) }) }) { c -> alignLines(c, i - 1) } }
+        Glyph(s.prop(Prop.JUSTIFY), many && l.align == 2, many, { edits.once(p.look { it.copy(align = 2) }) }) { c -> alignLines(c, 2) }
     }
     ColorRow(s.prop(Prop.TEXT_COLOR), if (p.item.color == "white") "#FFFFFF" else p.item.color, TEXT_INKS, edits) { c -> p.item { it.copy(color = c, look = it.style.copy(second = "").write()) } }
     SlideRow(s.opacity.replace('\n', ' '), p.look.opacity * 100, 0.0..100.0, edits, "%", rest = 100.0, color = Ed.Accent) { v -> p.look { it.copy(opacity = v / 100) } }
@@ -158,7 +158,8 @@ private fun Letter(name: String, text: String, on: Boolean, style: TextStyle, on
 }
 
 /** -1 baayen, 0 beech, 1 daayen, 2 dono kinare. */
-private fun DrawScope.lines(c: Color, side: Int) {
+/** Kinare ka nishan: -1 baayen, 0 beech, 1 daayen, 2 justify (desktop aur phone dono). */
+internal fun DrawScope.alignLines(c: Color, side: Int) {
     for (k in 0..3) {
         val w = size.width * if (side == 2 || k % 2 == 0) 1f else .6f
         val x = (size.width - w) * (if (side == 2) 0f else (side + 1) / 2f); val y = size.height * (.14f + k * .24f)

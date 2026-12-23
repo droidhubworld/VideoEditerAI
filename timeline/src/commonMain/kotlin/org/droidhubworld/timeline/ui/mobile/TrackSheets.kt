@@ -189,6 +189,7 @@ internal fun PhoneBeatSheet(desk: ProDesk, link: ProLink) {
                 SheetPill(s.prop(Prop.BT_HAPTIC), { PhoneFeel.haptics(host, !PhoneFeel.haptics); PhoneFeel.buzz(host) }, on = PhoneFeel.haptics)
                 SheetPill("↺ " + s.prop(Prop.BT_CLEAR), { now.step(desk, now.history.present.copy(markers = emptyList(), markerNames = emptyMap())) })
             }
+            SheetAmount(s.prop(Prop.SENSITIVITY), "${(BeatCache.sensitivity * 100).roundToInt()}%", BeatCache.sensitivity, { BeatCache.tune(it) }, enabled = songs.isNotEmpty())
             PaneHead(s.prop(Prop.BT_NOTE))
         }
     }

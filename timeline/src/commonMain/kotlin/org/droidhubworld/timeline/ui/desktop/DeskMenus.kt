@@ -3,14 +3,19 @@ package org.droidhubworld.timeline.ui.desktop
 import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.Composable
 import org.droidhubworld.timeline.host.*
+import org.droidhubworld.timeline.preview.hasNativePlayer
+import org.droidhubworld.timeline.ui.PreviewQuality
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.Icon
 
 /** Menu ke wo kaam jo desktop editor ke apne hain (`EditorCore` ke nahi). */
 internal class DeskView(
     val ratio: String, val beats: Boolean, val onBeats: () -> Unit, val fit: () -> Unit, val zoomBy: (Float) -> Unit,
-    val shortcuts: () -> Unit, val about: () -> Unit,
+    val shortcuts: () -> Unit, val about: () -> Unit, val quality: (Int) -> Unit,
 )
+
+/** Workspace ke naam, `DeskLayout.workspace` ke kram me. */
+internal fun spaces(s: EditorLabels) = s.prop(Prop.SPACES).split(',')
 
 private fun one(label: String) = label.replace('\n', ' ')
 
@@ -42,7 +47,8 @@ internal fun deskMenus(state: DeskState, run: DeskCommands, view: DeskView): Lis
             MENU_LINE,
             item(on(Word.IMPORT), key = DeskKey.IMPORT, anywhere = true, click = run.import),
             item(on(Word.EXPORT), state.canExport, DeskKey.EXPORT, anywhere = true, click = run.export),
-            later(pro[8]),
+            project?.save?.let { save -> item(pro[8], some) { run.xml(save) } },
+            project?.upload?.let { item(s.prop(Prop.UPLOAD_MENU), click = it) },
             MENU_LINE,
             item(desk[10]) { run.deselect(); DeskLayout.inspector = true },
             project?.onQuit?.let { MenuEntry(on(Word.QUIT), key = DeskKey.QUIT, anywhere = true, onClick = it) },
@@ -62,7 +68,7 @@ internal fun deskMenus(state: DeskState, run: DeskCommands, view: DeskView): Lis
             MENU_LINE,
             item(n[5], click = run.newScene),
         ),
-        titles[2] to listOf(
+        titles[2] to listOfNotNull(
             item(n[6], some, DeskKey.ZOOM_IN) { view.zoomBy(1.25f) },
             item(n[7], some, DeskKey.ZOOM_OUT) { view.zoomBy(0.8f) },
             item(n[8], some, DeskKey.FIT, click = view.fit),
@@ -72,7 +78,8 @@ internal fun deskMenus(state: DeskState, run: DeskCommands, view: DeskView): Lis
             item(s.prop(Prop.MARK_IN), key = Shortcut(Key.I, "I")) { DeskLayout.markStart(state.time) },
             item(s.prop(Prop.MARK_OUT), key = Shortcut(Key.O, "O")) { DeskLayout.markEnd(state.time) },
             item(s.prop(Prop.MARK_CLEAR), DeskLayout.markIn != null || DeskLayout.markOut != null) { DeskLayout.markIn = null; DeskLayout.markOut = null },
-            later(n[14]),
+            // phone / tablet ka apna player poori saafai par hi chalta hai, wahan ye chunav nahi
+            if (hasNativePlayer) null else inside(n[14], s.prop(Prop.PQ_FAST, PreviewQuality.WIDTHS.size).mapIndexed { i, name -> PreviewQuality.WIDTHS[i].let { w -> item(name, checked = PreviewQuality.width == w) { view.quality(w) } } }),
             MENU_LINE,
             item(on(Word.BEATS), checked = view.beats, click = view.onBeats),
             item(on(Word.FRAMES), checked = DeskLayout.frames) { DeskLayout.frames = !DeskLayout.frames },
@@ -90,8 +97,7 @@ internal fun deskMenus(state: DeskState, run: DeskCommands, view: DeskView): Lis
             project?.onAutocut?.let { item("Autocut", click = it) },
             project?.onBestClips?.let { item("Best Clips", click = it) },
             MENU_LINE,
-            item(s.prop(Prop.PRO_TITLE)) { DeskLayout.pro = 0; DeskLayout.inspector = true },
-            inside(on(Word.PRO), (listOf(s.splitScreen) + pro.filterIndexed { i, _ -> i != 8 }).map(::later)),
+            inside(on(Word.PRO), org.droidhubworld.timeline.ui.desktop.inspector.ProTool.entries.filter { it != org.droidhubworld.timeline.ui.desktop.inspector.ProTool.BATCH || project?.onQueue != null }.map { t -> item(s.prop(t.title)) { DeskLayout.pro = t.ordinal + 1; DeskLayout.inspector = true } }),
         ),
         titles[4] to listOf(
             item(desk[0], checked = DeskLayout.media) { DeskLayout.media = !DeskLayout.media },
@@ -100,13 +106,13 @@ internal fun deskMenus(state: DeskState, run: DeskCommands, view: DeskView): Lis
             item(on(Word.TIMELINE), checked = DeskLayout.timeline) { DeskLayout.timeline = !DeskLayout.timeline },
             MENU_LINE,
             item(n[19], click = DeskLayout::reset),
-            later(n[20]),
+            inside(n[20], spaces(s).mapIndexed { i, name -> item(name, checked = DeskLayout.space == i) { DeskLayout.workspace(i) } }),
         ),
         titles[5] to listOf(
             item(n[15], click = view.shortcuts),
-            later(n[16]), later(on(Word.TUTORIALS)),
+            item(n[16]) { project?.help?.invoke(AppHelp.GUIDE) },
             MENU_LINE,
-            later(on(Word.REPORT)), later(on(Word.UPDATE)),
+            item(on(Word.REPORT)) { project?.help?.invoke(AppHelp.REPORT) }, item(on(Word.UPDATE)) { project?.help?.invoke(AppHelp.UPDATES) },
             item(on(Word.ABOUT), click = view.about),
         ),
     ).map { (title, items) -> title to items.filterIndexed { i, e -> e.label.isNotEmpty() || i > 0 && items[i - 1].label.isNotEmpty() && i < items.lastIndex } }
@@ -127,7 +133,7 @@ internal fun clipMenu(state: DeskState, run: DeskCommands): List<MenuEntry> {
     return listOf(
         MenuEntry(n[2], state.canSplit && !state.all, key = DeskKey.CUT_HERE, icon = Icon.Scissors, onClick = run.split),
         MenuEntry(s.word(Word.DETACH), sound, key = DeskKey.DETACH, icon = Icon.Speaker, onClick = run.detach),
-        MenuEntry(s.word(Word.COMPOUND), picked, soon = true, key = DeskKey.COMPOUND, icon = Icon.Elements, onClick = run.soon),
+        MenuEntry(if (clip != null && Compound.isOne(clip.source)) s.prop(Prop.COMP_OPEN) else s.word(Word.COMPOUND), clip != null || state.all, key = DeskKey.COMPOUND, icon = Icon.Elements) { run.jobs?.fold(if (state.all) timeline.clips.indices else state.selected..state.selected) },
         MenuEntry(s.word(Word.FREEZE), sound, key = DeskKey.FREEZE, icon = Icon.Camera, onClick = run.freeze),
         MenuEntry(s.word(Word.REPLACE), one, key = DeskKey.REPLACE, icon = Icon.Replace, onClick = run.replace),
         MenuEntry(s.word(Word.LINK), timeline.clips.isNotEmpty(), key = DeskKey.LINK, icon = if (timeline.linked) Icon.Chained else Icon.Link, onClick = run.linked),

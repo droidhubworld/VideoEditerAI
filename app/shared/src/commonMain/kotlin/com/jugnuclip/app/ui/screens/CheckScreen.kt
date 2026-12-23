@@ -1,5 +1,6 @@
 package com.jugnuclip.app.ui.screens
 
+import com.jugnuclip.app.ui.components.isPhone
 import com.jugnuclip.app.ui.components.*
 import com.jugnuclip.app.ui.state.*
 import com.jugnuclip.app.ui.screens.*
@@ -20,7 +21,7 @@ import com.jugnuclip.app.model.CheckResult
 import com.jugnuclip.app.model.allRequiredOk
 
 @Composable
-fun CheckScreen(engine: Engine, autoContinue: Boolean, onReady: () -> Unit) {
+fun CheckScreen(engine: Engine, onReady: () -> Unit) {
     val s = LocalStrings.current
     var results by remember { mutableStateOf<List<CheckResult>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -30,7 +31,6 @@ fun CheckScreen(engine: Engine, autoContinue: Boolean, onReady: () -> Unit) {
         results = null; error = null
         runCatching { engine.doctor() }.onSuccess {
             results = it
-            if (autoContinue && it.allRequiredOk()) onReady()
         }.onFailure { error = it.message ?: s.errServerDown }
     }
     ScreenScaffold(s.checkTitle, icon = "🩺") {
@@ -44,7 +44,7 @@ fun CheckScreen(engine: Engine, autoContinue: Boolean, onReady: () -> Unit) {
             else -> {
                 val bad = results!!.filter { !it.ok }
                 Text(if (bad.isEmpty()) "✅ ${s.checkAllGood}" else "⚠️ ${s.checkMissing}", style = MaterialTheme.typography.titleMedium)
-                Text(s.checkNoAutoInstall, style = MaterialTheme.typography.bodySmall)
+                if (!isPhone) Text(s.checkNoAutoInstall, style = MaterialTheme.typography.bodySmall)
                 bad.sortedByDescending { it.required }.forEach { r ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -53,7 +53,7 @@ fun CheckScreen(engine: Engine, autoContinue: Boolean, onReady: () -> Unit) {
                             if (r.detail.isNotBlank()) Text(r.detail, style = MaterialTheme.typography.bodySmall)
                             if (r.fix.isNotBlank()) {
                                 Text("${s.checkHowToFix}: ${r.fix}")
-                                TextButton(onClick = { clipboard.setText(AnnotatedString(r.fix)) }) { Text(s.copyCommand) }
+                                if (!isPhone) TextButton(onClick = { clipboard.setText(AnnotatedString(r.fix)) }) { Text(s.copyCommand) }
                             }
                         }
                     }

@@ -5,6 +5,11 @@ import org.droidhubworld.timeline.testkit.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.*
@@ -46,8 +51,8 @@ internal class FakeHost : TimelineHost {
     val said = mutableListOf<String>(); val shown = mutableListOf<String>(); val memory = mutableMapOf<String, String>(); val auditioned = mutableListOf<List<Voice>>()
     var picked: List<String>? = listOf("/v/dhol.mp3"); var folder = listOf("/v/voice-100.wav", "/v/voice-200.wav")
     val mic = FakeMic()
-    override val canReverse get() = true
-    override suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? { said += "reverse $start $seconds"; return "/v/a_rev_1700000000000.mp4" }
+    override fun canRemake(how: String) = true
+    override suspend fun remake(path: String, start: Double, seconds: Double, how: String, onProgress: (Int) -> Unit): String? { said += "$how $start $seconds"; return "/v/a_rev_1700000000000.mp4" }
     override val recorder get() = mic
     private val pics = mutableMapOf<String, ByteArray>()
     override fun resolve(timeline: Timeline, source: String): String? = source
@@ -57,9 +62,9 @@ internal class FakeHost : TimelineHost {
     override suspend fun frame(path: String, seconds: Double) = pics.getOrPut(path) {
         val s = Surface.makeRasterN32Premul(320, 180); val c = s.canvas
         c.clear(if (path.startsWith("a")) 0xFF7FB2D8.toInt() else 0xFFE0A060.toInt())
-        for (y in 0 until 180 step 6) c.drawRect(Rect.makeXYWH(0f, y.toFloat(), 320f, 6f), Paint().apply { color = 0xFF2A3A2A.toInt(); alpha = y })
-        c.drawCircle(160f, 70f, 26f, Paint().apply { color = 0xFFB07850.toInt() }); c.drawRect(Rect.makeXYWH(125f, 96f, 70f, 84f), Paint().apply { color = 0xFFC9A27A.toInt() })
-        for (i in 0..5) c.drawRect(Rect.makeXYWH(i * 58f, 60f + i % 3 * 18, 40f, 90f), Paint().apply { color = listOf(0xAAB03A3A, 0xAA3A6FB0, 0xAAB0963A)[i % 3].toInt() })
+        for (y in 0 until 180 step 6) c.drawRect(org.jetbrains.skia.Rect.makeXYWH(0f, y.toFloat(), 320f, 6f), Paint().apply { color = 0xFF2A3A2A.toInt(); alpha = y })
+        c.drawCircle(160f, 70f, 26f, Paint().apply { color = 0xFFB07850.toInt() }); c.drawRect(org.jetbrains.skia.Rect.makeXYWH(125f, 96f, 70f, 84f), Paint().apply { color = 0xFFC9A27A.toInt() })
+        for (i in 0..5) c.drawRect(org.jetbrains.skia.Rect.makeXYWH(i * 58f, 60f + i % 3 * 18, 40f, 90f), Paint().apply { color = listOf(0xAAB03A3A, 0xAA3A6FB0, 0xAAB0963A)[i % 3].toInt() })
         s.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG)!!.bytes
     }
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {}
@@ -76,7 +81,19 @@ internal class FakeHost : TimelineHost {
     override val canMakeFiles: Boolean get() = makes
     override suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? { made += "$path $effects"; return path.substringBeforeLast('.').substringBefore("_fx") + "_fx${made.size}.m4a" }
     override suspend fun still(path: String, seconds: Double): String? = if (makes) { made += "still $path $seconds"; "/v/a_still_1.jpg" } else null
-    override suspend fun beats(path: String) = found
+    override suspend fun beatLevels(path: String) = levelsOf(found)
+    val light = mutableListOf<String>()
+    override val lightCopies get() = true
+    override suspend fun lightCopy(path: String, onProgress: (Int) -> Unit): Boolean { light += path; onProgress(40); return true }
+    override suspend fun dropLightCopies() { light += "drop" }
+    /** Insaan milta hai? null = tool nahi. Mask me wo baayen se daayen chalta hai. */
+    var person: Boolean? = null; val cuts = mutableListOf<String>()
+    override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? { cuts += "$path $from $seconds"; onProgress(50); return person }
+    override suspend fun matte(path: String, seconds: Double): ByteArray? = if (person != true) null else {
+        val s = Surface.makeRasterN32Premul(320, 180); val x = (60 + seconds * 40).toFloat(); val ink = Paint().apply { color = 0xFFFFFFFF.toInt() }
+        s.canvas.clear(0); s.canvas.drawCircle(x, 60f, 24f, ink); s.canvas.drawRect(org.jetbrains.skia.Rect.makeXYWH(x - 40, 84f, 80f, 96f), ink)
+        s.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes
+    }
     override fun recall(key: String) = memory[key]
     override fun keep(key: String, value: String) { memory[key] = value }
     override suspend fun transcribe(parts: List<SpeechPart>, language: String, translate: Boolean, onProgress: (Int) -> Unit) =
@@ -94,10 +111,14 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     private fun note(n: String): () -> Unit = { did += n }
     private val ui = FrameThread()
     val scene = ImageComposeScene(w, h, Density(1f), coroutineContext = ui) {
-        // tang naap = phone: wahan desktop ka project nahi, upar ke button seedhe editor ko milte hain
-        if (w < 600) TimelineEditor(history, { history = it }, host, { did += "export" }, onBack = note("back"), onSave = note("save"), onNew = note("new"), autoSave = true, onAutoSave = {})
-        else TimelineEditor(history, { history = it }, host, { did += "export" }, project = DesktopProject("Diwali", note("save"), note("back"), note("new"), true, {}, note("open"), note("saveAs"), note("quit"),
-            listOf("Holi" to note("recent Holi"), "Chhath Puja" to note("recent Chhath")), note("autocut"), note("best")))
+        // app ki tarah: har badlav par shabdon ki soochi nayi; tool ki yaad isse na mite
+        history.dirty
+        CompositionLocalProvider(LocalEditorLabels provides EditorLabels()) {
+            // tang naap = phone: wahan desktop ka project nahi, upar ke button seedhe editor ko milte hain
+            if (w < 600) TimelineEditor(history, { history = it }, host, { did += "export" }, onBack = note("back"), onSave = note("save"), onNew = note("new"), autoSave = true, onAutoSave = {})
+            else TimelineEditor(history, { history = it }, host, { did += "export" }, project = DesktopProject("Diwali", note("save"), note("back"), note("new"), true, {}, note("open"), note("saveAs"), note("quit"),
+                listOf("Holi" to note("recent Holi"), "Chhath Puja" to note("recent Chhath")), note("autocut"), note("best")))
+        }
     }
     var ns = 0L
 
@@ -126,6 +147,22 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         repeat(10) { scene.sendPointerEvent(PointerEventType.Scroll, position = Offset(x, y), scrollDelta = Offset(by / 10, down / 10), timeMillis = ns / 1_000_000, type = PointerType.Mouse); ns += 30_000_000L; frame() }
         settle(30)
     }
+    /** `text` wali cheez kahan bani hai (nayi line = space); parde ke bahar ho tab bhi. */
+    fun place(text: String, last: Boolean = false): Rect? {
+        fun walk(n: SemanticsNode): SemanticsNode? = (if (last) n.children.asReversed() else n.children).firstNotNullOfOrNull(::walk)
+            ?: n.takeIf { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text.replace('\n', ' ') == text } == true }
+        val node = scene.semanticsOwners.toList().asReversed().firstNotNullOfOrNull { walk(it.unmergedRootSemanticsNode) } ?: return null
+        return Rect(node.positionInRoot, Size(node.size.width.toFloat(), node.size.height.toFloat()))
+    }
+    fun shows(text: String) = place(text) != null
+    /** Likhe hue naam par dabao; aadi patti me chhupa ho to pehle khiskao. */
+    fun tap(text: String, last: Boolean = false) {
+        var at = place(text, last) ?: error("'$text' screen par nahi")
+        if (at.center.x > scene.constraints.maxWidth - 12) { wheel(200f, at.center.y, (at.center.x - 250f) / 10f); at = place(text)!! }
+        click(at.center.x, at.center.y); wait(200)
+    }
+    /** Phone: khuli patti ke samooh (`group`) se tool; samooh pehle se khula ho to seedha. */
+    fun tool(group: String, name: String) { if (!shows(name)) tap(group); tap(name) }
     fun press(k: Key, ctrl: Boolean = false, meta: Boolean = false, shift: Boolean = false, alt: Boolean = false) {
         for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) scene.sendKeyEvent(KeyEvent(k, type, codePoint = 0, isShiftPressed = shift, isMetaPressed = meta, isCtrlPressed = ctrl, isAltPressed = alt))
         settle(6)
@@ -144,3 +181,7 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
 
 /** Editor kholo, kaam karo, band karke galtiyan batao. */
 internal fun desk(t: Timeline, os: DeskOs = DeskOs.WINDOWS, w: Int = 1280, h: Int = 800, body: Desk.() -> Unit) = onUi { Desk(t, os, w, h).run { settle(20); body(); close() } }
+
+/** Aisi bass patti jisme `Beats.find` ko theek isi samay beat milein. */
+internal fun levelsOf(beats: List<Double>): List<Float> =
+    MutableList(((beats.maxOrNull() ?: 0.0) * 100).toInt() + 100) { 0f }.also { levels -> beats.forEach { levels[Math.round(it * 100).toInt()] = 0.5f } }

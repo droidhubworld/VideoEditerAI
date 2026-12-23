@@ -40,8 +40,8 @@ interface Engine {
     fun maxExportHeight(): Int = 4320
     /** Reverse aur awaaz ke effect (nayi file) is engine me bane hain? */
     val canMakeFiles: Boolean get() = false
-    /** Ulta video ban sakta hai? */
-    val canReverse: Boolean get() = canMakeFiles
+    /** `Remake` ka ye kaam yahan ho sakta hai? */
+    fun canRemake(how: String): Boolean = false
     suspend fun doctor(): List<CheckResult>
     suspend fun startJob(script: String, args: List<String>): JobInfo
     /** Job ki saari events (purani bhi), job khatam hone par flow band. */
@@ -55,6 +55,15 @@ interface Engine {
     suspend fun openFolder(path: String)
     /** Finder / Explorer me file dikhao (desktop); false = file nahi mili. */
     suspend fun revealFile(path: String): Boolean = false
+    /** Cloud ka /v1/social (YouTube, Instagram, Facebook ka khata): JSON jawab, galti par exception. */
+    /** "Koi dikkat batayein": likhawat developer ko. false = nahi gayi. */
+    suspend fun report(text: String): Boolean = false
+    /** (naya version, kahan se milega); null = pata nahi chala. `appVersion` = ye wala. */
+    suspend fun latest(): Pair<String, String>? = null
+    val appVersion: String get() = ""
+    /** Cloud ka /v1/projects (`CloudProjects`). Galti par EngineException, `code` = cloud ka jawab ("login", "cloudFull", "changed" ...). */
+    suspend fun cloudProjects(method: String, path: String, body: ByteArray? = null): ByteArray = throw EngineException("cloud", "notSetUp")
+    suspend fun social(method: String, path: String): String = throw EngineException("notSetUp")
     /** User ke chune folder ko ऐप ke padhne/likhne ki ijazat (workspace ke bahar ho to). */
     suspend fun allowFolder(path: String)
     /** App ke apne sound effects (desktop server ke paas); khali = nahi. */
@@ -81,6 +90,12 @@ interface Engine {
     /** Usi pal ka frame (`thumbnail` paas ka keyframe de sakta hai). */
     suspend fun frameAt(path: String, seconds: Double): ByteArray = thumbnail(path, seconds)
 
+    /** Preview ka ruka frame, `previewWidth` chauda. */
+    suspend fun previewFrame(path: String, seconds: Double): ByteArray = thumbnail(path, seconds)
+    var previewWidth: Int
+        get() = 360
+        set(value) {}
+
     /** Tasveer file jaisi hai (overlay ke liye; PNG ki paardarshita bani rahe). */
     suspend fun imageBytes(path: String): ByteArray = thumbnail(path, 0.0)
 
@@ -94,7 +109,13 @@ interface Engine {
     /** GIF ko mp4 video banao (overlay ki tarah chalane ke liye); nayi file ka path, na bane to null. */
     suspend fun gifToVideo(dest: String, path: String): String? = null
 
-    suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = null
+    /** Badi video ki halki copy banana yahan user chunta hai? (phone par preview apne aap banata hai) */
+    val lightCopies: Boolean get() = false
+    /** Editor me chalane ke liye halki copy (`previewFrames` khud use leta hai). */
+    suspend fun lightCopy(path: String, onProgress: (Int) -> Unit): Boolean = false
+    suspend fun dropLightCopies() {}
+
+    suspend fun remake(dest: String, path: String, start: Double, seconds: Double, how: String, onProgress: (Int) -> Unit): String? = null
 
     /** `seconds` wale pal ki poore naap ki tasveer `dest` folder me; nayi file ka path, na bane to null. */
     suspend fun still(dest: String, path: String, seconds: Double): String? = null
@@ -108,7 +129,7 @@ interface Engine {
     suspend fun pcm(path: String, from: Double, seconds: Double): ByteArray? = null
 
     /** Gaane ke beat (second me); khali = is platform par nahi. */
-    suspend fun beats(path: String): List<Double> = emptyList()
+    suspend fun beatLevels(path: String): List<Float> = emptyList()
 
     suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
     suspend fun cutoutDownload(): Boolean = false

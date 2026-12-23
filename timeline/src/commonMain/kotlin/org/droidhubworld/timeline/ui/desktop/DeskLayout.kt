@@ -80,5 +80,21 @@ internal object DeskLayout {
     var backTab by mutableStateOf(0)
     var dropping by mutableStateOf(false)
 
+    /** Kaam ke hisaab se panel: 0 sab, 1 rang, 2 aawaz, 3 text aur caption, 4 sirf dekhna. */
+    fun workspace(n: Int) {
+        reset(); preview = true; timeline = true; inspector = n != 4; media = n != 1 && n != 4
+        captions = false; pro = -1; back = false
+        when (n) {
+            0 -> { open(Dock.MEDIA); inspect = Inspect.BASIC }
+            1 -> { inspect = Inspect.ADJUST; color = 0; rightWidth = 380f }
+            2 -> { open(Dock.AUDIO); belowHeight = 420f }
+            3 -> open(Dock.TEXT)
+        }
+        space = n
+    }
+    var space by mutableStateOf(0)
+    /** Ungli wali screen (tablet): pakadne ke kinare chaude. */
+    var touch by mutableStateOf(false)
+
     fun reset() { leftWidth = 0f; rightWidth = 0f; belowHeight = 0f; view = 1f; loop = false; mute = false; markIn = null; markOut = null; captions = false; captionTab = 0; pro = -1; back = false; backTab = 0; dropping = false; soundTab = 0; beats = true; snap = true; dot = 0; BeatCache.every = 1; part = null; textTab = 0; color = 0; inspect = Inspect.BASIC; media = true; preview = true; inspector = true; timeline = true; dock = Dock.MEDIA; tabs.clear() }
 }

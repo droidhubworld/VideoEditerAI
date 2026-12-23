@@ -1094,3 +1094,62 @@ User: "ab baki coming soon wala work complete kro"। क्या बना औ
 - **Keyboard की सफ़ेद पट्टी:** manifest में `adjustResize`।
 - **जाँच:** makereel से असली video (2s wipe: cut के दोनों तरफ़ 1-1s, कुल 8.0s); `PhoneProTest` (pinch, घुमाव, keyframe), `PartInspectorTest.acrossTheCut`, `TransitionsTest`, `SoundTuneTest`।
 - **बाक़ी:** फ़ोन पर install और असली जाँच (export में transition और आवाज़, keyboard); Tools को cloud पर डालना (पहले पूछना); overlay पर pinch अभी तस्वीर वाले डिब्बे के अंदर ही।
+
+## Desktop, phone और tablet की पूरी जाँच + report (2026-12-23)
+
+- **Report:** `docs/test-report/index.html` (नतीजे, ठीक हुई गड़बड़ियाँ, UI और रफ़्तार के सुझाव, जो नहीं जाँचा)। Upload के लिए developer account के steps: `docs/social-upload/index.html`।
+- **Tablet = desktop UI:** `ui/components/Device.kt` (`deskUi`, `isPhone`)। खड़ी screen पर दो पट्टियाँ आती थीं: `TimelineEditor.kt` का `headerFits` अब 600 dp से (नीचे के `desktop` वाली ही शर्त; दोनों साथ बदलें)।
+- **Project का नाम:** tablet / phone में folder का नाम id होता है; `TimelineScreen.nameOf()` असली नाम देता है।
+- **Back (Android):** `PanelBackHandler` menu (`MenuPopup.kt`), Pro tools / Background / Captions panel और चुने हिस्से (`DesktopEditor.kt`), फिर clip का चुनाव (`EditorCore.kt`)। नया panel जोड़ें तो यहाँ भी जोड़ें।
+- **ख़ाली project:** `timeline/BlankProject.kt` (`startBlank`), ताकि "＋ New project" → Video editor बिना Text to Reel के खुले।
+- **`TimelineModel.addOverlay`** शुरू का समय अब playhead से आगे round नहीं करता।
+- **Emulator:** AVD `jugnu_phone`, `jugnu_tablet` (`ANDROID_AVD_HOME=/Volumes/MyExternalDrive/qa-android/avd`); test का सामान और desktop test project `/Volumes/MyExternalDrive/qa-android` में।
+- **जाँच:** 482 tests, 0 fail, 1 skip; APK verifier ठीक। Desktop, phone और tablet emulator पर export की file ffprobe से देखी।
+- **बाक़ी:** असली phone पर install (पूछना है), Tools को cloud पर भेजना (पूछना है), असली account से upload, और report के UI सुझाव।
+
+## UI के पाँच बदलाव + पाँच बचे हुए feature (2026-12-23)
+User: UI के पाँच बदलाव, phone की timeline का code बाँटना, "Coming soon" के पाँच हिस्से, ffmpeg 8.1.4 और LAME का download।
+
+- **एक नाम:** "Video editor"। **बाईं पट्टी:** 4 चीज़ें। **बिना login / download editing:** `session.need { }` और `needTools` / `toolsGate` सिर्फ़ उसी काम पर पूछते हैं जिसे ज़रूरत है।
+- **रूप:** `Brand.kt` (app) और `Mo` (phone editor) ही रंग के मालिक हैं। चुनी चीज़ हमेशा पीली।
+- **Phone की पट्टी:** `ui/mobile/PhoneToolbars.kt` में पाँच समूह (`ToolGroup`)। Test में `Desk.tool(group, name)`।
+- **Phone timeline:** `ui/mobile/track/*`। Android 10,000 dex units से बड़े method को तेज़ नहीं बनाता, इसलिए छोटे हिस्से।
+- **ffmpeg (Android):** `scripts/build-ffmpeg-android.sh` → `jniLibs/arm64-v8a/libffmpeg.so` (8.1.4, LAME; Stabilize = `deshake`, slow motion = `minterpolate`)। Stabilize, Smooth slow motion, MP3 इसी से (`RemakeChain.kt`)। LAME का license app की सूची में।
+- **Phone का video encoder:** ffmpeg हमेशा `engine/PhoneFfmpeg.kt` से चलाओ (`ffmpegRun`, `ffmpegTo`, `PhoneEncoder.make`)। कुछ encoder "सफल" कहकर 262 byte की खाली file देते हैं (emulator पर मिला: Stabilize, Reverse, GIF तीनों); तब `-ndk_async 1` से दोबारा, और फिर भी तस्वीर न हो तो गलती।
+- **Status bar:** app हमेशा गहरा है: `Theme.JugnuClip` + `SystemBarStyle.dark`।
+- **Body effects:** `Effects.BODY`; preview `preview/BodyShader.kt`, Android export `DetailShader.kt` का `MatteEffect`, desktop export `makereel.py` का `body_graph()`। इन्हें व्यक्ति का mask चाहिए (Cutout वाला ही, 8 fps): `ProJobs.masks()`।
+- **Follow the face:** `model/Follow.kt`, `Clip.follow`; mask से सिर का रास्ता। हाथ से pan करने पर हट जाता है।
+- **Filler शब्द:** `model/Fillers.kt`। Captions में लिखे "um / उम्म" जैसे शब्द ही मिलते हैं; captions ने शब्द छोड़ दिया तो नहीं मिलेगा।
+- **हल्की copies (desktop):** `server/projects/LightCopies.kt`, 540p, 8 GB तक, सिर्फ़ preview के लिए; setting `lightCopies` (शुरू में बंद)। Project हटाने पर उसकी copies भी हटती हैं।
+- **Cloud projects:** cloud `projects/ProjectVault.kt` (4 MB के टुकड़े, sha256, हर user 1 GB `CLOUD_PROJECT_BYTES`), app `cloud/CloudProjects.kt` + `ui/screens/CloudProjectsDialog.kt`। Video भी जाते हैं; टूटा upload वहीं से चलता है; दूसरे device का बदलाव बिना पूछे नहीं मिटता। असली cloud पर **deploy नहीं हुआ**।
+- **Sheet अपने-आप बंद होती थी (ठीक):** app हर recomposition पर `EditorLabels` नया बनाता था और `EditorCore` के `remember(host, s)` उसी से बँधे थे। नतीजा: phone पर Extract audio, Audio cleanup, Voice effects की sheet खुलते ही मिट जाती थी और चलता काम का % भी। अब `remember(host)` + `labelsNow`, app में `remember(s) { editorLabels(s) }`, और test का `Desk` भी हर बदलाव पर नए labels देता है। **`remember` को कभी labels से मत बाँधो।**
+- **Phone की Speed sheet में Smooth slow motion:** `smoothPace()`; पूरी sheet का एक ही Undo; pitch या रफ़्तार बदलने पर smooth बना रहता है (`paced`)। "पहले धीमा करो" वाली रोक अब `Remaker.toggle` में (desktop भी वही)।
+- **Android पर app अब सीधे "System check" पर नहीं जाता:** कम RAM वाले tablet / phone पर खुलते ही वह screen आती थी। अब यह छलाँग सिर्फ़ computer पर है; जाँच Settings में है।
+- **आख़िरी जाँच:** `scripts/check.sh` = 569 tests, 0 fail, 8 skip (7 को असली Postgres चाहिए, 1 को Keychain); Android build साफ़; site का bundle (`cloud/src/main/resources/web`) नया। Tablet emulator पर Home, editor और Cloud projects देखे।
+- **निकाली आवाज़ का नाम:** MP3 / WAV भी "Extracted audio" कहलाती है (`Locks.PULLED`), नाम का एक ही function `voiceName`।
+- **Emulator पर देखा (नया install, बिना login):** project बनाना, Stabilize, Smooth slow motion (120 में से 117 frame अलग), Reverse, MP3, Audio cleanup, 720p export जिसमें Follow the face और Outline Glow दोनों दिखे। Emulator की drawing परत दो बार अटकी (`EGL_emulation` / `dequeueBuffer`), app का code नहीं था। असली phone पर अभी नहीं जाँचा।
+- **`scripts/check.sh`** अब `:core` और `:cloud` के tests भी चलाता है।
+
+## आख़िरी पाँच "Coming soon" (2026-12-23)
+User: Color space / Keep skin tone, Sensitivity, Justify, Preview quality, Home के caption templates व colour preset। (design का असली नाम "Keep original clip tone" है, skin tone नहीं।)
+
+- **Sensitivity:** engine अब beat नहीं, bass level देता है (`TimelineHost.beatLevels`, `Engine.beatLevels`); beat `Beats.find(levels, sensitivity)` editor में निकालता है, `BeatCache.tune` से तुरंत बदलते हैं।
+- **Justify:** `TextLook.align == 2`; गणित `TextRich.lines / stretch / side`। तीन renderer साथ बदलो: `ui/TextPaint.kt`, `Tools/textanim/rich.js` (`wordSpacing`), `CardRenderer.kt` (शब्द-शब्द)। पुराने Tools में a=2 वाली line खिसकी दिखेगी, इसलिए Tools publish करना ज़रूरी।
+- **Preview quality:** `ui/PreviewQuality.kt`; `TimelineHost.previewWidth / previewFrame` → server `/preview-frames?width=`, `/thumb?w=`। 540 से ऊपर हल्की copy नहीं, असली file।
+- **Color space:** `adjust["colorSpace"]` (0, .5, 1) → `Filters.grade` में सबसे पहले। makereel.py को कुछ नहीं बदलना पड़ता (उसे तैयार matrix मिलती है)। preset बदलने / हटाने पर बना रहता है।
+- **Keep original clip tone:** `Clip.under` / `Overlay.under` (reel.json में `under`) = preset से पहले की setting; सारा हिसाब `PresetMark.put / keep / strip`। पहले से चालू, यानी preset अब पुरानी setting मिटाता नहीं, उस पर जुड़ता है।
+- **Home templates:** `ui/screens/HomeTemplates.kt` (desktop + phone), `quickEdit(engine, open, shape)`, `ui/StartPanel.kt`। Caption style अब बिना lines के भी reel.json में रहता है।
+
+- **जाँच:** `scripts/check.sh` = 579 tests, 0 fail, 8 skip। Template card का click (`HubTest.template`) और खुलने वाला panel (`StartPanelTest`) भी test में। phone Home के card का screenshot नहीं देखा; असली app / phone पर जाँच बाक़ी।
+
+## 1800 templates (2026-12-23)
+User: "1k–2k templates बनाओ ताकि market में बना जाए"।
+
+- **क्या है:** 45 मौक़े × 40 design (8 लिखावट के ढाँचे × 5 रंग-मिज़ाज) = 1800। हाथ से बने 1800 अलग design नहीं हैं; फ़र्क़ मौक़े के शब्द, ढाँचे और रंग का है।
+- **कहाँ:** `app/shared/.../templates/` (`Occasions.kt` शब्द तीनों भाषाओं में, `Templates.kt` ढाँचे + `apply`, `TemplateGallery.kt` screen)। Card का चित्र `timeline/.../ui/TemplateArt.kt`, उसी text renderer से जो preview में चलता है। Home → Templates → "All templates"।
+- **नया मौक़ा जोड़ना:** `Occasions.kt` में एक line = 40 नए templates। Sticker के अंदर लिखा अंग्रेज़ी शब्द देखकर चुनो (जैसे `confetti` पर "CONGRATS", `morning` पर "GOOD MORNING")।
+- **अभी नहीं:** template के साथ गाना / आवाज़, photo वाले असली preview (card पर सिर्फ़ रंग), cloud से नए templates।
+- **Export का पुराना bug ठीक:** `Tools/makereel.py` (`/Volumes/MyExternalDrive/VideoEditor/Tools`) में animated sticker वाली clip पर desktop export रुक जाता था (`at` नाम progress callback और frame expression दोनों का था)। अब frame वाला `frame` है। cloud पर Tools भेजना बाक़ी।
+- **जाँच:** `scripts/check.sh` = 585 tests, 0 fail। 8 ढाँचों की नमूना reel desktop export से बनाकर frame देखे (`TemplateGalleryTest.sampleReel` → `build/shots/tpl-reel.json`)। Android export और असली phone पर template नहीं जाँचा।
+- **ज़रूरी (23 दिसंबर को पता चला):** cloud पर publish हुई `Tools` पुरानी है (version `0cf8fb62ca15`, 16 दिसंबर; `VideoEditerDesktop/VideoMaker-Tools`)। उससे export करने पर template की लिखावट काली आती है, design और sticker गायब। `./gradlew :app:desktopApp:run` सही है क्योंकि `local.properties` का `videomaker.tools` नई Tools देता है। **बाक़ी users के लिए Tools दोबारा publish करना है** (user की इजाज़त से)।
+- **खुला bug:** `makereel.py` में दो बिल्कुल एक जैसी scene (जैसे duplicate clip) एक ही temp file पर साथ लिखती हैं; export `FileNotFoundError ... .tmp.mp4` से रुक सकता है।

@@ -1,5 +1,6 @@
 package com.jugnuclip.app.timeline
 
+import org.droidhubworld.timeline.model.Compound
 import org.droidhubworld.timeline.model.Voice
 import org.droidhubworld.timeline.host.VoiceRecorder
 import kotlinx.coroutines.CancellationException
@@ -24,11 +25,11 @@ import com.jugnuclip.app.ui.screens.clipPath
 import com.jugnuclip.app.ui.state.FormMemory
 
 /** Editor library ko is app ka engine aur file chooser dena. */
-class AppTimelineHost(private val engine: Engine, private val folder: String) : TimelineHost {
+class AppTimelineHost(private val engine: Engine, private val folder: String, private val toolsGate: suspend () -> Boolean = { true }) : TimelineHost {
     override fun resolve(timeline: Timeline, source: String) = clipPath(timeline.toReel(), Scene(video = source))
     override suspend fun frame(path: String, seconds: Double) = engine.thumbnail(path, seconds)
     override suspend fun audioLength(path: String) = runCatching { engine.mediaDuration(path) }.getOrNull()
-    override suspend fun beats(path: String) = runCatching { engine.beats(path) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; emptyList() }
+    override suspend fun beatLevels(path: String) = runCatching { engine.beatLevels(path) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; emptyList() }
     override suspend fun pcm(path: String, from: Double, seconds: Double) = engine.pcm(path, from, seconds)
     override suspend fun clipsFrom(paths: List<String>) = importClips(engine, paths)
     override fun buzz() = engine.buzz()
@@ -36,9 +37,13 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
     override fun message(text: String) = com.jugnuclip.app.showToast(text)
     override fun maxExportHeight() = engine.maxExportHeight()
     override val canMakeFiles get() = engine.canMakeFiles
-    override val canReverse get() = engine.canReverse
+    override fun canRemake(how: String) = engine.canRemake(how)
 
     override suspend fun exactFrame(path: String, seconds: Double) = engine.frameAt(path, seconds)
+    override suspend fun previewFrame(path: String, seconds: Double) = engine.previewFrame(path, seconds)
+    override var previewWidth: Int
+        get() = engine.previewWidth
+        set(value) { engine.previewWidth = value }
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) =
         engine.previewFrames(path, from, seconds, speed, onFrame)
     override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, limiter: Boolean, onSound: suspend (ByteArray) -> Unit) = engine.previewAudio(clips, music, from, voices, limiter, onSound)
@@ -55,10 +60,14 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
         })
     }
 
-    override suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? {
+    override suspend fun remake(path: String, start: Double, seconds: Double, how: String, onProgress: (Int) -> Unit): String? {
         val dest = mediaFolder(folder) ?: return null
-        return engine.reverseClip(dest, path, start, seconds, onProgress)
+        return engine.remake(dest, path, start, seconds, how, onProgress)
     }
+
+    override val lightCopies get() = engine.lightCopies
+    override suspend fun lightCopy(path: String, onProgress: (Int) -> Unit) = runCatching { engine.lightCopy(path, onProgress) }.getOrDefault(false)
+    override suspend fun dropLightCopies() { runCatching { engine.dropLightCopies() } }
 
     override suspend fun still(path: String, seconds: Double) = mediaFolder(folder)?.let { engine.still(it, path, seconds) }
 
@@ -76,8 +85,30 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
     override suspend fun transcribe(parts: List<SpeechPart>, language: String, translate: Boolean, onProgress: (Int) -> Unit): List<List<Caption>>? {
         // project ke andar (desktop server aur phone dono padh-likh sakte hain); `work` cleanup me hat jata hai
         val out = if (folder.isNotBlank()) "${folder.trimEnd('/')}/work/captions" else engine.inputFolder("captions", clear = true) ?: return null
-        val job = engine.startJob("captions", listOf("--out", out, "--lang", language) + (if (translate) listOf("--translate") else emptyList()) +
-            parts.flatMap { listOf("--part", it.from.toString(), it.length.toString(), it.path) })
+        run("captions", listOf("--out", out, "--lang", language) + (if (translate) listOf("--translate") else emptyList()) +
+            parts.flatMap { listOf("--part", it.from.toString(), it.length.toString(), it.path) }, onProgress)
+        val segments = Json.parseToJsonElement(engine.readText("$out/c0.json")).jsonObject["segments"]?.jsonArray.orEmpty()
+        return Captions.unjoin(segments.map { val o = it.jsonObject; Caption(o["start"]!!.jsonPrimitive.double, o["end"]!!.jsonPrimitive.double, o["text"]!!.jsonPrimitive.content.trim()) }, parts)
+    }
+
+    override val canFold get() = folder.isNotBlank()
+    override suspend fun fold(inner: Timeline, onProgress: (Int) -> Unit): String? {
+        if (!canFold) return null
+        val dir = "${folder.trimEnd('/')}/${Compound.FOLDER}/c${inner.toReel().toJson().hashCode().toUInt().toString(16)}"
+        // apna folder alag hai: adhoore naam poore pate me
+        fun full(source: String) = resolve(inner, source) ?: source
+        val whole = inner.copy(clips = inner.clips.map { it.copy(source = full(it.source)) }, overlays = inner.overlays.map { it.copy(source = full(it.source)) })
+        engine.writeText("$dir/reel.json", whole.toReel().toJson())
+        run("makereel", listOf(dir), onProgress)
+        return "$dir/final.mp4"
+    }
+    override suspend fun unfold(source: String) = readText(source.substringBeforeLast('/') + "/reel.json")?.let { runCatching { com.jugnuclip.app.model.Reel.parse(it).toTimeline() }.getOrNull() }
+
+    /** Kaam chalao aur khatam hone tak ruko; rad karne par wo bhi rukta hai. */
+    private suspend fun run(script: String, args: List<String>, onProgress: (Int) -> Unit) {
+        // phone ka export apna hai; baaki sabko utre hue auzaar chahiye. Nahi hain to download poochha gaya, ye kaam chup-chaap ruke
+        if ((script == "captions" || !com.jugnuclip.app.ui.components.isPhone) && !toolsGate()) throw CancellationException("tools")
+        val job = engine.startJob(script, args)
         var error: String? = null
         try {
             engine.events(job.id).collect { e ->
@@ -88,9 +119,7 @@ class AppTimelineHost(private val engine: Engine, private val folder: String) : 
             withContext(NonCancellable) { runCatching { engine.stop(job.id) } }
             throw e
         }
-        if (engine.job(job.id).status != "done") error(error ?: "captions")
-        val segments = Json.parseToJsonElement(engine.readText("$out/c0.json")).jsonObject["segments"]?.jsonArray.orEmpty()
-        return Captions.unjoin(segments.map { val o = it.jsonObject; Caption(o["start"]!!.jsonPrimitive.double, o["end"]!!.jsonPrimitive.double, o["text"]!!.jsonPrimitive.content.trim()) }, parts)
+        if (engine.job(job.id).status != "done") error(error ?: script)
     }
 
     override val recorder: VoiceRecorder? get() = VoiceCapture.mic?.let { mic ->

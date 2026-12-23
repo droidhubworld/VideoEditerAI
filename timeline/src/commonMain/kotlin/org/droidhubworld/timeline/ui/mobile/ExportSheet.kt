@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.host.prop
+import org.droidhubworld.timeline.host.Prop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,9 +32,8 @@ import org.droidhubworld.timeline.host.LocalEditorLabels
 import org.droidhubworld.timeline.model.ExportSettings
 import kotlin.math.roundToInt
 
-private val BACK = Color(0xFF191D20)
-private val TILE = Color(0xFF262B2F)
-private val GREEN = Color(0xFFC6F135)
+private val BACK = Mo.Surface
+private val TILE = Color(0xFF26262E)
 
 /**
  * Export se pehle ki settings: resolution, frame rate, bitrate, aspect ratio, format, watermark.
@@ -58,7 +59,7 @@ internal fun ExportSheet(
             Spacer(Modifier.height(2.dp))
             if (!ratioOnly) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(n(6, "Remove watermark"), Modifier.weight(1f), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Switch(!now.watermark, { set(now.copy(watermark = !it)) }, colors = SwitchDefaults.colors(checkedTrackColor = Color.White, checkedThumbColor = Color.Black, uncheckedTrackColor = TILE, uncheckedThumbColor = Color(0xFF9AA0A4), uncheckedBorderColor = Color.Transparent))
+                Switch(!now.watermark, { set(now.copy(watermark = !it)) }, colors = SwitchDefaults.colors(checkedTrackColor = Mo.Pick, checkedThumbColor = Color.Black, uncheckedTrackColor = TILE, uncheckedThumbColor = Color(0xFF9AA0A4), uncheckedBorderColor = Color.Transparent))
             }
             val heights = ExportSettings.HEIGHTS.filter { it <= maxHeight }
             if (!ratioOnly) Section(n(1, "Resolution"), heights.firstOrNull { it == now.height }?.let { label(it) }) {
@@ -89,13 +90,23 @@ internal fun ExportSheet(
                         val k = (if (r.isEmpty()) 64f else 76f) / maxOf(a, b)
                         Column(Modifier.clickable(interactionSource = null, indication = null) { set(now.copy(ratio = r)) }, horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.size((a * k).dp.coerceAtLeast(56.dp), (b * k).dp.coerceAtLeast(56.dp)).clip(RoundedCornerShape(14.dp)).background(TILE)
-                                .border(if (on) 2.dp else 0.dp, if (on) Color.White else Color.Transparent, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                                RatioMark(r, if (on) Color.White else Color(0xFFCFD3D6))
+                                .border(if (on) 2.dp else 0.dp, if (on) Mo.Pick else Color.Transparent, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                                RatioMark(r, if (on) Mo.Pick else Color(0xFFCFD3D6))
                             }
-                            Text(if (r.isEmpty()) n(9, "None") else r, color = if (on) Color.White else Color(0xFF9AA0A4), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                            Text(if (r.isEmpty()) n(9, "None") else r, color = if (on) Mo.Pick else Color(0xFF9AA0A4), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                         }
                     }
                 }
+            }
+            if (!ratioOnly) Section(s.prop(Prop.EXP_FORMAT), null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ExportSettings.KINDS.forEach { k -> Tile(k.uppercase(), now.kind == k, Modifier.weight(1f)) { set(now.copy(kind = k)) } }
+                }
+                if (now.kind == "gif") Text(s.prop(Prop.EXP_GIF_NOTE), color = Color(0xFF9AA0A4), fontSize = 12.sp)
+            }
+            if (!ratioOnly) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(s.prop(Prop.EXP_AUDIO), Modifier.weight(1f), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Switch(now.audio, { set(now.copy(audio = it)) }, colors = SwitchDefaults.colors(checkedTrackColor = Mo.Pick, checkedThumbColor = Color.Black, uncheckedTrackColor = TILE, uncheckedThumbColor = Color(0xFF9AA0A4), uncheckedBorderColor = Color.Transparent))
             }
             if (!ratioOnly) Section(n(5, "Video Format"), null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -105,7 +116,7 @@ internal fun ExportSheet(
             Spacer(Modifier.height(4.dp))
         }
         if (!ratioOnly) Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(50)).background(GREEN).clickable { onExport() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(50)).background(Mo.Pick).clickable { set(now); onExport() }, contentAlignment = Alignment.Center) {
                 Text(n(7, "Export Video"), color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
             val mb = now.megabytes(seconds)
@@ -131,9 +142,9 @@ private fun Section(title: String, value: String?, content: @Composable ColumnSc
 @Composable
 private fun Tile(label: String, on: Boolean, modifier: Modifier, tall: Boolean = false, onClick: () -> Unit) {
     Box(modifier.height(if (tall) 64.dp else 52.dp).clip(RoundedCornerShape(12.dp)).background(TILE)
-        .border(if (on) 2.dp else 0.dp, if (on) Color.White else Color.Transparent, RoundedCornerShape(12.dp))
+        .border(if (on) 2.dp else 0.dp, if (on) Mo.Pick else Color.Transparent, RoundedCornerShape(12.dp))
         .clickable(interactionSource = null, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = if (on) Color.White else Color(0xFF9AA0A4), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (on) Mo.Pick else Color(0xFF9AA0A4), fontSize = 14.sp, fontWeight = FontWeight.Bold)
     }
 }
 

@@ -1,5 +1,7 @@
 package com.jugnuclip.app.engine
 
+import kotlinx.serialization.json.put
+import com.jugnuclip.app.video.RemakeChain
 import kotlinx.coroutines.isActive
 import com.jugnuclip.app.i18n.tr
 import com.jugnuclip.app.engine.AdConfig
@@ -217,13 +219,13 @@ class LocalEngine(
         out.toByteArray()
     } }
 
-    override suspend fun beats(path: String): List<Double> = withContext(Dispatchers.Default) {
+    override suspend fun beatLevels(path: String): List<Float> = withContext(Dispatchers.Default) {
         val file = paths.safe(path) ?: return@withContext emptyList()
         var meter: org.droidhubworld.timeline.model.Beats.Meter? = null
         com.jugnuclip.app.tools.autocut.AudioDecoder.decode(file) { mono, n, rate ->
             (meter ?: org.droidhubworld.timeline.model.Beats.Meter(rate).also { meter = it }).feed(mono, n)
         }
-        meter?.let { org.droidhubworld.timeline.model.Beats.find(it.levels) }.orEmpty()
+        meter?.levels.orEmpty()
     }
 
     override suspend fun gifToVideo(dest: String, path: String): String? {
@@ -235,12 +237,33 @@ class LocalEngine(
         return out.path.takeIf { GifConverter.run(ffmpeg, source, out, java.io.File(context.cacheDir, "gif")) }
     }
 
-    override suspend fun reverseClip(dest: String, path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? {
+    /** App ke chhote ffmpeg me kya-kya hai (filter aur encoder ke naam), ek hi baar poochha. */
+    private val abilities by lazy {
+        val ffmpeg = java.io.File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+        listOf("-filters", "-encoders").flatMap { what -> runCatching {
+            ProcessBuilder(ffmpeg.path, "-hide_banner", what).redirectErrorStream(true).start().inputStream.bufferedReader().readLines().mapNotNull { it.trim().split(Regex("\\s+")).getOrNull(1) }
+        }.getOrDefault(emptyList()) }.toSet()
+    }
+    override fun canRemake(how: String) = how.startsWith("reverse") || how == "audio:wav" || RemakeChain.needs(how).let { it.isNotEmpty() && it in abilities }
+
+    override suspend fun remake(dest: String, path: String, start: Double, seconds: Double, how: String, onProgress: (Int) -> Unit): String? {
         val source = paths.safe(path) ?: return null
         val folder = paths.safe(dest) ?: return null
         val ffmpeg = java.io.File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.canExecute() } ?: return null
-        val out = java.io.File(folder, "${source.nameWithoutExtension}_rev_${System.currentTimeMillis()}.mp4")
-        return out.path.takeIf { ClipReverser.run(ffmpeg, source, start, seconds, out, java.io.File(context.cacheDir, "reverse"), onProgress) }
+        fun file(tag: String, ext: String) = java.io.File(folder, "${source.nameWithoutExtension}_${tag}_${System.currentTimeMillis()}.$ext")
+        if (how.startsWith("reverse")) { val out = file("rev", "mp4"); return out.path.takeIf { ClipReverser.run(ffmpeg, source, start, seconds, out, java.io.File(context.cacheDir, "reverse"), how == "reverse:straight", onProgress) } }
+        if (how == "audio:wav") return file("audio", "wav").let { out -> out.path.takeIf { WavWriter.write(source, start, seconds, out, onProgress) } }
+        if (!canRemake(how)) return null
+        val cut = listOf("-ss", "$start", "-t", "$seconds", "-i", source.path)
+        folder.mkdirs()
+        RemakeChain.sound(how)?.let { (ext, codec) ->
+            val out = file("audio", ext)
+            return out.path.takeIf { ffmpegTo(ffmpeg, seconds, out, onProgress) { cut + listOf("-vn", "-map", "0:a:0") + codec + it.path } }
+        }
+        val filter = RemakeChain.filter(how, quick = true) ?: return null
+        val out = file(how.replace(':', '-'), "mp4")
+        return out.path.takeIf { PhoneEncoder.make(out) { h264 -> ffmpegTo(ffmpeg, seconds, out, onProgress) { cut + listOf("-map", "0:v:0", "-map", "0:a:0?", "-vf", "$filter,format=yuv420p") + h264 +
+            listOf("-b:v", "14M", "-g", "30", "-bsf:v", ClipReverser.TAGS, "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-f", "mp4", it.path) } }.also { ok -> if (!ok) out.delete() } }
     }
 
     override suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? {
@@ -280,6 +303,16 @@ class LocalEngine(
     override suspend fun setupStatus(): SetupStatus = withContext(Dispatchers.IO) {
          SetupStatus(scripts = true, ready = modelsReady(), version = "android-0", cloudConfigured = cloudUrl.isNotBlank(), shareKeywords = settings.shareKeywords, ownTools = false)
     }
+    override val appVersion: String get() = com.jugnuclip.app.BuildConfig.VERSION_NAME
+    override suspend fun latest() = withContext(Dispatchers.IO) { cloud.latest(settings.apiKey.ifEmpty { null }) }
+    override suspend fun report(text: String) = withContext(Dispatchers.IO) { cloud.postCrash(settings.apiKey, kotlinx.serialization.json.buildJsonObject {
+        put("installId", settings.installId); put("platform", "Android"); put("appVersion", appVersion)
+        put("kind", "report"); put("title", text.lineSequence().first().take(200)); put("body", text.take(20_000)) }) == 201 }
+    override suspend fun cloudProjects(method: String, path: String, body: ByteArray?): ByteArray = withContext(Dispatchers.IO) {
+        val key = settings.apiKey.ifEmpty { throw EngineException("login", "login") }
+        try { cloud.projects(method, path, key, body) } catch (e: CloudException) { throw EngineException(e.message.orEmpty(), e.code) }
+    }
+    override suspend fun social(method: String, path: String): String = withContext(Dispatchers.IO) { cloud.social(method, path, settings.apiKey) }
     override suspend fun settings(): CloudSettings = CloudSettings(cloudUrl, settings.apiKey.isNotEmpty(), settings.shareKeywords, settings.shareUsage, cloudUrlFixed = true)
     override suspend fun saveSettings(cloudUrl: String?, apiKey: String?, shareKeywords: Boolean?, shareUsage: Boolean?, toolsParent: String?, workspace: String?) {
         // cloudUrl / toolsParent / workspace Android par badle nahi jaate (build me band / sab private)

@@ -23,8 +23,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal fun textFamily(font: String) = when (font) { "serif" -> FontFamily.Serif; "mono" -> FontFamily.Monospace; "script" -> FontFamily.Cursive; else -> FontFamily.Default }
-
 /** Mude text ka ek tukda: line me kahan se shuru, kis index tak. */
 internal class TextBit(val laid: TextLayoutResult, val from: Float, val end: Int)
 
@@ -48,15 +46,20 @@ internal fun rememberTextShape(item: TextItem, wide: Double, px: Float): TextSha
     val density = LocalDensity.current
     return remember(item, wide, px, density) {
         val look = item.style
-        val lines = (if (look.caps) item.text.uppercase() else item.text).split('\n')
-        fun one(t: String, size: Float) = measurer.measure(t, TextStyle(Color.White, with(density) { size.toSp() }, if (look.bold) FontWeight.Bold else FontWeight.Normal, if (look.italic) FontStyle.Italic else FontStyle.Normal, fontFamily = textFamily(look.font)),
-                softWrap = false, maxLines = 1)
+        val lines = TextRich.lines(item.text, look)
+        // `gap` > 0 = justify: sirf khali jagahein chaudi (akshar judne wale akshar waise hi rahte hain)
+        fun one(t: String, size: Float, gap: Float = 0f) = measurer.measure(
+            buildAnnotatedString { append(t); if (gap > 0f) t.forEachIndexed { i, c -> if (c == ' ') addStyle(SpanStyle(letterSpacing = with(density) { gap.toSp() }), i, i + 1) } },
+            TextStyle(Color.White, with(density) { size.toSp() }, if (look.bold) FontWeight.Bold else FontWeight.Normal, if (look.italic) FontStyle.Italic else FontStyle.Normal, fontFamily = textFamily(look.font)),
+            softWrap = false, maxLines = 1)
         fun lay(size: Float) = lines.map { one(it, size) }
         val first = lay(item.size * px)
         val most = (wide - 90).toFloat() * px
         val now = first.maxOf { it.size.width }.toFloat()
         val fit = if (now > most && now > 0) most / now else 1f
-        val laid = if (fit < 1f) lay(item.size * px * fit) else first
+        val plain = if (fit < 1f) lay(item.size * px * fit) else first
+        val full = plain.maxOf { it.size.width }.toFloat()
+        val laid = plain.mapIndexed { i, r -> val gap = TextRich.stretch(look, lines[i], r.size.width.toFloat(), full); if (gap > 0f) one(lines[i], item.size * px * fit, gap) else r }
         val bits = if (look.arc == 0.0) emptyList() else lines.mapIndexed { i, t ->
             var from = 0
             TextRich.steps(t).map { end -> TextBit(one(t.substring(from, end), item.size * px * fit), laid[i].getHorizontalPosition(from, true), end).also { from = end } }
@@ -94,7 +97,7 @@ internal fun DrawScope.drawRichText(shape: TextShape, middle: Offset, shown: Flo
 
     var shift = 0f   // glitch ki parchhai
     fun each(draw: DrawScope.(TextLayoutResult, Offset) -> Unit) = shape.laid.forEachIndexed { i, r ->
-        val x = left + (shape.width - r.size.width) * (look.align + 1) / 2f + shift
+        val x = left + (shape.width - r.size.width) * TextRich.side(look.align) + shift
         if (look.arc != 0.0) {
             val radius = TextRich.radius(look.arc, shape.width); val y = top + (if (look.arc < 0) shape.sag else 0f) + shape.line * (i + .5f)
             shape.bits[i].forEach { b ->

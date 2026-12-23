@@ -1,5 +1,6 @@
 package com.jugnuclip.app.model
 
+import org.droidhubworld.timeline.model.Adjust
 import org.droidhubworld.timeline.model.Grade
 import org.droidhubworld.timeline.model.Keys
 import org.droidhubworld.timeline.model.Mask
@@ -52,13 +53,13 @@ data class Scene(
     val mask: String = "", val keys: String = "",
     val place: String = "", val grade: String = "", val off: Boolean = false,
     val strength: Double = 1.0, val ease: String = "", val preset: String = "", val rest: String = "",   // `Clip` jaise hi
-    val sound: String = "",
+    val sound: String = "", val animSeconds: Double = 0.5, val transitionAt: String = "", val lut: String = "", val remade: String = "", val follow: String = "", val under: String = "",
 ) {
     /** makereel.py ke liye taiyar ganit, taki wahan alag table na ho. */
     private fun look() = takeIf { adjust.any { it.value != 0.0 } }?.let {
         val (black, white, gain) = Filters.tone(adjust)
         JsonObject(mapOf("matrix" to JsonArray(Filters.grade(filter, adjust).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain)) +
-            listOf("highlights", "shadows", "sharpen", "vignette").associateWith { JsonPrimitive(adjust[it] ?: 0.0) })
+            Adjust.DETAIL.associateWith { JsonPrimitive(adjust[it] ?: 0.0) })
     }
 
     fun toJson() = whenOff(off, rest, extra + mapOf(
@@ -83,10 +84,12 @@ data class Scene(
         ("grade" to JsonPrimitive(grade)).takeIf { grade.isNotEmpty() },
         ("gradeCurves" to JsonArray(Grade.parse(grade).table(33).map { c -> JsonArray(c.map { JsonPrimitive((it * 10000).toInt() / 10000.0) }) })).takeIf { grade.isNotEmpty() },   // makereel.py ke liye
         ("ease" to JsonPrimitive(ease)).takeIf { ease.isNotEmpty() && transition.isNotBlank() },
-    ) + kept(strength, preset, rest) + soundFields(sound) + motionFields(mask, keys, duration))
+        ("animSeconds" to JsonPrimitive(animSeconds)).takeIf { animSeconds != 0.5 }, ("transitionAt" to JsonPrimitive(transitionAt)).takeIf { transitionAt.isNotEmpty() && transition.isNotBlank() },
+        ("lut" to JsonPrimitive(lut)).takeIf { lut.isNotEmpty() }, ("remade" to JsonPrimitive(remade)).takeIf { remade.isNotEmpty() }, ("follow" to JsonPrimitive(follow)).takeIf { follow.isNotEmpty() },
+    ) + kept(strength, preset, rest, under) + soundFields(sound) + motionFields(mask, keys, duration))
 
     companion object {
-        private val known = setOf("video", "start", "speed", "motion", "duration", "lines", "volume", "filter", "transition", "transitionSeconds", "rotate", "opacity", "zoom", "panX", "panY", "adjust", "look", "animIn", "animOut", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "keys", "keyTrack", "place", "grade", "gradeCurves", "strength", "ease", "preset", "rest")
+        private val known = setOf("video", "start", "speed", "motion", "duration", "lines", "volume", "filter", "transition", "transitionSeconds", "rotate", "opacity", "zoom", "panX", "panY", "adjust", "look", "animIn", "animOut", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "keys", "keyTrack", "place", "grade", "gradeCurves", "strength", "ease", "preset", "rest", "animSeconds", "transitionAt", "lut", "remade", "follow", "under")
         fun from(json: JsonObject) = json.merged().let { o -> Scene(
             o["video"]?.jsonPrimitive?.contentOrNull ?: "",
             o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
@@ -111,15 +114,16 @@ data class Scene(
             o["mask"]?.jsonPrimitive?.contentOrNull ?: "", o["keys"]?.jsonPrimitive?.contentOrNull ?: "",
             o["place"]?.jsonPrimitive?.contentOrNull ?: "", o["grade"]?.jsonPrimitive?.contentOrNull ?: "", json["off"] is JsonObject,
             o["strength"]?.jsonPrimitive?.doubleOrNull ?: 1.0, o["ease"]?.jsonPrimitive?.contentOrNull ?: "", o["preset"]?.jsonPrimitive?.contentOrNull ?: "", o["rest"]?.jsonPrimitive?.contentOrNull ?: "", o["sound"]?.jsonPrimitive?.contentOrNull ?: "",
+            o["animSeconds"]?.jsonPrimitive?.doubleOrNull ?: 0.5, o["transitionAt"]?.jsonPrimitive?.contentOrNull ?: "", o["lut"]?.jsonPrimitive?.contentOrNull ?: "", o["remade"]?.jsonPrimitive?.contentOrNull ?: "", o["follow"]?.jsonPrimitive?.contentOrNull ?: "", under = o["under"]?.jsonPrimitive?.contentOrNull ?: "",
         ) }
     }
 }
 
 /** Inspector OFF par jo cheezein render me nahi lagti; `off` ke andar bachi rehti hain. */
-private val LOOK = setOf("filter", "adjust", "look", "grade", "gradeCurves", "mask", "maskShape", "keys", "keyTrack", "animIn", "animOut", "zoom", "panX", "panY", "place", "rotate", "opacity", "crop")
+private val LOOK = setOf("filter", "adjust", "look", "grade", "gradeCurves", "mask", "maskShape", "keys", "keyTrack", "animIn", "animOut", "zoom", "panX", "panY", "place", "rotate", "opacity", "crop", "lut", "follow")
 
 /** Inspector me sirf ek cheez band (`Rest`): uske naam. */
-private val RESTS = mapOf(Rest.EFFECT to setOf("motion", "strength"), Rest.TRANSITION to setOf("transition", "transitionSeconds", "ease"), Rest.PRESET to setOf("filter", "adjust", "look", "grade", "gradeCurves"))
+private val RESTS = mapOf(Rest.EFFECT to setOf("motion", "strength"), Rest.TRANSITION to setOf("transition", "transitionSeconds", "transitionAt", "ease"), Rest.PRESET to setOf("filter", "adjust", "look", "grade", "gradeCurves", "lut"))
 
 /** OFF: makereel.py aur phone ka export `LOOK` dekhte hi nahi, isliye wahan alag se kuchh nahi karna. Ek cheez band ho to wo `held` me. */
 private fun whenOff(off: Boolean, rest: String, all: Map<String, JsonElement>): JsonObject {
@@ -131,7 +135,8 @@ private fun whenOff(off: Boolean, rest: String, all: Map<String, JsonElement>): 
 }
 private fun JsonObject.merged() = listOf("off", "held").fold(this) { o, k -> (o[k] as? JsonObject)?.let { JsonObject(o - k + it) } ?: o }
 
-private fun kept(strength: Double, preset: String, rest: String): List<Pair<String, JsonElement>> = listOfNotNull(
+private fun kept(strength: Double, preset: String, rest: String, under: String): List<Pair<String, JsonElement>> = listOfNotNull(
+    ("under" to JsonPrimitive(under)).takeIf { under.isNotEmpty() },
     ("strength" to JsonPrimitive(strength)).takeIf { strength != 1.0 }, ("preset" to JsonPrimitive(preset)).takeIf { preset.isNotEmpty() }, ("rest" to JsonPrimitive(rest)).takeIf { rest.isNotEmpty() })
 
 /** Video ke upar tasveer (`overlays`): samay second me, jagah/chaudai frame ke hisse me. */
@@ -155,7 +160,7 @@ data class Picture(
     val curve: String = "",
     val mask: String = "", val keys: String = "",
     val place: String = "", val off: Boolean = false,
-    val strength: Double = 1.0, val preset: String = "", val rest: String = "", val blend: String = "", val sound: String = "",
+    val strength: Double = 1.0, val preset: String = "", val rest: String = "", val blend: String = "", val sound: String = "", val animSeconds: Double = 0.5, val remade: String = "", val under: String = "",
 ) {
     /** Desktop ke renderer ke liye Adjust ka hisaab (scene ke `look` jaisa). */
     private fun look() = takeIf { adjust.any { it.value != 0.0 } }?.let {
@@ -177,10 +182,10 @@ data class Picture(
         ("speeds" to JsonArray(SpeedCurve.speeds(curve).map { JsonPrimitive(it) })).takeIf { SpeedCurve.exists(curve) },
         ("original" to JsonPrimitive(original)).takeIf { original.isNotBlank() }, ("effects" to JsonPrimitive(effects)).takeIf { effects.isNotBlank() },
         ("crop" to JsonArray(crop.map { JsonPrimitive(it) })).takeIf { crop.size == 4 }, ("chroma" to JsonPrimitive(chroma)).takeIf { chroma.isNotEmpty() },
-        ("place" to JsonPrimitive(place)).takeIf { place.isNotEmpty() }, ("blend" to JsonPrimitive(blend)).takeIf { blend.isNotEmpty() }) + kept(strength, preset, rest) + soundFields(sound) + motionFields(mask, keys, duration))
+        ("place" to JsonPrimitive(place)).takeIf { place.isNotEmpty() }, ("blend" to JsonPrimitive(blend)).takeIf { blend.isNotEmpty() }, ("animSeconds" to JsonPrimitive(animSeconds)).takeIf { animSeconds != 0.5 }, ("remade" to JsonPrimitive(remade)).takeIf { remade.isNotEmpty() }) + kept(strength, preset, rest, under) + soundFields(sound) + motionFields(mask, keys, duration))
 
     companion object {
-        private val known = setOf("image", "blend", "start", "duration", "x", "y", "width", "lane", "hidden", "opacity", "filter", "adjust", "look", "animIn", "animOut", "zoom", "panX", "panY", "motion", "from", "total", "speed", "volume", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "keys", "keyTrack", "place", "strength", "preset", "rest")
+        private val known = setOf("image", "blend", "start", "duration", "x", "y", "width", "lane", "hidden", "opacity", "filter", "adjust", "look", "animIn", "animOut", "zoom", "panX", "panY", "motion", "from", "total", "speed", "volume", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "keys", "keyTrack", "place", "strength", "preset", "rest", "animSeconds", "remade", "under")
         fun from(json: JsonObject): Picture {
             val o = json.merged()
             fun num(k: String, d: Double) = o[k]?.jsonPrimitive?.doubleOrNull ?: d
@@ -192,7 +197,7 @@ data class Picture(
                 o["original"]?.jsonPrimitive?.contentOrNull ?: "", o["effects"]?.jsonPrimitive?.contentOrNull ?: "",
                 (o["crop"] as? JsonArray).orEmpty().mapNotNull { it.jsonPrimitive.doubleOrNull }, o["chroma"]?.jsonPrimitive?.contentOrNull ?: "", num("fadeIn", 0.0), num("fadeOut", 0.0), o["curve"]?.jsonPrimitive?.contentOrNull ?: "",
                 o["mask"]?.jsonPrimitive?.contentOrNull ?: "", o["keys"]?.jsonPrimitive?.contentOrNull ?: "", o["place"]?.jsonPrimitive?.contentOrNull ?: "", json["off"] is JsonObject,
-                num("strength", 1.0), o["preset"]?.jsonPrimitive?.contentOrNull ?: "", o["rest"]?.jsonPrimitive?.contentOrNull ?: "", o["blend"]?.jsonPrimitive?.contentOrNull ?: "", o["sound"]?.jsonPrimitive?.contentOrNull ?: "")
+                num("strength", 1.0), o["preset"]?.jsonPrimitive?.contentOrNull ?: "", o["rest"]?.jsonPrimitive?.contentOrNull ?: "", o["blend"]?.jsonPrimitive?.contentOrNull ?: "", o["sound"]?.jsonPrimitive?.contentOrNull ?: "", num("animSeconds", 0.5), o["remade"]?.jsonPrimitive?.contentOrNull ?: "", under = o["under"]?.jsonPrimitive?.contentOrNull ?: "")
         }
     }
 }

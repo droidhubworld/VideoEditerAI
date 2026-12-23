@@ -7,9 +7,12 @@ enum class Sound { AUDIO, VOICE, MUSIC }
 object Locks {
     private val VIDEOS = setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp", "avi")
 
+    /** "Extract audio" ki bani file: `camA_audio_<samay>.mp3` (computer par `camA_audio-mp3_<samay>`). */
+    private val PULLED = Regex("_audio(-[a-z0-9]+)?_\\d{13}\\.\\w+$")
+
     fun sound(v: Voice): Sound {
         val name = v.original.ifEmpty { v.source }.substringAfterLast('/')
-        return if (name.startsWith("voice-")) Sound.VOICE else if (name.substringAfterLast('.').lowercase() in VIDEOS) Sound.AUDIO else Sound.MUSIC
+        return if (name.startsWith("voice-")) Sound.VOICE else if (name.substringAfterLast('.').lowercase() in VIDEOS || PULLED.containsMatchIn(name)) Sound.AUDIO else Sound.MUSIC
     }
 
     /** `before` se `after` jaate waqt tala lagi cheezein jaisi thi waisi rakho. Kuchh bacha hi na ho to `before` lautta hai. */

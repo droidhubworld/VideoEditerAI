@@ -13,7 +13,7 @@ import kotlin.math.floor
 object SpeedCurve {
     const val PARTS = 32
     const val SLOWEST = 0.1
-    const val FASTEST = 5.0
+    const val FASTEST = 10.0
     private const val OWN = "c:"
 
     /** Shuru se ant tak barabar doori par speed. */

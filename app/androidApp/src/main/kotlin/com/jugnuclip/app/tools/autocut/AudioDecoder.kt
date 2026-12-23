@@ -10,7 +10,7 @@ import java.io.File
 /** Video ki awaaz ko MediaCodec se kholkar mono float (-1..1) tukdon me deta hai. Poora PCM kabhi ek saath yaad me nahi. */
 object AudioDecoder {
     /** Awaaz mili to true; video me audio track hi na ho to false. `onChunk(mono, count, sampleRate)`. `from`..`to` second hi (0, null = poora). */
-    suspend fun decode(video: File, from: Double = 0.0, to: Double? = null, onChunk: (FloatArray, Int, Int) -> Unit): Boolean {
+    suspend fun decode(video: File, from: Double = 0.0, to: Double? = null, onRaw: ((java.nio.ShortBuffer, frames: Int, channels: Int, rate: Int) -> Unit)? = null, onChunk: (FloatArray, Int, Int) -> Unit): Boolean {
         val ex = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -42,6 +42,7 @@ object AudioDecoder {
                         val frames = info.size / 2 / ch
                         if (mono.size < frames) mono = FloatArray(frames)
                         val base = info.offset / 2
+                        if (frames > 0) onRaw?.invoke(buf.duplicate().apply { position(base); limit(base + frames * ch) }.slice(), frames, ch, rate)
                         for (k in 0 until frames) {
                             var m = 0f
                             for (c in 0 until ch) m += buf.get(base + k * ch + c) / 32768f

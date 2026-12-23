@@ -21,9 +21,9 @@ class PhoneLanguageLookTest {
     private class Plain : TimelineHost {
         override fun resolve(timeline: Timeline, source: String): String? = source
         override val canMakeFiles get() = true
-        override val canReverse get() = true
+        override fun canRemake(how: String) = true
         override suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? = "made.m4a"
-        override suspend fun reverse(path: String, start: Double, seconds: Double, onProgress: (Int) -> Unit): String? = "back.mp4"
+        override suspend fun remake(path: String, start: Double, seconds: Double, how: String, onProgress: (Int) -> Unit): String? = "back.mp4"
         override suspend fun frame(path: String, seconds: Double) = ByteArray(0)
         override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {}
         @Composable override fun Picker(kind: MediaKind, timeline: Timeline, onPick: (String) -> Unit, onClose: () -> Unit) {}
