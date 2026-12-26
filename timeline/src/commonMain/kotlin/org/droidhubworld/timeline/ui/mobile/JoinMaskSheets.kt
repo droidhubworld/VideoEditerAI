@@ -43,36 +43,26 @@ internal fun PhoneTransitionSheet(
 ) {
     val s = LocalEditorLabels.current
     var tab by remember { mutableStateOf(JOIN_TABS.indexOfFirst { clip.transition in it }.coerceAtLeast(0)) }
+    var side by remember { mutableStateOf(0) }
+    val open = if (clip.transition.isEmpty()) 0 else side
     ToolSheet(s.transitions, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll.takeIf { !first }, on = all, onToggle = onAll) {
         if (first) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { Text(s.firstClipNote, color = Mo.Dim, fontSize = 13.sp) }
             return@ToolSheet
         }
-        // lakeer wale tab
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            s.prop(Prop.PHONE_TRANS_TABS).split(',').forEachIndexed { i, name ->
-                Column(Modifier.width(IntrinsicSize.Max).clickable(interactionSource = null, indication = null) { tab = i }.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(name, Modifier.padding(top = 9.dp, bottom = 6.dp), color = if (i == tab) Mo.Pick else Mo.Sub, fontSize = 12.sp, maxLines = 1)
-                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (i == tab) Mo.Pick else Color.Transparent))
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            if (open == 1) {
+                Spacer(Modifier.height(20.dp))
+                val range = Transitions.SHORT
+                Ruler((clip.transitionSeconds * 10).roundToInt(), (range.start * 10).roundToInt(), (range.endInclusive * 10).roundToInt(), 14f, { "${it / 10.0}s" }, { it % 5 == 0 }) { onSeconds(it / 10.0) }
+            } else {
+                SheetChips(s.prop(Prop.PHONE_TRANS_TABS).split(','), tab) { tab = it }
+                TileRow(JOIN_TABS[tab], clip.transition, tab, { s.transitionNames.getOrElse(Transitions.IDS.indexOf(it)) { _ -> it } }, onPick = onPick) { id ->
+                    if (id.isEmpty()) NoneMark() else Box(Modifier.fillMaxSize().tileImage(id, Transitions.pose(id, transitionMoment(id))))
                 }
             }
         }
-        SheetGrid(JOIN_TABS[tab], Modifier.weight(1f)) { id, cell ->
-            SheetTile(s.transitionNames.getOrElse(Transitions.IDS.indexOf(id)) { id }, clip.transition == id, { onPick(id) }, cell) {
-                if (id.isEmpty()) NoneMark() else Box(Modifier.fillMaxSize().tileImage(id, Transitions.pose(id, transitionMoment(id))))
-            }
-        }
-        if (clip.transition.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
-            val range = Transitions.SHORT
-            val span = (range.endInclusive - range.start).toFloat()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(s.prop(Prop.PHONE_DURATION), Modifier.weight(1f), color = Mo.Sub, fontSize = 12.sp)
-                Text("${clip.transitionSeconds}s", color = Mo.Text, fontSize = 12.sp)
-                SheetPill("↺  " + s.reset, { onSeconds(Transitions.SECONDS) })
-            }
-            SheetSlider(((clip.transitionSeconds - range.start).toFloat() / span).coerceIn(0f, 1f), { onSeconds(((range.start + it * span) * 10).roundToInt() / 10.0) }, Modifier.fillMaxWidth(), ticks = 18)
-            SheetMarks(listOf(0.2f, 0.6f, 1.0f, 1.5f, 2.0f).map { ((it - range.start.toFloat()) / span) to "${it}s" })
-        }
+        PopupTabs(listOfNotNull(s.transitions, s.prop(Prop.PHONE_DURATION).takeIf { clip.transition.isNotEmpty() }), open, { side = it }, s.reset.takeIf { open == 1 }, { onSeconds(Transitions.SECONDS) })
     }
 }
 

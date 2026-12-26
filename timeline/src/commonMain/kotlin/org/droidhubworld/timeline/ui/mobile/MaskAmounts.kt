@@ -40,27 +40,21 @@ internal fun MaskEase(mask: String, local: Double, onMask: (String) -> Unit) {
     if (at >= 0) EaseTiles(MaskKeys.easeAt(mask, at)) { onMask(MaskKeys.ease(mask, at, it)) }
 }
 
-/** Ruler wala ek maan: naam, abhi kitna (poora ank), seema, naya mask. */
-private class Amount(val name: String, val value: Int, val low: Int, val top: Int, val unit: String, val set: (Int) -> Mask)
-
-/** Ek waqt me ek maan: upar se chuno, neeche ruler khiskao. Jo is aakar par nahi lagta wo dikhta hi nahi. */
+/** Mask ke saare maan; jo is aakar par nahi lagta wo dikhta hi nahi. */
 @Composable
 internal fun MaskRulers(mask: Mask, onMask: (Mask) -> Unit) {
     val s = LocalEditorLabels.current
     val strip = mask.shape == "mirror"
     fun pc(v: Double) = (v * 100).roundToInt()
-    val list = listOfNotNull(
-        if (mask.shape == "line") null else Amount(s.prop(Prop.SIZE), pc(mask.h), 0, 300, "%") { v -> val h = v / 100.0
+    fun one(name: String, value: Int, low: Int, top: Int, unit: String = "%", set: (Int) -> Mask) = RulerValue(name, value, low, top, unit) { onMask(set(it)) }
+    RulerPick(listOfNotNull(
+        if (mask.shape == "line") null else one(s.prop(Prop.SIZE), pc(mask.h), 0, 300) { v -> val h = v / 100.0
             if (strip) mask.copy(h = h) else mask.copy(h = h, w = if (mask.h < .01) h else (mask.w * h / mask.h).coerceAtMost(3.0)) },   // chaudai ka anupaat wahi; 0 se wapas khule to barabar
-        if (mask.shape == "line" || strip) null else Amount(s.prop(Prop.MASK_WIDTH), pc(mask.w), 0, 300, "%") { mask.copy(w = it / 100.0) },
-        Amount(s.prop(Prop.PHONE_FEATHER), pc(mask.feather), 0, 100, "%") { mask.copy(feather = it / 100.0) },
-        if (mask.shape !in Mask.CORNERS) null else Amount(s.prop(Prop.MASK_ROUND), pc(mask.round), 0, 100, "%") { mask.copy(round = it / 100.0) },
-        Amount(s.prop(Prop.LY_ROTATION), mask.turn.roundToInt(), -180, 180, "°") { mask.copy(turn = it.toDouble()) },
-        Amount("X", pc(mask.x - .5), -50, 50, "%") { mask.copy(x = .5 + it / 100.0) },
-        Amount("Y", pc(mask.y - .5), -50, 50, "%") { mask.copy(y = .5 + it / 100.0) },
-    )
-    var picked by remember { mutableStateOf("") }
-    val now = list.firstOrNull { it.name == picked } ?: list[0]
-    SheetChips(list.map { it.name }, list.indexOf(now)) { picked = list[it].name }
-    key(now.name) { Ruler(now.value, now.low, now.top, 7f, { "$it${now.unit}" }, { it % 10 == 0 }) { onMask(now.set(it)) } }
+        if (mask.shape == "line" || strip) null else one(s.prop(Prop.MASK_WIDTH), pc(mask.w), 0, 300) { mask.copy(w = it / 100.0) },
+        one(s.prop(Prop.PHONE_FEATHER), pc(mask.feather), 0, 100) { mask.copy(feather = it / 100.0) },
+        if (mask.shape !in Mask.CORNERS) null else one(s.prop(Prop.MASK_ROUND), pc(mask.round), 0, 100) { mask.copy(round = it / 100.0) },
+        one(s.prop(Prop.LY_ROTATION), mask.turn.roundToInt(), -180, 180, "°") { mask.copy(turn = it.toDouble()) },
+        one("X", pc(mask.x - .5), -50, 50) { mask.copy(x = .5 + it / 100.0) },
+        one("Y", pc(mask.y - .5), -50, 50) { mask.copy(y = .5 + it / 100.0) },
+    ))
 }

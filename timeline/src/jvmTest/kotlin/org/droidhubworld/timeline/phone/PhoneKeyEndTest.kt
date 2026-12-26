@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 /** V11 bindu 7: playhead aakhri keyframe par ho to sheet kholne par wahin rahe, aur badlav usi keyframe me ho. */
 class PhoneKeyEndTest {
     private fun keys(end: Double) = Keys.write(listOf(Key(0.0), Key(end)))
-    private fun Desk.half() = click(195f, near("Done", 101f))   // Opacity sheet ka beech
+    private fun Desk.half() = ruler(-50, one = true)   // 100% se 50%
     private fun Desk.lastOnly(name: String, keys: String) {
         val k = Keys.parse(keys)
         check(name, k.size == 2 && k[0].alpha == 1.0 && abs(k[1].alpha - .5) < .02, keys)

@@ -31,10 +31,13 @@ import org.droidhubworld.timeline.ui.mobile.Mo
 private const val HEAD = 25f     // baayen khane me ek nishan ki chaudai
 
 /** Keyframe ke heere (patti ke andar). */
-/** Mask ka popup khula hai: patti par ◆ mask ke, jagah ke nahi. */
-internal val LocalMaskMarks = androidx.compose.runtime.compositionLocalOf { false }
+/** Chuni patti par kiske ◆: 0 jagah / naap, 1 mask (uska popup khula), 2 volume (Keyframe ka Volume tab). */
+internal val LocalMarkKind = androidx.compose.runtime.compositionLocalOf { 0 }
 @Composable
-internal fun marksOf(keys: String, mask: String) = if (LocalMaskMarks.current) org.droidhubworld.timeline.model.Keys.write(org.droidhubworld.timeline.model.MaskKeys.times(mask).map { org.droidhubworld.timeline.model.Key(it) }) else keys
+internal fun marksOf(keys: String, mask: String, sound: String): String {
+    val times = when (LocalMarkKind.current) { 0 -> return keys; 1 -> org.droidhubworld.timeline.model.MaskKeys.times(mask); else -> org.droidhubworld.timeline.model.SoundTune.parse(sound).points.map { it.first } }
+    return Keys.write(times.map { org.droidhubworld.timeline.model.Key(it) })
+}
 
 @Composable
 internal fun BoxScope.KeyMarks(keys: String, dpPerSec: Float, origin: Double, time: () -> Double, cut: Float = 0f) {

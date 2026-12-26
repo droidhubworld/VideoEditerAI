@@ -22,10 +22,10 @@ class PhoneSheetTest {
 
     @Test fun filters() = desk(two, w = 390, h = 844) {
         pick("Filters")
-        click(147f, near("Done", 143f)); check("warm", now.clips[1].filter == "warm", now.clips[1].filter)
-        click(253f, near("Intensity", -2f))
+        save("m3-filter-tiles"); tap("Warm", last = true); check("warm", now.clips[1].filter == "warm", now.clips[1].filter)
+        tap("Intensity"); wait(200); ruler(-30, one = true)
         val mix = now.clips[1].adjust[Filters.MIX] ?: 0.0
-        check("gehrai kam", mix < -0.15 && mix > -0.45, mix)
+        check("gehrai kam", mix == -0.3, mix)
         save("m3-filters")
         click(273f, near("Apply to all", -2f)); check("sab par", now.clips[0].filter == "warm" && now.clips[0].adjust[Filters.MIX] == mix, now.clips[0])
         click(273f, near("Apply to all", -2f)); check("sab par band: pehli wapas", now.clips[0].filter == "" && now.clips[1].filter == "warm", now.clips[0])
@@ -39,12 +39,12 @@ class PhoneSheetTest {
         val before = two.clips[1]
         pick("Effects")
         save("m3-effects")
-        click(54f, near("Done", 157f)); check("none", now.clips[1].motion == "none", now.clips[1].motion)
+        tap("None"); check("none", now.clips[1].motion == "none", now.clips[1].motion)
         click(26f, near("Apply to all", -2f))    // ✕
         check("✕ se wapas", now.clips[1] == before, now.clips[1])
         tap("Effects")
-        click(240f, near("Done", 157f)); val picked = now.clips[1].motion
-        click(195f, near("Speed / Intensity", 19f)); check("matra aadhi", now.clips[1].strength in 0.4..0.6 && now.clips[1].motion == picked, now.clips[1])
+        tap("Camera shake"); val picked = now.clips[1].motion
+        tap("Speed / Intensity"); wait(200); ruler(-50, one = true); check("matra aadhi", now.clips[1].strength in 0.4..0.6 && now.clips[1].motion == picked, now.clips[1])
         click(340f, near("Done", -2f))
         check("rakha", now.clips[1].motion == picked && now.clips[0].motion == two.clips[0].motion)
         undo(); check("ek hi undo", now.clips[1] == before, now.clips[1])
@@ -52,20 +52,42 @@ class PhoneSheetTest {
 
     @Test fun adjustAndOpacity() = desk(two, w = 390, h = 844) {
         pick("Adjust"); save("m3-adjust")
+        tap("Contrast"); wait(100); ruler(30); check("contrast 30", now.clips[1].adjust["contrast"] == .3, now.clips[1].adjust)
+        click(250f, near("Done", 0f)); check("sab par", now.clips[0].adjust["contrast"] == .3, now.clips[0].adjust); click(250f, near("Done", 0f)); check("sab par hataya", now.clips[0].adjust.isEmpty(), now.clips[0].adjust)
+        save("m3-adjust-set"); tap("↺  Reset"); check("reset", now.clips == two.clips, now.clips[1].adjust)
         click(340f, near("Done", -1f))
         tap("Opacity")
-        click(195f, near("Done", 101f)); check("opacity 50", now.clips[1].opacity == 0.5, now.clips[1].opacity)
+        ruler(-50, one = true); check("opacity 50", now.clips[1].opacity == 0.5, now.clips[1].opacity)
         save("m3-opacity")
         click(26f, near("Apply to all", -1f)); check("✕ se wapas", now.clips[1].opacity == 1.0, now.clips[1].opacity)
     }
 
     @Test fun transitions() = desk(two, w = 390, h = 844) {
         pick("Transitions")
-        click(147f, near("Dissolve", -36f)); check("dissolve", now.clips[1].transition == "dissolve" && now.clips[0].transition == "", now.clips)
-        save("m3-transition")
+        tap("Dissolve"); check("dissolve", now.clips[1].transition == "dissolve" && now.clips[0].transition == "", now.clips)
+        save("m3-transition"); tap("Duration"); wait(200); click(195f + 5 * 14, near("Done", 68f)); check("lambai", kotlin.math.abs(now.clips[1].transitionSeconds - Transitions.SECONDS - .5) < .01, now.clips[1].transitionSeconds); save("m3-transition-time")
         click(273f, near("Apply to all", -1f)); check("sab par: pehli clip kabhi nahi", now.clips[0].transition == "", now.clips[0])
         click(340f, near("Done", -1f))
         check("rakha", now.clips[1].transition == "dissolve")
+    }
+
+    @Test fun animation() = desk(two, w = 390, h = 844) {
+        fun a() = now.clips[1].animIn to now.clips[1].animOut
+        pick("Animation"); wait(300); tap("Zoom"); check("In", a() == "zoom" to "", a()); save("m3-animation")
+        tap("Out"); wait(200); tap("Fade"); check("Out saath me", a() == "zoom" to "fade", a())
+        // popup khula, timeline par kinara kata: animation badalne par wapas nahi aata
+        history = history.push(now.copy(clips = listOf(now.clips[0], now.clips[1].copy(duration = 4.0)))); wait(200)
+        tap("Combo"); wait(200); tap("Sway"); check("Combo akela", a() == "c_sway" to "", a()); check("kata hi raha", now.clips[1].duration == 4.0, now.clips[1].duration); save("m3-animation-combo")
+        click(273f, near("Done")); check("sab par", now.clips[0].animIn == "c_sway", now.clips[0]); click(273f, near("Done")); check("sab par hataya", now.clips[0].animIn == "", now.clips[0])
+        tap("↺  Reset"); check("reset", a() == "" to "", a()); click(26f, near("Done")); wait(200); check("✕ se wapas", now.clips == two.clips, now.clips)
+    }
+
+    /** Popup khula rehte timeline se doosri clip chuni: ab tak ka badlav rahe, popup band, agla badlav use na mitaye. */
+    @Test fun switchClipWhileOpen() = desk(two, w = 390, h = 844) {
+        pick("Filters"); tap("Warm", last = true); wait(100)
+        val y = place("Done")!!.center.y - 50; click(160f, y); wait(400)
+        check("popup band", !shows("Done")); check("warm bacha", now.clips.map { it.filter } == listOf("", "warm"), now.clips.map { it.filter }); check("ek Undo", history.past.size == 1, history.past.size)
+        tool("Filters"); wait(300); tap("Cool", last = true); check("dono apne", now.clips.map { it.filter } == listOf("cool", "warm"), now.clips.map { it.filter })
     }
 
     /** Har transition kisi na kisi tab me hai, aur koi naam galat nahi. */
@@ -80,6 +102,7 @@ class PhoneSheetTest {
         click(240f, near("Flip H", -14f)); check("palat", Place.parse(now.clips[1].place).flipX, now.clips[1].place)
         click(273f, near("Apply to all")); check("sab par", now.clips[0].rotate == 90 && Place.parse(now.clips[0].place).flipX, now.clips[0])
         click(273f, near("Apply to all")); check("sab par band", now.clips[0] == two.clips[0], now.clips[0])
+        click(195f + 70f, near("Flip H", 54f)); save("m3-rotate-angle"); check("10 aage", now.clips[1].rotate == 100, now.clips[1].rotate); click(195f - 70f, near("Flip H", 54f))
         click(340f, near("Done"))
         check("rakha", now.clips[1].rotate == 90 && Place.parse(now.clips[1].place).flipX)
     }
@@ -88,7 +111,7 @@ class PhoneSheetTest {
         pick("Crop"); save("m3-crop")
         click(283f, near("Free", -12f))    // 1:1
         click(75f, 815f)     // Fill frame
-        save("m3-crop-fill")
+        save("m3-crop-fill"); drag(150f, near("Done", -48f), 300f, near("Done", -48f)); save("m3-crop-strip"); check("patti se aage", !shows("0:00 | 0:05"))
         click(340f, near("Done"))
         val c = now.clips[1]
         check("kata aur bhara", c.crop != null && c.zoom > 1.2, "${c.crop} ${c.zoom}")
@@ -128,17 +151,18 @@ class PhoneSheetTest {
 
     @Test fun background() = desk(two, w = 390, h = 844) {
         pick("Remove background")
-        click(320f, near("Chroma key", -12f)); save("m3-background")
+        save("m3-background-none"); click(320f, near("Chroma key", -12f)); save("m3-background")
+        val y = near("Intensity") + 46f; click(195f + 70f, y); wait(100)
         click(340f, near("Done"))
-        check("chroma laga", ChromaKey.parse(now.clips[1].chroma) != null, now.clips[1].chroma)
+        check("chroma laga", ChromaKey.parse(now.clips[1].chroma)?.intensity == 60, now.clips[1].chroma)
     }
 
     @Test fun locked() = desk(two, w = 390, h = 844) {
         pick("Filters")
         val said = host.said.size
-        click(366f, 421f)    // band Keyframe (chhoti timeline par): wajah batata hai, kuchh nahi karta
+        click(253f, 442f)    // band jod ka button (chalane ki patti): wajah batata hai, kuchh nahi karta
         check("wajah batai", host.said.size == said + 1 && now.clips[1].keys.isEmpty(), host.said)
-        click(147f, near("Done", 143f))    // Warm
+        tap("Warm", last = true)
         click(298f, 30f); save("m3-export")   // Export: sheet rakh kar band, export khulta hai
         check("filter raha", now.clips[1].filter == "warm", now.clips[1].filter)
     }

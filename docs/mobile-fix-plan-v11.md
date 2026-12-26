@@ -128,10 +128,10 @@ Editor में timeline के ऊपर आने वाले **हर** pop
 |---|---|---|
 | P1 | Mask, Arrange layers | 🟡 install 26 दिसंबर 23:56; user की जाँच बाक़ी |
 | P2 | सब popup: पतला ऊपरी हिस्सा, ruler वाला रूप | 🟡 install 26 दिसंबर 23:56; user की जाँच बाक़ी |
-| P3 | एक-दो मान वाले: Opacity, Volume, Speed, Adjust, Transform, Keyframe | ☐ timeline खुली रखना |
-| P4 | Grid वाले: Filters, Effects, Animation, Transitions, Sticker | ☐ |
-| P5 | बाक़ी: Text, Sound, Voiceover, Captions, Background, Ratio, Beats, More tools, Chroma / Blend | ☐ |
-| P6 | पूरे परदे वाले: Crop, Rotate, Remove background | ☐ timeline नहीं दिखती; छोटी पट्टी देनी है |
+| P3 | एक-दो मान वाले: Opacity, Volume, Speed, Adjust, Keyframe | 🟡 install 27 दिसंबर 00:10; user की जाँच बाक़ी |
+| P4 | Grid वाले: Filters, Effects, Animation, Transitions | 🟡 install 27 दिसंबर 00:22; user की जाँच बाक़ी |
+| P5 | बाक़ी: Overlay (Transform इसी में), Sticker, Text, Titles, Sound, Voiceover, Captions, Background, Ratio, Beats, Multi-track, More tools, Reverse, Replace, Rearrange, Cleanup, Voice effects, Extract | 🟡 बना (27 दिसंबर); install 27 दिसंबर 00:50, user की जाँच बाक़ी |
+| P6 | पूरे परदे वाले: Crop, Rotate, Remove background | 🟡 बना (27 दिसंबर), clip की अपनी पट्टी; install 27 दिसंबर 00:50, user की जाँच बाक़ी |
 
 ## चरण 5: हर video से एक template (29)
 

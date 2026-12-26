@@ -17,37 +17,40 @@ class PhoneTextTest {
 
     private val Desk.words get() = now.clips[0].texts
     private val Desk.first get() = words.first().style
-    private fun Desk.tab(x: Float) = click(x, 462f)
+    /** Preview par text ka beech: frame ka beech (naya text .5, .5). `corner` = dabbe ka neeche-daayan kona. */
+    private fun Desk.middle(): androidx.compose.ui.geometry.Offset { val high = near("Done") - 22.5f - 155f - 50f - 16f; return androidx.compose.ui.geometry.Offset(195f, high / 2) }
+    private fun Desk.corner() = middle().let { m -> val k = m.y * 2 / 402f; androidx.compose.ui.geometry.Offset(195f + 50f * k, m.y + 18f * k) }
+    private fun Desk.tab(name: String) { tap(name, last = true); wait(200) }
 
     @Test fun addText() = desk(two, w = 390, h = 844) {
         add(); save("m5-add")
         check("nayi line", words.size == 1 && words[0].color == "#FFFFFF", words)
-        click(139f, 572f); check("peeli patti", first.plate?.color == "#FFD60A", words)
-        click(65f, 628f); check("rang", words[0].color == "#FFD60A", words[0].color)
-        drag(195f, 122f, 212f, 164f); check("khiskaya", first.x!! > .55 && first.y!! > .55, "${first.x} ${first.y}")
-        click(366f, 383f); check("rakha, ek undo", words.size == 1 && history.past.size == 1, history.past.size)
+        click(139f, near("Yellow Highlight", -30f)); check("peeli patti", first.plate?.color == "#FFD60A", words)
+        click(65f, near("Yellow Highlight", 32f)); check("rang", words[0].color == "#FFD60A", words[0].color)
+        val c = middle(); drag(c.x, c.y, c.x + 20f, c.y + 40f); check("khiskaya", first.x!! > .55 && first.y!! > .55, "${first.x} ${first.y}")
+        tap("Done"); check("rakha, ek undo", words.size == 1 && history.past.size == 1, history.past.size)
     }
 
     @Test fun cancel() = desk(two, w = 390, h = 844) {
-        add(); click(30f, 383f); check("cross = kuch nahi", now == two, now)
+        add(); click(26f, near("Done")); check("cross = kuch nahi", now == two, now)
     }
 
     @Test fun handles() = desk(two, w = 390, h = 844) {
         add()
         val was = words[0].size
-        drag(233f, 136f, 260f, 158f); check("bada", words[0].size > was + 20, words[0].size)
-        drag(195f, 122f, 195f, 122f); check("sirf chhuna", first.x == .5, first.x)
+        val c = middle(); val k = corner(); drag(k.x, k.y, k.x + 25f, k.y + 20f); check("bada", words[0].size > was + 20, words[0].size)
+        drag(c.x, c.y, c.x, c.y); check("sirf chhuna", first.x == .5, first.x)
         save("m5-handles")
         click(20f, 200f); check("bahar dabaya = band", words.size == 1 && history.past.size == 1, history.past.size)
     }
 
     @Test fun tabs() = desk(two, w = 390, h = 844) {
         add()
-        tab(30f); save("m5-font"); click(100f, 610f); save("m5-font-picked")
-        tab(131f); save("m5-color")
-        tab(196f); save("m5-animation"); click(150f, 560f); save("m5-animation-picked")
-        tab(267f); save("m5-bubble")
-        tab(328f); save("m5-effects"); click(195f, 560f); save("m5-effects-picked")
+        tab("Font"); save("m5-font"); click(100f, near("Done", 160f)); save("m5-font-picked")
+        tab("Color"); save("m5-color")
+        tab("Animation"); save("m5-animation"); click(150f, near("Done", 150f)); save("m5-animation-picked")
+        tab("Bubble"); save("m5-bubble")
+        tab("Effects"); save("m5-effects"); click(195f, near("Done", 150f)); save("m5-effects-picked")
         check("asar", words.isNotEmpty(), words)
     }
 
@@ -93,8 +96,8 @@ class PhoneTextTest {
     }
 
     @Test fun newTools() = desk(two, w = 390, h = 844) {
-        add(); tab(267f); click(195f, 560f); check("speech", first.plate?.kind == "speech", words); save("m12-bubble")
-        tab(328f); save("m12-effects")
-        tab(196f); save("m12-animation")
+        add(); tab("Bubble"); save("m12-bubble-tab"); click(195f, near("Done", 150f)); check("speech", first.plate?.kind == "speech", words); save("m12-bubble")
+        tab("Effects"); save("m12-effects")
+        tab("Animation"); save("m12-animation")
     }
 }

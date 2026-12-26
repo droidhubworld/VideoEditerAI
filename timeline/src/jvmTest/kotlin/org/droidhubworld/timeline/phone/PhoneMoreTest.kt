@@ -17,10 +17,10 @@ class PhoneMoreTest {
     private fun Desk.chip(x: Float, by: Float = 0f) { if (by != 0f) wheel(200f, near("Color wheels", -2f), by); click(x, near("Color wheels", -2f)); wait(300) }
 
     @Test fun tour() = desk(t, w = 390, h = 844) {
-        more(); click(142f, near("Hello friends", -34f)); save("m12-presets")
+        more(); click(142f, near("Cinematic Vlog", -30f)); save("m12-presets")
         check("preset laga", now.clips[0].preset == "preset:cinematic", now.clips[0])
         chip(119f); save("m12-curves")
-        drag(195f, near("dhol", -5f), 195f, near("Hello friends", 5f)); check("curve bana", now.clips[0].grade.isNotEmpty(), now.clips[0].grade)
+        drag(195f, near("Done", 180f), 195f, near("Done", 150f)); check("curve bana", now.clips[0].grade.isNotEmpty(), now.clips[0].grade)
         chip(207f); save("m12-wheels")
         chip(299f); save("m12-markers")
         chip(336f, 900f); save("m12-multicam"); chip(232f); save("m12-compound"); chip(126f); save("m12-text"); check("aam soochi me Video scopes nahi", listOf(false, true).none { place("Video scopes", last = it)?.center?.y?.let { y -> y < 700f } == true })

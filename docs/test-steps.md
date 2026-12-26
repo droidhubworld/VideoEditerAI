@@ -333,6 +333,80 @@
 
 ---
 
+## B9 · Opacity, Volume, Speed, Adjust और Keyframe के छोटे popup
+- **समूह:** आसान menu (user, 26 दिसंबर रात)
+- **कहाँ:** Clip या overlay चुनें → Opacity / Volume / Speed / Adjust / Keyframe
+- **पहले:** आवाज़ वाली दो video clip
+- **क़दम:**
+  1. पाँचों popup बारी-बारी खोलें। हर एक खुला रखकर timeline को बाएँ-दाएँ खिसकाएँ।
+  2. Volume में Fade In चुनकर ruler खिसकाएँ, फिर Mute और Reset दबाएँ।
+  3. Adjust में Contrast बदलें। उसके नाम के आगे "•" आना चाहिए। Apply to all चालू करें, फिर बंद करें।
+  4. Speed में Normal, Preset और Curve तीनों चलाएँ।
+  5. Keyframe में ＋ ◇ दबाएँ, timeline आगे खिसकाएँ, Scale बदलें, फिर Graphs में चाल चुनें। ◀ ▶ से ◆ के बीच जाएँ।
+  6. Keyframe → Volume में timeline के अलग-अलग पल पर आवाज़ बदलें।
+  7. Opacity या Volume खुला रखकर clip का किनारा काटें, फिर मान बदलें।
+- **दिखना चाहिए:** Timeline कभी न ढके। Tab और Reset सबसे नीचे रहें। Volume tab में timeline पर आवाज़ के ◆ दिखें। काटा हुआ किनारा मान बदलने पर वापस न आए। ✕ से सब पहले जैसा।
+- **Export:** हाँ, क़दम 5 और 6 के बाद
+- **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:10 को install)
+- **Test:** `PhoneSoundTest.trimWhileOpen`, `PhoneSoundTest.volume`, `PhoneSoundTest.speed`, `PhoneSheetTest.adjustAndOpacity`, `PhoneProTest.keyWorks`, `PhoneMiniTest`
+
+---
+
+## B10 · Filters, Effects, Animation और Transitions के छोटे popup
+- **समूह:** आसान menu (user, 26 दिसंबर रात)
+- **कहाँ:** Clip या overlay चुनें → Filters / Effects / Animation / Transitions; कुछ चुना न हो तो मुख्य पट्टी का Effects भी
+- **पहले:** दो video clip
+- **क़दम:**
+  1. चारों popup बारी-बारी खोलें। तस्वीरों की क़तार बाएँ-दाएँ खिसकाएँ, फिर timeline भी खिसकाएँ।
+  2. Filters में Warm चुनें, नीचे Intensity दबाकर ruler खिसकाएँ, फिर Reset दबाएँ।
+  3. Effects में "Flash & beat" की क़तार आख़िर तक खिसकाकर Earthquake चुनें। फिर Speed / Intensity बदलें।
+  4. Animation में In और Out अलग-अलग चुनें, फिर Combo चुनें।
+  5. दूसरी clip पर Transitions में Dissolve चुनें, फिर Duration बदलें।
+  6. Filters खुला रखकर timeline पर दूसरी clip दबाएँ।
+  7. Animation खुला रखकर clip का किनारा काटें, फिर दूसरी animation चुनें।
+- **दिखना चाहिए:** Timeline न ढके। हर animation का नाम दिखे। Intensity और Duration का tab कुछ चुनने पर ही आए। क़दम 6 में popup बंद हो और पहली clip का filter बना रहे। क़दम 7 में कटा किनारा वापस न आए।
+- **Export:** नहीं (रूप वही, सिर्फ़ popup बदला)
+- **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:22 को install)
+- **Test:** `PhoneSheetTest.filters`, `effects`, `animation`, `transitions`, `switchClipWhileOpen`; `PhoneFxTest`
+
+---
+
+## B11 · बाक़ी सब popup में timeline खुली
+- **समूह:** आसान menu (user, 26 दिसंबर रात)
+- **कहाँ:** मुख्य पट्टी के Text, Sound, Overlay, Sticker, Captions, Voiceover, BG, Ratio, Beats, More tools; clip के Titles, Reverse, Replace, Rearrange, Audio cleanup, Voice effects, Extract audio, Presets
+- **पहले:** दो video clip, एक overlay, एक voiceover
+- **क़दम:**
+  1. हर popup बारी-बारी खोलें। हर एक खुला रखकर timeline को बाएँ-दाएँ खिसकाएँ।
+  2. Overlay → Transform में Size, Rotation, Left / right और Up / down बदलें, फिर Mirror दबाएँ।
+  3. Overlay → Mask में Circle चुनें और Feather बदलें।
+  4. Voiceover खोलें। Record का गोल button बिना खिसकाए दिखना चाहिए। एक record करें।
+  5. Text में लिखते समय (keyboard खुला) देखें कि text और preview दोनों दिखते हैं।
+  6. Overlay खुला रखकर timeline पर main clip दबाएँ।
+  7. Reverse खुला रखकर clip का किनारा काटें।
+  8. कोई भी popup खुला रखकर timeline का Add दबाएँ और clip जोड़ें।
+- **दिखना चाहिए:** Timeline हर popup के ऊपर दिखे। लंबा popup अपने अंदर ऊपर-नीचे खिसके। क़दम 6, 7 और 8 में popup का काम बचा रहे और popup बंद हो; काटा किनारा और नई clip बनी रहे।
+- **Export:** नहीं
+- **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:50 को install)
+- **Test:** `PhoneMiniTest.timelineStaysOpen`, `PhoneLayerTest`, `PhoneAudioTest`, `PhoneTextTest`, `PhoneProTest`
+
+---
+
+## B12 · Crop, Rotate और Remove background में clip की पट्टी
+- **समूह:** आसान menu (user, 26 दिसंबर रात)
+- **कहाँ:** Clip चुनें → Crop / Rotate / Remove background
+- **पहले:** एक video clip
+- **क़दम:**
+  1. तीनों खोलें। तस्वीरों की पट्टी पर उँगली खिसकाएँ, फिर ▶ दबाएँ।
+  2. Crop में 1:1 चुनें और ruler से zoom बदलें।
+  3. Rotate में ruler से कोण 10° करें, फिर Auto-Level और Reset।
+  4. Remove background → Chroma key में Intensity, Sensitivity और बाक़ी मान बारी-बारी बदलें।
+- **दिखना चाहिए:** पट्टी के साथ preview चले। Popup छोटा रहे और तस्वीर बड़ी। Reset सबसे नीचे।
+- **Export:** हाँ, Crop और Rotate के बाद एक बार
+- **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:50 को install)
+- **Test:** `PhoneSheetTest.crop`, `rotate`, `background`
+
+---
+
 ## C1 · ReelBox (अलग app)
 - **समूह:** ReelBox, branch `claude/relaxed-thompson-p7wwyk` (main में नहीं मिला है)
 - **कहाँ:** Phone पर "ReelBox" app
@@ -346,5 +420,22 @@
   6. वही link दोबारा डालें।
 - **दिखना चाहिए:** Video Download folder में आए, सूची में तस्वीर, account और लंबाई दिखे, आवाज़ .m4a बने, वही post दोबारा न उतरे। Private post पर साफ़ message आए।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी (26 दिसंबर 2026, 22:57 को install; असली Instagram / Facebook page पर पहली बार)। ❌ Instagram: 26 दिसंबर को असली reel पर "Could not read this post"; Instagram बिना login के error page भेजता है. Login जोड़ना है या नहीं, user का फ़ैसला बाक़ी
+- **हाल:** जाँच बाक़ी (26 दिसंबर 2026, 22:57 को install; असली Instagram / Facebook page पर पहली बार)। ❌ Instagram: 26 दिसंबर को असली reel पर "Could not read this post"; Instagram बिना login के error page भेजता है. Login C2 में जोड़ा
 - **Test:** `PostFinderTest`, `FacebookTest` (14 पास, नक़ली page पर)
+
+---
+
+## C2 · ReelBox में Instagram login
+- **समूह:** ReelBox, branch `reelbox-login` (folder `../VideoMaker-reelbox`; commit बाक़ी)
+- **कहाँ:** ReelBox → ऊपर "लॉगिन", या post न खुलने पर संदेश के नीचे वाला "लॉगिन"
+- **पहले:** दूसरा Instagram account (मुख्य account नहीं); वह reel का link जो पहले नहीं उतरा
+- **क़दम:**
+  1. बिना login के link paste करें।
+  2. "लॉगिन" → "आगे बढ़ें" दबाएँ। खुले page के ऊपर `www.instagram.com` लिखा देखें, फिर वहीं login करें।
+  3. Page अपने आप बंद होने पर वही link फिर से पढ़ा जाए। Download दबाएँ।
+  4. App बंद करके फिर खोलें और दूसरा link डालें।
+  5. "लॉगआउट" दबाएँ और link फिर डालें।
+- **दिखना चाहिए:** क़दम 1 में "बिना लॉगिन के नहीं दिखा रहा" और लॉगिन का button, "update" वाला संदेश नहीं। क़दम 3 में झलक और video। क़दम 4 में login बना रहे। क़दम 5 में फिर login माँगे।
+- **Export:** नहीं
+- **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:09 को install); असली login से कभी नहीं चला
+- **Test:** `PostFinderTest.errorPageMeansLogin`, `signedInPage`, `loginGoesOnlyToInstagram`

@@ -40,14 +40,19 @@ internal fun PhoneFilterSheet(
 ) {
     val s = LocalEditorLabels.current
     var tab by remember { mutableStateOf(0) }
+    var side by remember { mutableStateOf(0) }
+    val open = if (filter.isEmpty()) 0 else side
     ToolSheet(s.filterLabel, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
-        SheetChips(s.prop(Prop.PHONE_FILTER_TABS).split(','), tab) { tab = it }
-        SheetAmount(s.intensity, "${(strength * 100).roundToInt()}%", strength, onStrength, enabled = filter.isNotEmpty())
-        SheetGrid(FILTER_TABS[tab], Modifier.weight(1f)) { id, cell ->
-            SheetTile(s.filterNames.getOrElse(Filters.IDS.indexOf(id)) { id }, filter == id, { onPick(id) }, cell) {
-                if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filterColor(id))
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            if (open == 1) RulerPick(listOf(RulerValue(s.intensity, (strength * 100).roundToInt(), 0, 100) { onStrength(it / 100f) }))
+            else {
+                SheetChips(s.prop(Prop.PHONE_FILTER_TABS).split(','), tab) { tab = it }
+                TileRow(FILTER_TABS[tab], filter, tab, { s.filterNames.getOrElse(Filters.IDS.indexOf(it)) { _ -> it } }, onPick = onPick) { id ->
+                    if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filterColor(id))
+                }
             }
         }
+        PopupTabs(listOfNotNull(s.filterLabel, s.intensity.takeIf { filter.isNotEmpty() }), open, { side = it }, s.reset.takeIf { open == 1 }, { onStrength(1f) })
     }
 }
 
@@ -69,23 +74,22 @@ internal fun PhoneEffectsSheet(
     val now = picked.ifEmpty { "none" }
     var tab by remember { mutableStateOf(if (now in Effects.BODY) 2 else if (now in Effects.BEAT) 8 else if (now == "none" || now in Shelves.EFFECTS[0]) 0 else 1) }
     val seconds by rememberInfiniteTransition().animateFloat(0f, 2f, infiniteRepeatable(tween(2000, easing = LinearEasing)))
+    var side by remember { mutableStateOf(0) }
+    val open = if (now == "none") 0 else side
     ToolSheet(s.effects, onCancel, onDone, Modifier.fillMaxHeight(), toggle = if (track) s.prop(Prop.FX_EVERY) else s.applyAll, on = all, onToggle = onAll) {
-        val tabs = FX_ORDER.filter { !track || it != 2 }   // 2 = insaan wale
-        SheetChips(tabs.map { s.prop(Prop.PHONE_FX_TABS).split(',')[it] }, tabs.indexOf(tab)) { tab = tabs[it] }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-            Row(Modifier.fillMaxWidth()) {
-                Text(s.prop(Prop.PHONE_SPEED_INTENSITY), Modifier.weight(1f), color = Mo.Sub, fontSize = 12.sp, maxLines = 1)
-                Text("${(strength * 100).roundToInt()}%", color = if (now != "none") Mo.Text else Mo.Dim, fontSize = 12.sp)
-            }
-            SheetSlider(strength, onStrength, Modifier.fillMaxWidth(), enabled = now != "none")
-        }
-        val shelf = FX_TABS[tab]
-        SheetGrid((Effects.IDS + Effects.MORE + if (track) emptyList() else Effects.BODY).filter { it == "none" || it in shelf }, Modifier.weight(1f)) { id, cell ->
-            val soon = id in Effects.PENDING
-            SheetTile(s.effectName(id), now == id, { if (soon) onSoon() else onPick(id) }, cell, inside = false, dim = soon) {
-                if (id == "none") NoneMark() else if (picture != null) EffectThumb(picture, id, if (Effects.moves(id)) seconds else 0f, false)
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            if (open == 1) RulerPick(listOf(RulerValue(s.prop(Prop.PHONE_SPEED_INTENSITY), (strength * 100).roundToInt(), 0, 100) { onStrength(it / 100f) }))
+            else {
+                val tabs = FX_ORDER.filter { !track || it != 2 }   // 2 = insaan wale
+                SheetChips(tabs.map { s.prop(Prop.PHONE_FX_TABS).split(',')[it] }, tabs.indexOf(tab)) { tab = tabs[it] }
+                val shelf = FX_TABS[tab]
+                TileRow((Effects.IDS + Effects.MORE + if (track) emptyList() else Effects.BODY).filter { it == "none" || it in shelf }, now, tab, { s.effectName(it) }, { it in Effects.PENDING },
+                    { if (it in Effects.PENDING) onSoon() else onPick(it) }) { id ->
+                    if (id == "none") NoneMark() else if (picture != null) EffectThumb(picture, id, if (Effects.moves(id)) seconds else 0f, false)
+                }
             }
         }
+        PopupTabs(listOfNotNull(s.effects, s.prop(Prop.PHONE_SPEED_INTENSITY).takeIf { now != "none" }), open, { side = it }, s.reset.takeIf { open == 1 }, { onStrength(1f) })
     }
 }
 
@@ -97,29 +101,13 @@ internal fun NoneMark() = Canvas(Modifier.size(26.dp)) {
     drawLine(Color.White, Offset(size.width * .22f, size.height * .22f), Offset(size.width * .78f, size.height * .78f), line)
 }
 
+/** Chhota popup: ek ruler; asli timeline upar khuli. ◆ chalane wali patti me. */
 @Composable
 internal fun PhoneOpacitySheet(value: Float, all: Boolean, onAll: (Boolean) -> Unit, onValue: (Float) -> Unit, onCancel: () -> Unit, onDone: () -> Unit) {
     val s = LocalEditorLabels.current
     ToolSheet(s.opacity, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                EdIcon(Icon.Opacity, 16.dp, Mo.Sub)
-                Text(s.prop(Prop.PHONE_OPACITY_LEVEL), color = Mo.Sub, fontSize = 12.sp)
-            }
-            // paardarshi (chaukhane) se safed tak
-            Canvas(Modifier.fillMaxWidth().height(14.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp))) {
-                checker(7.dp.toPx())
-                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White)))
-            }
-            // beech (50%) par chipakta hai; maan ghundi ke neeche
-            Column {
-                SheetSlider(value, { onValue(if (abs(it - .5f) < .025f) .5f else it) }, Modifier.fillMaxWidth(), ticks = 40)
-                // maan ke paas wala nishaan chhupao (wahi do baar na likhe)
-                SheetMarks(listOf(0f to "0%", .5f to "50%", 1f to "100%").filter { abs(it.first - value) > .07f })
-                SheetMarks(listOf(value to "${(value * 100).roundToInt()}%"), strong = true)
-            }
-            SheetPill("↺  " + s.reset, { onValue(1f) }, Modifier.align(Alignment.End))
-        }
+        Column(Modifier.fillMaxWidth().weight(1f)) { RulerPick(listOf(RulerValue(s.opacity, (value * 100).roundToInt(), 0, 100) { onValue(it / 100f) })) }
+        PopupTabs(emptyList(), -1, {}, s.reset, { onValue(1f) })
     }
 }
 
@@ -134,17 +122,24 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.checker(cell: Floa
     }
 }
 
-/** Adjust ki image nahi hai: wahi scroll wali qataar, naye dhanche me. */
+/** Adjust: upar se cheez chuno (badli hui par "•"), neeche ruler. */
 @Composable
 internal fun PhoneAdjustSheet(
     values: Map<String, Double>, ids: List<String>, all: Boolean, onAll: (Boolean) -> Unit,
     onValue: (String, Double) -> Unit, onReset: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
 ) {
     val s = LocalEditorLabels.current
+    fun name(id: String) = s.adjustNames.getOrElse(Adjust.IDS.indexOf(id)) { id }
+    // kisi khaas cheez (Face retouch, Motion blur) ke button se khula ho to wahi chuni hui
+    val start = remember { AdjustAt.id.takeIf { it in ids }?.let(::name).orEmpty() }
+    LaunchedEffect(Unit) { AdjustAt.id = "" }
     ToolSheet(s.adjust, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
-            AdjustBody(values, onValue, ids)
-            SheetPill("↺  " + s.reset, onReset, Modifier.align(Alignment.End).padding(top = 8.dp, end = 8.dp))
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            RulerPick(ids.map { id ->
+                val v = ((values[id] ?: 0.0) * 100).roundToInt()
+                RulerValue(name(id), v, if (id in Adjust.ONE_SIDED) 0 else -100, 100, "", v != 0) { onValue(id, it / 100.0) }
+            }, start)
         }
+        PopupTabs(emptyList(), -1, {}, s.reset, onReset)
     }
 }

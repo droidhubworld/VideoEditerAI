@@ -27,8 +27,8 @@ class PhoneLayerTest {
 
     @Test fun blend() = desk(two, w = 390, h = 844) {
         overlay(); strip(1)
-        click(268f, near("Multiply", -46f)); save("m11-ov-multiply"); check("multiply", now.overlays[0].blend == "multiply", now.overlays[0].blend)
-        click(47f, near("How the overlay mixes with the video", 43f)); check("wapas normal", now.overlays[0].blend == "", now.overlays[0].blend)
+        tile("Multiply"); save("m11-ov-multiply"); check("multiply", now.overlays[0].blend == "multiply", now.overlays[0].blend)
+        tile("Normal"); check("wapas normal", now.overlays[0].blend == "", now.overlays[0].blend)
     }
 
     @Test fun stickerLook() = desk(one, w = 390, h = 844) {
@@ -61,8 +61,8 @@ class PhoneLayerTest {
         save("m7-ov-chroma-on")
         strip(2); click(254f, near("Circle", -43f)); check("gol mask", now.overlays[0].mask.startsWith("circle"), now.overlays[0].mask)
         save("m7-ov-mask-on")
-        strip(3); click(124f, near("Done", 165f)); check("50%", now.overlays[0].opacity == 0.5, now.overlays[0].opacity)
-        strip(5); click(195f, near("Mirror", -2f)); check("mirror", Place.parse(now.overlays[0].place).flipX, now.overlays[0].place)
+        strip(3); tap("50%"); check("50%", now.overlays[0].opacity == 0.5, now.overlays[0].opacity)
+        strip(5); tap("Mirror"); check("mirror", Place.parse(now.overlays[0].place).flipX, now.overlays[0].place)
         done(); save("m7-ov-picked")
         check("ek hi undo", history.past.size == 1, history.past.size)
         check("overlay bana raha", now.overlays.size == 1, now.overlays)
@@ -77,8 +77,8 @@ class PhoneLayerTest {
     }
 
     @Test fun stickerWorks() = desk(one, w = 390, h = 844) {
-        sticker(); click(146f, near("Done", 220f)); wait(300)
-        check("juda", now.overlays.size == 1 && now.overlays[0].source == "sticker:fire", now.overlays)
+        sticker(); click(146f, near("Done", 150f)); wait(300)
+        check("juda", now.overlays.size == 1 && now.overlays[0].source == "sticker:like", now.overlays)
         strip(1); click(240f, near("Pop", -23f)); check("pop", now.overlays[0].animIn == "pop", now.overlays[0])
         wait(1500)
         strip(5); check("hata", now.overlays.isEmpty(), now.overlays)

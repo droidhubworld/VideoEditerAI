@@ -23,7 +23,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.droidhubworld.timeline.host.EditorLabels
 import org.droidhubworld.timeline.host.LocalEditorLabels
+import org.droidhubworld.timeline.host.Prop
+import org.droidhubworld.timeline.host.prop
 import org.droidhubworld.timeline.model.ClipAnim
 
 private const val COLUMNS = 5
@@ -95,6 +98,31 @@ internal fun AnimationSheet(
                 }
             }
         }
+    }
+}
+
+/** `Prop.ANIM_NAMES` ka kram: `ClipAnim.IN_OUT`, phir `COMBO` (test ginti dekhta hai). */
+internal fun animationName(s: EditorLabels, id: String) = if (id.isEmpty()) s.keyNone else s.prop(Prop.ANIM_NAMES).split(',').getOrElse((ClipAnim.IN_OUT + ClipAnim.COMBO).indexOf(id)) { id }
+
+/** Phone: wahi chalti tiles ek khisakti qataar me, timeline upar khuli; In / Out / Combo sabse neeche. */
+@Composable
+internal fun PhoneAnimationSheet(
+    picture: ImageBitmap?, animIn: String, animOut: String, all: Boolean, onAll: (Boolean) -> Unit,
+    onPick: (animIn: String, animOut: String) -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
+) {
+    val s = LocalEditorLabels.current
+    val combo = animIn.startsWith("c_")
+    var tab by remember { mutableStateOf(if (combo) 2 else if (animIn.isEmpty() && animOut.isNotEmpty()) 1 else 0) }
+    val seconds = rememberInfiniteTransition().animateFloat(0f, 2f, infiniteRepeatable(tween(2000, easing = LinearEasing)))
+    ToolSheet(s.animation.replace('\n', ' '), onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
+        Box(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
+            TileRow(listOf("") + if (tab == 2) ClipAnim.COMBO else ClipAnim.IN_OUT, when (tab) { 0 -> if (combo) "" else animIn; 1 -> animOut; else -> if (combo) animIn else "" }, tab, { animationName(s, it) },
+                // In / Out chuno to Combo hatta hai, Combo chuno to In / Out
+                onPick = { id -> when (tab) { 0 -> onPick(id, if (combo) "" else animOut); 1 -> onPick(if (combo) "" else animIn, id); else -> onPick(id, "") } }) { id ->
+                if (id.isEmpty()) NoneMark() else if (picture != null) AnimThumb(picture, id, tab, seconds)
+            }
+        }
+        PopupTabs(listOf(s.tabIn, s.tabOut, s.tabCombo), tab, { tab = it }, s.reset.takeIf { animIn.isNotEmpty() || animOut.isNotEmpty() }, { onPick("", "") })
     }
 }
 

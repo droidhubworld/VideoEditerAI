@@ -139,29 +139,11 @@ private fun RecordPane(desk: SoundDesk, link: AudioLink) {
         }
     }
 
-    PaneCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(s.prop(Prop.AU_PROMPTER), Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
-            if (prompter.shown) Text(s.prop(Prop.AU_EDIT), Modifier.clickable { prompter.editing = true }.padding(horizontal = 8.dp, vertical = 6.dp), color = Mo.Pick, fontSize = 12.sp, maxLines = 1)
-            SheetPill(if (prompter.shown) "ON" else s.prop(Prop.AU_OFF), { prompter.shown = !prompter.shown; prompter.settings = false }, on = prompter.shown)
-        }
-        if (prompter.shown && !session.recording) {
-            // 1.0x = pehle wali raftaar
-            val speed = (prompter.speed * 110f + 8f) / 35.5f
-            SheetAmount(s.prop(Prop.AU_SCROLL), "${TimelineModel.round1(speed.toDouble())}x", (speed - 0.5f) / 1.5f, { prompter.speed = ((0.5f + it * 1.5f) * 35.5f - 8f) / 110f })
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(s.prop(Prop.AU_TEXT_SIZE), Modifier.weight(1f), color = Mo.Sub, fontSize = 12.sp, maxLines = 1)
-                val sizes = listOf(16f, 20f, 26f)
-                s.prop(Prop.AU_SIZES).split(',').forEachIndexed { i, name -> PaneChip(name, prompter.size == sizes[i]) { prompter.size = sizes[i] } }
-            }
-        }
-    }
-
-    PaneCard {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // samay aur lehar ek qataar me, uske neeche record ka button: khulte hi dono dikhein
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${(tenths / 600).toString().padStart(2, '0')}:${(tenths / 10 % 60).toString().padStart(2, '0')}.${tenths % 10}",
-                color = Mo.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Canvas(Modifier.fillMaxWidth().height(24.dp)) {
+                color = Mo.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Canvas(Modifier.weight(1f).height(24.dp)) {
                 val step = size.width / 48
                 for (i in 0 until 48) {
                     val level = levels.getOrNull(i) ?: 0f
@@ -170,7 +152,6 @@ private fun RecordPane(desk: SoundDesk, link: AudioLink) {
                     drawLine(if (i < levels.size) Mo.Pick else PaneEdge, Offset(x, size.height / 2 - half), Offset(x, size.height / 2 + half), 2.dp.toPx(), StrokeCap.Round)
                 }
             }
-        }
     }
 
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -197,6 +178,24 @@ private fun RecordPane(desk: SoundDesk, link: AudioLink) {
         }
     }
     Text(s.prop(if (session.recording) Prop.AU_TAP_STOP else Prop.AU_RECORD), Modifier.fillMaxWidth(), color = Mo.Sub, fontSize = 11.sp, textAlign = TextAlign.Center)
+    PaneCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(s.prop(Prop.AU_PROMPTER), Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
+            if (prompter.shown) Text(s.prop(Prop.AU_EDIT), Modifier.clickable { prompter.editing = true }.padding(horizontal = 8.dp, vertical = 6.dp), color = Mo.Pick, fontSize = 12.sp, maxLines = 1)
+            SheetPill(if (prompter.shown) "ON" else s.prop(Prop.AU_OFF), { prompter.shown = !prompter.shown; prompter.settings = false }, on = prompter.shown)
+        }
+        if (prompter.shown && !session.recording) {
+            // 1.0x = pehle wali raftaar
+            val speed = (prompter.speed * 110f + 8f) / 35.5f
+            SheetAmount(s.prop(Prop.AU_SCROLL), "${TimelineModel.round1(speed.toDouble())}x", (speed - 0.5f) / 1.5f, { prompter.speed = ((0.5f + it * 1.5f) * 35.5f - 8f) / 110f })
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(s.prop(Prop.AU_TEXT_SIZE), Modifier.weight(1f), color = Mo.Sub, fontSize = 12.sp, maxLines = 1)
+                val sizes = listOf(16f, 20f, 26f)
+                s.prop(Prop.AU_SIZES).split(',').forEachIndexed { i, name -> PaneChip(name, prompter.size == sizes[i]) { prompter.size = sizes[i] } }
+            }
+        }
+    }
+
     PaneCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(s.prop(Prop.AU_MUTE_VIDEO), Modifier.weight(1f).padding(end = 6.dp), color = Mo.Text, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2)
@@ -274,8 +273,10 @@ private fun EnhancePane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice)
         }
     }
     Working(busy)
-    RulerRow(s.prop(Prop.AU_NOISE), "$noise%", noise / 100f, "0%", "100%") { noise = (it * 100).roundToInt(); touched = true }
-    RulerRow(s.prop(Prop.AU_CLARITY), "$clarity%", clarity / 100f, "0%", "100%") { clarity = (it * 100).roundToInt(); touched = true }
+    RulerPick(listOf(
+        RulerValue(s.prop(Prop.AU_NOISE), noise, 0, 100) { noise = it; touched = true },
+        RulerValue(s.prop(Prop.AU_CLARITY), clarity, 0, 100) { clarity = it; touched = true },
+    ))
     // Studio, Warm, Podcast, Crisp
     val presets = listOf(listOf(0, 0, 1, 2, 1), AudioFx.EQ_PRESETS[4], AudioFx.EQ_PRESETS[1], AudioFx.EQ_PRESETS[3])
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -303,14 +304,10 @@ private fun VolumePane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice) 
         now.commit(desk, next)
         desk.target = next.voices.indexOf(mine)
     }
-    PaneCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            EdIcon(if (voice.volume == 0.0) Icon.Mute else Icon.Speaker, 18.dp, Mo.Text)
-            Text(s.volumeLabel.replace('\n', ' '), Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp)
-            Text("${(voice.volume * 100).roundToInt()}%", color = Mo.Pick, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        }
-        SheetSlider((voice.volume / Loudness.MAX).toFloat(), { volume((it * Loudness.MAX * 100).roundToInt() / 100.0) }, Modifier.fillMaxWidth(), ticks = 20)
-        SheetMarks(listOf(0f to "0%", 0.5f to "100%", 1f to "200%"))
+    PaneHead(s.volumeLabel.replace('\n', ' '))
+    Ruler((voice.volume * 100).roundToInt(), 0, (Loudness.MAX * 100).roundToInt(), 7f, { "$it%" }, { it % 10 == 0 }) { volume(it / 100.0) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(s.mute + " 0%" to 0.0, "100%" to 1.0, "150%" to 1.5, "200%" to 2.0).forEach { (name, value) -> PaneChip(name, voice.volume == value) { volume(value) } }
     }
     TunePane(voice.sound, (link.time - voice.start).coerceIn(0.0, voice.duration), { link.onSeek(voice.start + it.coerceIn(0.0, maxOf(0.0, voice.duration - 0.02))) }) { step, edit ->
         val next = now.history.present.withTune(2, at, edit)
@@ -327,9 +324,6 @@ private fun VolumePane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice) 
             if (ducked) duck(true, desk.duckDb)
         })
     }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(s.mute + " 0%" to 0.0, "100%" to 1.0, "150%" to 1.5, "200%" to 2.0).forEach { (name, value) -> PaneChip(name, voice.volume == value) { volume(value) } }
-    }
 }
 
 @Composable
@@ -339,14 +333,10 @@ private fun SpeedPane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice) {
     val tempo = AudioFx.parse(voice.original, voice.effects).tempo
     var speed by remember(tempo) { mutableStateOf(tempo) }
     LaunchedEffect(speed) { if (speed != tempo) { delay(700); apply { it.copy(tempo = speed) } } }
-    PaneCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            EdIcon(Icon.Gauge, 18.dp, Mo.Text)
-            Text(s.prop(Prop.AU_SPEED), Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
-            Text("${speed}x", color = Mo.Pick, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        }
-        SheetSlider(((speed - 0.5) / 1.5).toFloat(), { speed = TimelineModel.round1(0.5 + it * 1.5) }, Modifier.fillMaxWidth(), ticks = 15)
-        SheetMarks(listOf(0f to "0.5x", 0.333f to "1x", 1f to "2x"))
+    PaneHead(s.prop(Prop.AU_SPEED))
+    Ruler((speed * 10).roundToInt(), 5, 20, 14f, { "${it / 10.0}x" }, { it % 5 == 0 }) { speed = it / 10.0 }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(0.8, 1.0, 1.2, 1.5).forEach { x -> PaneChip("${x}x", speed == x) { speed = x } }
     }
     Working(busy)
     PaneCard {
@@ -355,9 +345,6 @@ private fun SpeedPane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice) {
             val tape = AudioFx.parse(voice.original, voice.effects).tape
             SheetPill(if (tape) s.prop(Prop.AU_OFF) else "ON", { if (tempo == 1.0) link.host.message(s.prop(Prop.TN_TAPE_FIRST)) else apply { it.copy(tape = !it.tape) } }, on = !tape)
         }
-    }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(0.8, 1.0, 1.2, 1.5).forEach { x -> PaneChip("${x}x", speed == x) { speed = x } }
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
         Text(s.prop(Prop.AU_DURATION), Modifier.weight(1f), color = Mo.Sub, fontSize = 12.sp)
@@ -374,6 +361,13 @@ private fun FadePane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice) {
         now.commit(desk, t.copy(voices = t.voices.mapIndexed { i, v -> if (i == at) change(v) else v }))
         desk.target = at
     }
+    RulerPick(listOf(
+        RulerValue(s.fadeIn, (voice.fadeIn * 10).roundToInt(), 0, 30, show = { "${it / 10.0}s" }) { k -> fade { it.copy(fadeIn = k / 10.0) } },
+        RulerValue(s.fadeOut, (voice.fadeOut * 10).roundToInt(), 0, 30, show = { "${it / 10.0}s" }) { k -> fade { it.copy(fadeOut = k / 10.0) } },
+    ))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        s.prop(Prop.AU_CURVES).split(',').forEachIndexed { i, name -> PaneChip(name, i == voice.fade) { fade { it.copy(fade = i) } } }
+    }
     PaneCard {
         Canvas(Modifier.fillMaxWidth().height(56.dp)) {
             val length = voice.duration.coerceAtLeast(SHORT)
@@ -384,11 +378,6 @@ private fun FadePane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice) {
             drawPath(Path().apply { moveTo(0f, bottom); (0..16).forEach { lineTo(into * it / 16, y(it / 16f)) }; (16 downTo 0).forEach { lineTo(size.width - out * it / 16, y(it / 16f)) } },
                 Mo.Pick, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         }
-    }
-    RulerRow(s.fadeIn, "${TimelineModel.round1(voice.fadeIn)}s", (voice.fadeIn / 3).toFloat(), "0s", "3s") { k -> fade { it.copy(fadeIn = TimelineModel.round1(k * 3.0)) } }
-    RulerRow(s.fadeOut, "${TimelineModel.round1(voice.fadeOut)}s", (voice.fadeOut / 3).toFloat(), "0s", "3s") { k -> fade { it.copy(fadeOut = TimelineModel.round1(k * 3.0)) } }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        s.prop(Prop.AU_CURVES).split(',').forEachIndexed { i, name -> PaneChip(name, i == voice.fade) { fade { it.copy(fade = i) } } }
     }
 }
 

@@ -324,21 +324,10 @@ private fun Words(line: Int, item: TextItem, fresh: Boolean, change: ((TextItem)
 }
 
 @Composable
-private fun RoundKey(mark: String, back: Color, ink: Color, onClick: () -> Unit) =
-    Box(Modifier.size(34.dp).clip(CircleShape).background(back).clickable(onClick = onClick), contentAlignment = Alignment.Center) { Text(mark, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
-
-@Composable
 internal fun PhoneAddTextSheet(line: Int, item: TextItem, fresh: Boolean, change: ((TextItem) -> TextItem) -> Unit, soon: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit) {
-    RegisterDismiss(onDone)
     val s = LocalEditorLabels.current
     var tab by remember { mutableStateOf(1) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Mo.Surface).pointerInput(Unit) { }) {
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Mo.Dim))
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CloseCircle(onCancel)
-            Text(s.prop(Prop.TX_ADD), Modifier.weight(1f), color = Mo.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            RoundKey("✓", Mo.Pick, Color.Black, onDone)
-        }
+    ToolSheet(s.prop(Prop.TX_ADD), onCancel, onDone, Modifier.fillMaxHeight()) {
         Words(line, item, fresh, change)
         PaneTabs(s.prop(Prop.TX_TABS).split(','), tab, spread = false) { tab = it }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
@@ -355,6 +344,7 @@ internal fun PhoneAddTextSheet(line: Int, item: TextItem, fresh: Boolean, change
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))   // khisakne wali qataar parde ke kinare se upar
     }
 }
 

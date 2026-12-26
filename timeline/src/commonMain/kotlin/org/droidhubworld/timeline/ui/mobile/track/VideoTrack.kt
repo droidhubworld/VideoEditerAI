@@ -91,7 +91,7 @@ private fun ClipBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, c: Clip, 
         }
         if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
         VolumeLine(c.sound, geo.pps, c.duration, part.cut)
-        if (on) KeyMarks(marksOf(c.keys, c.mask), geo.pps, start, time, part.cut)
+        if (on) KeyMarks(marksOf(c.keys, c.mask, c.sound), geo.pps, start, time, part.cut)
         if (on) Text("${TimelineModel.round1(c.duration)}s" + if (c.curve.isNotEmpty()) " · ∿ ${TimelineModel.round1(c.speed)}x" else if (c.speed != 1.0) " · ${c.speed}x" else "",
             Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000)).padding(horizontal = 8.dp, vertical = 2.dp), color = Color.White, fontSize = 11.sp)
     }

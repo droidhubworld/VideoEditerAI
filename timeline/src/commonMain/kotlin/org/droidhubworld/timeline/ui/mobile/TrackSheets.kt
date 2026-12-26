@@ -98,6 +98,21 @@ internal fun PhoneTracksSheet(desk: ProDesk, link: ProLink) {
     val aim = link.aim
     ToolSheet(s.prop(Prop.TK_TITLE), { now.cancel(desk) }, { desk.close() }, extra = { PaneChip("＋ " + s.prop(Prop.TK_ADD), true, Modifier.widthIn(min = 86.dp)) { now.addLayer() } }) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
+            if (aim == null) PaneHead(s.prop(Prop.TK_NONE))
+            else {
+                // blend sirf upar rakhi cheez par: mukhya clip ke neeche kuch nahi hota
+                if (aim.first == 1) SheetChips(s.prop(Prop.LY_BLENDS).split(','), maxOf(0, Blend.IDS.indexOf(t.overlays[aim.second].blend))) { i ->
+                    val at = now.history.present
+                    now.step(desk, at.copy(overlays = at.overlays.mapIndexed { k, o -> if (k == aim.second) o.copy(blend = Blend.IDS[i]) else o }))
+                }
+                val local = t.span(aim)?.let { (from, length) -> (link.time - from).coerceIn(0.0, length) } ?: 0.0
+                val (keys, plain) = if (aim.first == 1) t.overlays[aim.second].let { it.keys to it.opacity } else t.clips[aim.second].let { it.keys to it.opacity }
+                val value = plain * Keys.value(Keys.parse(keys), local).alpha
+                Row(Modifier.fillMaxWidth().padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { PaneAmount(s.opacity, value, 0.0..1.0, "${(value * 100).roundToInt()}%") { v -> now.commit(desk, now.history.present.withOpacity(aim, (v * 100).roundToInt() / 100.0, local)) } }
+                    SheetPill("↺ " + s.reset, { now.step(desk, now.history.present.withOpacity(aim, 1.0, local)) })
+                }
+            }
             val starts = TimelineModel.starts(t)
             val words = t.clips.mapIndexedNotNull { i, c -> if (c.texts.isEmpty()) null else Block(starts[i], starts[i] + c.duration, false, { now.onSeek(starts[i] + .01) }) {
                 Text(c.texts.joinToString(" · ") { it.text }, Modifier.fillMaxSize().background(Color(0xFF4F46C8)).padding(horizontal = 6.dp, vertical = 8.dp), color = Color.White, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -117,21 +132,6 @@ internal fun PhoneTracksSheet(desk: ProDesk, link: ProLink) {
                 }
             }
             Track("V1", rows[2], Icon.Film, aim?.first == 0) { m -> Lane(0.0, total, 34.dp, clipBlocks(link, 0.0, total), m, link.time) { x -> now.onSeek(x) } }
-            if (aim == null) PaneHead(s.prop(Prop.TK_NONE))
-            else {
-                // blend sirf upar rakhi cheez par: mukhya clip ke neeche kuch nahi hota
-                if (aim.first == 1) SheetChips(s.prop(Prop.LY_BLENDS).split(','), maxOf(0, Blend.IDS.indexOf(t.overlays[aim.second].blend))) { i ->
-                    val at = now.history.present
-                    now.step(desk, at.copy(overlays = at.overlays.mapIndexed { k, o -> if (k == aim.second) o.copy(blend = Blend.IDS[i]) else o }))
-                }
-                val local = t.span(aim)?.let { (from, length) -> (link.time - from).coerceIn(0.0, length) } ?: 0.0
-                val (keys, plain) = if (aim.first == 1) t.overlays[aim.second].let { it.keys to it.opacity } else t.clips[aim.second].let { it.keys to it.opacity }
-                val value = plain * Keys.value(Keys.parse(keys), local).alpha
-                Row(Modifier.fillMaxWidth().padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { PaneAmount(s.opacity, value, 0.0..1.0, "${(value * 100).roundToInt()}%") { v -> now.commit(desk, now.history.present.withOpacity(aim, (v * 100).roundToInt() / 100.0, local)) } }
-                    SheetPill("↺ " + s.reset, { now.step(desk, now.history.present.withOpacity(aim, 1.0, local)) })
-                }
-            }
         }
     }
 }
@@ -171,8 +171,6 @@ internal fun PhoneBeatSheet(desk: ProDesk, link: ProLink) {
     ToolSheet(s.prop(Prop.BT_TITLE), { now.cancel(desk) }, { desk.close() }, toggle = s.prop(Prop.BT_SNAP), on = PhoneFeel.snap, onToggle = { PhoneFeel.snap(host, it) }) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
             val wide = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp)
-            Text(tenths(link.time), Modifier.align(Alignment.CenterHorizontally), color = Mo.Sub, fontSize = 11.sp, maxLines = 1)
-            Lane(from, to, 46.dp, clipBlocks(link, from, to), wide, link.time, PlayheadBlue) { x -> now.onSeek(x) }
             Text(listOfNotNull(s.prop(Prop.BT_TRACK), Beats.perMinute(beats)?.let { "$it BPM" }).joinToString(" · "), Modifier.padding(horizontal = 14.dp).padding(top = 4.dp), color = Mo.Sub, fontSize = 10.sp, maxLines = 1)
             Box(wide) {
                 Lane(from, to, 40.dp, emptyList(), Modifier.fillMaxWidth(), link.time, PlayheadBlue) { x -> now.onSeek(x) }

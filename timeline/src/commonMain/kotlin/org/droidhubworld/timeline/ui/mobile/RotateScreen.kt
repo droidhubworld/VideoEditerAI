@@ -44,7 +44,7 @@ import kotlin.math.*
 private fun signed(degrees: Int) = (degrees % 360).let { if (it > 180) it - 360 else if (it < -180) it + 360 else it }
 
 /** Phone ki sheet: "sab par" ka haal aur apne aap seedha karna. */
-internal class PhoneRotate(val all: Boolean, val onAll: (Boolean) -> Unit, val onLevel: () -> Unit)
+internal class PhoneRotate(val all: Boolean, val onAll: (Boolean) -> Unit, /** Clip ki patti (`ClipStrip`). */ val strip: @Composable () -> Unit, val onLevel: () -> Unit)
 
 /** Sabse paas ka 90° wala kadam. */
 private fun quarterOf(degrees: Int) = signed((degrees / 90.0).roundToInt() * 90)
@@ -137,7 +137,8 @@ internal fun RotateScreen(cropping: Boolean, clip: Clip, shape: Float?, format: 
             if (hint) Text(if (cropping) s.moveHint else s.pinchHint, Modifier.align(Alignment.Center).padding(16.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .7f)).padding(horizontal = 10.dp, vertical = 8.dp),
                 color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (phone != null) phone.strip()
+        else Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clickable(interactionSource = null, indication = null, onClick = onPlay), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(20.dp)) {
                     if (playing) { drawLine(Color.White, Offset(size.width * .3f, size.height * .12f), Offset(size.width * .3f, size.height * .88f), 5.dp.toPx())
@@ -158,19 +159,8 @@ internal fun RotateScreen(cropping: Boolean, clip: Clip, shape: Float?, format: 
                     Turn(s.prop(Prop.PHONE_FLIP_H), place.flipX, Modifier.weight(1f), { flipMark(across = true) }) { change(now.copy(place = Place.parse(now.place).let { it.copy(flipX = !it.flipX) }.write())) }
                     Turn(s.prop(Prop.PHONE_FLIP_V), place.flipY, Modifier.weight(1f), { flipMark(across = false) }) { change(now.copy(place = Place.parse(now.place).let { it.copy(flipY = !it.flipY) }.write())) }
                 }
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-                    Text(s.prop(Prop.PHONE_ANGLE), color = Mo.Sub, fontSize = 12.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            SheetSlider((fine + 45) / 90f, { part -> val v = (part * 90 - 45).roundToInt().let { if (abs(it) <= 1) 0 else it }; change(now.copy(rotate = signed(step + v))) },
-                                Modifier.fillMaxWidth().watchTouch { sliding = it }, ticks = 30, from = .5f)
-                            SheetMarks(listOf(0f to "-45°", .5f to "0°", 1f to "+45°"))
-                        }
-                        Text("$fine°", Modifier.padding(start = 8.dp).widthIn(min = 48.dp).border(1.dp, Color(0xFF3A3A44), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
-                            color = Mo.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
-                    }
-                }
-                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.watchTouch { sliding = it }) { Ruler(fine, -45, 45, 7f, { "$it°" }, { it % 10 == 0 }) { change(now.copy(rotate = signed(step + it))) } }
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     SheetPill(s.prop(Prop.PHONE_AUTO_LEVEL), phone.onLevel, on = false)
                     Spacer(Modifier.weight(1f))
                     SheetPill("↺  " + s.reset, { quarter = 0; change(now.copy(rotate = 0, zoom = 1.0, panX = 0.5, panY = 0.5, place = Place.parse(now.place).copy(flipX = false, flipY = false).write())) })

@@ -117,6 +117,10 @@ internal fun SpeedSheet(
 /** Speed ki oonchai (0 = sabse dheema), log scale par: 1x beech ke aas-paas. */
 private fun height(speed: Double) = (ln(speed / SpeedCurve.SLOWEST) / ln(SpeedCurve.FASTEST / SpeedCurve.SLOWEST)).toFloat()
 
+/** Curve ka chhota chitra (Speed ke Preset). */
+@Composable
+internal fun CurvePicture(curve: String, ink: Color, modifier: Modifier) = Canvas(modifier) { graph(curve, ink) }
+
 private fun DrawScope.graph(curve: String, ink: Color = LINE) {
     listOf(.25f, .5f, .75f).forEach { drawLine(Color(0x22FFFFFF), Offset(0f, size.height * it), Offset(size.width, size.height * it), 1.dp.toPx()) }
     val path = Path()
@@ -141,7 +145,7 @@ private fun Tile(name: String, picked: Boolean, onClick: () -> Unit, draw: DrawS
 
 /** Apni curve: bindu khincho; khali jagah dabao ya "+" se naya bindu, chune hue ko "−" se hatao. */
 @Composable
-internal fun CurveEditor(curve: String, onCurve: (String) -> Unit, ink: Color = LINE, back: Color = TILE, over: @Composable BoxScope.() -> Unit = {}) {
+internal fun CurveEditor(curve: String, onCurve: (String) -> Unit, ink: Color = LINE, back: Color = TILE, high: androidx.compose.ui.unit.Dp = 150.dp) {
     val s = LocalEditorLabels.current
     val points = remember(curve) { SpeedCurve.points(curve) }
     val latest by rememberUpdatedState(points)
@@ -160,7 +164,7 @@ internal fun CurveEditor(curve: String, onCurve: (String) -> Unit, ink: Color = 
         put(list.toMutableList().also { it.add(at, SpeedCurve.Point(u, speed)) })
         return at
     }
-    Box { Canvas(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)).background(back).padding(horizontal = 12.dp).pointerInput(Unit) {
+    Canvas(Modifier.fillMaxWidth().height(high).clip(RoundedCornerShape(10.dp)).background(back).padding(horizontal = 12.dp).pointerInput(Unit) {
         fun near(at: Offset) = latest.indices.minByOrNull { abs(latest[it].u.toFloat() * size.width - at.x) }
             ?.takeIf { abs(latest[it].u.toFloat() * size.width - at.x) < 18.dp.toPx() } ?: -1
         awaitEachGesture {
@@ -188,8 +192,6 @@ internal fun CurveEditor(curve: String, onCurve: (String) -> Unit, ink: Color = 
             val at = Offset(size.width * p.u.toFloat(), size.height * (.9f - .8f * height(p.speed)))
             drawCircle(if (i == picked) Color.White else back, 6.dp.toPx(), at); drawCircle(Color.White, 6.dp.toPx(), at, style = Stroke(2.dp.toPx()))
         }
-    }
-    over()
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         val removable = picked > 0 && picked < points.lastIndex

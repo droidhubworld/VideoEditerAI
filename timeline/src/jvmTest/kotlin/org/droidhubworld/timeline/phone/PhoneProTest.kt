@@ -98,14 +98,14 @@ class PhoneProTest {
         host.picked = listOf("a.srt")
         tool(4); click(288f, near("Upload subtitles", 5f)); wait(300)
         check("file se", now.captions.isNotEmpty() && now.captions[0].start == 0.5, now.captions)
-        cross(403f); check("cross = kuch nahi", now == one && history.past.isEmpty(), now.captions)
+        cross(near("Done")); check("cross = kuch nahi", now == one && history.past.isEmpty(), now.captions)
     }
 
     @Test fun captionLines() = desk(lines, w = 390, h = 844) {
         tool(4); strip(3, 6)
-        click(100f, near("Done", 240f)); wait(300); save("m8-edit-second")
-        click(120f, near("Done", 231f)); type("!"); check("likha", now.captions[2].text.contains("!"), now.captions[2])
-        click(48f, near("Done", 269f)); check("toda", now.captions.size == 4, now.captions)
+        click(120f, near("Welcome to Mumbai", last = true)); wait(400); save("m8-edit-second")
+        click(120f, near("Split", -34f)); type("!"); check("likha", now.captions[1].text.contains("!"), now.captions)
+        click(48f, near("Split")); check("toda", now.captions.size == 4, now.captions)
         save("m8-edit-typed")
     }
 
@@ -133,18 +133,19 @@ class PhoneProTest {
         check("1:1", ExportSettings.parse(now.export).ratio == "1:1" && now.format == "9:16", now.export)
         tap("Fit (whole video)"); wait(500); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
         click(289f, near("Original", -44f)); wait(300); save("m9-ratio-wide"); check("16:9", now.format == "16:9" && now.clips[0].zoom > .95, now.clips[0])
-        cross(502f); check("cross = kuch nahi", now == one && history.past.isEmpty(), now)
+        cross(near("Done")); check("cross = kuch nahi", now == one && history.past.isEmpty(), now)
     }
 
     @Test fun keyWorks() = desk(keyed, w = 390, h = 844) {
         click(232f, 743f); wait(300); click(252f, 498f); wait(400); save("m10-keys")
-        click(103f, near("Scale", 1f)); save("m10-keys-scale")
-        click(195f, near("Done", 185f)); check("naap", Keys.parse(now.clips[0].keys)[0].scale in 1.2..1.8, now.clips[0].keys)
+        tap("Scale"); wait(200); save("m10-keys-scale")
+        ruler(50); check("naap", Keys.parse(now.clips[0].keys)[0].scale in 1.2..1.8, now.clips[0].keys)
         fun ease() = Keys.parse(now.clips[0].keys)[0].ease
+        tap("Graphs"); wait(300)
         for ((name, id) in listOf("Circular" to "circular", "Rebound in" to "reboundin", "Flow 1" to "flow1", "Flow 4" to "flow4")) { tap(name); wait(300); check(name, ease() == id, ease()) }
         save("v11-graphs-flow"); tap("Linear"); wait(300); save("v11-graphs"); check("ek jaisi chaal", ease() == "", now.clips[0].keys)
-        tap("Next ◇ ▶"); click(262f, near("− Remove ◆")); check("hata", Keys.parse(now.clips[0].keys).size == 1, now.clips[0].keys); save("m10-keys-one")
-        cross(462f); check("cross = kuch nahi", now == keyed && history.past.isEmpty(), now)
+        tap("▶"); wait(200); tap("− ◆"); check("hata", Keys.parse(now.clips[0].keys).size == 1, now.clips[0].keys); save("m10-keys-one")
+        cross(near("Done")); check("cross = kuch nahi", now == keyed && history.past.isEmpty(), now)
     }
 
     @Test fun trackWorks() = desk(layered, w = 390, h = 844) {
@@ -164,7 +165,7 @@ class PhoneProTest {
 
     /** Keyframe sheet ka Volume tab. */
     @Test fun volumeKeys() = desk(keyed.copy(clips = listOf(keyed.clips[0].copy(sound = "v=0:1,2:0.3,4:1.5"))), w = 390, h = 844) {
-        click(232f, 743f); wait(300); click(252f, 498f); wait(400); click(300f, near("Rotation", 1f)); wait(300); save("m10-keys-volume")
+        click(232f, 743f); wait(300); click(252f, 498f); wait(400); tap("Volume"); wait(300); save("m10-keys-volume"); val was = now.clips[0].sound; ruler(-20); check("volume badla", now.clips[0].sound != was && now.clips[0].keys == keyed.clips[0].keys, now.clips[0].sound)
     }
 
     /** Do ungli: `a`, `b` se `c`, `d` tak. */

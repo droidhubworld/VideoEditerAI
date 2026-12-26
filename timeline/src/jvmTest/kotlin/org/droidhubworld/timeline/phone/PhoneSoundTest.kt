@@ -32,32 +32,32 @@ class PhoneSoundTest {
 
     @Test fun volume() = desk(two, w = 390, h = 844) {
         pick("Volume"); save("m4-volume")
-        click(300f, near("Fade In", -57f)); click(170f, near("Fade In", 22f))
-        check("tez aur fade", second.volume > 1.2 && second.fadeIn > 1.0 && now.clips[0] == two.clips[0], "${second.volume} ${second.fadeIn}")
-        click(250f, near("Apply to all", -1f)); check("sab par", now.clips[0].volume == second.volume, now.clips[0].volume)
-        click(250f, near("Apply to all", -1f)); check("sab par hataya", now.clips[0].volume == 1.0, now.clips[0].volume)
-        click(40f, near("Mute", -1f)); check("chup", second.volume == 0.0, second.volume)
-        click(338f, near("↺  Reset", -1f)); check("reset", now.clips == two.clips, second)
-        click(300f, near("Fade In", -57f)); click(340f, near("Done", -1f)); check("ek undo", steps == 1 && second.volume > 1.2, steps)
+        ruler(40); tap("Fade In"); wait(100); ruler(20)
+        check("tez aur fade", second.volume > 1.2 && second.fadeIn == 2.0 && now.clips[0] == two.clips[0], "${second.volume} ${second.fadeIn}")
+        click(250f, near("Done")); check("sab par", now.clips[0].volume == second.volume, now.clips[0].volume)
+        click(250f, near("Done")); check("sab par hataya", now.clips[0].volume == 1.0, now.clips[0].volume)
+        tap("Mute"); check("chup", second.volume == 0.0, second.volume)
+        tap("↺  Reset"); check("reset", now.clips == two.clips, second)
+        tap("Volume", last = true); wait(100); ruler(40); click(340f, near("Done", -1f)); check("ek undo", steps == 1 && second.volume > 1.2, steps)
     }
 
     @Test fun cleanup() = desk(two, w = 390, h = 844) {
         host.makes = true
         pick("Audio cleanup"); wait(500); save("m4-cleanup")
         check("khulte hi saaf", second.effects == "clean" && second.original == "b.mp4", "${second.source} ${second.effects}")
-        click(100f, near("Strength", 11f)); wait(1400); check("taaqat badli", second.effects.startsWith("clean:"), second.effects)
-        click(60f, near("Voice clarity", -12f)); wait(400); check("saaf boli", "enhance" in second.effects, second.effects)
+        click(195f - 25 * 7, near("Strength", 48f)); check("ank turant nahi", second.effects == "clean", second.effects); wait(1400); check("taaqat badli", second.effects.startsWith("clean:"), second.effects)
+        tap("Voice clarity"); wait(400); check("saaf boli", "enhance" in second.effects, second.effects)
         click(306f, near("Compare", -1f)); check("asli sunaya", second.source == "b.mp4" && second.effects.isEmpty(), second.source)
         click(306f, near("Compare", -1f)); check("wapas saaf", "enhance" in second.effects, second.effects)
-        click(338f, near("↺  Reset", -12f)); wait(400); check("reset = asli", second.source == "b.mp4" && second.effects.isEmpty(), second.effects)
+        tap("↺  Reset"); wait(400); check("reset = asli", second.source == "b.mp4" && second.effects.isEmpty(), second.effects)
         click(26f, near("Apply to all", -1f)); check("cross", now == two, second)
     }
 
     @Test fun voice() = desk(two, w = 390, h = 844) {
         host.makes = true
         pick("Voice effects"); save("m4-voice")
-        click(147f, near("Deep", -53f)); wait(400); check("deep", second.effects == "deep", second.effects)
-        click(300f, 807f); wait(1400); check("sur", "pitch:" in second.effects && "deep" in second.effects, second.effects)
+        tile("Deep"); wait(400); check("deep", second.effects == "deep", second.effects)
+        tap("Pitch shift"); wait(200); ruler(5, one = true); wait(1400); check("sur", "pitch:" in second.effects && "deep" in second.effects, second.effects)
         click(340f, near("Done", -1f)); check("ek undo", steps == 1 && second.original == "b.mp4", steps)
     }
 
@@ -65,7 +65,18 @@ class PhoneSoundTest {
         pick("Extract audio"); wait(500); save("m4-extract")
         check("alag hui", now.voices.size == 1 && second.volume == 0.0, now.voices)
         click(272f, near("Mute original", -1f)); check("video ki aawaz chaalu", second.volume == 1.0 && now.voices.size == 1, second.volume)
-        click(318f, near("♪ Extracted audio", 7f)); check("wapas", now == two, now)
+        click(338f, near("↺  Undo extract")); check("wapas", now == two, now)
+    }
+
+    /** Popup khula, aur timeline par clip ka daayan kinara kata: maan badalne par kinara wapas nahi aata. */
+    @Test fun trimWhileOpen() {
+        for (name in listOf("Volume", "Speed", "Opacity", "Adjust")) desk(two.copy(clips = listOf(two.clips[0], two.clips[1].copy(duration = 1.5))), w = 390, h = 844) {
+            pick(name); wait(300)
+            val short = now.clips[1].copy(duration = 1.0); history = history.push(now.copy(clips = listOf(now.clips[0], short))); wait(200)
+            if (name == "Speed") { tap("2x", last = false); wait(200); check("2x aadhi lambai", second.speed == 2.0 && second.duration == .5, second); tap("1x", last = false); wait(200); check("1x par kati hui", second.duration == 1.0, second) }
+            else { ruler(-20, one = name == "Opacity"); check("$name: kata hi raha", second.duration == 1.0 && second != short, second) }
+            click(26f, near("Done")); wait(200); check("$name: ✕ se sab wapas", second.duration == 1.5, second)
+        }
     }
 
     @Test fun speed() = desk(two, w = 390, h = 844) {
@@ -79,7 +90,8 @@ class PhoneSoundTest {
         tap("Keep pitch"); check("pitch se smooth nahi hata", Remake.has(second.remade, Remake.SMOOTH) && SoundTune.parse(second.sound).tape, second)
         check("ek hi undo", steps == 1, steps)
         tap("Smooth slow motion"); wait(300); check("wapas asli", second.source == "b.mp4" && second.speed == .5, second)
-        tap("Curve"); save("m4-curve")
+        tap("Preset"); wait(200); save("m4-preset"); tap("Montage"); wait(300); check("montage", second.curve == "montage", second.curve)
+        tap("Curve"); wait(200); save("m4-curve")
         tap("Done"); check("ek undo", steps == 1, steps)
     }
 
@@ -87,7 +99,7 @@ class PhoneSoundTest {
         pick("Reverse"); wait(500); save("m4-reverse")
         check("ulti file", second.source != "b.mp4", second.source)
         click(60f, near("Original order", -1f)); check("asli kram", second.source == "b.mp4", second.source)
-        click(60f, near("Done", 231f)); check("phir ulti", second.source != "b.mp4", second.source)
+        click(60f, near("Original order")); check("phir ulti", second.source != "b.mp4", second.source)
         click(287f, near("Mute audio", -1f)); check("chup", second.volume == 0.0, second.volume)
         click(26f, near("Apply to all", -1f)); check("cross", now == two, second)
     }
@@ -102,10 +114,10 @@ class PhoneSoundTest {
 
     @Test fun rearrange() = desk(two, w = 390, h = 844) {
         pick("Rearrange"); save("m4-order")
-        holdDrag(47f, 660f, 80f); save("m4-order-moved")
+        holdDrag(47f, near("#1 · 0:01", -30f), 80f); save("m4-order-moved")
         check("kram badla", now.clips.map { it.source } == listOf("b.mp4", "a.mp4"), now.clips.map { it.source })
         click(320f, near("↺  Reset order", -2f)); check("pehle wala", now.clips == two.clips, now.clips)
         click(65f, near("⇅  Sort by name", -2f)); check("naam se (pehle hi theek)", now.clips == two.clips, now.clips)
-        holdDrag(47f, 660f, 80f); click(340f, near("Done", -1f)); check("rakha", now.clips[0].source == "b.mp4" && steps == 1, steps)
+        holdDrag(47f, near("#1 · 0:01", -30f), 80f); click(340f, near("Done", -1f)); check("rakha", now.clips[0].source == "b.mp4" && steps == 1, steps)
     }
 }

@@ -68,10 +68,10 @@ internal fun PaneIcon(icon: Icon, onClick: () -> Unit) =
 @Composable
 internal fun PaneStrip(icons: List<Icon>, names: List<String>, on: Int, onPick: (Int) -> Unit) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
-    Row(Modifier.fillMaxWidth().height(56.dp)) {
+    Row(Modifier.fillMaxWidth().height(46.dp)) {
         icons.forEachIndexed { i, icon ->
             Column(Modifier.weight(1f).fillMaxHeight().clickable { onPick(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                EdIcon(icon, 20.dp, if (i == on) Mo.Pick else Mo.Text)
+                EdIcon(icon, 18.dp, if (i == on) Mo.Pick else Mo.Text)
                 Text(names.getOrElse(i) { "" }, color = if (i == on) Mo.Pick else Mo.Sub, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center)
             }

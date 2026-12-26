@@ -50,9 +50,9 @@ class PhoneFxTest {
     @Test fun beatEffects() {
         desk(t, w = 390, h = 844) {
             tap("Effects"); wait(400); tap("Flash & beat"); wait(500); save("v11-fx-beat")
-            for ((name, id) in listOf("Black flash" to "blackflash", "Strobe" to "strobe", "Jitter" to "jitter")) { tap(name); check(name, now.fx.singleOrNull()?.id == id, now.fx) }
+            for ((name, id) in listOf("Black flash" to "blackflash", "Strobe" to "strobe", "Jitter" to "jitter")) { tile(name); check(name, now.fx.singleOrNull()?.id == id, now.fx) }
             tap("Done"); wait(300); check("patti par naam", shows("Jitter · 3.0s"))
         }
-        desk(t, w = 390, h = 844) { click(320f, 744f); tool("Effects"); wait(300); tap("Flash & beat"); tap("Earthquake"); check("clip par", now.clips[0].motion == "quake", now.clips[0].motion) }
+        desk(t, w = 390, h = 844) { click(320f, 744f); tool("Effects"); wait(300); tap("Flash & beat"); tile("Earthquake"); check("clip par", now.clips[0].motion == "quake", now.clips[0].motion) }
     }
 }

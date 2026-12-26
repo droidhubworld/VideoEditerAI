@@ -217,7 +217,8 @@ internal fun CropScreen(
             if (hint) Text(s.moveHint, Modifier.align(Alignment.Center).padding(16.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .7f)).padding(horizontal = 10.dp, vertical = 8.dp),
                 color = Color.White, fontSize = 13.sp)
         }
-        if (video) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (video && phone != null) ClipStrip(host, path, from, length, (pos / maxOf(.1, length)).toFloat(), "${clock(pos / speed)} | ${clock(length / speed)}", playing, { playing = !playing }) { playing = false; pos = it * length }
+        else if (video) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBtn(if (playing) Icon.Pause else Icon.Play, { playing = !playing }, size = 22.dp, tint = Color.White)
             ThinSlider(pos.toFloat(), { playing = false; pos = it.toDouble() }, 0f..maxOf(0.1f, length.toFloat()), Modifier.weight(1f), color = Color.White)
             Text("${clock(pos / speed)} | ${clock(length / speed)}", color = Mo.Dim, fontSize = 12.sp)
@@ -251,18 +252,14 @@ internal fun CropScreen(
                         }
                     }
                 }
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-                    SheetLabel(s.prop(Prop.PHONE_ZOOM), "${(zoom * 10).roundToInt() / 10.0}x")
-                    SheetSlider(((zoom - 1) / 2).toFloat(), { part ->
-                        val z = 1 + 2.0 * part
-                        val (fw, fh) = widest(rect)
-                        val w = fw / z; val h = fh / z
-                        rect = CropRect((rect.x + rect.w / 2 - w / 2).coerceIn(0.0, maxOf(0.0, 1 - w)), (rect.y + rect.h / 2 - h / 2).coerceIn(0.0, maxOf(0.0, 1 - h)), w, h)
-                        seen = rect
-                    }, Modifier.fillMaxWidth())
-                    SheetMarks(listOf(0f to "1.0x", 1f to "3.0x"))
+                Ruler((zoom * 20).roundToInt(), 20, 60, 10f, { "${it / 20.0}x" }, { it % 10 == 0 }) {
+                    val z = it / 20.0
+                    val (fw, fh) = widest(rect)
+                    val w = fw / z; val h = fh / z
+                    rect = CropRect((rect.x + rect.w / 2 - w / 2).coerceIn(0.0, maxOf(0.0, 1 - w)), (rect.y + rect.h / 2 - h / 2).coerceIn(0.0, maxOf(0.0, 1 - h)), w, h)
+                    seen = rect
                 }
-                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (phone.canFill) SheetPill(s.prop(Prop.PHONE_FILL), { fill = !fill }, on = fill)
                     Spacer(Modifier.weight(1f))
                     SheetPill("↺  " + s.reset, { rect = CropRect(); picked = "original"; fill = false; settle++ })

@@ -155,8 +155,25 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         val node = scene.semanticsOwners.toList().asReversed().firstNotNullOfOrNull { walk(it.unmergedRootSemanticsNode) } ?: return null
         return Rect(node.positionInRoot, Size(node.size.width.toFloat(), node.size.height.toFloat()))
     }
+    /** Popup ki khisakti qataar se dabba: na dikhe to qataar aage khiskao. */
+    fun tile(name: String) {
+        fun at() = place(name, last = true)?.takeIf { it.center.x in 12f..scene.constraints.maxWidth - 12f }
+        for (k in 0..14) { if (at() != null) break; wheel(200f, near("Done", 115f), 16f) }
+        val r = at() ?: error("'$name' qataar me nahi"); click(r.center.x, r.center.y - 30)
+    }
+    /** Chhote popup ka ruler `by` ank aage: dabane par utna hi khiskata hai (7 dp = 1). `one` = popup me ek hi maan (upar naam ki qataar nahi). */
+    fun ruler(by: Int, one: Boolean = false) {
+        var left = by; val y = near("Done", if (one) 68f else 90f)
+        while (left != 0) { val k = left.coerceIn(-25, 25); click(195f + k * 7f, y); left -= k }
+    }
     /** Popup ke andar ki unchai naam se: `text` wali line se `by` neeche. Popup upar-neeche khiske to bhi sahi jagah. */
-    fun near(text: String, by: Float = 0f) = (place(text) ?: error("'$text' popup me nahi")).center.y + by
+    fun near(text: String, by: Float = 0f, last: Boolean = false): Float {
+        fun at() = (place(text, last) ?: error("'$text' popup me nahi")).center.y + by
+        // popup chhota hai: cheez neeche chhupi ho to panna khiskao (sabse neeche ki pakki patti khisakti nahi, wahin rahti hai)
+        val done = place("Done")?.center?.y ?: return at(); val floor = scene.constraints.maxHeight - 60f
+        for (k in 0..14) { val was = at(); if (was in done - 20f..floor) break; wheel(200f, done + 110f, 0f, if (was > floor) 4f else -4f); if (at() == was) break }
+        return at()
+    }
     fun shows(text: String) = place(text) != null
     /** Likhe hue naam par dabao; aadi patti me chhupa ho to pehle khiskao. */
     fun tap(text: String, last: Boolean = false) {

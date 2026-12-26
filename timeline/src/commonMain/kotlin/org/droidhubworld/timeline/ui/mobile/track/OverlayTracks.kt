@@ -95,7 +95,7 @@ private fun OverlayBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, o: Ove
         }
         if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
         VolumeLine(o.sound, geo.pps, o.duration, part.cut)
-        if (on) KeyMarks(marksOf(o.keys, o.mask), geo.pps, o.start, time, part.cut)
+        if (on) KeyMarks(marksOf(o.keys, o.mask, o.sound), geo.pps, o.start, time, part.cut)
     }
     // video clip jaise hi kinare
     if (on) listOf(LEFT to left - HANDLE, RIGHT to left + w).forEach { (mode, at) -> key(mode) {

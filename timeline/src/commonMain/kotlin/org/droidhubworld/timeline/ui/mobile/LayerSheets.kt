@@ -261,8 +261,10 @@ private fun ChromaPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Ov
     }
     Spacer(Modifier.height(6.dp))
     fun amount(edit: (ChromaKey) -> ChromaKey) = latest { o -> ChromaKey.parse(o.chroma)?.let { o.copy(chroma = edit(it).encode()) } ?: o }
-    SheetAmount(s.prop(Prop.LY_STRENGTH), "${key?.intensity ?: 0}%", (key?.intensity ?: 0) / 100f, { v -> amount { it.copy(intensity = (v * 100).roundToInt()) } }, enabled = key != null)
-    SheetAmount(s.prop(Prop.LY_SOFT), "${key?.edgeBlur ?: 0}%", (key?.edgeBlur ?: 0) / 100f, { v -> amount { it.copy(edgeBlur = (v * 100).roundToInt()) } }, enabled = key != null)
+    if (key != null) RulerPick(listOf(
+        RulerValue(s.prop(Prop.LY_STRENGTH), key.intensity, 0, 100) { v -> amount { it.copy(intensity = v) } },
+        RulerValue(s.prop(Prop.LY_SOFT), key.edgeBlur, 0, 100) { v -> amount { it.copy(edgeBlur = v) } },
+    ))
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) { SheetPill(s.prop(Prop.LY_FINE), { link.eyedropper() }) }
 }
 
@@ -281,7 +283,6 @@ private val BLEND_BACK = androidx.compose.ui.graphics.Brush.linearGradient(listO
 private fun BlendPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Overlay) -> Unit) {
     val s = LocalEditorLabels.current
     val picture = rememberOverlayPicture(link.host, link.history.present, layer.source, layer.from)
-    PaneHead(s.prop(Prop.LY_BLEND_SUB))
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         s.prop(Prop.LY_BLENDS).split(',').forEachIndexed { i, name ->
             SheetTile(name, i == maxOf(0, Blend.IDS.indexOf(layer.blend)), { change { it.copy(blend = Blend.IDS[i]) } }, Modifier.width(66.dp), inside = false) {
@@ -294,8 +295,8 @@ private fun BlendPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Ove
             }
         }
     }
-    Spacer(Modifier.height(8.dp))
-    SheetAmount(s.opacity, "${percent(layer.opacity)}%", layer.opacity.toFloat(), { v -> change { it.copy(opacity = percent(v.toDouble()) / 100.0) } })
+    PaneHead(s.opacity)
+    Ruler(percent(layer.opacity), 0, 100, 7f, { "$it%" }, { it % 10 == 0 }) { v -> change { it.copy(opacity = v / 100.0) } }
 }
 
 /** `Mask.SHAPES` ke kram me nahi: design wale pehle. 0 = koi nahi. */
@@ -307,7 +308,6 @@ private fun MaskPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Over
     val local = (link.time - layer.start).coerceIn(0.0, layer.duration)
     val mask = MaskKeys.at(layer.mask, local)
     val names = s.maskNames.split(',')
-    PaneHead(s.prop(Prop.LY_SHAPE))
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SHAPE_ORDER.forEach { shape ->
             val on = (mask?.shape ?: "") == shape
@@ -318,10 +318,7 @@ private fun MaskPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Over
     }
     Spacer(Modifier.height(6.dp))
     fun edit(set: (Mask) -> Mask) = change { o -> MaskKeys.at(o.mask, local)?.let { o.copy(mask = MaskKeys.put(o.mask, local, set(it).write())) } ?: o }
-    SheetAmount(s.prop(Prop.PHONE_FEATHER), "${percent(mask?.feather ?: 0.0)}%", (mask?.feather ?: 0.0).toFloat(), { v -> edit { it.copy(feather = percent(v.toDouble()) / 100.0) } }, enabled = mask != null)
-    if (mask != null) MaskCorner(mask) { new -> edit { new } }
-    MaskTurn(mask?.turn ?: 0.0, mask != null) { v -> edit { it.copy(turn = v) } }
-    if (mask != null) MaskSize(mask) { new -> edit { new } }
+    if (mask != null) MaskRulers(mask) { new -> edit { new } }
     MaskEase(layer.mask, local) { new -> change { it.copy(mask = new) } }
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SheetPill(s.prop(Prop.PHONE_INVERT_MASK), { edit { it.copy(reverse = !it.reverse) } }, on = mask?.reverse == true)
@@ -362,19 +359,10 @@ private fun OpacityPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> O
     val level = layer.opacity * if (layer.keys.isEmpty()) 1.0 else Keys.value(Keys.parse(layer.keys), local).alpha
     val now = percent(level)
     fun set(v: Double) = change { o -> if (o.keys.isEmpty()) o.copy(opacity = v) else o.copy(keys = Keys.set(o.keys, local) { it.copy(alpha = (v / maxOf(.01, o.opacity)).coerceIn(0.0, 1.0)) }) }
-    LayerRow(link, layer, if (Stickers.isSticker(layer.source)) s.sticker else fileName(layer.source), false, {}) {}
-    PaneCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(s.opacity, Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
-            Text("$now%", color = Mo.Pick, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
-        SheetSlider(level.toFloat(), { v -> set(percent(v.toDouble()) / 100.0) }, Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(25, 50, if (Stickers.isSticker(layer.source)) 70 else 65, 75, 100).forEach { v ->
-                PaneChip("$v%", now == v, Modifier.weight(1f)) { set(v / 100.0) }
-            }
-        }
-        Text(s.prop(Prop.LY_OPACITY_HINT), Modifier.fillMaxWidth().padding(top = 6.dp), color = Mo.Dim, fontSize = 11.sp, textAlign = TextAlign.Center)
+    PaneHead(s.opacity)
+    Ruler(now, 0, 100, 7f, { "$it%" }, { it % 10 == 0 }) { set(it / 100.0) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(0, 25, 50, 75, 100).forEach { v -> PaneChip("$v%", now == v, Modifier.weight(1f)) { set(v / 100.0) } }
     }
 }
 
@@ -427,30 +415,9 @@ private fun TransformPane(link: LayerLink, layer: Overlay, change: ((Overlay) ->
     val place = Place.parse(layer.place)
     fun turn(degrees: Double) = change { it.copy(place = Place.parse(it.place).copy(turn = degrees).write()) }
     fun size(width: Double) = change { it.copy(width = width.coerceIn(0.08, MAX_WIDTH)) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        SheetLabel(s.prop(Prop.LY_SCALE), "${percent(layer.width)}%", Modifier.weight(1f))
-        PaneRound("−") { size((percent(layer.width) - 5) / 100.0) }
-        Spacer(Modifier.width(8.dp))
-        PaneRound("＋") { size((percent(layer.width) + 5) / 100.0) }
-    }
-    SheetSlider(((layer.width - 0.08) / (2.0 - 0.08)).toFloat(), { size(percent(0.08 + it * (2.0 - 0.08)) / 100.0) }, Modifier.fillMaxWidth().padding(horizontal = 8.dp))
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        SheetLabel(s.prop(Prop.LY_ROTATION), "${place.turn.roundToInt()}°", Modifier.weight(1f))
-        SheetPill(s.prop(Prop.LY_ROT90), { turn(Place.wrap(place.turn + 90)) })
-    }
-    SheetSlider(((place.turn + 180) / 360).toFloat(), { turn((it * 360 - 180).roundToInt().toDouble().let { v -> if (kotlin.math.abs(v) < 4) 0.0 else v }) },
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp), from = 0.5f)
-    // beech se doori, final video ke pixel me
     val (w, h) = if (format == "16:9") 1920 to 1080 else 1080 to 1920
-    fun signed(v: Int) = if (v > 0) "+$v" else "$v"
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp)) {
-        SheetLabel(s.prop(Prop.LY_POSITION), "X ${signed(((layer.x - .5) * w).roundToInt())}   Y ${signed(((layer.y - .5) * h).roundToInt())}")
-    }
     // poora frame ke bahar tak (slide-in / slide-out)
     val (roomX, roomY) = Framing.reach((layer.width * w).toFloat(), (layer.width * w / ratio).toFloat(), place.turn.toDouble(), w.toFloat(), h.toFloat())
-    @Composable fun slide(name: String, value: Double, room: ClosedFloatingPointRange<Double>, set: (Overlay, Double) -> Overlay) =
-        SheetAmount(name, "${percent(value - .5)}%", ((value - room.start) / (room.endInclusive - room.start)).toFloat(),
-            { v -> change { o -> set(o, (room.start + v * (room.endInclusive - room.start)).let { at -> if (kotlin.math.abs(at - .5) < .015) .5 else at }) } })
     val names = s.prop(Prop.LY_QUICK).split(',')
     val actions = listOf<() -> Unit>(
         { change { it.copy(x = .5, y = .5, width = layerWidth(format, ratio, false)) } },
@@ -460,17 +427,17 @@ private fun TransformPane(link: LayerLink, layer: Overlay, change: ((Overlay) ->
         { change { it.copy(place = Place.parse(it.place).let { p -> p.copy(flipX = !p.flipX) }.write()) } },
         { change { it.copy(place = Place.parse(it.place).let { p -> p.copy(flipY = !p.flipY) }.write()) } },
     )
-    names.indices.chunked(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { i ->
-                val on = i == 4 && place.flipX || i == 5 && place.flipY
-                PaneChip(names[i], on, Modifier.weight(1f)) { actions.getOrNull(i)?.invoke() }
-            }
-        }
-    }
-    s.prop(Prop.KF_XY).split(',').let { (x, y) ->
-        slide(x, layer.x, roomX) { o, v -> o.copy(x = v) }
-        slide(y, layer.y, roomY) { o, v -> o.copy(y = v) }
+    val (x, y) = s.prop(Prop.KF_XY).split(',')
+    fun off(v: Double) = percent(v - .5)
+    RulerPick(listOf(
+        RulerValue(s.prop(Prop.LY_SCALE), percent(layer.width), 8, percent(MAX_WIDTH)) { size(it / 100.0) },
+        RulerValue(s.prop(Prop.LY_ROTATION), place.turn.roundToInt(), -180, 180, "°") { turn(it.toDouble()) },
+        RulerValue(x, off(layer.x), off(roomX.start.toDouble()), off(roomX.endInclusive.toDouble())) { v -> change { it.copy(x = .5 + v / 100.0) } },
+        RulerValue(y, off(layer.y), off(roomY.start.toDouble()), off(roomY.endInclusive.toDouble())) { v -> change { it.copy(y = .5 + v / 100.0) } },
+    ))
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        names.forEachIndexed { i, name -> PaneChip(name, i == 4 && place.flipX || i == 5 && place.flipY) { actions.getOrNull(i)?.invoke() } }
+        PaneChip(s.prop(Prop.LY_ROT90), false) { turn(Place.wrap(place.turn + 90)) }
     }
 }
 

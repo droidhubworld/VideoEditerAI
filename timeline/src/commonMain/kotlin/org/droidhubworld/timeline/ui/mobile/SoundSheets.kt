@@ -93,25 +93,16 @@ internal fun PhoneVolumeSheet(
     val s = LocalEditorLabels.current
     var before by remember { mutableStateOf(1.0) }   // Mute hataane par yahi aawaz
     val muted = volume == 0.0
-    fun tenth(part: Float) = (part * Loudness.MAX_FADE * 10).roundToInt() / 10.0
-    ToolSheet(s.volumeLabel, onCancel, onDone, toggle = s.applyAll, on = all, onToggle = onAll) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(12.dp)).background(PaneFill).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EdIcon(if (muted) Icon.Mute else Icon.Speaker, 18.dp, Mo.Text)
-                    Text(s.volumeLabel.replace('\n', ' '), Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp)
-                    Text("${(volume * 100).roundToInt()}%", color = Mo.Pick, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-                SheetSlider((volume / Loudness.MAX).toFloat(), { onChange((it * Loudness.MAX * 100).roundToInt() / 100.0, fadeIn, fadeOut) }, Modifier.fillMaxWidth(), ticks = 20)
-                SheetMarks(listOf(0f to "0%", 0.5f to "100%", 1f to "200%"))
-            }
-            RulerRow(s.fadeIn, "${(fadeIn * 10).roundToInt() / 10.0}s", (fadeIn / Loudness.MAX_FADE).toFloat(), "0s", "5s") { onChange(volume, tenth(it), fadeOut) }
-            RulerRow(s.fadeOut, "${(fadeOut * 10).roundToInt() / 10.0}s", (fadeOut / Loudness.MAX_FADE).toFloat(), "0s", "5s") { onChange(volume, fadeIn, tenth(it)) }
-            BottomRow {
-                SheetPill(s.mute, { if (muted) onChange(before, fadeIn, fadeOut) else { before = volume; onChange(0.0, fadeIn, fadeOut) } }, on = muted)
-                Spacer(Modifier.weight(1f))
-                SheetPill("↺  " + s.reset, { onChange(1.0, 0.0, 0.0) })
-            }
+    fun second(name: String, v: Double, set: (Double) -> Unit) = RulerValue(name, (v * 10).roundToInt(), 0, (Loudness.MAX_FADE * 10).roundToInt(), show = { "${it / 10.0}s" }, dot = v > 0) { set(it / 10.0) }
+    ToolSheet(s.volumeLabel.replace('\n', ' '), onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            RulerPick(listOf(
+                RulerValue(s.volumeLabel.replace('\n', ' '), (volume * 100).roundToInt(), 0, (Loudness.MAX * 100).roundToInt()) { onChange(it / 100.0, fadeIn, fadeOut) },
+                second(s.fadeIn, fadeIn) { onChange(volume, it, fadeOut) }, second(s.fadeOut, fadeOut) { onChange(volume, fadeIn, it) },
+            ))
+        }
+        PopupTabs(emptyList(), -1, {}, s.reset, { onChange(1.0, 0.0, 0.0) }) {
+            SheetPill(s.mute, { if (muted) onChange(before, fadeIn, fadeOut) else { before = volume; onChange(0.0, fadeIn, fadeOut) } }, on = muted)
         }
     }
 }
@@ -131,23 +122,17 @@ internal fun PhoneCleanupSheet(
     var hz by remember(fx.highpass) { mutableStateOf(fx.highpass) }
     var touched by remember(fx) { mutableStateOf(false) }
     LaunchedEffect(strength, hz) { if (touched) { delay(700); onChange(strength, hz, fx.enhance) } }
-    ToolSheet(s.audioCleanup, onCancel, onDone, toggle = s.applyAll, on = all, onToggle = onAll) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+    ToolSheet(s.audioCleanup, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
+        Column(Modifier.fillMaxWidth().weight(1f)) {
             StatusRow(s.prop(if (on) Prop.PHONE_NR_READY else Prop.PHONE_NR_OFF), on) {
                 if (on) SheetPill(s.prop(Prop.PHONE_COMPARE), onCompare, on = comparing)
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(10.dp)).background(PaneFill).padding(horizontal = 8.dp, vertical = 6.dp)) {
-                Wave(host, path, from, seconds, Mo.Pick, Modifier.fillMaxWidth().height(40.dp))
-                Text(s.prop(Prop.PHONE_CLEANED), color = Mo.Dim, fontSize = 9.sp)
-            }
-            RulerRow(s.prop(Prop.PHONE_STRENGTH), "$strength%", strength / 100f, "0%", "100%") { strength = (it * 100).roundToInt(); touched = true }
-            RulerRow(s.prop(Prop.PHONE_HIGHPASS), "$hz Hz", (hz - 40) / 160f, "40 Hz", "200 Hz") { hz = (40 + it * 160).roundToInt() / 5 * 5; touched = true }
-            BottomRow {
-                SheetPill(s.prop(Prop.PHONE_CLARITY), { onChange(strength, hz, !fx.enhance) }, on = fx.enhance)
-                Spacer(Modifier.weight(1f))
-                SheetPill("↺  " + s.reset, onRemove)
-            }
+            RulerPick(listOf(
+                RulerValue(s.prop(Prop.PHONE_STRENGTH), strength, 0, 100) { strength = it; touched = true },
+                RulerValue(s.prop(Prop.PHONE_HIGHPASS), hz / 5, 8, 40, show = { "${it * 5} Hz" }) { hz = it * 5; touched = true },
+            ))
         }
+        PopupTabs(emptyList(), -1, {}, s.reset, onRemove) { SheetPill(s.prop(Prop.PHONE_CLARITY), { onChange(strength, hz, !fx.enhance) }, on = fx.enhance) }
     }
 }
 
@@ -171,23 +156,16 @@ internal fun PhoneVoiceSheet(
     var touched by remember(fx) { mutableStateOf(false) }
     LaunchedEffect(pitch) { if (touched) { delay(700); if (pitch != fx.pitch) onPitch(pitch) } }
     fun name(id: String) = s.voiceFxNames.getOrElse((listOf("") + AudioFx.VOICES).indexOf(id)) { id }
-    ToolSheet(s.voiceEffects, onCancel, onDone, toggle = s.applyAll, on = all, onToggle = onAll) {
-        SheetChips(s.prop(Prop.PHONE_VOICE_TABS).split(','), tab) { tab = it }
-        SheetGrid(VOICE_TABS[tab], Modifier.weight(1f)) { id, cell ->
-            SheetTile(name(id), fx.voice == id, { onPick(id) }, cell, inside = false) {
-                if (id.isEmpty()) NoneMark() else VoiceFxArt(id, Modifier.fillMaxSize())
+    var side by remember { mutableStateOf(0) }
+    ToolSheet(s.voiceEffects, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            if (side == 1) RulerPick(listOf(RulerValue(s.prop(Prop.PHONE_PITCH), pitch, -12, 12, show = { (if (it > 0) "+" else "") + it }) { pitch = it; touched = true }))
+            else {
+                SheetChips(s.prop(Prop.PHONE_VOICE_TABS).split(','), tab) { tab = it }
+                TileRow(VOICE_TABS[tab], fx.voice, tab, ::name, onPick = onPick) { id -> if (id.isEmpty()) NoneMark() else VoiceFxArt(id, Modifier.fillMaxSize()) }
             }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(s.prop(Prop.PHONE_PITCH), Modifier.weight(1f), color = Mo.Sub, fontSize = 12.sp, maxLines = 1)
-                Text("${if (pitch > 0) "+" else ""}$pitch ${s.prop(Prop.PHONE_SEMITONES)}", color = Mo.Text, fontSize = 11.sp, maxLines = 1)
-                Spacer(Modifier.width(8.dp))
-                SheetPill("↺  " + s.reset, { pitch = 0; if (fx.pitch != 0) onPitch(0) })
-            }
-            SheetSlider((pitch + 12) / 24f, { pitch = (it * 24).roundToInt() - 12; touched = true }, Modifier.fillMaxWidth(), ticks = 24, from = 0.5f)
-            SheetMarks(listOf(0f to "-12", 0.5f to "0", 1f to "+12"))
-        }
+        PopupTabs(listOf(s.voiceEffects.replace('\n', ' '), s.prop(Prop.PHONE_PITCH)), side, { side = it }, s.reset.takeIf { side == 1 }, { pitch = 0; if (fx.pitch != 0) onPitch(0) })
     }
 }
 

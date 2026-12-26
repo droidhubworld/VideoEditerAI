@@ -33,10 +33,11 @@ import kotlin.math.roundToInt
 
 /** `KF_EASES` ke kram me: pehle design ke paanch. */
 internal val EASES = listOf("", "cubein", "cubeout", "cubeinout", "bounce", "quadin", "quadout", "quadinout", "back", "overshoot", "elastic", "sinein", "sineout", "sineinout", "expoin", "expoout") + Ease.MORE
-private const val KEY_VOLUME = 4
+internal const val KEY_VOLUME = 4
+private const val KEY_GRAPHS = 5
 private val KEY_PHOTOS = setOf("jpg", "jpeg", "png", "webp", "heic", "bmp", "gif")
 
-/** Phone ka Keyframe (design M158, M161): jagah, naap, ghumav, opacity; keyframe ki patti, chaal. Slider hilate hi is pal ka keyframe ban jata hai. */
+/** Phone ka Keyframe: ek waqt me ek maan ka ruler; Graphs aur Volume alag tab; ◆ asli timeline par dikhte hain. Slider hilate hi is pal ka keyframe ban jata hai. */
 @Composable
 internal fun PhoneKeySheet(desk: ProDesk, link: ProLink) {
     val s = LocalEditorLabels.current
@@ -52,49 +53,53 @@ internal fun PhoneKeySheet(desk: ProDesk, link: ProLink) {
         if (step) now.step(desk, next) else now.commit(desk, next)
     }
     fun go(at: Double) = now.onSeek(start + at.coerceIn(0.0, maxOf(0.0, length - 0.02)))
-    ToolSheet(s.prop(Prop.KF_TITLE), { now.cancel(desk) }, { desk.close() }, extra = {
-        if (aim != null && desk.tab != KEY_VOLUME) PaneChip(if (here >= 0) "− " + s.prop(Prop.KF_REMOVE) + " ◆" else "＋ " + s.prop(Prop.AU_ADD) + " ◇", true, Modifier.widthIn(min = 76.dp)) { change(true) { Keys.toggle(it, local) } }
+    val volume = desk.tab == KEY_VOLUME
+    val (source, sound) = link.history.present.let { t -> if (aim == null) "" to "" else if (aim.first == 1) t.overlays[aim.second].let { it.source to it.sound } else t.clips[aim.second].let { it.source to it.sound } }
+    val silent = source.substringAfterLast('.').lowercase() in KEY_PHOTOS || aim?.first == 1 && !link.history.present.overlays[aim.second].isVideo
+    val tune = SoundTune.parse(sound)
+    fun retune(step: Boolean = false, edit: (SoundTune) -> SoundTune) {
+        val (kind, i) = aim ?: return
+        now.history.present.withTune(kind, i, edit).let { if (step) now.step(desk, it) else now.commit(desk, it) }
+    }
+    val times = if (volume) tune.points.map { it.first } else list.map { it.t }
+    val on = if (volume) tune.at(local) >= 0 else here >= 0
+    ToolSheet(s.prop(Prop.KF_TITLE), { now.cancel(desk) }, { desk.close() }, Modifier.fillMaxHeight(), extra = {
+        if (aim != null && !(volume && silent)) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PaneChip("◀", false) { times.lastOrNull { it < local - Keys.NEAR }?.let(::go) }
+            PaneChip("▶", false) { times.firstOrNull { it > local + Keys.NEAR }?.let(::go) }
+            PaneChip(if (on) "− ◆" else "＋ ◇", true) { if (volume) retune(true) { it.toggle(local) } else change(true) { Keys.toggle(it, local) } }
+        }
     }) {
-        PaneTabs(s.prop(Prop.KF_TABS).split(','), desk.tab, spread = false) { desk.tab = it }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
-            if (aim == null) return@Column PaneMessage(s.keySelect)
-            if (desk.tab == KEY_VOLUME) {
-                val (source, sound) = link.history.present.let { t -> if (aim.first == 1) t.overlays[aim.second].let { it.source to it.sound } else t.clips[aim.second].let { it.source to it.sound } }
-                if (source.substringAfterLast('.').lowercase() in KEY_PHOTOS || aim.first == 1 && !link.history.present.overlays[aim.second].isVideo) return@Column PaneMessage(s.onlyVideo)
-                PaneCard { KeyRail(SoundTune.parse(sound).points.map { Key(it.first) }, length, local, ::go) }
-                TunePane(sound, local, ::go) { step, edit -> now.history.present.withTune(aim.first, aim.second, edit).let { if (step) now.step(desk, it) else now.commit(desk, it) } }
+        val names = s.prop(Prop.KF_TABS).split(',')
+        Column(Modifier.weight(1f).fillMaxWidth()) {
+            if (aim == null) return@Column PaneHead(s.keySelect)
+            fun percent(v: Double) = (v * 100).roundToInt()
+            if (volume) {
+                if (silent) return@Column PaneHead(s.onlyVideo)
+                RulerPick(listOf(
+                    RulerValue(s.prop(Prop.TN_HERE), percent(tune.level(local)), 0, percent(Loudness.MAX)) { v -> retune { it.set(local, v / 100.0) } },
+                    RulerValue(s.prop(Prop.PRO_PAN), tune.pan, -100, 100, "", tune.pan != 0) { v -> retune { it.copy(pan = v) } },
+                ))
                 return@Column
             }
             val segment = Keys.between(keys, local).let { if (it >= 0) it else if (list.size < 2) -1 else if (local < list[0].t) 0 else list.lastIndex - 1 }
-            PaneCard {
-                KeyRail(list, length, local) { at -> go(list.minByOrNull { abs(it.t - at) }?.t?.takeIf { abs(it - at) < length * .04 } ?: at) }
-                if (segment >= 0) Canvas(Modifier.fillMaxWidth().height(54.dp).padding(top = 6.dp)) {
-                    val area = Rect(8.dp.toPx(), 8.dp.toPx(), size.width - 8.dp.toPx(), size.height - 8.dp.toPx())
-                    for (i in 0..4) drawLine(PaneEdge, Offset(area.left + area.width * i / 4, 0f), Offset(area.left + area.width * i / 4, size.height), 1f)
-                    easeLine(list[segment].ease, Mo.Pick, area)
-                    listOf(area.bottomLeft, area.topRight).forEach { drawCircle(Mo.Pick, 3.5.dp.toPx(), it) }
-                }
+            if (desk.tab == KEY_GRAPHS) {
+                if (segment < 0) PaneHead(s.prop(if (list.isEmpty()) Prop.KF_NONE else Prop.KF_TWO)) else EaseTiles(list[segment].ease) { id -> change { Keys.ease(it, segment, id) } }
+                return@Column
             }
             val key = Keys.value(list, local)
             fun set(edit: (Key) -> Key) = change { Keys.set(it, local, edit) }
-            when (desk.tab) {
-                0 -> s.prop(Prop.KF_XY).split(',').let { (x, y) ->
-                    PaneAmount(x, key.x, -1.5..1.5, "${(key.x * 100).roundToInt()}%") { v -> set { it.copy(x = v) } }
-                    PaneAmount(y, key.y, -1.5..1.5, "${(key.y * 100).roundToInt()}%") { v -> set { it.copy(y = v) } }
-                }
-                1 -> PaneAmount(s.prop(Prop.KF_TABS).split(',')[1], key.scale, 0.1..3.0, "${(key.scale * 100).roundToInt()}%") { v -> set { it.copy(scale = v) } }
-                2 -> PaneAmount(s.prop(Prop.KF_TABS).split(',')[2], key.turn, -180.0..180.0, "${key.turn.roundToInt()}°") { v -> set { it.copy(turn = v.roundToInt().toDouble()) } }
-                else -> PaneAmount(s.opacity, key.alpha, 0.0..1.0, "${(key.alpha * 100).roundToInt()}%") { v -> set { it.copy(alpha = v) } }
-            }
-            if (segment < 0) PaneHead(s.prop(if (list.isEmpty()) Prop.KF_NONE else Prop.KF_TWO))
-            else EaseTiles(list[segment].ease) { id -> change { Keys.ease(it, segment, id) } }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetPill("◀ " + s.prop(Prop.KF_PREV) + " ◇", { list.lastOrNull { it.t < local - Keys.NEAR }?.let { go(it.t) } })
-                SheetPill(s.prop(Prop.KF_NEXT) + " ◇ ▶", { list.firstOrNull { it.t > local + Keys.NEAR }?.let { go(it.t) } })
-                Spacer(Modifier.weight(1f))
-                SheetPill("↺ " + s.reset, { change(true) { "" } })
-            }
+            val (x, y) = s.prop(Prop.KF_XY).split(',')
+            RulerPick(listOf(
+                RulerValue(x, percent(key.x), -150, 150) { v -> set { it.copy(x = v / 100.0) } },
+                RulerValue(y, percent(key.y), -150, 150) { v -> set { it.copy(y = v / 100.0) } },
+                RulerValue(names[1], percent(key.scale), 10, 300) { v -> set { it.copy(scale = v / 100.0) } },
+                RulerValue(names[2], key.turn.roundToInt(), -180, 180, "°") { v -> set { it.copy(turn = v.toDouble()) } },
+                RulerValue(s.opacity, percent(key.alpha), 0, 100) { v -> set { it.copy(alpha = v / 100.0) } },
+            ), start = when (desk.tab) { 1 -> names[1]; 2 -> names[2]; 3 -> s.opacity; else -> "" })
         }
+        PopupTabs(listOf(s.adjust, s.prop(Prop.GRAPHS), names[KEY_VOLUME]), if (volume) 2 else if (desk.tab == KEY_GRAPHS) 1 else 0, { desk.tab = listOf(0, KEY_GRAPHS, KEY_VOLUME)[it] }, s.reset,
+            { if (volume) retune(true) { it.copy(points = emptyList()) } else change(true) { "" } })
     }
 }
 
@@ -120,24 +125,6 @@ internal fun EaseTiles(on: String, onPick: (String) -> Unit) {
                 Text(names.getOrElse(i) { id }, Modifier.padding(top = 3.dp), color = if (picked) Mo.Pick else Mo.Sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-    }
-}
-
-/** Clip ki lambai par keyframe ◆ aur playhead; dabao ya khincho = wahan jao. */
-@Composable
-private fun KeyRail(list: List<Key>, length: Double, local: Double, onSeek: (Double) -> Unit) {
-    val seek by rememberUpdatedState(onSeek)
-    val whole by rememberUpdatedState(length)
-    Canvas(Modifier.fillMaxWidth().height(34.dp)
-        .pointerInput(Unit) { val k = 10.dp.toPx(); detectTapGestures { seek(((it.x - k) / (size.width - 2 * k)).coerceIn(0f, 1f) * whole) } }
-        .pointerInput(Unit) { val k = 10.dp.toPx(); detectHorizontalDragGestures { move, _ -> move.consume(); seek(((move.position.x - k) / (size.width - 2 * k)).coerceIn(0f, 1f) * whole) } }) {
-        val k = 10.dp.toPx(); val y = size.height / 2; val w = size.width - 2 * k
-        fun x(t: Double) = k + w * (t / length.coerceAtLeast(0.01)).toFloat()
-        drawRoundRect(Color(0xFF1A1A20), Offset(0f, y - 12.dp.toPx()), Size(size.width, 24.dp.toPx()), CornerRadius(6.dp.toPx()))
-        if (list.size > 1) drawRect(Mo.Pick.copy(alpha = .28f), Offset(x(list.first().t), y - 8.dp.toPx()), Size(x(list.last().t) - x(list.first().t), 16.dp.toPx()))
-        for (i in 0..16) drawLine(PaneEdge, Offset(k + w * i / 16, y - (if (i % 4 == 0) 6 else 3).dp.toPx()), Offset(k + w * i / 16, y + (if (i % 4 == 0) 6 else 3).dp.toPx()), 1.dp.toPx())
-        list.forEach { diamond(Offset(x(it.t), y), 6.dp.toPx(), true, Mo.Pick) }
-        drawLine(Color.White, Offset(x(local), 0f), Offset(x(local), size.height), 2.dp.toPx())
     }
 }
 

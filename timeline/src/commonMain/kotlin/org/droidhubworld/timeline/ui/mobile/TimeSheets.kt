@@ -31,29 +31,6 @@ import kotlin.math.roundToInt
 
 private val Line = Color(0xFF3A3A44)
 
-/** Do tab, chune ke neeche peeli lakeer. */
-@Composable
-private fun Tabs(names: List<String>, picked: Int, onPick: (Int) -> Unit) = Row(Modifier.fillMaxWidth()) {
-    names.forEachIndexed { i, name ->
-        Column(Modifier.weight(1f).clickable { onPick(i) }.padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(name, color = if (i == picked) Mo.Pick else Mo.Sub, fontSize = 13.sp, fontWeight = if (i == picked) FontWeight.Bold else FontWeight.Normal)
-            Box(Modifier.padding(top = 6.dp).size(36.dp, 2.dp).background(if (i == picked) Mo.Pick else Color.Transparent))
-        }
-    }
-}
-
-/** Ruler ke padaav: barabar doori par, beech ka hisaab seedha. */
-private val STOPS = listOf(0.1, 0.5, 1.0, 2.0, 5.0, 10.0)
-private fun placeOf(speed: Double): Float {
-    val i = STOPS.indexOfLast { it <= speed + 1e-9 }.coerceIn(0, STOPS.size - 2)
-    return ((i + (speed - STOPS[i]) / (STOPS[i + 1] - STOPS[i])) / (STOPS.size - 1)).toFloat().coerceIn(0f, 1f)
-}
-private fun speedAt(place: Float): Double {
-    val k = place * (STOPS.size - 1)
-    val i = k.toInt().coerceIn(0, STOPS.size - 2)
-    return ((STOPS[i] + (STOPS[i + 1] - STOPS[i]) * (k - i)) * 10).roundToInt() / 10.0
-}
-
 /** Curve ke chips ka kram: design wale pehle, baaki app wale baad me. */
 private val CHIPS = listOf("montage", "hero", "bullet", "jumpcut", "flashin", "highlight", "flashout", "pulse", "slowend")
 
@@ -64,54 +41,36 @@ internal fun PhoneSpeedSheet(
 ) {
     val s = LocalEditorLabels.current
     var tab by remember { mutableStateOf(if (curve.isEmpty()) 0 else 1) }
-    ToolSheet(s.speedLabel, onCancel, onDone, toggle = s.applyAll, on = all, onToggle = onAll) {
-        Tabs(listOf(s.speedNormal, s.speedCurve), tab) { tab = it }
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            if (tab == 0) {
-                Text("${(speed * 10).roundToInt() / 10.0}x", Modifier.fillMaxWidth().padding(top = 10.dp), color = Mo.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text(if (speed > 1.0) s.prop(Prop.PHONE_FAST) else if (speed < 1.0) s.prop(Prop.PHONE_SLOW) else s.speedNormal, Modifier.fillMaxWidth(), color = Mo.Dim, fontSize = 11.sp, textAlign = TextAlign.Center)
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
-                    SheetMarks(STOPS.mapIndexed { i, v -> i / (STOPS.size - 1f) to "${v}x".replace(".0x", "x") })
-                    SheetSlider(placeOf(speed), { onSpeed(speedAt(it).coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST)) }, Modifier.fillMaxWidth(), ticks = 60, from = placeOf(1.0))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    listOf(0.5, 1.0, 2.0, 5.0, 10.0).forEach { v ->
-                        val on = speed == v
-                        val shape = RoundedCornerShape(16.dp)
-                        Text("${v}x".replace(".0x", "x"), Modifier.padding(horizontal = 4.dp).clip(shape).background(if (on) Mo.Pick.copy(alpha = .16f) else Color.Transparent).border(1.dp, if (on) Mo.Pick else Line, shape)
-                            .clickable { onSpeed(v) }.padding(horizontal = 12.dp, vertical = 6.dp),
-                            color = if (on) Mo.Pick else Mo.Text, fontSize = 12.sp)
+    fun short(v: Double) = "${v}x".replace(".0x", "x")
+    ToolSheet(s.speedLabel.replace('\n', ' '), onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            when (tab) {
+                0 -> {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                        listOf(0.5, 1.0, 2.0, 5.0, 10.0).forEach { v -> PaneChip(short(v), speed == v && curve.isEmpty()) { onSpeed(v) } }
                     }
+                    Ruler((speed * 10).roundToInt(), (SpeedCurve.SLOWEST * 10).roundToInt(), (SpeedCurve.FASTEST * 10).roundToInt(), 7f, { short(it / 10.0) }, { it % 10 == 0 }) { onSpeed(it / 10.0) }
                 }
-            } else {
-                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 8.dp)) {
-                    Box(Modifier.width(32.dp).height(150.dp)) {
-                        // oonchai wahi jo graph ki (log): 10x = 0.1, 1x = 0.5, 0.1x = 0.9
-                        listOf("10x" to 8, "1x" to 68, "0.1x" to 128).forEach { (name, y) -> Text(name, Modifier.offset(y = y.dp), color = Mo.Dim, fontSize = 9.sp) }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        CurveEditor(curve, onCurve, ink = Mo.Pick, back = PaneFill) {
-                            val id = curve.substringBefore('@')
-                            val name = if (curve.isEmpty()) s.keyNone else if (SpeedCurve.id(curve) == "custom") s.customize
-                                else s.curveNames.getOrElse(SpeedCurve.PRESETS.keys.indexOf(id)) { id }
-                            Text("${s.prop(Prop.PHONE_PRESET)}: $name", Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .4f)).padding(horizontal = 8.dp, vertical = 2.dp), color = Mo.Sub, fontSize = 10.sp)
+                1 -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (listOf("") + CHIPS).forEach { id ->
+                        val on = id == curve.substringBefore('@'); val shape = RoundedCornerShape(10.dp)
+                        Column(Modifier.width(64.dp).clickable(interactionSource = null, indication = null) { onCurve(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            CurvePicture(id, if (on) Mo.Pick else Color.White, Modifier.size(64.dp, 48.dp).clip(shape).background(PaneFill).border(if (on) 2.dp else 0.dp, if (on) Mo.Pick else Color.Transparent, shape))
+                            Text(if (id.isEmpty()) s.keyNone else s.curveNames.getOrElse(SpeedCurve.PRESETS.keys.indexOf(id)) { id }, Modifier.padding(top = 4.dp), color = if (on) Mo.Pick else Mo.Sub, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-                val ids = listOf("custom") + CHIPS
-                val names = ids.map { id -> if (id == "custom") s.customize else s.curveNames.getOrElse(SpeedCurve.PRESETS.keys.indexOf(id)) { _ -> id } }
-                SheetChips(names, if (curve.isEmpty()) -1 else ids.indexOf(if (SpeedCurve.id(curve) == "custom") "custom" else curve.substringBefore('@'))) {
-                    onCurve(if (ids[it] == "custom") SpeedCurve.custom(SpeedCurve.points(curve)) else ids[it])
+                else -> Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) { CurveEditor(curve, onCurve, ink = Mo.Pick, back = PaneFill, high = 104.dp) }
+            }
+            if (tab < 2) {
+                Text("${s.durationShort}: ${(seconds * 10).roundToInt() / 10.0}s  →  ${(now * 10).roundToInt() / 10.0}s", Modifier.fillMaxWidth().padding(vertical = 2.dp), color = Mo.Sub, fontSize = 11.sp, lineHeight = 14.sp, textAlign = TextAlign.Center)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SheetPill(s.prop(Prop.SMOOTH), onSmooth, on = smooth)
+                    SheetPill(s.prop(Prop.PHONE_KEEP_PITCH), { onTape(!tape) }, on = !tape)
                 }
             }
-            Text("${s.durationShort}: ${(seconds * 10).roundToInt() / 10.0}s  →  ${(now * 10).roundToInt() / 10.0}s", Modifier.fillMaxWidth().padding(top = 6.dp), color = Mo.Sub, fontSize = 11.sp, textAlign = TextAlign.Center)
-            SheetPill(s.prop(Prop.SMOOTH), onSmooth, Modifier.padding(start = 14.dp, top = 8.dp), on = smooth)
-            BottomRow {
-                SheetPill(s.prop(Prop.PHONE_KEEP_PITCH), { onTape(!tape) }, on = !tape)
-                Spacer(Modifier.weight(1f))
-                SheetPill("↺  " + s.reset, { if (tab == 0) onSpeed(1.0) else onCurve("") })
-            }
         }
+        PopupTabs(listOf(s.speedNormal, s.prop(Prop.PHONE_PRESET), s.speedCurve), tab, { tab = it }, s.reset, { if (tab == 0) onSpeed(1.0) else onCurve("") })
     }
 }
 

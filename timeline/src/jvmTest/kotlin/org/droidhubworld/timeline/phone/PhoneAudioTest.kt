@@ -57,9 +57,9 @@ class PhoneAudioTest {
 
     @Test fun volumeAndFade() = desk(one, w = 390, h = 844) {
         voiceover(); take()
-        voTab(2); click(357f, near("Volume", 23f)); check("200%", now.voices[0].volume == 2.0, now.voices[0].volume)
-        click(335f, near("Off", -1f)); check("music nahi = duck nahi", now.voices.size == 1 && host.said.isNotEmpty(), host.said)
-        voTab(4); drag(17f, near("Fade In", 19f), 100f, near("Fade In", 19f)); check("fade in", now.voices[0].fadeIn > 0.5, now.voices[0])
+        voTab(2); tap("200%"); check("200%", now.voices[0].volume == 2.0, now.voices[0].volume)
+        click(335f, near("Off")); check("music nahi = duck nahi", now.voices.size == 1 && host.said.isNotEmpty(), host.said)
+        voTab(4); wait(200); click(195f + 10 * 7, near("Fade In", 48f)); check("fade in", now.voices[0].fadeIn == 1.0, now.voices[0])
         done(); check("ek undo", history.past.size == 1, history.past.size)
     }
 
@@ -79,7 +79,7 @@ class PhoneAudioTest {
         val was = now.voices[0].duration
         voTab(1); click(105f, near("Warm", -1f)); wait(400)
         check("warm laga", "eq:3:2:0:-2:-3" in now.voices[0].effects && "enhance" in now.voices[0].effects, now.voices[0])
-        voTab(3); click(197f, near("Done", 187f)); wait(1200)
+        voTab(3); tap("1.5x"); wait(1200)
         check("1.5x", "tempo:1.5" in now.voices[0].effects && now.voices[0].duration < was * .8, "${now.voices[0]} $was")
         check("asli file yaad", now.voices[0].original == "/v/voice-300.wav" && now.voices[0].effects.contains("eq:"), now.voices[0])
         done(); check("ek undo", history.past.size == 1, history.past.size)

@@ -136,8 +136,9 @@ internal fun KeyScreen(
                 }) { dropperMark(Color(0xFF000000 or (rgb ?: 0).toLong()), Offset(pin.x * size.width, pin.y * size.height)) }
             }
         }
-        if (video) {
-            Box(Modifier.padding(horizontal = if (phone) 16.dp else 0.dp)) { Bar((pos / length.coerceAtLeast(.1)).toFloat()) { playing = false; pos = it * length } }
+        if (video && phone) ClipStrip(host, path, from, length, (pos / length.coerceAtLeast(.1)).toFloat(), "${(pos / speed * 10).roundToInt() / 10.0}s", playing, { playing = !playing }) { playing = false; pos = it * length }
+        else if (video) {
+            Box { Bar((pos / length.coerceAtLeast(.1)).toFloat()) { playing = false; pos = it * length } }
             Canvas(Modifier.size(34.dp).clickable(interactionSource = null, indication = null) { playing = !playing }.padding(8.dp)) {
                 if (playing) { drawRect(Color.White, Offset(0f, 0f), androidx.compose.ui.geometry.Size(size.width * .32f, size.height)); drawRect(Color.White, Offset(size.width * .68f, 0f), androidx.compose.ui.geometry.Size(size.width * .32f, size.height)) }
                 else drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, size.height / 2); lineTo(0f, size.height); close() }, Color.White)
@@ -146,8 +147,8 @@ internal fun KeyScreen(
         if (phone) ToolSheet(s.removeBackground, onCancel, onDone = {
             val made = if (cut) Cutout.MODE else key?.encode() ?: ""
             if (everyClip) onDoneAll(made) else onDone(made)
-        }, modifier = Modifier.weight(1.4f), toggle = s.applyAll, on = everyClip, onToggle = { if (it && cut) host.message(s.comingSoon) else everyClip = it }) {
-            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        }, toggle = s.applyAll, on = everyClip, onToggle = { if (it && cut) host.message(s.comingSoon) else everyClip = it }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Mode(s.keyNone, !chroma && !cut, Modifier.weight(1f), { noneIcon() }) { chroma = false; cut = false }
                     // Cutout abhi ek-ek clip par: "sab par" hata do
@@ -160,20 +161,19 @@ internal fun KeyScreen(
                         Text("  ${s.prop(Prop.PHONE_PICKED)}: #${(rgb ?: 0).toString(16).padStart(6, '0').uppercase()}", Modifier.weight(1f), color = Mo.Text, fontSize = 12.sp, maxLines = 1)
                         SheetPill(s.prop(Prop.PHONE_PICKER), { host.message(s.prop(Prop.PHONE_PICK_HINT)); pick() })
                     }
-                    val names = s.chromaLabels.split(',')
-                    Ruled(s.intensity, "$intensity%", intensity / 100f) { intensity = (it * 100).roundToInt() }
-                    Ruled(names.getOrElse(0) { "" }, "$sensitivity%", sensitivity / 100f) { sensitivity = (it * 100).roundToInt() }
-                    Ruled(names.getOrElse(2) { "" }, "$edgeBlur%", edgeBlur / 100f) { edgeBlur = (it * 100).roundToInt() }
-                    Ruled(names.getOrElse(3) { "" }, "$thickness", (thickness + 10) / 20f) { thickness = (it * 20).roundToInt() - 10 }
-                    // spill: peechhe ke rang ki jhalak hatao; chalu ho to matra bhi
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SheetPill(s.prop(Prop.PHONE_SPILL), { reflection = if (reflection > 0) 0 else 50 }, on = reflection > 0)
-                        Spacer(Modifier.weight(1f))
-                        SheetPill("↺  " + s.reset, { intensity = 50; sensitivity = 30; edgeBlur = 0; thickness = 0; reflection = 0 })
-                    }
-                    if (reflection > 0) Ruled(s.prop(Prop.PHONE_SPILL), "$reflection%", reflection / 100f) { reflection = (it * 100).roundToInt() }
                 }
             }
+            if (chroma) {
+                val names = s.chromaLabels.split(',')
+                RulerPick(listOf(
+                    RulerValue(s.intensity, intensity, 0, 100) { intensity = it },
+                    RulerValue(names.getOrElse(0) { "" }, sensitivity, 0, 100) { sensitivity = it },
+                    RulerValue(names.getOrElse(2) { "" }, edgeBlur, 0, 100) { edgeBlur = it },
+                    RulerValue(names.getOrElse(3) { "" }, thickness, -10, 10, "") { thickness = it },
+                    RulerValue(s.prop(Prop.PHONE_SPILL), reflection, 0, 100) { reflection = it },   // peechhe ke rang ki jhalak hatao
+                ))
+                PopupTabs(emptyList(), -1, {}, s.reset, { intensity = 50; sensitivity = 30; edgeBlur = 0; thickness = 0; reflection = 0 })
+            } else Spacer(Modifier.height(10.dp))
         }
         else if (panel) ChromaPanel(
             intensity, sensitivity, reflection, edgeBlur, thickness, rgb,
@@ -214,18 +214,6 @@ private fun Mode(name: String, on: Boolean, modifier: Modifier, icon: DrawScope.
         .clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Canvas(Modifier.size(20.dp), icon)
         Text(name, color = if (on) Mo.Pick else Color.White, fontSize = 11.sp, maxLines = 1)
-    }
-}
-
-/** Naam aur maan upar, lakeeron wali patti neeche. */
-@Composable
-private fun Ruled(name: String, shown: String, value: Float, onChange: (Float) -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth()) {
-            Text(name, Modifier.weight(1f), color = Mo.Sub, fontSize = 12.sp, maxLines = 1)
-            Text(shown, color = Mo.Text, fontSize = 12.sp)
-        }
-        SheetSlider(value, onChange, Modifier.fillMaxWidth(), ticks = 30)
     }
 }
 
