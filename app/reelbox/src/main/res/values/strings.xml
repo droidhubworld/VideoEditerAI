@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">ReelBox</string>
+    <string name="hint">Paste a post or reel link</string>
+    <string name="paste">Paste</string>
+    <string name="download">Download</string>
+    <string name="looking">Finding the video…</string>
+    <string name="started">Download started</string>
+    <string name="tip">Or in the other app: Share → ReelBox. The video goes straight to your Download folder.</string>
+    <string name="rights">Save only your own videos, or ones you have permission to use. ReelBox is not connected with Instagram.</string>
+    <string name="mine">My downloads</string>
+    <string name="empty">Nothing here yet</string>
+    <string name="waiting">Waiting to start…</string>
+    <string name="waiting_net">Waiting for internet…</string>
+    <string name="failed">Download failed</string>
+    <string name="failed_space">Not enough space on the phone</string>
+    <string name="play">Play</string>
+    <string name="share">Share</string>
+    <string name="edit">Edit in JugnuClip</string>
+    <string name="delete">Delete</string>
+    <string name="stop">Stop</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_ask">Delete this video from the phone?</string>
+    <string name="missing">This file is no longer on the phone</string>
+    <string name="no_app">No app on this phone can open it</string>
+    <string name="no_storage">Allow storage access to save videos</string>
+    <string name="no_downloader">The phone\'s download service is turned off. Turn on \"Download Manager\" in system settings.</string>
+    <string name="language">Language</string>
+    <string name="bad_link">This is not a post or reel link</string>
+    <string name="story">Stories need a login, so they cannot be saved here</string>
+    <string name="offline">No internet. Check your connection and try again.</string>
+    <string name="login">This post cannot be seen without logging in. It may be private, or too many videos were saved in a short time; try again later.</string>
+    <string name="busy">Instagram is not answering right now. Try again in a while.</string>
+    <string name="gone">This post was removed or the link is wrong</string>
+    <string name="no_video">There is no video in this post</string>
+    <string name="changed">Could not read this post. ReelBox may need an update.</string>
+</resources>

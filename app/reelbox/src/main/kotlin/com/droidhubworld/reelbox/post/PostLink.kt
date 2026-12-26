@@ -19,7 +19,7 @@ sealed interface PostLink {
     companion object {
         private const val LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
         private val RADIX = 64.toBigInteger()
-        private val WEB = Regex("""(?:https?://)?(?:[\w-]+\.)*(?:instagram\.com|instagr\.am)/[^\s"'<>]*""", RegexOption.IGNORE_CASE)
+        private val WEB = Regex("""(?<![\w.-])(?:https?://)?(?:[\w-]+\.)*(?:instagram\.com|instagr\.am)/[^\s"'<>]*""", RegexOption.IGNORE_CASE)
         private val CODE = Regex("[A-Za-z0-9_-]{5,64}")
         private val KINDS = setOf("p", "reel", "reels", "tv")
 

@@ -33,6 +33,7 @@ plugins {
 
 include(":app:androidApp")
 include(":app:desktopApp")
+include(":app:reelbox")
 include(":app:shared")
 include(":app:webApp")
 include(":core")

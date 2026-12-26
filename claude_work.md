@@ -1,7 +1,7 @@
 # claude_work.md — VideoMaker का काम-रिकॉर्ड (Android + Desktop)
 
 यह फ़ाइल हमेशा अपडेट रखो। कभी भी इसे पढ़कर काम वहीं से आगे बढ़ाया जा सकता है।
-आख़िरी अपडेट: 2026-12-22. चलाने-बनाने के कमांड `docs/RUN.md` में हैं।
+आख़िरी अपडेट: 2026-12-26. चलाने-बनाने के कमांड `docs/RUN.md` में हैं।
 
 **Desktop UI पर काम करना है? पहले [docs/desktop-ui-guide.md](docs/desktop-ui-guide.md) पढ़ो** (क्या बना, क्या बाक़ी, image से मिलाने का तरीका, जाँच)।
 
@@ -1153,3 +1153,13 @@ User: "1k–2k templates बनाओ ताकि market में बना �
 - **जाँच:** `scripts/check.sh` = 585 tests, 0 fail। 8 ढाँचों की नमूना reel desktop export से बनाकर frame देखे (`TemplateGalleryTest.sampleReel` → `build/shots/tpl-reel.json`)। Android export और असली phone पर template नहीं जाँचा।
 - **ज़रूरी (23 दिसंबर को पता चला):** cloud पर publish हुई `Tools` पुरानी है (version `0cf8fb62ca15`, 16 दिसंबर; `VideoEditerDesktop/VideoMaker-Tools`)। उससे export करने पर template की लिखावट काली आती है, design और sticker गायब। `./gradlew :app:desktopApp:run` सही है क्योंकि `local.properties` का `videomaker.tools` नई Tools देता है। **बाक़ी users के लिए Tools दोबारा publish करना है** (user की इजाज़त से)।
 - **खुला bug:** `makereel.py` में दो बिल्कुल एक जैसी scene (जैसे duplicate clip) एक ही temp file पर साथ लिखती हैं; export `FileNotFoundError ... .tmp.mp4` से रुक सकता है।
+
+## ReelBox: अलग downloader ऐप (2026-12-26)
+User: "Instagram से download, सीधे Download folder में, बिना कुछ पूछे", और इसे अलग ऐप में रखना।
+
+- **कहाँ:** module `:app:reelbox` (`com.droidhubworld.reelbox`), JugnuClip से कोई dependency नहीं। UI Android के अपने views से, Compose नहीं (छोटा APK)।
+- **कैसे:** link paste या Instagram → Share → ReelBox। `post/PostLink.kt` (link पहचानना), `PostFinder.kt` (page, redirect), `PostPage.kt` (page के JSON से MP4), `PhoneWeb.kt` (network), `Saver.kt` (Android का `DownloadManager`, Download folder)। **Instagram page बदले तो `PostPage.kt` बदलो।** page computer वाले browser के User-Agent से माँगा जाता है।
+- **सिर्फ़ public post**; login, cookie, story नहीं। JugnuClip में downloader का code, link या प्रचार मत डालो (Play Store का जोखिम); ReelBox Play Store पर डालने का फ़ैसला user का।
+- **Release की चाबी:** `app/reelbox/keystore.properties` (git से बाहर)।
+- **जाँच (cloud session):** 9 tests पास (नक़ली page); पूरा code Android 17 API पर compile, resources और manifest aapt2 से जुड़े। **नहीं हुआ:** Gradle से APK, असली Instagram page, असली फ़ोन।
+- **बाक़ी:** Mac पर `./gradlew :app:reelbox:testDebugUnitTest :app:reelbox:assembleDebug`, असली reel से जाँच; JugnuClip में Share से video लेना (तब तक ReelBox का "JugnuClip में एडिट करें" बटन छिपा रहता है)।

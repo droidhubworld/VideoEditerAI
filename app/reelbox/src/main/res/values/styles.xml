@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="back">#FF101418</color>
+    <color name="card">#FF1A2026</color>
+    <color name="field">#FF252D35</color>
+    <color name="accent">#FF2DD4BF</color>
+    <color name="on_accent">#FF06201C</color>
+    <color name="ink">#FFECEFF1</color>
+    <color name="muted">#FF9AA5AE</color>
+    <color name="bad">#FFFF8A80</color>
+    <style name="Theme.ReelBox" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/back</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@color/back</item>
+        <item name="android:navigationBarColor">@color/back</item>
+    </style>
+</resources>
