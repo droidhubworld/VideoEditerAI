@@ -46,4 +46,9 @@
     <string name="copied">Caption copy hua</string>
     <string name="open_with">Doosre app me kholein</string>
     <string name="cannot_play">Ye file nahi khul rahi</string>
+    <string name="audio">Sirf aawaz save karein</string>
+    <string name="audio_wait">Aawaz save ho rahi hai…</string>
+    <string name="audio_saved">Aawaz Download folder me save hui</string>
+    <string name="audio_none">Is video me aawaz nahi hai</string>
+    <string name="audio_failed">Aawaz save nahi ho payi</string>
 </resources>

@@ -47,4 +47,9 @@
     <string name="copied">Caption copied</string>
     <string name="open_with">Open in another app</string>
     <string name="cannot_play">This file cannot be opened</string>
+    <string name="audio">Save only the sound</string>
+    <string name="audio_wait">Saving the sound…</string>
+    <string name="audio_saved">Sound saved in your Download folder</string>
+    <string name="audio_none">This video has no sound</string>
+    <string name="audio_failed">The sound could not be saved</string>
 </resources>

@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private lateinit var looking: ProgressBar
     private lateinit var peek: LinearLayout
     private lateinit var search: EditText
+    private lateinit var find: Button
     private lateinit var select: Button
     private lateinit var deleteSome: Button
     private lateinit var empty: TextView
@@ -152,9 +153,10 @@ class MainActivity : Activity() {
         search = field(R.string.search_hint).apply { imeOptions = EditorInfo.IME_ACTION_SEARCH; visibility = View.GONE; addTextChangedListener(onText { show() }) }
         page.put(row().apply {
             put(words(getString(R.string.mine), 18f, R.color.ink, true), weight = 1f)
-            put(button(R.string.search) {
+            find = button(R.string.search) {
                 if (search.visibility == View.VISIBLE) { search.setText(""); search.visibility = View.GONE } else { search.visibility = View.VISIBLE; search.requestFocus() }
-            }, WRAP)
+            }
+            put(find, WRAP)
             put(deleteSome, WRAP, start = 8)
             put(select, WRAP, start = 8)
         }, top = 14)
@@ -174,8 +176,9 @@ class MainActivity : Activity() {
         page.put(list, weight = 1f, height = 0)
         (list.layoutParams as LinearLayout.LayoutParams).width = MATCH
         // Android 15+ par app status bar ke neeche tak failta hai
+        val side = dp(16)
+        page.setPadding(side, dp(10), side, 0)
         page.setOnApplyWindowInsetsListener { v, i ->
-            val side = dp(16)
             if (Build.VERSION.SDK_INT >= 30) i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()).let { v.setPadding(side + it.left, dp(10) + it.top, side + it.right, it.bottom) }
             else @Suppress("DEPRECATION") v.setPadding(side + i.systemWindowInsetLeft, dp(10) + i.systemWindowInsetTop, side + i.systemWindowInsetRight, i.systemWindowInsetBottom)
             i
@@ -247,14 +250,15 @@ class MainActivity : Activity() {
     }
 
     private fun show() {
-        val find = search.text.toString().trim()
-        shown = if (find.isEmpty()) all else all.filter { s -> listOf(s.title, s.name, s.note?.caption.orEmpty()).any { it.contains(find, ignoreCase = true) } }
+        val wanted = search.text.toString().trim()
+        shown = if (wanted.isEmpty()) all else all.filter { s -> listOf(s.title, s.name, s.note?.caption.orEmpty()).any { it.contains(wanted, ignoreCase = true) } }
         chosen = chosen?.let { c -> c intersect all.map { it.id }.toSet() }
+        find.visibility = if (chosen == null) View.VISIBLE else View.GONE
         select.setText(if (chosen == null) R.string.select else R.string.cancel)
         deleteSome.visibility = if (chosen.isNullOrEmpty()) View.GONE else View.VISIBLE
         deleteSome.text = getString(R.string.delete_some, chosen?.size ?: 0)
         empty.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
-        empty.setText(if (find.isEmpty()) R.string.empty else R.string.none_found)
+        empty.setText(if (wanted.isEmpty()) R.string.empty else R.string.none_found)
         cards.notifyDataSetChanged()
     }
 
@@ -300,6 +304,12 @@ class MainActivity : Activity() {
             item(R.string.copy_caption) {
                 getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, caption))
                 if (Build.VERSION.SDK_INT < 33) toast(R.string.copied)   // naya Android khud batata hai
+            }
+        }
+        if (!s.photo) item(R.string.audio) {
+            toast(R.string.audio_wait)
+            AudioSaver.save(this@MainActivity, s) { answer ->
+                Toast.makeText(applicationContext, getString(when (answer) { AudioSaver.Answer.SAVED -> R.string.audio_saved; AudioSaver.Answer.SILENT -> R.string.audio_none; AudioSaver.Answer.FAILED -> R.string.audio_failed }), Toast.LENGTH_LONG).show()
             }
         }
         item(R.string.open_with) { open(s, Intent.ACTION_VIEW) }

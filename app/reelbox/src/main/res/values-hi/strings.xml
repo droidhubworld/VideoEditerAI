@@ -46,4 +46,9 @@
     <string name="copied">कैप्शन कॉपी हुआ</string>
     <string name="open_with">दूसरे ऐप में खोलें</string>
     <string name="cannot_play">यह फ़ाइल नहीं खुल रही</string>
+    <string name="audio">सिर्फ़ आवाज़ सेव करें</string>
+    <string name="audio_wait">आवाज़ सेव हो रही है…</string>
+    <string name="audio_saved">आवाज़ Download फ़ोल्डर में सेव हुई</string>
+    <string name="audio_none">इस वीडियो में आवाज़ नहीं है</string>
+    <string name="audio_failed">आवाज़ सेव नहीं हो पाई</string>
 </resources>
