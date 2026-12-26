@@ -21,17 +21,32 @@ object PhoneWeb : Web {
             c.setRequestProperty("Accept-Language", "en-US,en;q=0.9")
             val status = c.responseCode
             if (status != 200) return WebPage(status, "", c.getHeaderField("Location"))
-            val out = ByteArrayOutputStream()
-            c.inputStream.use { from ->
-                val part = ByteArray(32_768)
-                while (true) {
-                    val n = from.read(part)
-                    if (n < 0) break
-                    out.write(part, 0, n)
-                    if (out.size() > MAX_BYTES) throw IOException("page too big")
-                }
-            }
-            return WebPage(200, out.toString("UTF-8"))
+            return WebPage(200, String(read(c), Charsets.UTF_8))
         } finally { c.disconnect() }
+    }
+
+    /** Preview ki chhoti tasveer. */
+    fun picture(url: String): ByteArray {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 15_000
+            c.readTimeout = 25_000
+            if (c.responseCode != 200) throw IOException("picture ${c.responseCode}")
+            return read(c)
+        } finally { c.disconnect() }
+    }
+
+    private fun read(c: HttpURLConnection): ByteArray {
+        val out = ByteArrayOutputStream()
+        c.inputStream.use { from ->
+            val part = ByteArray(32_768)
+            while (true) {
+                val n = from.read(part)
+                if (n < 0) break
+                out.write(part, 0, n)
+                if (out.size() > MAX_BYTES) throw IOException("too big")
+            }
+        }
+        return out.toByteArray()
     }
 }

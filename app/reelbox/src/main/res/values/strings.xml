@@ -4,10 +4,10 @@
     <string name="hint">Paste a post or reel link</string>
     <string name="paste">Paste</string>
     <string name="download">Download</string>
-    <string name="looking">Finding the video…</string>
+    <string name="looking">Reading the post…</string>
     <string name="started">Download started</string>
-    <string name="tip">Or in the other app: Share → ReelBox. The video goes straight to your Download folder.</string>
-    <string name="rights">Save only your own videos, or ones you have permission to use. ReelBox is not connected with Instagram.</string>
+    <string name="tip">Or in the other app: Share → ReelBox. Videos and photos go straight to your Download folder.</string>
+    <string name="rights">Save only your own posts, or ones you have permission to use. ReelBox is not connected with Instagram.</string>
     <string name="mine">My downloads</string>
     <string name="empty">Nothing here yet</string>
     <string name="waiting">Waiting to start…</string>
@@ -19,7 +19,7 @@
     <string name="delete">Delete</string>
     <string name="stop">Stop</string>
     <string name="cancel">Cancel</string>
-    <string name="delete_ask">Delete this video from the phone?</string>
+    <string name="delete_ask">Delete from the phone? (%1$d)</string>
     <string name="missing">This file is no longer on the phone</string>
     <string name="no_app">No app on this phone can open it</string>
     <string name="no_storage">Allow storage access to save videos</string>
@@ -31,6 +31,20 @@
     <string name="login">This post cannot be seen without logging in. It may be private, or too many videos were saved in a short time; try again later.</string>
     <string name="busy">Instagram is not answering right now. Try again in a while.</string>
     <string name="gone">This post was removed or the link is wrong</string>
-    <string name="no_video">There is no video in this post</string>
+    <string name="no_video">There is no video or photo in this post</string>
     <string name="changed">Could not read this post. ReelBox may need an update.</string>
+    <string name="download_some">Download (%1$d)</string>
+    <string name="already">Already in My downloads</string>
+    <string name="many_looking">Post %1$d of %2$d…</string>
+    <string name="many_done">%1$d of %2$d posts done</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Account or caption</string>
+    <string name="none_found">Nothing found</string>
+    <string name="select">Select</string>
+    <string name="delete_some">Delete (%1$d)</string>
+    <string name="more">More</string>
+    <string name="copy_caption">Copy caption</string>
+    <string name="copied">Caption copied</string>
+    <string name="open_with">Open in another app</string>
+    <string name="cannot_play">This file cannot be opened</string>
 </resources>

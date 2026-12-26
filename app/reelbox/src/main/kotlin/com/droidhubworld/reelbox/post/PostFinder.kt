@@ -8,10 +8,11 @@ class WebPage(val status: Int, val body: String, val location: String? = null)
 
 fun interface Web { @Throws(IOException::class) fun get(url: String): WebPage }
 
-/** Text -> video ke pate. Login, cookie ya kisi server ke bina, sirf public page se. */
+/** Link -> video / photo ke pate. Login, cookie ya kisi server ke bina, sirf public page se. */
 class PostFinder(private val web: Web) {
-    fun find(text: String): FoundPost {
-        val link = PostLink.read(text)
+    fun find(text: String): FoundPost = find(PostLink.read(text))
+
+    fun find(link: PostLink): FoundPost {
         var url = link.url
         repeat(MAX_HOPS) {
             val page = try { web.get(url) } catch (e: IOException) { throw PostException(PostProblem.OFFLINE, e) }

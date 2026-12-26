@@ -23,22 +23,29 @@ sealed interface PostLink {
         private val CODE = Regex("[A-Za-z0-9_-]{5,64}")
         private val KINDS = setOf("p", "reel", "reels", "tv")
 
+        const val MOST = 20
+
         /** Text me kahin bhi likha pehla kaam ka link. Na mile to PostProblem. */
-        fun read(text: String): PostLink {
+        fun read(text: String): PostLink = readAll(text).first()
+
+        /** Saare alag-alag link, usi kram me (zyada se zyada MOST). Ek bhi na mile to PostProblem. */
+        fun readAll(text: String): List<PostLink> {
             var problem = PostProblem.BAD_LINK
+            val found = LinkedHashSet<PostLink>()
             for (m in WEB.findAll(text)) {
                 val raw = m.value.trimEnd('.', ',', ')', '!', '।')
                 val uri = runCatching { URI(if ("://" in raw) raw else "https://$raw") }.getOrNull() ?: continue
                 if (!isInstagram(uri.host)) continue
                 val parts = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
                 if (parts.firstOrNull() == "stories") { problem = PostProblem.STORY; continue }
-                if (parts.firstOrNull() == "share" && parts.size >= 2) return Share("https://www.instagram.com/" + parts.joinToString("/") + "/")
+                if (parts.firstOrNull() == "share" && parts.size >= 2) { found += Share("https://www.instagram.com/" + parts.joinToString("/") + "/"); continue }
                 // /reel/CODE ya /username/reel/CODE
                 val at = parts.take(2).indexOfFirst { it in KINDS }
                 val code = parts.getOrNull(at + 1).takeIf { at >= 0 } ?: continue
-                if (code != "audio" && CODE.matches(code)) return Post(code)
+                if (code != "audio" && CODE.matches(code)) found += Post(code)
             }
-            throw PostException(problem)
+            if (found.isEmpty()) throw PostException(problem)
+            return found.take(MOST)
         }
 
         fun isInstagram(host: String?): Boolean {

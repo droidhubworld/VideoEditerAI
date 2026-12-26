@@ -3,10 +3,10 @@
     <string name="hint">Post ya reel ka link paste karein</string>
     <string name="paste">Paste</string>
     <string name="download">Download karein</string>
-    <string name="looking">Video dhoondh rahe hain…</string>
+    <string name="looking">Post dekh rahe hain…</string>
     <string name="started">Download shuru hua</string>
-    <string name="tip">Ya doosre app me: Share → ReelBox. Video seedha Download folder me jayega.</string>
-    <string name="rights">Sirf apne ya anumati wale video save karein. ReelBox ka Instagram se koi sambandh nahi hai.</string>
+    <string name="tip">Ya doosre app me: Share → ReelBox. Video aur photo seedhe Download folder me jayenge.</string>
+    <string name="rights">Sirf apni ya anumati wali post save karein. ReelBox ka Instagram se koi sambandh nahi hai.</string>
     <string name="mine">Mere downloads</string>
     <string name="empty">Abhi yahan kuch nahi hai</string>
     <string name="waiting">Shuru hone ka intezaar…</string>
@@ -18,7 +18,7 @@
     <string name="delete">Hatayein</string>
     <string name="stop">Rokein</string>
     <string name="cancel">Rehne dein</string>
-    <string name="delete_ask">Ye video phone se hatayein?</string>
+    <string name="delete_ask">Phone se hatayein? (%1$d)</string>
     <string name="missing">Ye file ab phone me nahi hai</string>
     <string name="no_app">Ise kholne wala koi app phone me nahi hai</string>
     <string name="no_storage">Video save karne ke liye storage ki anumati dein</string>
@@ -30,6 +30,20 @@
     <string name="login">Ye post bina login nahi dikhti. Account private ho sakta hai, ya thodi der me zyada video save hue hain; kuch der baad dekhein.</string>
     <string name="busy">Instagram abhi jawab nahi de raha. Thodi der baad koshish karein.</string>
     <string name="gone">Ye post hat chuki hai ya link galat hai</string>
-    <string name="no_video">Is post me video nahi hai</string>
+    <string name="no_video">Is post me video ya photo nahi hai</string>
     <string name="changed">Ye post padhi nahi ja saki. ReelBox ko update ki zaroorat ho sakti hai.</string>
+    <string name="download_some">Download karein (%1$d)</string>
+    <string name="already">Ye pehle se Mere downloads me hai</string>
+    <string name="many_looking">Post %1$d / %2$d…</string>
+    <string name="many_done">%2$d me se %1$d post ho gayin</string>
+    <string name="search">Khojein</string>
+    <string name="search_hint">Account ya caption</string>
+    <string name="none_found">Kuch nahi mila</string>
+    <string name="select">Chunein</string>
+    <string name="delete_some">Hatayein (%1$d)</string>
+    <string name="more">Aur</string>
+    <string name="copy_caption">Caption copy karein</string>
+    <string name="copied">Caption copy hua</string>
+    <string name="open_with">Doosre app me kholein</string>
+    <string name="cannot_play">Ye file nahi khul rahi</string>
 </resources>

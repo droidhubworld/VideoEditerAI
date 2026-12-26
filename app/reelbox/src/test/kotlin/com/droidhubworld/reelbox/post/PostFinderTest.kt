@@ -34,18 +34,33 @@ class PostFinderTest {
     @Test fun biggestVideoWins() {
         val post = find("https://www.instagram.com/reel/$code/") { url -> assertEquals("https://www.instagram.com/p/$code/", url)
             WebPage(200, open(media(""""video_versions":[${v("small", 480, 854)},${v("big", 1080, 1920)},${v("mid", 720, 1280)}]"""))) }
-        assertEquals(FoundPost(code, "naturelover", listOf("https://scontent.cdninstagram.com/big.mp4?a=1&b=2")), post)
+        assertEquals(FoundPost(code, "naturelover", "", listOf(PostItem("https://scontent.cdninstagram.com/big.mp4?a=1&b=2", false, null))), post)
     }
 
-    @Test fun carouselGivesAllVideosAndSkipsPhotos() {
-        val body = """"carousel_media":[{"video_versions":[${v("one", 1, 1)}]},{"image_versions2":{}},{"video_versions":[${v("two", 1, 1, "video.xx.fbcdn.net")}]}]"""
-        assertEquals(2, find(code.let { "instagram.com/p/$it" }) { WebPage(200, open(media(body))) }.videos.size)
+    private fun p(name: String, w: Int) = v(name, w, w).replace(".mp4", ".jpg")
+
+    @Test fun carouselGivesVideosPhotosCoversAndCaption() {
+        val body = """"caption":{"text":" Diwali \n#lights "},"carousel_media":[
+            {"video_versions":[${v("one", 1, 1)}],"image_versions2":{"candidates":[${p("c-big", 1080)},${p("c-mid", 320)},${p("c-tiny", 50)}]}},
+            {"video_versions":null,"image_versions2":{"candidates":[${p("photo-small", 320)},${p("photo", 1080)}]}},
+            {"video_versions":[],"image_versions2":{"candidates":[${p("lost-video", 1080)}]}},
+            {"video_versions":[${v("two", 1, 1, "video.xx.fbcdn.net")}]}]"""
+        val post = find("instagram.com/p/$code") { WebPage(200, open(media(body))) }
+        assertEquals("Diwali \n#lights", post.caption)
+        assertEquals(listOf(false, true, false), post.items.map { it.photo })
+        assertContains(post.items[0].cover!!, "c-mid"); assertContains(post.items[1].url, "/photo.jpg"); assertNull(post.items[2].cover)
+    }
+
+    @Test fun manyLinksOnceEachInOrder() {
+        val links = PostLink.readAll("https://instagram.com/reel/AAAAAAAA/ x https://www.instagram.com/stories/a/1 https://instagram.com/p/BBBBBBBB\nhttps://www.instagram.com/p/AAAAAAAA/?igsh=1")
+        assertEquals(listOf(PostLink.Post("AAAAAAAA"), PostLink.Post("BBBBBBBB")), links)
+        assertEquals(PostLink.MOST, PostLink.readAll((100..150).joinToString(" ") { "instagram.com/p/CODE$it" }).size)
     }
 
     @Test fun olderPageShape() {
         val other = media(""""video_versions":[${v("other", 9, 9)}]""", "77")
         val html = page("""{"items":[$other,{"code":"$code","video_versions":[${v("mine", 1, 1)}]}]}""")
-        assertContains(find("instagram.com/p/$code") { WebPage(200, html) }.videos.single(), "mine")
+        assertContains(find("instagram.com/p/$code") { WebPage(200, html) }.items.single().url, "mine")
     }
 
     @Test fun neverSomeoneElsesVideoOrHost() {

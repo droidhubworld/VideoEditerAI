@@ -3,10 +3,10 @@
     <string name="hint">पोस्ट या रील का लिंक पेस्ट करें</string>
     <string name="paste">पेस्ट</string>
     <string name="download">डाउनलोड करें</string>
-    <string name="looking">वीडियो ढूँढ रहे हैं…</string>
+    <string name="looking">पोस्ट देख रहे हैं…</string>
     <string name="started">डाउनलोड शुरू हुआ</string>
-    <string name="tip">या दूसरे ऐप में: Share → ReelBox। वीडियो सीधे Download फ़ोल्डर में जाएगा।</string>
-    <string name="rights">सिर्फ़ अपने या अनुमति वाले वीडियो सेव करें। ReelBox का Instagram से कोई संबंध नहीं है।</string>
+    <string name="tip">या दूसरे ऐप में: Share → ReelBox। वीडियो और फ़ोटो सीधे Download फ़ोल्डर में जाएँगे।</string>
+    <string name="rights">सिर्फ़ अपनी या अनुमति वाली पोस्ट सेव करें। ReelBox का Instagram से कोई संबंध नहीं है।</string>
     <string name="mine">मेरे डाउनलोड</string>
     <string name="empty">अभी यहाँ कुछ नहीं है</string>
     <string name="waiting">शुरू होने का इंतज़ार…</string>
@@ -18,7 +18,7 @@
     <string name="delete">हटाएँ</string>
     <string name="stop">रोकें</string>
     <string name="cancel">रहने दें</string>
-    <string name="delete_ask">यह वीडियो फ़ोन से हटाएँ?</string>
+    <string name="delete_ask">फ़ोन से हटाएँ? (%1$d)</string>
     <string name="missing">यह फ़ाइल अब फ़ोन में नहीं है</string>
     <string name="no_app">इसे खोलने वाला कोई ऐप फ़ोन में नहीं है</string>
     <string name="no_storage">वीडियो सेव करने के लिए स्टोरेज की अनुमति दें</string>
@@ -30,6 +30,20 @@
     <string name="login">यह पोस्ट बिना लॉगिन नहीं दिखती। अकाउंट प्राइवेट हो सकता है, या थोड़ी देर में ज़्यादा वीडियो सेव हुए हैं; कुछ देर बाद देखें।</string>
     <string name="busy">Instagram अभी जवाब नहीं दे रहा। थोड़ी देर बाद कोशिश करें।</string>
     <string name="gone">यह पोस्ट हट चुकी है या लिंक गलत है</string>
-    <string name="no_video">इस पोस्ट में वीडियो नहीं है</string>
+    <string name="no_video">इस पोस्ट में वीडियो या फ़ोटो नहीं है</string>
     <string name="changed">यह पोस्ट पढ़ी नहीं जा सकी। ReelBox को अपडेट की ज़रूरत हो सकती है।</string>
+    <string name="download_some">डाउनलोड करें (%1$d)</string>
+    <string name="already">यह पहले से मेरे डाउनलोड में है</string>
+    <string name="many_looking">पोस्ट %1$d / %2$d…</string>
+    <string name="many_done">%2$d में से %1$d पोस्ट हो गईं</string>
+    <string name="search">खोजें</string>
+    <string name="search_hint">अकाउंट या कैप्शन</string>
+    <string name="none_found">कुछ नहीं मिला</string>
+    <string name="select">चुनें</string>
+    <string name="delete_some">हटाएँ (%1$d)</string>
+    <string name="more">और</string>
+    <string name="copy_caption">कैप्शन कॉपी करें</string>
+    <string name="copied">कैप्शन कॉपी हुआ</string>
+    <string name="open_with">दूसरे ऐप में खोलें</string>
+    <string name="cannot_play">यह फ़ाइल नहीं खुल रही</string>
 </resources>
