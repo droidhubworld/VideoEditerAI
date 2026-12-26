@@ -4,10 +4,12 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -18,6 +20,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.*
@@ -28,7 +32,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** `KF_EASES` ke kram me: pehle design ke paanch. */
-private val EASES = listOf("", "cubein", "cubeout", "cubeinout", "bounce", "quadin", "quadout", "quadinout", "back", "overshoot", "elastic", "sinein", "sineout", "sineinout", "expoin", "expoout")
+internal val EASES = listOf("", "cubein", "cubeout", "cubeinout", "bounce", "quadin", "quadout", "quadinout", "back", "overshoot", "elastic", "sinein", "sineout", "sineinout", "expoin", "expoout") + Ease.MORE
 private const val KEY_VOLUME = 4
 private val KEY_PHOTOS = setOf("jpg", "jpeg", "png", "webp", "heic", "bmp", "gif")
 
@@ -75,20 +79,45 @@ internal fun PhoneKeySheet(desk: ProDesk, link: ProLink) {
             fun set(edit: (Key) -> Key) = change { Keys.set(it, local, edit) }
             when (desk.tab) {
                 0 -> s.prop(Prop.KF_XY).split(',').let { (x, y) ->
-                    PaneAmount(x, key.x, -1.0..1.0, "${(key.x * 100).roundToInt()}%") { v -> set { it.copy(x = v) } }
-                    PaneAmount(y, key.y, -1.0..1.0, "${(key.y * 100).roundToInt()}%") { v -> set { it.copy(y = v) } }
+                    PaneAmount(x, key.x, -1.5..1.5, "${(key.x * 100).roundToInt()}%") { v -> set { it.copy(x = v) } }
+                    PaneAmount(y, key.y, -1.5..1.5, "${(key.y * 100).roundToInt()}%") { v -> set { it.copy(y = v) } }
                 }
                 1 -> PaneAmount(s.prop(Prop.KF_TABS).split(',')[1], key.scale, 0.1..3.0, "${(key.scale * 100).roundToInt()}%") { v -> set { it.copy(scale = v) } }
                 2 -> PaneAmount(s.prop(Prop.KF_TABS).split(',')[2], key.turn, -180.0..180.0, "${key.turn.roundToInt()}°") { v -> set { it.copy(turn = v.roundToInt().toDouble()) } }
                 else -> PaneAmount(s.opacity, key.alpha, 0.0..1.0, "${(key.alpha * 100).roundToInt()}%") { v -> set { it.copy(alpha = v) } }
             }
             if (segment < 0) PaneHead(s.prop(if (list.isEmpty()) Prop.KF_NONE else Prop.KF_TWO))
-            else SheetChips(s.prop(Prop.KF_EASES).split(','), EASES.indexOf(list[segment].ease)) { i -> change { Keys.ease(it, segment, EASES[i]) } }
+            else EaseTiles(list[segment].ease) { id -> change { Keys.ease(it, segment, id) } }
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetPill("◀ " + s.prop(Prop.KF_PREV) + " ◇", { list.lastOrNull { it.t < local - Keys.NEAR }?.let { go(it.t) } })
                 SheetPill(s.prop(Prop.KF_NEXT) + " ◇ ▶", { list.firstOrNull { it.t > local + Keys.NEAR }?.let { go(it.t) } })
                 Spacer(Modifier.weight(1f))
                 SheetPill("↺ " + s.reset, { change(true) { "" } })
+            }
+        }
+    }
+}
+
+/** Graphs: har chaal ka chitra aur naam ek khisakne wali patti me; chuni hui dikhti rahe. */
+@Composable
+internal fun EaseTiles(on: String, onPick: (String) -> Unit) {
+    val names = LocalEditorLabels.current.prop(Prop.KF_EASES).split(',')
+    val scroll = rememberScrollState()
+    val step = with(LocalDensity.current) { 62.dp.toPx() }
+    LaunchedEffect(on) {
+        val i = EASES.indexOf(on)
+        if (i >= 0 && (i * step < scroll.value || (i + 1) * step > scroll.value + 4 * step)) scroll.animateScrollTo(((i - 1.5f) * step).roundToInt().coerceAtLeast(0))
+    }
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        EASES.forEachIndexed { i, id ->
+            val picked = id == on; val ink = if (picked) Mo.Pick else Mo.Text; val shape = RoundedCornerShape(10.dp)
+            Column(Modifier.width(54.dp).clickable(interactionSource = null, indication = null) { onPick(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Canvas(Modifier.size(54.dp, 40.dp).clip(shape).background(Color(0xFF26262E)).border(if (picked) 2.dp else 0.dp, if (picked) Mo.Pick else Color.Transparent, shape)) {
+                    val top = size.height * .26f; val low = size.height * .74f
+                    listOf(top, low).forEach { drawLine(PaneEdge, Offset(0f, it), Offset(size.width, it), 1f) }   // shuru aur ant ki seema; Rebound inse bahar jata hai
+                    easeLine(id, ink, Rect(size.width * .16f, top, size.width * .84f, low))
+                }
+                Text(names.getOrElse(i) { id }, Modifier.padding(top = 3.dp), color = if (picked) Mo.Pick else Mo.Sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

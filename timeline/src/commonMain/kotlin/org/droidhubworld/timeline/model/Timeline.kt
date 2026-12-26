@@ -13,7 +13,8 @@ data class TextItem(
 data class Clip(
     /** Video/photo ka naam ya path; asli path host batata hai. */
     val source: String = "", val start: Double = 0.0, val speed: Double = 1.0,
-    val motion: String = "out", val duration: Double = 3.0, val texts: List<TextItem> = emptyList(),
+    /** Effect. Nayi clip par kuchh nahi; Text to Reel jaise tool apna khud dete hain. */
+    val motion: String = "none", val duration: Double = 3.0, val texts: List<TextItem> = emptyList(),
     val extra: Any? = null,
     /** Clip ki apni aawaz 0..1. */
     val volume: Double = 1.0,
@@ -153,6 +154,7 @@ data class Timeline(
     val hiddenRows: String = "",
     /** `Multicam`: camere ki file -> pehli se kitne second aage. */
     val cams: Map<String, Double> = emptyMap(),
+    val fx: List<Fx> = emptyList(),   // Effects ki apni patti
 ) {
     val totalSeconds get() = clips.sumOf { it.duration }
 }

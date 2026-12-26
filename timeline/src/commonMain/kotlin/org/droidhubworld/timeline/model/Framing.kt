@@ -21,6 +21,16 @@ object Framing {
         return max(0f, (mediaWidth * c + mediaHeight * s) * zoom - width) to max(0f, (mediaWidth * s + mediaHeight * c) * zoom - height)
     }
 
+    /**
+     * `w` x `h` ki (`turn` degree ghumi) cheez ka beech frame me kahan tak ja sakta hai (frame ke hisse, x aur y): charon taraf
+     * itna ki wo poori bahar ho jaye (slide-in / slide-out), usse aage nahi.
+     */
+    fun reach(w: Float, h: Float, turn: Double, width: Float, height: Float): Pair<ClosedFloatingPointRange<Double>, ClosedFloatingPointRange<Double>> {
+        val rad = turn * PI / 180; val c = abs(cos(rad)); val s = abs(sin(rad))
+        val x = (w * c + h * s) / 2 / width + .01; val y = (w * s + h * c) / 2 / height + .01
+        return (-x..1 + x) to (-y..1 + y)
+    }
+
     /** [part] (chaudai / unchai) wala kata hissa [degrees] ghumne ke baad bhi poora frame me baithe: uski apni (chaudai, unchai). */
     fun fit(width: Float, height: Float, part: Float, degrees: Double): Pair<Float, Float> {
         val rad = degrees * PI / 180

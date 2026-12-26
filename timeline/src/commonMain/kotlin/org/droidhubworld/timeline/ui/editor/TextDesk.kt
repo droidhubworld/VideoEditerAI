@@ -96,7 +96,7 @@ internal class TextDesk(link: DeskLink) : Desk(link) {
         if (playing) onPlay()
         onPicked(clip)
         val start = TimelineModel.starts(t)[clip]
-        if (time < start || time >= start + c.duration) onSeek(start)
+        enter(time, start, c.duration)?.let { onSeek(it) }
         val first = c.texts.indexOfFirst { it.text.isNotEmpty() }
         writeAll = false
         writing = TextJob(clip, if (add) -1 else first, current, titles)

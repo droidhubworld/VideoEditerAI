@@ -64,6 +64,13 @@ internal class KeyTextureView(context: Context, private val onSurface: (Surface?
     var matte: Bitmap? = null
         set(value) { if (field !== value) { field = value; gl?.post { draw(fresh = false) } } }
 
+    /** Frame ka apna samay (micro second) -> uska mask; null = `matte` hi. */
+    @Volatile var matteAt: ((Long) -> Bitmap?)? = null
+    /** Player ke bheje frame: (parde par aane ka samay, video ka samay); GL frame ka apna samay isi se milta hai. */
+    private val sent = java.util.concurrent.ConcurrentLinkedDeque<LongArray>()
+    fun sending(videoUs: Long, releaseNs: Long) { sent.addLast(longArrayOf(releaseNs, videoUs)); while (sent.size > 32) sent.pollFirst() }
+    private var shownUs = -1L   // abhi parde par video ka kaunsa samay
+
     private var gl: Handler? = null
     private val main = Handler(Looper.getMainLooper())
     private var surface: Surface? = null
@@ -140,19 +147,25 @@ internal class KeyTextureView(context: Context, private val onSurface: (Surface?
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
     }
 
-    private fun draw(fresh: Boolean) {
+    private fun draw(fresh: Boolean, again: Boolean = false) {
         val video = input ?: return
         if (window == EGL14.EGL_NO_SURFACE) return
-        if (fresh) { video.updateTexImage(); video.getTransformMatrix(matrix); hasFrame = true }
+        if (fresh) {
+            video.updateTexImage(); video.getTransformMatrix(matrix); hasFrame = true
+            val at = video.timestamp
+            sent.minByOrNull { kotlin.math.abs(it[0] - at) }?.let { shownUs = it[1] }
+        }
         if (!hasFrame) return
         val k = key
-        GLES20.glViewport(0, 0, wide, high)
+        // naap badalne ke baad pehla frame abhi purane naap ke buffer par banta hai: usi ka naap lo, phir naye par ek baar aur
+        val (bw, bh) = buffer()
+        GLES20.glViewport(0, 0, bw, bh)
         GLES20.glUseProgram(program)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
         fun at(name: String) = GLES20.glGetUniformLocation(program, name)
         GLES20.glUniform1i(at("uVideo"), 0)
-        val m = matte
+        val m = (if (shownUs >= 0) matteAt?.invoke(shownUs) else null) ?: matte
         if (m != null && m !== masked) {
             if (mask == 0) { val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); mask = ids[0] }
             GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
@@ -178,6 +191,15 @@ internal class KeyTextureView(context: Context, private val onSurface: (Surface?
         GLES20.glVertexAttribPointer(pos, 2, GLES20.GL_FLOAT, false, 0, quad)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         EGL14.eglSwapBuffers(display, window)
+        if (!again && (wide != bw || high != bh)) draw(fresh = false, again = true)
+    }
+
+    /** Abhi jis buffer par ban raha hai uska naap (view ke naap se ek frame peechhe ho sakta hai). */
+    private fun buffer(): Pair<Int, Int> {
+        val v = IntArray(1)
+        EGL14.eglQuerySurface(display, window, EGL14.EGL_WIDTH, v, 0); val w = v[0]
+        EGL14.eglQuerySurface(display, window, EGL14.EGL_HEIGHT, v, 0)
+        return if (w > 0 && v[0] > 0) w to v[0] else wide to high
     }
 
     private fun close() {
@@ -192,7 +214,12 @@ internal class KeyTextureView(context: Context, private val onSurface: (Surface?
 }
 
 /** Player ka view: chroma wala GL se, warna seedha TextureView. */
-internal fun videoView(context: Context, player: ExoPlayer, keyable: Boolean): TextureView = if (!keyable) TextureView(context).also(player::setVideoTextureView)
-else KeyTextureView(context) { surface ->
-    if (surface == null) player.clearVideoSurface() else { player.setVideoSurface(surface); player.seekTo(player.currentPosition) }
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal fun videoView(context: Context, player: ExoPlayer, keyable: Boolean): TextureView {
+    if (!keyable) return TextureView(context).also(player::setVideoTextureView)
+    val view = KeyTextureView(context) { surface ->
+        if (surface == null) player.clearVideoSurface() else { player.setVideoSurface(surface); player.seekTo(player.currentPosition) }
+    }
+    player.setVideoFrameMetadataListener { videoUs, releaseNs, _, _ -> view.sending(videoUs, releaseNs) }
+    return view
 }

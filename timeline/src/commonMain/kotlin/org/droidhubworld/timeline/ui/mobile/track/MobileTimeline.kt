@@ -28,11 +28,11 @@ import org.droidhubworld.timeline.ui.mobile.PhoneFeel
 @Composable
 internal fun MobileTimeline(
     host: TimelineHost, timeline: Timeline, time: () -> Double, selected: Int, pps: Float, overlay: Int, voicePick: Int, playing: Boolean,
-    calls: TrackCalls, modifier: Modifier,
+    calls: TrackCalls, modifier: Modifier, fxPick: Int = -1,
 ) {
     val density = LocalDensity.current.density
     val desk = remember(host, density) { TrackDesk(host, density, timeline, calls, time, pps, overlay) }
-    desk.timeline = timeline; desk.calls = calls; desk.clock = time; desk.zoom = pps; desk.overlay = overlay
+    desk.timeline = timeline; desk.calls = calls; desk.clock = time; desk.zoom = pps; desk.overlay = overlay; desk.fxPick = fxPick
     val scope = rememberCoroutineScope()
     val fling = remember { Fling(scope) }
     LaunchedEffect(playing) { if (playing) fling.stop() }
@@ -71,9 +71,11 @@ internal fun MobileTimeline(
 /** Video ke upar ka hissa (khada scroll): aawaz, overlay, text; baayen unke nishan; khinchte waqt hari lakeer. */
 @Composable
 private fun UpperTracks(desk: TrackDesk, geo: TrackGeo, shown: Timeline, timeline: Timeline, starts: List<Double>, selected: Int, overlay: Int, voicePick: Int, region: Float, time: () -> Double) {
-    val rows = TrackRows(shown, timeline, desk.bar != null, region, desk.vscroll)
+    val (inFx, fxEdge) = desk.fxDragged(shown)
+    val rows = TrackRows(inFx, timeline, desk.bar != null, region, desk.vscroll)
     desk.vmax = rows.vmax
-    val (live, edge) = desk.dragged(shown, false)
+    val (live, barEdge) = desk.dragged(shown, false)
+    val edge = barEdge ?: fxEdge
     val lift = desk.laneLift(rows.count)
     BeatBuzz(desk, shown, starts, selected, edge)
     LaneScroll(desk, rows, overlay, timeline.overlays.size)
@@ -82,6 +84,7 @@ private fun UpperTracks(desk: TrackDesk, geo: TrackGeo, shown: Timeline, timelin
             AudioTracks(desk, geo, rows, voicePick)
             WordTracks(geo, rows, starts, selected, desk.calls)
             OverlayTracks(desk, geo, rows, live, lift, overlay, time)
+            FxTracks(desk, geo, rows)
         }
         TrackHeads(desk, rows, timeline, lift)
     }

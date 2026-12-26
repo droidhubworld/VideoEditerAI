@@ -23,7 +23,7 @@ import kotlin.math.abs
 @Composable
 actual fun OverlayVideo(
     path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
-    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String,) {
+    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String, exact: Boolean,) {
     val context = LocalContext.current
     val player = remember(path) {
         ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))); prepare() }
@@ -51,7 +51,11 @@ actual fun OverlayVideo(
         view.alpha = if (blend.isEmpty()) alpha else 1f
         // peechhe ka dhundhla video (Canvas / Background): View par hi blur, taaki video chalta rahe
         if (android.os.Build.VERSION.SDK_INT >= 31) view.setRenderEffect(if (blur > 0f) android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP) else null)
-        (view as? KeyTextureView)?.let { it.key = chroma; it.matte = matte?.asAndroidBitmap() }
+        (view as? KeyTextureView)?.let {
+            it.key = chroma
+            it.matteAt = if (exact && matte != null) ({ us -> org.droidhubworld.timeline.ui.MatteStore.near(path, us / 1e6)?.asAndroidBitmap() }) else null
+            it.matte = matte?.asAndroidBitmap()
+        }
         view.setLayerPaint(if (look == null && blend.isEmpty()) null else Paint().apply {
             if (look != null) look.let { m ->
                 colorFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(

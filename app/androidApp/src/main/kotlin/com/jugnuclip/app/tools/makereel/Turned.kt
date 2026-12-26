@@ -8,6 +8,13 @@ import androidx.media3.effect.MatrixTransformation
 import org.droidhubworld.timeline.model.Framing
 import org.droidhubworld.timeline.model.Place
 
+/** `base` (null = kuchh nahi) ke baad `after` ki saari chaalein ek hi matrix me: beech me kuchh nahi katta. */
+@OptIn(UnstableApi::class)
+internal class Moved(private val base: MatrixTransformation?, private val after: List<MatrixTransformation>) : MatrixTransformation {
+    override fun configure(inputWidth: Int, inputHeight: Int) = base?.configure(inputWidth, inputHeight) ?: Size(inputWidth, inputHeight)
+    override fun getMatrix(presentationTimeUs: Long) = Matrix(base?.getMatrix(presentationTimeUs)).apply { after.forEach { postConcat(it.getMatrix(presentationTimeUs)) } }
+}
+
 /** Tasveer ko 0° wale (frame bharne wale) naap par rakhkar [degrees] (ghadi ki disha) ghumana; khali jagah kaali (preview jaisa). */
 @OptIn(UnstableApi::class)
 internal class Turned(private val degrees: Int, private val width: Int, private val height: Int,

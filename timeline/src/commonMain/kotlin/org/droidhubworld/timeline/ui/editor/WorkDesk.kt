@@ -210,7 +210,7 @@ internal class WorkDesk(link: DeskLink) : Desk(link) {
             2 -> t.overlays.getOrNull(i)?.let { it.start to it.duration }
             else -> t.clips.getOrNull(i)?.let { TimelineModel.starts(t)[i] to it.duration }
         } ?: return
-        if (work != Work.ORDER && (time < span.first || time >= span.first + span.second)) onSeek(span.first)
+        if (work != Work.ORDER) enter(time, span.first, span.second)?.let { onSeek(it) }
         everyOne = false; compared = null; original = false; soundOff = false; flipped.clear(); busy = -1; straight = false; kept = Remake.AUDIO[0]; pulledFile = null
         media = null; mediaLength = 0.0; keepEffects = true; keepAudio = true; arranged = null
         val open = ToolJob(work, kind, i, current)

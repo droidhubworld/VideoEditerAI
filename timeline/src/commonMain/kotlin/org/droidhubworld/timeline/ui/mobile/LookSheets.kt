@@ -53,20 +53,25 @@ internal fun PhoneFilterSheet(
 
 /** Effects ke chips ka saaman (`Prop.PHONE_FX_TABS` ke kram me). */
 internal val FX_TABS: List<Set<String>> = listOf(
-    Shelves.EFFECTS[0], Effects.IDS.toSet(), Effects.BODY.toSet(), Shelves.EFFECTS[2], Shelves.EFFECTS[5], Shelves.EFFECTS[3], Shelves.EFFECTS[1], Shelves.EFFECTS[4],
+    Shelves.EFFECTS[0], Effects.IDS.toSet(), Effects.BODY.toSet(), Shelves.EFFECTS[2], Shelves.EFFECTS[5], Shelves.EFFECTS[3], Shelves.EFFECTS[1], Shelves.EFFECTS[4], Effects.BEAT.toSet(),
 )
+/** Chips dikhne ka kram: naye samooh Trending ke theek baad. */
+private val FX_ORDER = listOf(0, 8, 1, 2, 3, 4, 5, 6, 7)
 
 @Composable
 internal fun PhoneEffectsSheet(
     picture: ImageBitmap?, picked: String, strength: Float, all: Boolean, onAll: (Boolean) -> Unit,
     onPick: (String) -> Unit, onStrength: (Float) -> Unit, onSoon: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
+    /** Patti ka effect: switch = sab layer par; insaan wale effect yahan nahi. */
+    track: Boolean = false,
 ) {
     val s = LocalEditorLabels.current
     val now = picked.ifEmpty { "none" }
-    var tab by remember { mutableStateOf(if (now in Effects.BODY) 2 else if (now == "none" || now in Shelves.EFFECTS[0]) 0 else 1) }
+    var tab by remember { mutableStateOf(if (now in Effects.BODY) 2 else if (now in Effects.BEAT) 8 else if (now == "none" || now in Shelves.EFFECTS[0]) 0 else 1) }
     val seconds by rememberInfiniteTransition().animateFloat(0f, 2f, infiniteRepeatable(tween(2000, easing = LinearEasing)))
-    ToolSheet(s.effects, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
-        SheetChips(s.prop(Prop.PHONE_FX_TABS).split(','), tab) { tab = it }
+    ToolSheet(s.effects, onCancel, onDone, Modifier.fillMaxHeight(), toggle = if (track) s.prop(Prop.FX_EVERY) else s.applyAll, on = all, onToggle = onAll) {
+        val tabs = FX_ORDER.filter { !track || it != 2 }   // 2 = insaan wale
+        SheetChips(tabs.map { s.prop(Prop.PHONE_FX_TABS).split(',')[it] }, tabs.indexOf(tab)) { tab = tabs[it] }
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
             Row(Modifier.fillMaxWidth()) {
                 Text(s.prop(Prop.PHONE_SPEED_INTENSITY), Modifier.weight(1f), color = Mo.Sub, fontSize = 12.sp, maxLines = 1)
@@ -75,7 +80,7 @@ internal fun PhoneEffectsSheet(
             SheetSlider(strength, onStrength, Modifier.fillMaxWidth(), enabled = now != "none")
         }
         val shelf = FX_TABS[tab]
-        SheetGrid((Effects.IDS + Effects.BODY).filter { it == "none" || it in shelf }, Modifier.weight(1f)) { id, cell ->
+        SheetGrid((Effects.IDS + Effects.MORE + if (track) emptyList() else Effects.BODY).filter { it == "none" || it in shelf }, Modifier.weight(1f)) { id, cell ->
             val soon = id in Effects.PENDING
             SheetTile(s.effectName(id), now == id, { if (soon) onSoon() else onPick(id) }, cell, inside = false, dim = soon) {
                 if (id == "none") NoneMark() else if (picture != null) EffectThumb(picture, id, if (Effects.moves(id)) seconds else 0f, false)

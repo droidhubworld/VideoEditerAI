@@ -176,7 +176,7 @@ internal fun DeskTimeline(
         val next = if (e.left) {
             val first = if (o.isVideo) maxOf(0.0, o.start - o.from / o.speed) else 0.0
             val start = (beatNear(o.start + by) ?: near(r, o.start + by, e.index) ?: (o.start + by)).coerceIn(first, maxOf(first, end - TimelineModel.MIN))
-            o.copy(start = start, duration = end - start, lane = lanes[e.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from, keys = Keys.shift(o.keys, start - o.start), sound = SoundTune.shift(o.sound, start - o.start))
+            o.copy(start = start, duration = end - start, lane = lanes[e.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from, keys = Keys.shift(o.keys, start - o.start), mask = MaskKeys.shift(o.mask, start - o.start), sound = SoundTune.shift(o.sound, start - o.start))
         } else {
             val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE
             val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, r.totalSeconds, beatNear(end + by) ?: near(r, end + by, e.index) ?: (end + by)))

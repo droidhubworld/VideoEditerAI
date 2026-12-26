@@ -24,7 +24,7 @@ class PhoneTextTest {
         check("nayi line", words.size == 1 && words[0].color == "#FFFFFF", words)
         click(139f, 572f); check("peeli patti", first.plate?.color == "#FFD60A", words)
         click(65f, 628f); check("rang", words[0].color == "#FFD60A", words[0].color)
-        drag(195f, 149f, 215f, 199f); check("khiskaya", first.x!! > .55 && first.y!! > .55, "${first.x} ${first.y}")
+        drag(195f, 122f, 212f, 164f); check("khiskaya", first.x!! > .55 && first.y!! > .55, "${first.x} ${first.y}")
         click(366f, 383f); check("rakha, ek undo", words.size == 1 && history.past.size == 1, history.past.size)
     }
 
@@ -35,8 +35,8 @@ class PhoneTextTest {
     @Test fun handles() = desk(two, w = 390, h = 844) {
         add()
         val was = words[0].size
-        drag(240f, 166f, 270f, 190f); check("bada", words[0].size > was + 20, words[0].size)
-        drag(195f, 149f, 195f, 149f); check("sirf chhuna", first.x == .5, first.x)
+        drag(233f, 136f, 260f, 158f); check("bada", words[0].size > was + 20, words[0].size)
+        drag(195f, 122f, 195f, 122f); check("sirf chhuna", first.x == .5, first.x)
         save("m5-handles")
         click(20f, 200f); check("bahar dabaya = band", words.size == 1 && history.past.size == 1, history.past.size)
     }
@@ -51,20 +51,20 @@ class PhoneTextTest {
         check("asar", words.isNotEmpty(), words)
     }
 
-    private fun Desk.titles() { click(320f, 744f); tool("Edit", "Titles") }
+    private fun Desk.titles() { click(320f, 744f); tool("Titles") }
 
     @Test fun titlesSheet() = desk(two, w = 390, h = 844) {
         titles(); save("m5-titles")
         val Desk_ = { now.clips[1].texts }
-        click(72f, 518f); check("namuna laga", Desk_().singleOrNull()?.color == "gold", Desk_())
-        click(72f, 592f); check("doosra namuna usi line par", Desk_().singleOrNull()?.look?.contains("w=") == true, Desk_())
+        click(72f, near("Bold Heading", -24f)); check("namuna laga", Desk_().singleOrNull()?.color == "gold", Desk_())
+        click(72f, near("Neon Glow", -24f)); check("doosra namuna usi line par", Desk_().singleOrNull()?.look?.contains("w=") == true, Desk_())
         click(58f, 820f); check("ek aur line", Desk_().size == 2, Desk_())
-        click(250f, 419f); check("sab par", Desk_().all { it.color == "#FFFFFF" }, Desk_())
-        click(241f, 460f); save("m5-titles-style")
-        click(336f, 460f); save("m5-titles-motion")
-        click(147f, 460f); save("m5-titles-font")
+        click(250f, near("Apply to all", -1f)); check("sab par", Desk_().all { it.color == "#FFFFFF" }, Desk_())
+        click(241f, near("Style")); save("m5-titles-style")
+        click(336f, near("Style")); save("m5-titles-motion")
+        click(147f, near("Fonts")); save("m5-titles-font")
         click(338f, 820f); check("reset", now == two, now)
-        click(96f, 460f); click(39f, 460f); click(72f, 518f); click(340f, 419f)
+        click(96f, near("Templates")); click(39f, near("Templates")); click(72f, near("Bold Heading", -24f)); click(340f, near("Done", -1f))
         check("rakha, ek undo", Desk_().size == 1 && history.past.size == 1, "${Desk_().size} ${history.past.size}")
     }
 

@@ -27,8 +27,8 @@ class PhoneLayerTest {
 
     @Test fun blend() = desk(two, w = 390, h = 844) {
         overlay(); strip(1)
-        click(268f, 572f); save("m11-ov-multiply"); check("multiply", now.overlays[0].blend == "multiply", now.overlays[0].blend)
-        click(47f, 572f); check("wapas normal", now.overlays[0].blend == "", now.overlays[0].blend)
+        click(268f, near("Multiply", -46f)); save("m11-ov-multiply"); check("multiply", now.overlays[0].blend == "multiply", now.overlays[0].blend)
+        click(47f, near("How the overlay mixes with the video", 43f)); check("wapas normal", now.overlays[0].blend == "", now.overlays[0].blend)
     }
 
     @Test fun stickerLook() = desk(one, w = 390, h = 844) {
@@ -49,41 +49,41 @@ class PhoneLayerTest {
 
     @Test fun emptyOverlay() = desk(one, w = 390, h = 844) { overlay(); save("m7-ov-empty"); strip(3); save("m7-ov-need") }
 
-    private fun Desk.done() = click(340f, 485f)
-    private fun Desk.cross() = click(26f, 485f)
+    private fun Desk.done() = click(340f, near("Done", -2f))
+    private fun Desk.cross() = click(26f, near("Overlay · Replace", -2f))
     private val first get() = 0
 
     @Test fun overlayWorks() = desk(two, w = 390, h = 844) {
         overlay()
-        click(278f, 627f); check("chup", now.overlays[first].volume == 0.0, now.overlays[first])
-        click(278f, 627f); check("aawaz wapas", now.overlays[first].volume == 1.0, now.overlays[first])
-        strip(0); click(117f, 617f); check("hara rang", now.overlays[0].chroma.startsWith("00b140"), now.overlays[0].chroma)
+        click(278f, near("Done", 134f)); check("chup", now.overlays[first].volume == 0.0, now.overlays[first])
+        click(278f, near("Done", 134f)); check("aawaz wapas", now.overlays[first].volume == 1.0, now.overlays[first])
+        strip(0); click(117f, near("Done", 124f)); check("hara rang", now.overlays[0].chroma.startsWith("00b140"), now.overlays[0].chroma)
         save("m7-ov-chroma-on")
-        strip(2); click(254f, 571f); check("gol mask", now.overlays[0].mask.startsWith("circle"), now.overlays[0].mask)
+        strip(2); click(254f, near("Circle", -43f)); check("gol mask", now.overlays[0].mask.startsWith("circle"), now.overlays[0].mask)
         save("m7-ov-mask-on")
-        strip(3); click(124f, 658f); check("50%", now.overlays[0].opacity == 0.5, now.overlays[0].opacity)
-        strip(5); click(195f, 713f); check("mirror", Place.parse(now.overlays[0].place).flipX, now.overlays[0].place)
+        strip(3); click(124f, near("Done", 165f)); check("50%", now.overlays[0].opacity == 0.5, now.overlays[0].opacity)
+        strip(5); click(195f, near("Mirror", -2f)); check("mirror", Place.parse(now.overlays[0].place).flipX, now.overlays[0].place)
         done(); save("m7-ov-picked")
         check("ek hi undo", history.past.size == 1, history.past.size)
         check("overlay bana raha", now.overlays.size == 1, now.overlays)
     }
 
     @Test fun crossAndReplace() = desk(two, w = 390, h = 844) {
-        overlay(); strip(4); click(160f, 571f); save("m7-ov-replace-picked")
-        click(337f, 640f); wait(200); save("m7-ov-replaced")
+        overlay(); strip(4); click(160f, near("Current", -26f)); save("m7-ov-replace-picked")
+        click(337f, near("Done", 147f)); wait(200); save("m7-ov-replaced")
         check("badla", now.overlays[0].source == "a.mp4" && now.overlays[0].width == 0.5 && now.overlays[0].y == 0.3, now.overlays[0])
         cross(); wait(200)
         check("cross = kuch nahi", now == two && history.past.isEmpty(), now.overlays)
     }
 
     @Test fun stickerWorks() = desk(one, w = 390, h = 844) {
-        sticker(); click(146f, 713f); wait(300)
+        sticker(); click(146f, near("Done", 220f)); wait(300)
         check("juda", now.overlays.size == 1 && now.overlays[0].source == "sticker:fire", now.overlays)
-        strip(1); click(240f, 580f); check("pop", now.overlays[0].animIn == "pop", now.overlays[0])
+        strip(1); click(240f, near("Pop", -23f)); check("pop", now.overlays[0].animIn == "pop", now.overlays[0])
         wait(1500)
         strip(5); check("hata", now.overlays.isEmpty(), now.overlays)
         save("m7-st-deleted-empty")
-        click(132f, 632f); check("wapas", now.overlays.size == 1 && now.overlays[0].animIn == "pop", now.overlays)
+        click(132f, near("↺  Undo", -2f)); check("wapas", now.overlays.size == 1 && now.overlays[0].animIn == "pop", now.overlays)
         done(); wait(200); save("m7-st-picked")
     }
 }

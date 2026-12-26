@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -18,8 +17,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,6 +26,7 @@ import org.droidhubworld.timeline.host.LocalEditorLabels
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.*
 import org.droidhubworld.timeline.ui.mobile.Mo
+import org.droidhubworld.timeline.ui.mobile.PhoneFeel
 
 /** ≡ se uthai patti: `order[lane]` = khinchte waqt ka kram, `rise` = kitni uthi (dp, neeche = +). */
 internal class LaneLift(val moving: Int?, val rise: Float, private val order: List<Int>) {
@@ -81,9 +79,11 @@ private fun OverlayBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, o: Ove
     val part = geo.strip(left, w)
     val shape = if (on) RectangleShape else RoundedCornerShape(7.dp)
     val sticker = Stickers.isSticker(o.source)
-    Box(Modifier.zIndex(z).offset(part.x.dp, top.dp).wide(part.w.dp).height(tall).alpha(if (o.hidden) .4f else 1f)
+    Box(Modifier.zIndex(z).offset(part.x.dp, top.dp).wide(part.w.dp).height(tall).alpha(if (o.hidden) .4f else 1f).lifted(lifted)
         .clip(shape).background(Mo.OverFill).border(1.dp, Mo.OverLine, shape)
-        .clickable { desk.calls.pickOverlay(if (desk.overlay == i) -1 else i) }.moves(desk, i)) {
+        .clickable { desk.calls.pickOverlay(if (desk.overlay == i) -1 else i) }
+        .holdMove(i, lift = { PhoneFeel.buzz(desk.host); if (desk.overlay != i) desk.calls.pickOverlay(i); desk.bar = OverlayDrag(i, MOVE, 0f, scroll = desk.scrolled) },
+            move = { by -> desk.bar = desk.bar?.copy(px = by.x, py = by.y) }, drop = desk::finishBar, cancel = { desk.bar = null })) {
         // shuru me ek chhoti tasveer, phir naam
         Row(Modifier.fillMaxSize().padding(start = if (on) 5.dp else 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             val thumb = Modifier.size((ROW - 7f).dp).clip(RoundedCornerShape(5.dp))
@@ -95,29 +95,15 @@ private fun OverlayBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, o: Ove
         }
         if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
         VolumeLine(o.sound, geo.pps, o.duration, part.cut)
-        if (on) KeyMarks(o.keys, geo.pps, o.start, time, part.cut)
+        if (on) KeyMarks(marksOf(o.keys, o.mask), geo.pps, o.start, time, part.cut)
     }
     // video clip jaise hi kinare
     if (on) listOf(LEFT to left - HANDLE, RIGHT to left + w).forEach { (mode, at) -> key(mode) {
-        EdgeGrip(mode == LEFT, Modifier.zIndex(z).offset(at.dp, top.dp).height(tall).pulls(i, mode, start = { desk.bar = OverlayDrag(i, mode, 0f) },
-            move = { dx -> desk.bar = desk.bar?.let { it.copy(px = it.px + dx) } }, end = desk::finishBar, cancel = { desk.bar = null })) {
-            Box(Modifier.width(4.dp).height(tall / 2).clip(RoundedCornerShape(2.dp)).background(Mo.Bg))
+        PullEdge(mode == LEFT, at, top.dp, HANDLE, tall, w, i, mode, modifier = Modifier.zIndex(z), start = { desk.bar = OverlayDrag(i, mode, 0f) },
+            move = { dx -> desk.bar = desk.bar?.let { it.copy(px = it.px + dx) } }, end = desk::finishBar, cancel = { desk.bar = null }) { held ->
+            EdgeGrip(mode == LEFT, held) { Box(Modifier.width(4.dp).height(tall / 2).clip(RoundedCornerShape(2.dp)).background(Mo.Bg)) }
         }
     } }
-}
-
-/** Patti: chuni ho to seedha khincho; baaki ko dabakar rakho, fir khincho. */
-private fun Modifier.moves(desk: TrackDesk, i: Int) = pointerInput(i) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        val start = if (desk.overlay == i) awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-        else awaitLongPressOrCancellation(down.id)
-        if (start == null) return@awaitEachGesture
-        desk.calls.pickOverlay(i)
-        desk.bar = OverlayDrag(i, MOVE, 0f, scroll = desk.scrolled)
-        val done = drag(start.id) { change -> val by = change.positionChange(); change.consume(); desk.bar = desk.bar?.let { it.copy(px = it.px + by.x, py = it.py + by.y) } }
-        if (done) desk.finishBar() else desk.bar = null
-    }
 }
 
 /** Naya overlay chuno to uski patti saamne aaye; khinchte waqt upar / neeche kinare par khud scroll. */

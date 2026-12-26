@@ -1,6 +1,8 @@
 package com.jugnuclip.app.timeline
 
 import kotlinx.serialization.json.intOrNull
+import org.droidhubworld.timeline.model.Fx
+import org.droidhubworld.timeline.model.FxTrack
 import org.droidhubworld.timeline.model.CropRect
 import org.droidhubworld.timeline.model.Voice
 import kotlinx.serialization.json.*
@@ -20,7 +22,7 @@ import com.jugnuclip.app.model.Reel
 import com.jugnuclip.app.model.Scene
 
 /** `Reel.extra` ke wo naam jo `Timeline` me apni jagah rakhte hain. */
-private val OWN = setOf("canvas", "export", "unlinked", "markers", "markerNames", "videoLock", "names", "shelf", "limiter", "hiddenRows", "cams")
+private val OWN = setOf("canvas", "export", "unlinked", "markers", "markerNames", "videoLock", "names", "shelf", "limiter", "hiddenRows", "cams", "fx")
 
 /** reel.json ↔ editor ka model. Jo editor nahi jaanta (`raw`, anjaan fields) wo `extra` me saath chalta hai. */
 internal data class ReelMeta(val raw: String?, val fields: Map<String, JsonElement>)
@@ -46,6 +48,10 @@ fun Reel.toTimeline() = Timeline(format, music, scenes.map { s ->
     videoLocked = extra["videoLock"] != null, limiter = extra["limiter"] != null, hiddenRows = (extra["hiddenRows"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
     markerNames = (extra["markerNames"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap(),
     names = (extra["names"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap(),
+    fx = (extra["fx"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->
+        fun num(k: String, d: Double) = (o[k] as? JsonPrimitive)?.doubleOrNull ?: d
+        (o["id"] as? JsonPrimitive)?.contentOrNull?.takeIf { it in FxTrack.IDS }?.let { Fx(it, num("start", 0.0), num("duration", 3.0), num("strength", 1.0).coerceIn(0.0, 1.0), (o["all"] as? JsonPrimitive)?.booleanOrNull == true) }
+    },
     cams = (extra["cams"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it } }.toMap(),
     shelf = (extra["shelf"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap())
 
@@ -55,6 +61,7 @@ fun Timeline.toReel(): Reel {
         Scene(c.source, c.start, c.speed, c.motion, c.duration, c.texts.map { Line(it.text, it.color, it.anim, it.size, fields(it.extra), it.look) }, fields(c.extra) + muteField(c.preMute), c.volume, c.filter, c.transition, c.transitionSeconds, c.rotate, c.opacity, c.zoom, c.panX, c.panY, c.adjust, c.animIn, c.animOut, c.original, c.effects, c.crop?.list().orEmpty(), c.chroma, c.fadeIn, c.fadeOut, c.curve, c.mask, c.keys, c.place, c.grade, c.off, c.strength, c.ease, c.preset, c.rest, c.sound, c.animSeconds, c.transitionAt, c.lut, c.remade, c.follow, c.under)
     }, (meta?.fields ?: emptyMap()) - OWN + (if (linked) emptyMap() else mapOf("unlinked" to JsonPrimitive("1"))) +
         (if (markers.isEmpty()) emptyMap() else mapOf("markers" to JsonPrimitive(markers.joinToString(",")))) + (if (videoLocked) mapOf("videoLock" to JsonPrimitive("1")) else emptyMap()) + (if (limiter) mapOf("limiter" to JsonPrimitive("1")) else emptyMap()) + (if (hiddenRows.isEmpty()) emptyMap() else mapOf("hiddenRows" to JsonPrimitive(hiddenRows))) +
+        (if (fx.isEmpty()) emptyMap() else mapOf("fx" to JsonArray(fx.map { f -> JsonObject(mapOf("id" to JsonPrimitive(f.id), "start" to JsonPrimitive(f.start), "duration" to JsonPrimitive(f.duration), "strength" to JsonPrimitive(f.strength), "all" to JsonPrimitive(f.all))) }))) +
         (if (cams.isEmpty()) emptyMap() else mapOf("cams" to JsonObject(cams.mapValues { JsonPrimitive(it.value) }))) +
         (if (shelf.isEmpty()) emptyMap() else mapOf("shelf" to JsonObject(shelf.mapValues { JsonPrimitive(it.value) }))) +
         (if (markerNames.isEmpty()) emptyMap() else mapOf("markerNames" to JsonObject(markerNames.mapValues { JsonPrimitive(it.value) }))) +

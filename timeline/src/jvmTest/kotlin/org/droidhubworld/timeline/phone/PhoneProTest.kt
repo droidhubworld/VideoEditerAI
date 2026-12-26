@@ -17,7 +17,8 @@ class PhoneProTest {
     private val layered = one.copy(overlays = listOf(Overlay("b.mp4", 0.0, 4.0, width = 0.5, y = 0.3), Overlay("sticker:fire", 1.0, 3.0, width = 0.3)))
 
     /** Main menu ka i-wan tool (0 = Text). */
-    private fun Desk.tool(i: Int) { click(24.4f + 48.75f * i, 808f); wait(400) }
+    /** Mukhya patti ka tool naam se: patti me naya jude to bhi sahi khule. */
+    private fun Desk.tool(i: Int) { tool(mapOf(4 to "Captions", 6 to "BG", 7 to "Ratio")[i]!!); wait(200) }
     /** Sheet ke neeche ki patti: `of` me se i-wan. */
     private fun Desk.strip(i: Int, of: Int) { click(390f / of * (i + .5f), 815f); wait(300) }
 
@@ -32,15 +33,15 @@ class PhoneProTest {
 
     @Test fun captionMoves() = desk(lines, w = 390, h = 844) {
         tool(4); strip(2, 6)
-        click(56f, 585f); check("pop in", Captions.anim(now.captionStyle, Captions.IN) == "pop", now.captionStyle)
-        click(134f, 453f); wait(200); click(148f, 511f); save("m11-caption-loop")
+        click(56f, near("Pop in", -23f)); check("pop in", Captions.anim(now.captionStyle, Captions.IN) == "pop", now.captionStyle)
+        click(134f, near("Loop", -1f)); wait(200); click(148f, near("Pulse", -23f)); save("m11-caption-loop")
         check("loop, aana wahi", Captions.anim(now.captionStyle, Captions.LOOP) == "pulse" && Captions.anim(now.captionStyle, Captions.IN) == "pop", now.captionStyle)
-        click(29f, 453f); wait(200); click(148f, 511f)
+        click(29f, near("In", -1f)); wait(200); click(148f, near("Word by word", -23f))
         check("shabd-shabd: aane ki chaal hati, loop raha", Captions.mode(now.captionStyle) == "word" && Captions.anim(now.captionStyle, Captions.IN) == "" && "loop.pulse" in now.captionStyle, now.captionStyle)
     }
 
     @Test fun captionOwn() = desk(lines.copy(captionStyle = Captions.withOwn("yellow") { it.copy(size = 1.4, font = "serif", active = "#FF3B30", bg = "#111111", shadow = true) }), w = 390, h = 844) {
-        tool(4); strip(1, 6); click(60f, 453f); wait(200); save("m12-caption-own")
+        tool(4); strip(1, 6); click(60f, near("Your own look", -1f)); wait(200); save("m12-caption-own")
     }
 
     /** Caption ke roop: preview aur Tools ke `rendercaptions.js` ko milane ke liye. */
@@ -66,7 +67,7 @@ class PhoneProTest {
 
     @Test fun keyLook() = desk(one.copy(clips = listOf(one.clips[0].copy(keys = "0,-0.2,0.2,1,0,1,cubeinout;3,0.2,-0.2,1.2,0,1,"))), w = 390, h = 844) {
         click(232f, 743f); wait(400); save("m10-clip")
-        tool("Motion", "Keyframe"); save("m10-clip-end")
+        tool("Keyframe"); save("m10-clip-end")
     }
 
     @Test fun trackLook() = desk(layered, w = 390, h = 844) {
@@ -83,85 +84,87 @@ class PhoneProTest {
 
     @Test fun captionMake() = desk(one, w = 390, h = 844) {
         tool(4)
-        click(195f, 548f); wait(900); save("m8-made")
+        click(195f, near("✦  Generate captions")); wait(900); save("m8-made")
         check("ban gaye", now.captions.isNotEmpty() && now.captionStyle.startsWith("yellow"), now.captions)
-        strip(1, 6); click(195f, 510f); check("karaoke", now.captionStyle == "pill", now.captionStyle)
-        strip(2, 6); click(155f, 510f); check("ek ek shabd", now.captionStyle == "pill+word", now.captionStyle)
-        strip(1, 6); click(72f, 510f); check("chaal wahi rahi", now.captionStyle == "box+word", now.captionStyle)
-        click(340f, 403f); wait(300)
+        strip(1, 6); click(195f, near("Karaoke pill", -24f)); check("karaoke", now.captionStyle == "pill", now.captionStyle)
+        strip(2, 6); click(155f, near("Word by word", -24f)); check("ek ek shabd", now.captionStyle == "pill+word", now.captionStyle)
+        strip(1, 6); click(72f, near("Dark box", -24f)); check("chaal wahi rahi", now.captionStyle == "box+word", now.captionStyle)
+        click(340f, near("Done", -1f)); wait(300)
         check("ek hi undo", history.past.size == 1, history.past.size)
         save("m8-after")
     }
 
     @Test fun captionFile() = desk(one, w = 390, h = 844) {
         host.picked = listOf("a.srt")
-        tool(4); click(288f, 606f); wait(300)
+        tool(4); click(288f, near("Upload subtitles", 5f)); wait(300)
         check("file se", now.captions.isNotEmpty() && now.captions[0].start == 0.5, now.captions)
         cross(403f); check("cross = kuch nahi", now == one && history.past.isEmpty(), now.captions)
     }
 
     @Test fun captionLines() = desk(lines, w = 390, h = 844) {
         tool(4); strip(3, 6)
-        click(100f, 650f); wait(300); save("m8-edit-second")
-        click(120f, 641f); type("!"); check("likha", now.captions[2].text.contains("!"), now.captions[2])
-        click(48f, 679f); check("toda", now.captions.size == 4, now.captions)
+        click(100f, near("Done", 240f)); wait(300); save("m8-edit-second")
+        click(120f, near("Done", 231f)); type("!"); check("likha", now.captions[2].text.contains("!"), now.captions[2])
+        click(48f, near("Done", 269f)); check("toda", now.captions.size == 4, now.captions)
         save("m8-edit-typed")
     }
 
     @Test fun backWorks() = desk(one, w = 390, h = 844) {
-        tool(6); click(66f, 508f); wait(300); save("m9-white")
+        tool(6); click(66f, near("Solid colors", 29f)); wait(300); save("m9-white")
         check("safed", now.canvas == "#FFFFFF", now.canvas)
-        click(330f, 490f); wait(500); save("m9-fit"); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
-        strip(1, 5); click(121f, 505f); check("dhundhla", now.canvas == "blur:25", now.canvas); save("m9-blur-on")
-        strip(2, 5); click(143f, 545f); check("pattern", now.canvas == "tex:bokeh", now.canvas); save("m9-pattern-on")
+        click(330f, near("Fit the video", -4f)); wait(500); save("m9-fit"); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
+        strip(1, 5); click(121f, near("Light", -30f)); check("dhundhla", now.canvas == "blur:25", now.canvas); save("m9-blur-on")
+        strip(2, 5); click(143f, near("Street bokeh", -32f)); check("pattern", now.canvas == "tex:bokeh", now.canvas); save("m9-pattern-on")
         strip(4, 5); save("m9-reset-on"); check("hata", now.canvas.isEmpty(), now.canvas)
-        click(195f, 547f); check("wapas", now.canvas == "tex:bokeh", now.canvas)
-        strip(0, 5); click(29f, 508f); wait(300); save("m9-picker")
-        click(340f, 436f); check("ek hi undo", history.past.size == 1, history.past.size)
+        click(195f, near("↺  Restore previous", 1f)); check("wapas", now.canvas == "tex:bokeh", now.canvas)
+        strip(0, 5); click(29f, near("Solid colors", 29f)); wait(300); save("m9-picker")
+        click(340f, near("Done", -1f)); check("ek hi undo", history.past.size == 1, history.past.size)
     }
 
     /** Preview se rang: beech ka rang turant, khinchne par badalta hai. */
     @Test fun dropper() = desk(one, w = 390, h = 844) {
-        tool(6); click(29f, 508f); wait(300); click(120f, 490f); wait(400)
+        tool(6); click(29f, near("Solid colors", 29f)); wait(300); click(120f, near("Dropper", 4f)); wait(400)
         val first = now.canvas; check("beech ka rang", first.startsWith("#"), first)
         drag(195f, 200f, 280f, 250f, "m11-dropper"); check("sarakne par naya rang", now.canvas.startsWith("#") && now.canvas != first, now.canvas)
     }
 
     @Test fun ratioWorks() = desk(one, w = 390, h = 844) {
-        tool(7); click(209f, 565f); save("m9-ratio-square")
+        tool(7); click(209f, near("Original", -44f)); save("m9-ratio-square")
         check("1:1", ExportSettings.parse(now.export).ratio == "1:1" && now.format == "9:16", now.export)
         tap("Fit (whole video)"); wait(500); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
-        click(289f, 565f); wait(300); save("m9-ratio-wide"); check("16:9", now.format == "16:9" && now.clips[0].zoom > .95, now.clips[0])
+        click(289f, near("Original", -44f)); wait(300); save("m9-ratio-wide"); check("16:9", now.format == "16:9" && now.clips[0].zoom > .95, now.clips[0])
         cross(502f); check("cross = kuch nahi", now == one && history.past.isEmpty(), now)
     }
 
     @Test fun keyWorks() = desk(keyed, w = 390, h = 844) {
         click(232f, 743f); wait(300); click(252f, 498f); wait(400); save("m10-keys")
-        click(103f, 503f); save("m10-keys-scale")
-        click(195f, 652f); check("naap", Keys.parse(now.clips[0].keys)[0].scale in 1.2..1.8, now.clips[0].keys)
-        click(40f, 690f); check("ek jaisi chaal", Keys.parse(now.clips[0].keys)[0].ease == "", now.clips[0].keys)
-        click(139f, 729f); wait(200); click(262f, 461f); check("hata", Keys.parse(now.clips[0].keys).size == 1, now.clips[0].keys); save("m10-keys-one")
+        click(103f, near("Scale", 1f)); save("m10-keys-scale")
+        click(195f, near("Done", 185f)); check("naap", Keys.parse(now.clips[0].keys)[0].scale in 1.2..1.8, now.clips[0].keys)
+        fun ease() = Keys.parse(now.clips[0].keys)[0].ease
+        for ((name, id) in listOf("Circular" to "circular", "Rebound in" to "reboundin", "Flow 1" to "flow1", "Flow 4" to "flow4")) { tap(name); wait(300); check(name, ease() == id, ease()) }
+        save("v11-graphs-flow"); tap("Linear"); wait(300); save("v11-graphs"); check("ek jaisi chaal", ease() == "", now.clips[0].keys)
+        tap("Next ◇ ▶"); click(262f, near("− Remove ◆")); check("hata", Keys.parse(now.clips[0].keys).size == 1, now.clips[0].keys); save("m10-keys-one")
         cross(462f); check("cross = kuch nahi", now == keyed && history.past.isEmpty(), now)
     }
 
     @Test fun trackWorks() = desk(layered, w = 390, h = 844) {
         wheel(300f, 808f, 100f); click(244f, 808f); wait(400)
-        click(240f, 597f); wait(300); save("m10-tracks-main")
+        click(240f, near("Done", 129f)); wait(300); save("m10-tracks-main")
     }
 
     @Test fun beatWorks() {
         desk(one.copy(voices = listOf(Voice("dhol.mp3", 0.0, 6.0))), w = 390, h = 844) {
             host.found = List(12) { .25 + it * .5 }; org.droidhubworld.timeline.ui.BeatCache.forget("dhol.mp3")
             wheel(300f, 808f, 100f); click(293f, 808f); wait(500); save("m10-beats-song")
-            click(80f, 658f); check("beat par nishaan", now.markers.size >= 11, now.markers); save("m10-beats-marked")
-            click(340f, 477f); wait(400); save("m10-timeline-marks")
+            click(80f, near("♪ Auto beat sync", -3f)); check("beat par nishaan", now.markers.size >= 11, now.markers); save("m10-beats-marked")
+            click(340f, near("Done", -1f)); wait(400); save("m10-timeline-marks")
             check("ek hi undo", history.past.size == 1, history.past.size)
         }
     }
 
     /** Keyframe sheet ka Volume tab. */
     @Test fun volumeKeys() = desk(keyed.copy(clips = listOf(keyed.clips[0].copy(sound = "v=0:1,2:0.3,4:1.5"))), w = 390, h = 844) {
-        click(232f, 743f); wait(300); click(252f, 498f); wait(400); click(300f, 503f); wait(300); save("m10-keys-volume")
+        click(232f, 743f); wait(300); click(252f, 498f); wait(400); click(300f, near("Rotation", 1f)); wait(300); save("m10-keys-volume")
     }
 
     /** Do ungli: `a`, `b` se `c`, `d` tak. */

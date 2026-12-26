@@ -65,6 +65,7 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
     val felt by rememberUpdatedState(buzz)
     val ratio = if (format == "16:9") 16f / 9f else 9f / 16f
     var turning by remember { mutableStateOf(false) }
+    val least = if (phone) 0.0 else 0.05   // 0 = mask poora band
     // phone par poora preview sunta hai: doosri ungli video ke patle dabbe se bahar ho to bhi naap aur ghumav chale
     Box(modifier.pointerInput(ratio) {
         awaitEachGesture {
@@ -107,12 +108,12 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
                     WIDTH, HEIGHT -> {
                         val (pu, pv) = spot.inverse(at.x, at.y)
                         val dx = (pu - m.x) * spot.w; val dy = (pv - m.y) * spot.h; val side = minOf(spot.w, spot.h)
-                        m = if (grab == WIDTH) m.copy(w = (2 * abs(dx * cos(a) + dy * sin(a)) / side).coerceIn(0.05, 3.0))
-                        else m.copy(h = (2 * abs(dy * cos(a) - dx * sin(a)) / side).coerceIn(0.05, 3.0))
+                        m = if (grab == WIDTH) m.copy(w = (2 * abs(dx * cos(a) + dy * sin(a)) / side).coerceIn(least, 3.0))
+                        else m.copy(h = (2 * abs(dy * cos(a) - dx * sin(a)) / side).coerceIn(least, 3.0))
                     }
                     else -> {
                         val zoom = event.calculateZoom(); val by = event.calculateRotation()
-                        m = m.copy(x = (m.x + u).coerceIn(0.0, 1.0), y = (m.y + v).coerceIn(0.0, 1.0), w = (m.w * zoom).coerceIn(0.05, 3.0), h = (m.h * zoom).coerceIn(0.05, 3.0))
+                        m = m.copy(x = (m.x + u).coerceIn(0.0, 1.0), y = (m.y + v).coerceIn(0.0, 1.0), w = grown(m.w, zoom).coerceIn(least, 3.0), h = grown(m.h, zoom).coerceIn(least, 3.0))
                         twist += by
                         if (abs(twist) > 6f) twisting = true
                         if (twisting && by != 0f) turn((if (spot.flipX != spot.flipY) -by else by).toDouble())
@@ -150,6 +151,9 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
 }
 
 /** Phone ke khinchne wale bindu: (jagah, chaudai wala?). "line" ka naap nahi hota; "mirror" ki sirf unchai. */
+/** Chutki se naap; 0 par band mask bhi phir khul sake. */
+private fun grown(size: Double, zoom: Float) = (if (zoom > 1f) maxOf(size, .02) else size) * zoom
+
 private fun dots(m: Mask, spot: Framing.Spot): List<Pair<Offset, Boolean>> {
     if (m.shape == "line") return emptyList()
     val side = minOf(spot.w, spot.h)

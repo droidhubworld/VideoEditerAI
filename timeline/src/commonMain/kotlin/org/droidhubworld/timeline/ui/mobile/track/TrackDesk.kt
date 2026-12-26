@@ -26,6 +26,7 @@ internal class TrackCalls(
     val zoom: (Float) -> Unit, val seek: (Double) -> Unit, val select: (Int) -> Unit, val commit: (Timeline) -> Unit, val moved: (Int) -> Unit,
     val text: (Int) -> Unit, val sound: () -> Unit, val transition: (Int) -> Unit, val add: () -> Unit, val overlay: () -> Unit, val pickOverlay: (Int) -> Unit,
     val caption: (Int) -> Unit, val voice: (Int) -> Unit, val moveVoice: (Int, Double) -> Unit, val trimVoice: (Int, Voice) -> Unit,
+    val fx: (Int) -> Unit = {},
 )
 
 /** Hamesha wahi `TrackCalls`, andar naya kaam: taaki poori timeline har badlav par bekaar me dobara na bane. */
@@ -34,7 +35,7 @@ internal fun rememberCalls(fresh: TrackCalls): TrackCalls {
     val now by rememberUpdatedState(fresh)
     return remember {
         TrackCalls({ now.zoom(it) }, { now.seek(it) }, { now.select(it) }, { now.commit(it) }, { now.moved(it) }, { now.text(it) }, { now.sound() }, { now.transition(it) }, { now.add() }, { now.overlay() },
-            { now.pickOverlay(it) }, { now.caption(it) }, { now.voice(it) }, { i, at -> now.moveVoice(i, at) }, { i, v -> now.trimVoice(i, v) })
+            { now.pickOverlay(it) }, { now.caption(it) }, { now.voice(it) }, { i, at -> now.moveVoice(i, at) }, { i, v -> now.trimVoice(i, v) }, { now.fx(it) })
     }
 }
 
@@ -57,6 +58,8 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
     var trim by mutableStateOf<Pair<Boolean, Float>?>(null)   // main clip ka kinara: (baayan?, px)
     var voiceMove by mutableStateOf<Pair<Int, Float>?>(null)   // khisakti voiceover: (kaun, kitne px)
     var voiceEdge by mutableStateOf<VoiceEdge?>(null)
+    var fxPick by mutableStateOf(-1)   // chuna effect
+    var fxDrag by mutableStateOf<OverlayDrag?>(null)   // khinchta effect: (kaunsa, MOVE / LEFT / RIGHT, px)
     var vscroll by mutableStateOf(0f)   // dp; 0 = neeche (aawaz) dikhe, badhao to upar ki pattiyan
     var vmax by mutableStateOf(0f)
     val scrolled get() = vscroll.coerceIn(0f, vmax)
@@ -105,7 +108,7 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
                 val first = if (o.isVideo) maxOf(0.0, o.start - o.from / o.speed) else 0.0   // file ke shuru se pehle nahi
                 val start = (beatNear(o.start + sec) ?: near(o.start + sec) ?: (o.start + sec)).coerceIn(first, maxOf(first, end - TimelineModel.MIN)); edge = start
                 o.copy(start = start, duration = end - start, lane = own[d.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from,
-                    keys = Keys.shift(o.keys, start - o.start), sound = SoundTune.shift(o.sound, start - o.start))
+                    keys = Keys.shift(o.keys, start - o.start), mask = MaskKeys.shift(o.mask, start - o.start), sound = SoundTune.shift(o.sound, start - o.start))
             }
             else -> {
                 val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE
@@ -115,6 +118,24 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
         }
         return TimelineModel.placeOverlay(r, d.index, next, compact) to edge
     }
+
+    /** Ungli chalte waqt effect kahan, aur hilta kinara. */
+    fun fxDragged(r: Timeline): Pair<Timeline, Double?> {
+        val d = fxDrag ?: return r to null
+        val f = r.fx.getOrNull(d.index) ?: return r to null
+        val sec = (d.px / density / zoom).toDouble(); val end = f.start + f.duration
+        val points = listOf(0.0, clock(), r.totalSeconds) + TimelineModel.starts(r)
+        fun near(t: Double) = beatNear(t) ?: points.takeIf { PhoneFeel.snap }?.minByOrNull { abs(it - t) }?.takeIf { abs(it - t) * zoom <= 8 }
+        if (d.mode == MOVE) {
+            val head = near(f.start + sec); val tail = if (head == null) near(end + sec) else null
+            val next = FxTrack.move(r, d.index, head ?: tail?.minus(f.duration) ?: (f.start + sec)); val at = next.fx[d.index]
+            return next to if (tail != null || head == null && d.px > 0) at.start + at.duration else at.start
+        }
+        val left = d.mode == LEFT; val to = (if (left) f.start else end) + sec
+        val next = FxTrack.trim(r, d.index, left, near(to) ?: to); val at = next.fx[d.index]
+        return next to if (left) at.start else at.start + at.duration
+    }
+    fun finishFx() { if (fxDrag != null) calls.commit(fxDragged(timeline).first); fxDrag = null }
 
     fun finishBar() {
         bar?.let { calls.commit(dragged(timeline, true).first) }

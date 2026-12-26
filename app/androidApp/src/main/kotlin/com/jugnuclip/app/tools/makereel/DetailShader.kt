@@ -16,6 +16,7 @@ import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
+import androidx.media3.effect.MatrixTransformation
 
 internal const val VERTEX = """
 attribute vec4 aFramePosition;
@@ -234,14 +235,16 @@ internal fun shapeBitmap(mask: Mask, width: Int, height: Int): Bitmap {
     return Bitmap.createBitmap(IntArray(alpha.size) { (alpha[it] shl 24) or 0xFFFFFF }, width, height, Bitmap.Config.ARGB_8888)
 }
 
-/** Clip par aakar wala mask (cut out wala hi shader, ek hi tasveer). */
+/** Clip par aakar wala mask (cut out wala hi shader). `at` = clip ke is second ka mask; na badle to ek hi tasveer. */
 @OptIn(UnstableApi::class)
-internal class ShapeEffect(private val mask: Mask) : GlEffect {
+internal class ShapeEffect(private val at: (Double) -> Mask) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
         private val program = GlProgram(VERTEX, MATTE)
         private var texture = 0
         private var width = 1
         private var height = 1
+        private var first = Long.MIN_VALUE
+        private var drawn: Mask? = null
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
             width = inputWidth; height = inputHeight
@@ -250,10 +253,13 @@ internal class ShapeEffect(private val mask: Mask) : GlEffect {
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             try {
-                if (texture == 0) {
+                if (first == Long.MIN_VALUE) first = presentationTimeUs
+                val mask = at((presentationTimeUs - first).coerceAtLeast(0) / 1e6)
+                if (mask != drawn) {
                     val (w, h) = shapeSize(width, height)
                     val bitmap = shapeBitmap(mask, w, h)
-                    texture = GlUtil.createTexture(bitmap)
+                    if (texture != 0) GlUtil.deleteTexture(texture)
+                    texture = GlUtil.createTexture(bitmap); drawn = mask
                     bitmap.recycle()
                 }
                 program.use()
@@ -364,7 +370,7 @@ void main() {
  * `Turned` ka matrix ulta karke har pixel ko tasveer me dhoondhte hain (ghumav / zoom / fit sab ek jaise).
  */
 @OptIn(UnstableApi::class)
-internal class CanvasFrame(private val frame: Turned, private val back: org.droidhubworld.timeline.model.CanvasBack) : GlEffect {
+internal class CanvasFrame(private val frame: MatrixTransformation, private val back: org.droidhubworld.timeline.model.CanvasBack) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
         private val program = GlProgram(VERTEX, CANVAS)
         private var cover = floatArrayOf(1f, 1f)
@@ -390,7 +396,7 @@ internal class CanvasFrame(private val frame: Turned, private val back: org.droi
             try {
                 val inverse = android.graphics.Matrix()
                 val m = frame.getMatrix(presentationTimeUs)
-                if (!m.invert(inverse)) inverse.reset()
+                if (!m.invert(inverse)) inverse.setTranslate(9f, 9f)   // naap 0: tasveer dikhti hi nahi, sirf peechhe ka parda
                 val v = FloatArray(9).also { inverse.getValues(it) }
                 val rgb = back.color?.let { Integer.parseInt(it.drop(1), 16) } ?: 0
                 program.use()

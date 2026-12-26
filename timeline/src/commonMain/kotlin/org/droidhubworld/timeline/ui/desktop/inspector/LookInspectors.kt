@@ -86,7 +86,7 @@ internal fun EffectInspector(state: DeskState, run: DeskCommands, at: Picked) {
 }
 
 /** Har effect ka naam; body effects ke naam library ki soochi se. */
-internal fun EditorLabels.effectName(id: String) = Effects.body(id).takeIf { it > 0 }?.let { shelf(Shelf.B_GLOW, Effects.BODY.size)[it - 1] } ?: effectNames.getOrNull(Effects.IDS.indexOf(id)) ?: motionName(id)
+internal fun EditorLabels.effectName(id: String) = Effects.body(id).takeIf { it > 0 }?.let { shelf(Shelf.B_GLOW, Effects.BODY.size)[it - 1] } ?: Effects.MORE.indexOf(id).takeIf { it >= 0 }?.let { prop(Prop.FX_NAMES).split(',').getOrNull(it) } ?: effectNames.getOrNull(Effects.IDS.indexOf(id)) ?: motionName(id)
 internal fun EditorLabels.transitionName(id: String) = transitionNames.getOrElse(Transitions.IDS.indexOf(id)) { id }
 
 /** Preset ka naam (`Clip.preset`), ya purane project me sirf filter ka. */

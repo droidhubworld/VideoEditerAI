@@ -53,6 +53,8 @@ import kotlin.math.roundToInt
 internal fun KeyScreen(
     host: TimelineHost, path: String?, video: Boolean, from: Double, length: Double, speed: Double, initial: String,
     onCancel: () -> Unit, onDone: (String) -> Unit, phone: Boolean = false, onDoneAll: (String) -> Unit = {},
+    /** Kate hisse ke peechhe jo asal me dikhega (clip ke `Double` second par, chal raha hai?); null = kaala. */
+    behind: (@Composable (Double, Boolean) -> Unit)? = null,
 ) {
     BlockOutsideDismiss()   // dropper preview par
     RegisterDismiss(onCancel)
@@ -116,8 +118,9 @@ internal fun KeyScreen(
             val w = minOf(maxWidth, maxHeight * ratio); val h = w / ratio
             val current by rememberUpdatedState(::pick)
             Box(Modifier.size(w, h)) {
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color.Black).drawBehind { if (phone && (chroma || cut)) checker(12.dp.toPx()) }.clipToBounds()) {
-                    if (live) OverlayVideo(path!!, from + pos, playing, speed, 1.0, CropRect(), 1f, null, Modifier.fillMaxSize(), key, matte)
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color.Black).clipToBounds()) {
+                    if ((chroma && key != null || cut && matte != null) && behind != null) behind(pos / speed, playing)
+                    if (live) OverlayVideo(path!!, from + pos, playing, speed, 1.0, CropRect(), 1f, null, Modifier.fillMaxSize(), key, matte, exact = cut)
                     else frame?.let { raw -> remember(raw, key) { key?.let { keyedCopy(raw, it) } ?: raw } }?.let { image -> matte?.let { m -> remember(image, m) { cutImage(image, m) } } ?: image }?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayerEffect(effect), contentScale = ContentScale.FillBounds) }
                 }
                 if (chroma) Canvas(Modifier.fillMaxSize().pointerInput(frame) {

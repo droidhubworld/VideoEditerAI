@@ -41,9 +41,11 @@ internal class KeyHold {
     fun start(key: Key) { loose = key; held = key; felt = -1; active = true }
     fun end() { active = false; snap = 0 }
 
-    /** `buzz`: naye nishaan par chipka. */
-    fun move(dx: Float, dy: Float, zoom: Float, turn: Float, buzz: () -> Unit): Key {
-        loose = loose.copy(x = (loose.x + dx).coerceIn(-0.9, 0.9), y = (loose.y + dy).coerceIn(-0.9, 0.9), scale = (loose.scale * zoom).coerceIn(0.35, 3.0), turn = loose.turn + turn)
+    /** `room`: us naap aur ghumav par `x`, `y` kahan tak ja sakte hain. `buzz`: naye nishaan par chipka. */
+    fun move(dx: Float, dy: Float, zoom: Float, turn: Float, room: (Key) -> Pair<ClosedFloatingPointRange<Double>, ClosedFloatingPointRange<Double>>, buzz: () -> Unit): Key {
+        val sized = loose.copy(scale = (loose.scale * zoom).coerceIn(0.35, 3.0), turn = loose.turn + turn)
+        val (roomX, roomY) = room(sized)
+        loose = sized.copy(x = (loose.x + dx).coerceIn(roomX), y = (loose.y + dy).coerceIn(roomY))
         var on = 0
         fun near(v: Double, to: Double, gap: Double, bit: Int) = if (abs(v - to) < gap) { on = on or bit; to } else v
         val (angle, straight) = Snap.turn(loose.turn)

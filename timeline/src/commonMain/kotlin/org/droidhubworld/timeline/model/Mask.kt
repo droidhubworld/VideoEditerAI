@@ -3,14 +3,41 @@ package org.droidhubworld.timeline.model
 import kotlin.math.*
 
 /** Tasveer ka kaun sa hissa dikhe. `x`,`y` beech (tasveer ka hissa 0..1); `w`,`h` naap (chhoti bhuja ka guna);
- * `turn` degree; `feather` 0..1 naram kinara; `reverse` = ulta. String: "shape:x,y,w,h,turn,feather,reverse". */
+ * `turn` degree; `feather` 0..1 naram kinara; `reverse` = ulta; `round` 0..1 kone kitne gol (sirf `CORNERS` wale aakar).
+ * String: "shape:x,y,w,h,turn,feather,reverse[,round]"; `round` sirf tab jab apne aakar ke shuru wale maan se alag ho. */
 data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w: Double = .6, val h: Double = .6,
-                val turn: Double = 0.0, val feather: Double = 0.0, val reverse: Boolean = false) {
+                val turn: Double = 0.0, val feather: Double = 0.0, val reverse: Boolean = false, val round: Double = corner(shape)) {
 
-    fun write() = "$shape:${r(x)},${r(y)},${r(w)},${r(h)},${r(turn)},${r(feather)},${if (reverse) 1 else 0}"
+    fun write() = "$shape:${r(x)},${r(y)},${r(w)},${r(h)},${r(turn)},${r(feather)},${if (reverse) 1 else 0}" + if (round == corner(shape)) "" else ",${r(round)}"
+
+    /** Doosra aakar, baaki sab wahi; kone badle hue na hon to naye aakar ke apne. */
+    fun to(id: String) = copy(shape = id, round = if (round == corner(shape)) corner(id) else round)
 
     /** Aakar ke kone, ikaai naap me (-1..1); line aur mirror dono taraf bahut door tak. */
-    fun unit(): List<Pair<Double, Double>> {
+    fun unit() = if (shape !in CORNERS || round == corner(shape)) sharp() else rounded(sharp0())
+
+    private fun sharp0() = if (shape == "rounded") copy(shape = "rectangle").sharp() else sharp()
+
+    /** Har kona gol: ek kone se katne wali lambai = `round` x (paas ki chhoti bhuja ka aadha). Asli naap me, taaki lambe dabbe ke kone bhi gol rahein, andakaar nahi. */
+    private fun rounded(p: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
+        if (round <= 0 || w < TINY || h < TINY) return p
+        val q = p.map { it.first * w to it.second * h }
+        return q.indices.flatMap { i ->
+            val (px, py) = q[i]; val (ax, ay) = q[(i + q.size - 1) % q.size]; val (bx, by) = q[(i + 1) % q.size]
+            val la = hypot(ax - px, ay - py); val lb = hypot(bx - px, by - py)
+            val cut = round.coerceAtMost(1.0) * min(la, lb) / 2
+            val sx = px + (ax - px) / la * cut; val sy = py + (ay - py) / la * cut
+            val ex = px + (bx - px) / lb * cut; val ey = py + (by - py) / lb * cut
+            // kone ka aadha kon -> gol chaap (rational bezier)
+            val weight = sqrt(((1 - ((ax - px) * (bx - px) + (ay - py) * (by - py)) / (la * lb)) / 2).coerceIn(0.0, 1.0))
+            (0..8).map { k ->
+                val s = k / 8.0; val a = (1 - s) * (1 - s); val b = 2 * weight * s * (1 - s); val c = s * s; val all = a + b + c
+                (a * sx + b * px + c * ex) / all / w to (a * sy + b * py + c * ey) / all / h
+            }
+        }
+    }
+
+    private fun sharp(): List<Pair<Double, Double>> {
         fun ring(n: Int, start: Double = -PI / 2, radius: (Int) -> Double = { 1.0 }) =
             (0 until n).map { val a = start + 2 * PI * it / n; cos(a) * radius(it) to sin(a) * radius(it) }
         return when (shape) {
@@ -39,16 +66,24 @@ data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w
     fun points(width: Double, height: Double): List<Pair<Double, Double>> {
         val m = min(width, height)
         val a = turn * PI / 180; val c = cos(a); val s = sin(a)
+        // patti / aadhe parde ki lambai naap se nahi badalti
+        val w = if (shape in OPEN) .6 else w; val h = if (shape == "line") .6 else h
         return unit().map { (ux, uy) ->
             val px = ux * w * m / 2; val py = uy * h * m / 2
             x * width + px * c - py * s to y * height + px * s + py * c
         }
     }
 
-    /** Har pixel ka alpha 0..255 (kinare se doori par). */
+    /** Beech se kinare tak sabse chhoti doori, tasveer ki chhoti bhuja ka hissa; `null` = ek taraf khatm hi nahi hota (line). */
+    val half: Double? get() = when (shape) { "line" -> null; "mirror" -> h / 2; else -> min(w, h) / 2 }
+
+    /** Har pixel ka alpha 0..255 (kinare se doori par). Naap 0 = poora band (`reverse` me poora khula). */
     fun alphas(width: Int, height: Int): IntArray {
         val p = points(width.toDouble(), height.toDouble())
-        val soft = max(.75, feather * min(width, height) * .25)
+        // chhote aakar me naram kinara bhi chhota, warna 0 par bhi beech me halki patti bachti hai
+        val room = half?.let { it * min(width, height) } ?: Double.MAX_VALUE
+        val soft = max(.75, min(feather * min(width, height) * .25, 2 * room))
+        val full = min(1.0, 2 * room)   // ek pixel se patla: utna hi halka
         val out = IntArray(width * height)
         if (p.isEmpty()) return out.also { it.fill(255) }
         for (j in 0 until height) for (i in 0 until width) {
@@ -66,7 +101,7 @@ data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w
                 k = n
             }
             val d = if (inside) -sqrt(best) else sqrt(best)
-            val v = (.5 - d / (2 * soft)).coerceIn(0.0, 1.0)
+            val v = (.5 - d / (2 * soft)).coerceIn(0.0, 1.0) * full
             out[j * width + i] = ((if (reverse) 1 - v else v) * 255).roundToInt()
         }
         return out
@@ -74,6 +109,12 @@ data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w
 
     companion object {
         val SHAPES = listOf("line", "mirror", "circle", "rectangle", "rounded", "heart", "star", "diamond", "triangle", "hexagon", "cross", "flower")
+        /** Jinke kone gol ho sakte hain. */
+        val CORNERS = setOf("rectangle", "rounded", "diamond", "triangle", "hexagon", "star", "cross")
+        private val OPEN = setOf("line", "mirror")
+        private const val TINY = 1e-6
+        /** Aakar ka apna `round`. */
+        fun corner(shape: String) = if (shape == "rounded") .35 else 0.0
         private fun r(v: Double) = round(v * 10000) / 10000
 
         /** Aakar chunte hi shuru ka naap. */
@@ -81,8 +122,8 @@ data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w
 
         fun parse(text: String): Mask? {
             val shape = text.substringBefore(':')
-            val n = text.substringAfter(':', "").split(',').mapNotNull(String::toDoubleOrNull)
-            return if (shape !in SHAPES || n.size < 7) null else Mask(shape, n[0], n[1], n[2], n[3], n[4], n[5], n[6] > 0)
+            val n = text.substringAfter(':', "").substringBefore('|').split(',').mapNotNull(String::toDoubleOrNull)
+            return if (shape !in SHAPES || n.size < 7) null else Mask(shape, n[0], n[1], n[2], n[3], n[4], n[5], n[6] > 0, n.getOrNull(7)?.coerceIn(0.0, 1.0) ?: corner(shape))
         }
     }
 }

@@ -10,6 +10,8 @@ data class Key(val t: Double, val x: Double = 0.0, val y: Double = 0.0, val scal
 object Ease {
     val IDS = listOf("", "quadin", "quadout", "quadinout", "cubein", "cubeout", "cubeinout", "back", "overshoot", "elastic", "bounce",
         "sinein", "sineout", "sineinout", "expoin", "expoout")
+    /** Phone ke Graphs me aur (desktop ki grid me abhi nahi): gol, pichhe / aage nikal kar lautna, aur lehar. */
+    val MORE = listOf("circular", "reboundin", "reboundout", "flow1", "flow2", "flow3", "flow4")
 
     /** Apni curve: "b:x1:y1:x2:y2", do haindal (samay 0..1, badlav; 1 se bahar bhi). */
     fun custom(h: List<Double>) = "b:" + h.joinToString(":") { "${round(it * 1000) / 1000}" }
@@ -28,6 +30,9 @@ object Ease {
         "sineinout" -> listOf(.37, 0.0, .63, 1.0)
         else -> if (!id.startsWith("b:")) null else id.drop(2).split(':').mapNotNull(String::toDoubleOrNull).takeIf { it.size == 4 }
     }
+
+    /** `n` barabar seedhiyan, har ek apne aap me dheere shuru aur dheere khatm. */
+    private fun steps(p: Double, n: Int): Double { val k = (p * n).toInt().coerceIn(0, n - 1); val q = p * n - k; return (k + q * q * (3 - 2 * q)) / n }
 
     fun at(id: String, p: Double): Double = when (id) {
         "quadin" -> p * p
@@ -50,6 +55,13 @@ object Ease {
         "sineinout" -> (1 - cos(p * PI)) / 2
         "expoin" -> if (p <= 0.0) 0.0 else 2.0.pow(10 * p - 10)
         "expoout" -> if (p >= 1.0) 1.0 else 1 - 2.0.pow(-10 * p)
+        "circular" -> if (p < .5) (1 - sqrt(1 - 4 * p * p)) / 2 else (sqrt(maxOf(0.0, 1 - 4 * (1 - p) * (1 - p))) + 1) / 2
+        "reboundin" -> p * p * (3.6 * p - 2.6)                              // pehle ~20% ulti taraf
+        "reboundout" -> 1 - at("reboundin", 1 - p)                          // ~20% aage nikal kar lautna
+        "flow1" -> p + .26 * sin(2 * PI * p)                                // aage, thoda wapas, phir aage
+        "flow2" -> .5 + 4 * (p - .5).pow(3)                                 // tez, beech me thehraav, tez
+        "flow3" -> steps(p, 2)                                              // do kadam
+        "flow4" -> steps(p, 3)                                              // teen kadam
         else -> if (!id.startsWith("b:")) p else handles(id)?.let { (x1, y1, x2, y2) -> TextAnim.bezier(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat(), p.toFloat()).toDouble() } ?: p
     }
 }
@@ -163,3 +175,16 @@ fun Timeline.withOpacity(at: Pair<Int, Int>, value: Double, local: Double): Time
 fun Timeline.span(at: Pair<Int, Int>): Pair<Double, Double>? =
     if (at.first == 1) overlays.getOrNull(at.second)?.let { it.start to it.duration }
     else clips.getOrNull(at.second)?.let { TimelineModel.starts(this)[at.second] to it.duration }
+
+/**
+ * Kisi cheez ki sheet kholte waqt playhead kahan jaye taaki wo cheez dikhe; null = jahan hai wahin. Bahar ho to shuru par.
+ * Theek ant par (aakhri keyframe) shuru par nahi, aakhri frame par: us pal agli clip shuru ho chuki hoti hai, isliye zara sa peeche.
+ */
+fun enter(time: Double, start: Double, length: Double): Double? {
+    val end = start + length
+    return when {
+        time < start || time > end + 1e-6 -> start
+        time > end - 1e-6 -> maxOf(start, end - 0.02)
+        else -> null
+    }
+}

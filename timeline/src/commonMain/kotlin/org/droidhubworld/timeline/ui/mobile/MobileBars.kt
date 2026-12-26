@@ -70,12 +70,12 @@ internal val LocalToolbarScroll = androidx.compose.runtime.compositionLocalOf<an
 /** Main menu me har tool ki chaudai (0 = apne aap). */
 private val LocalToolWidth = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
-/** `back` = samooh ke andar: ⌄ ki jagah ‹. Oonchai hamesha ek: naam ek line ka ho ya do ka, timeline upar-neeche na uchhle. */
+/** `fit` = ek nazar me kitne tool (0 = apni chaudai). Oonchai hamesha ek: naam ek line ka ho ya do ka, timeline upar-neeche na uchhle. */
 @Composable
-internal fun MobileToolbar(onCollapse: (() -> Unit)?, fit: Int = 0, back: Boolean = false, tools: @Composable RowScope.() -> Unit) {
+internal fun MobileToolbar(onCollapse: (() -> Unit)?, fit: Float = 0f, tools: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().height(64.dp).background(Mo.Surface), verticalAlignment = Alignment.CenterVertically) {
         if (onCollapse != null) Box(Modifier.padding(start = 10.dp).size(40.dp).clip(CircleShape).background(Mo.Bg).clickable(onClick = onCollapse), contentAlignment = Alignment.Center) {
-            EdIcon(if (back) Icon.Back else Icon.Down, 22.dp, Mo.Text)
+            EdIcon(Icon.Down, 22.dp, Mo.Text)
         }
         val scroll = LocalToolbarScroll.current ?: rememberScrollState()
         // pehle `fit` tool bina scroll ke dikhen; 45dp se tang nahi (usse chhote phone par scroll).
@@ -89,7 +89,7 @@ internal fun MobileToolbar(onCollapse: (() -> Unit)?, fit: Int = 0, back: Boolea
 }
 
 @Composable
-internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, soon: Boolean = false, group: Boolean = false, onClick: () -> Unit) {
+internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, soon: Boolean = false, onClick: () -> Unit) {
     val labels = LocalEditorLabels.current
     val timelineNow = LocalLogTimeline.current
     val tapped = {
@@ -100,9 +100,7 @@ internal fun MobileTool(icon: Icon, label: String, enabled: Boolean = true, soon
     val width = LocalToolWidth.current
     Column((if (width > 0.dp) Modifier.width(width) else Modifier.widthIn(min = 70.dp)).clickable(enabled = enabled, onClick = tapped).padding(horizontal = if (width > 0.dp) 1.dp else 6.dp, vertical = 0.dp).fillMaxHeight().padding(top = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        // samooh ka button: halki peeli peeth, taaki seedhe kaam wale button se alag dikhe
-        if (group) Box(Modifier.size(34.dp, 24.dp).clip(RoundedCornerShape(8.dp)).background(Mo.Pick.copy(alpha = .16f)), contentAlignment = Alignment.Center) { EdIcon(icon, 18.dp, Mo.Pick) }
-        else EdIcon(icon, 22.dp, color)
+        EdIcon(icon, 22.dp, color)
         Text(label, color = color, fontSize = if (width <= 0.dp) 11.sp else if (width < 47.dp) 9.sp else 10.sp, lineHeight = 12.5.sp, maxLines = 2, textAlign = TextAlign.Center)
     }
 }

@@ -22,9 +22,9 @@ class CardLibraryTest {
         click(320f, 240f); check("sticker at playhead, picked", now.overlays.singleOrNull()?.source?.contains("like") == true, now.overlays); save("p3-sticker-added")
         press(Key.Escape); open(Dock.STICKERS, 0); drag(190f, 330f, 500f, 640f, "p3-drag-sticker"); check("sticker dropped at a time", now.overlays.size == 2 && now.overlays[1].start in 4.0..4.5, now.overlays.map { it.start })
         press(Key.Escape); open(Dock.EFFECTS, 0); move(320f, 225f); save("p3-effect-hover")
-        click(320f, 225f); check("effect on the clip under the playhead", now.clips.map { it.motion } == listOf("in", "out", "out"), now.clips.map { it.motion })
-        drag(320f, 425f, 700f, 640f, "p3-drag-effect"); check("effect dropped on clip 2", now.clips.map { it.motion } == listOf("in", "shake", "out"), now.clips.map { it.motion })
-        press(Key.Z, ctrl = true); check("one undo", now.clips[1].motion == "out", now.clips[1].motion)
+        click(320f, 225f); check("effect on the clip under the playhead", now.clips.map { it.motion } == listOf("in", "none", "none"), now.clips.map { it.motion })
+        drag(320f, 425f, 700f, 640f, "p3-drag-effect"); check("effect dropped on clip 2", now.clips.map { it.motion } == listOf("in", "shake", "none"), now.clips.map { it.motion })
+        press(Key.Z, ctrl = true); check("one undo", now.clips[1].motion == "none", now.clips[1].motion)
         open(Dock.EFFECTS, 1); click(190f, 240f); check("audio effects coming soon", host.said.lastOrNull() == "Coming soon", host.said)
         open(Dock.TRANSITIONS, 0); click(320f, 225f); save("p3-transition-set"); check("nearest cut", now.clips.map { it.transition } == listOf("", "dissolve", ""), now.clips.map { it.transition })
         drag(190f, 292f, 840f, 640f, "p3-drag-transition"); check("dropped on cut 2", now.clips[2].transition == "fade", now.clips.map { it.transition })
@@ -36,7 +36,7 @@ class CardLibraryTest {
     }
 
     @Test fun locked() = desk(REEL.copy(videoLocked = true)) {
-        open(Dock.EFFECTS, 0); click(320f, 225f); check("locked video keeps its look", now.clips.all { it.motion == "out" } && host.said.isNotEmpty(), host.said)
+        open(Dock.EFFECTS, 0); click(320f, 225f); check("locked video keeps its look", now.clips.all { it.motion == "none" } && host.said.isNotEmpty(), host.said)
     }
 
     @Test fun empty() = desk(Timeline(format = "16:9")) {

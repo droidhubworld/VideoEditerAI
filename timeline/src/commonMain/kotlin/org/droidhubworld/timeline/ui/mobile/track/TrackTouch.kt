@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.droidhubworld.timeline.model.TimelineModel
+import org.droidhubworld.timeline.ui.mobile.PhoneFeel
 
 /** Tez swipe ke baad ki chaal. */
 internal class Fling(private val scope: CoroutineScope) {
@@ -78,7 +79,7 @@ internal fun Modifier.trackTouch(desk: TrackDesk, fling: Fling) = this
             onDragStart = { at ->
                 val x = at.x / density
                 val t = desk.clock() + (x - size.width / density / 2) / desk.zoom
-                if (at.y >= size.height - (VIDEO + 12f) * density && at.x > HEADS * density && t >= 0 && t < desk.timeline.totalSeconds) desk.held = Held(TimelineModel.sceneAt(desk.timeline, t), x)
+                if (at.y >= size.height - (VIDEO + 12f) * density && at.x > HEADS * density && t >= 0 && t < desk.timeline.totalSeconds) { PhoneFeel.buzz(desk.host); desk.held = Held(TimelineModel.sceneAt(desk.timeline, t), x) }
             },
             onDragEnd = desk::drop, onDragCancel = { desk.held = null },
         ) { change, amount -> if (desk.held != null) { change.consume(); desk.held = desk.held?.let { it.copy(dx = it.dx + amount.x / density) } } }

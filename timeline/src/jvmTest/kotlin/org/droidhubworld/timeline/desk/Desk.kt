@@ -87,9 +87,10 @@ internal class FakeHost : TimelineHost {
     override suspend fun lightCopy(path: String, onProgress: (Int) -> Unit): Boolean { light += path; onProgress(40); return true }
     override suspend fun dropLightCopies() { light += "drop" }
     /** Insaan milta hai? null = tool nahi. Mask me wo baayen se daayen chalta hai. */
-    var person: Boolean? = null; val cuts = mutableListOf<String>()
+    var person: Boolean? = null; var matteDelay = 0L; val cuts = mutableListOf<String>()
     override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? { cuts += "$path $from $seconds"; onProgress(50); return person }
     override suspend fun matte(path: String, seconds: Double): ByteArray? = if (person != true) null else {
+        if (matteDelay > 0) kotlinx.coroutines.delay(matteDelay)
         val s = Surface.makeRasterN32Premul(320, 180); val x = (60 + seconds * 40).toFloat(); val ink = Paint().apply { color = 0xFFFFFFFF.toInt() }
         s.canvas.clear(0); s.canvas.drawCircle(x, 60f, 24f, ink); s.canvas.drawRect(org.jetbrains.skia.Rect.makeXYWH(x - 40, 84f, 80f, 96f), ink)
         s.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes
@@ -154,15 +155,23 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         val node = scene.semanticsOwners.toList().asReversed().firstNotNullOfOrNull { walk(it.unmergedRootSemanticsNode) } ?: return null
         return Rect(node.positionInRoot, Size(node.size.width.toFloat(), node.size.height.toFloat()))
     }
+    /** Popup ke andar ki unchai naam se: `text` wali line se `by` neeche. Popup upar-neeche khiske to bhi sahi jagah. */
+    fun near(text: String, by: Float = 0f) = (place(text) ?: error("'$text' popup me nahi")).center.y + by
     fun shows(text: String) = place(text) != null
     /** Likhe hue naam par dabao; aadi patti me chhupa ho to pehle khiskao. */
     fun tap(text: String, last: Boolean = false) {
         var at = place(text, last) ?: error("'$text' screen par nahi")
-        if (at.center.x > scene.constraints.maxWidth - 12) { wheel(200f, at.center.y, (at.center.x - 250f) / 10f); at = place(text)!! }
+        // neeche ki patti ke baayen 50 dp par band karne ka button hai
+        fun hidden() = at.center.x > scene.constraints.maxWidth - 12 || at.center.x < 12 || at.center.y > scene.constraints.maxHeight - 70 && at.center.x < 60
+        repeat(4) { if (hidden()) { wheel(200f, at.center.y, (at.center.x - 220f) / 10f); at = place(text, last)!! } }
         click(at.center.x, at.center.y); wait(200)
     }
-    /** Phone: khuli patti ke samooh (`group`) se tool; samooh pehle se khula ho to seedha. */
-    fun tool(group: String, name: String) { if (!shows(name)) tap(group); tap(name) }
+    /** Phone: chuni cheez ki patti ka tool (zaroorat ho to patti khiska kar). */
+    fun tool(name: String) {
+        var at = place(name, last = true)?.takeIf { it.center.y > scene.constraints.maxHeight - 70 } ?: error("'$name' patti me nahi")
+        repeat(4) { if (at.center.x !in 60f..scene.constraints.maxWidth - 12f) { wheel(200f, at.center.y, (at.center.x - 220f) / 10f); at = place(name, last = true)!! } }
+        click(at.center.x, at.center.y); wait(200)
+    }
     fun press(k: Key, ctrl: Boolean = false, meta: Boolean = false, shift: Boolean = false, alt: Boolean = false) {
         for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) scene.sendKeyEvent(KeyEvent(k, type, codePoint = 0, isShiftPressed = shift, isMetaPressed = meta, isCtrlPressed = ctrl, isAltPressed = alt))
         settle(6)

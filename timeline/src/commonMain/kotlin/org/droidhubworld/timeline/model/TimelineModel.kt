@@ -36,14 +36,14 @@ object TimelineModel {
         if (s.curve.isEmpty()) (source - s.start) / s.speed else s.duration * SpeedCurve.time(s.curve, (source - s.start) / (s.duration * s.speed))
 
     /** Video overlay ke liye wahi do kaam. */
-    fun withSpeed(o: Overlay, speed: Double) = withSpeed(Clip(speed = o.speed, duration = o.duration), speed).let { o.copy(speed = it.speed, duration = it.duration, curve = "", keys = Keys.stretch(o.keys, it.duration / o.duration), sound = SoundTune.stretch(o.sound, it.duration / o.duration)) }
-    fun withCurve(o: Overlay, curve: String) = withCurve(Clip(speed = o.speed, duration = o.duration), curve).let { o.copy(speed = it.speed, duration = it.duration, curve = it.curve, keys = Keys.stretch(o.keys, it.duration / o.duration), sound = SoundTune.stretch(o.sound, it.duration / o.duration)) }
+    fun withSpeed(o: Overlay, speed: Double) = withSpeed(Clip(speed = o.speed, duration = o.duration), speed).let { o.copy(speed = it.speed, duration = it.duration, curve = "", keys = Keys.stretch(o.keys, it.duration / o.duration), mask = MaskKeys.stretch(o.mask, it.duration / o.duration), sound = SoundTune.stretch(o.sound, it.duration / o.duration)) }
+    fun withCurve(o: Overlay, curve: String) = withCurve(Clip(speed = o.speed, duration = o.duration), curve).let { o.copy(speed = it.speed, duration = it.duration, curve = it.curve, keys = Keys.stretch(o.keys, it.duration / o.duration), mask = MaskKeys.stretch(o.mask, it.duration / o.duration), sound = SoundTune.stretch(o.sound, it.duration / o.duration)) }
 
     /** Ek hi speed (curve hat jata hai): video ka hissa wahi, lambai badalti hai. */
     fun withSpeed(s: Clip, speed: Double): Clip {
         val v = speed.coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST)
         val length = maxOf(MIN, floor(s.duration * s.speed / v * 1000 + 1e-6) / 1000)
-        return s.copy(speed = v, curve = "", duration = length, keys = Keys.stretch(s.keys, length / s.duration), sound = SoundTune.stretch(s.sound, length / s.duration))
+        return s.copy(speed = v, curve = "", duration = length, keys = Keys.stretch(s.keys, length / s.duration), mask = MaskKeys.stretch(s.mask, length / s.duration), sound = SoundTune.stretch(s.sound, length / s.duration))
     }
 
     /** Curve lagao ("" = hatao, 1x): video ka hissa wahi. */
@@ -51,7 +51,7 @@ object TimelineModel {
         if (!SpeedCurve.exists(curve)) return withSpeed(s, 1.0)
         val average = SpeedCurve.average(curve)
         val length = maxOf(MIN, floor(s.duration * s.speed / average * 1000 + 1e-6) / 1000)
-        return s.copy(curve = curve, speed = average, duration = length, keys = Keys.stretch(s.keys, length / s.duration), sound = SoundTune.stretch(s.sound, length / s.duration))
+        return s.copy(curve = curve, speed = average, duration = length, keys = Keys.stretch(s.keys, length / s.duration), mask = MaskKeys.stretch(s.mask, length / s.duration), sound = SoundTune.stretch(s.sound, length / s.duration))
     }
 
     fun update(r: Timeline, i: Int, s: Clip) = if (i !in r.clips.indices) r else r.copy(clips = r.clips.toMutableList().also { it[i] = s })
@@ -81,6 +81,7 @@ object TimelineModel {
         return after.copy(
             overlays = after.overlays.mapNotNull { o -> moved(o.start)?.let { o.copy(start = it) } },
             voices = after.voices.mapNotNull { v -> moved(v.start)?.let { v.copy(start = it) } },
+            fx = after.fx.mapNotNull { f -> moved(f.start)?.let { f.copy(start = it) } },
         )
     }
 
@@ -89,7 +90,7 @@ object TimelineModel {
         val s = r.clips.getOrNull(i) ?: return r
         val d = delta.coerceIn(maxOf(-s.start / s.speed, s.duration - MAX), s.duration - MIN)
         return follow(r, update(r, i, s.copy(start = round1(maxOf(0.0, s.start + d * s.speed)), duration = round1(s.duration - d),
-            keys = Keys.shift(s.keys, d), sound = SoundTune.shift(s.sound, d))), r.clips.indices.toList(), cut = i to maxOf(0.0, d))
+            keys = Keys.shift(s.keys, d), mask = MaskKeys.shift(s.mask, d), sound = SoundTune.shift(s.sound, d))), r.clips.indices.toList(), cut = i to maxOf(0.0, d))
     }
 
     // ---- overlay ----
@@ -101,8 +102,13 @@ object TimelineModel {
         val start = round1(here).let { if (it > here + 1e-6) round1(it - 0.1) else it }   // playhead se aage nahi: warna jodte hi dikhti nahi
         val duration = round1(minOf(if (length > 0) length else 3.0, total - start).coerceAtLeast(MIN))
         val o = Overlay(source, start, duration, width = width, total = length)
-        return putOverlay(r, o)
+        // nayi cheez us samay ki sabse upar wali patti ke bhi upar: preview aur export me kisi ke peechhe na chhupe
+        val lanes = overlayLanes(r.overlays)
+        val top = r.overlays.indices.filter { clash(r.overlays[it], o) }.maxOfOrNull { lanes[it] } ?: -1
+        return putOverlay(r, o.copy(lane = top + 1))
     }
+    /** Overlay frame ke bahar ja sakti hai (slide-in / slide-out); theek seema tasveer ke naap se `Framing.reach` deta hai, ye bas galat maan rokta hai. */
+    private const val FAR = 4.0
     /** Copy ki hui overlay `o.start` par: video ke ant se aage nahi. */
     fun pasteOverlay(r: Timeline, o: Overlay) = putOverlay(r, o.copy(start = round1(o.start), duration = round1(minOf(o.duration, r.totalSeconds - o.start).coerceAtLeast(MIN))))
 
@@ -129,7 +135,7 @@ object TimelineModel {
         val begin = if (total > 0) o.start.coerceIn(0.0, maxOf(0.0, total - MIN)) else o.start.coerceAtLeast(0.0)
         val length = if (total > 0) minOf(o.duration, maxOf(MIN, total - begin)) else o.duration
         val next = o.copy(start = round1(begin), duration = round1(length.coerceAtLeast(MIN)),
-            x = o.x.coerceIn(0.0, 1.0), y = o.y.coerceIn(0.0, 1.0), width = o.width.coerceIn(0.08, 2.0))
+            x = o.x.coerceIn(-FAR, 1 + FAR), y = o.y.coerceIn(-FAR, 1 + FAR), width = o.width.coerceIn(0.08, 2.0))
         val lanes = overlayLanes(r.overlays)
         val list = r.overlays.mapIndexed { k, it -> it.copy(lane = lanes[k]) }.toMutableList()
         val from = lanes[i]
@@ -184,8 +190,8 @@ object TimelineModel {
         val o = r.overlays[i]
         val first = round1(t - o.start)
         var left = o.copy(duration = first, fadeOut = 0.0)
-        left = left.copy(keys = Keys.slice(o.keys, 0.0, first), sound = SoundTune.slice(o.sound, 0.0, first))
-        var right = o.copy(keys = Keys.slice(o.keys, first, o.duration), sound = SoundTune.slice(o.sound, first, o.duration), fadeIn = 0.0, start = round1(o.start + first), duration = round1(o.duration - first), from = if (o.isVideo) o.sourceAt(o.start + first) else o.from)
+        left = left.copy(keys = Keys.slice(o.keys, 0.0, first), mask = MaskKeys.slice(o.mask, 0.0, first), sound = SoundTune.slice(o.sound, 0.0, first))
+        var right = o.copy(keys = Keys.slice(o.keys, first, o.duration), mask = MaskKeys.slice(o.mask, first, o.duration), sound = SoundTune.slice(o.sound, first, o.duration), fadeIn = 0.0, start = round1(o.start + first), duration = round1(o.duration - first), from = if (o.isVideo) o.sourceAt(o.start + first) else o.from)
         if (o.curve.isNotEmpty()) {   // curve bhi do hisson me
             val span = o.duration * o.speed
             val u = SpeedCurve.source(o.curve, first / o.duration)
@@ -239,9 +245,9 @@ object TimelineModel {
     }
 
     private fun halves(s: Clip, local: Double, tidy: (Double) -> Double): Pair<Clip, Clip> {
-        val a = s.copy(duration = local, fadeOut = 0.0, keys = Keys.slice(s.keys, 0.0, local), sound = SoundTune.slice(s.sound, 0.0, local))
+        val a = s.copy(duration = local, fadeOut = 0.0, keys = Keys.slice(s.keys, 0.0, local), mask = MaskKeys.slice(s.mask, 0.0, local), sound = SoundTune.slice(s.sound, 0.0, local))
         val b = s.copy(start = tidy(sourceTime(s, local)), duration = tidy(s.duration - local), texts = emptyList(), transition = "", fadeIn = 0.0,
-            keys = Keys.slice(s.keys, local, s.duration), sound = SoundTune.slice(s.sound, local, s.duration))
+            keys = Keys.slice(s.keys, local, s.duration), mask = MaskKeys.slice(s.mask, local, s.duration), sound = SoundTune.slice(s.sound, local, s.duration))
         if (s.curve.isEmpty()) return a to b
         // curve bhi do hisson me
         val span = s.duration * s.speed

@@ -68,7 +68,7 @@ internal fun VideoTrack(desk: TrackDesk, geo: TrackGeo, shown: Timeline, starts:
                 .border(2.dp, Mo.Bg, CircleShape).clickable { desk.calls.transition(i) }, contentAlignment = Alignment.Center) { EdIcon(Icon.Bowtie, 16.dp, Mo.Bg) }
         }
         shown.clips.getOrNull(selected)?.let { c ->
-            listOf(true to geo.x(starts[selected]) - HANDLE, false to geo.x(starts[selected] + c.duration)).forEach { (isLeft, at) -> key(isLeft) { TrimEdge(desk, selected, isLeft, at, videoY) } }
+            listOf(true to geo.x(starts[selected]) - HANDLE, false to geo.x(starts[selected] + c.duration)).forEach { (isLeft, at) -> key(isLeft) { TrimEdge(desk, selected, isLeft, at, geo.wide(c.duration), videoY) } }
         }
     }
 }
@@ -91,7 +91,7 @@ private fun ClipBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, c: Clip, 
         }
         if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
         VolumeLine(c.sound, geo.pps, c.duration, part.cut)
-        if (on) KeyMarks(c.keys, geo.pps, start, time, part.cut)
+        if (on) KeyMarks(marksOf(c.keys, c.mask), geo.pps, start, time, part.cut)
         if (on) Text("${TimelineModel.round1(c.duration)}s" + if (c.curve.isNotEmpty()) " · ∿ ${TimelineModel.round1(c.speed)}x" else if (c.speed != 1.0) " · ${c.speed}x" else "",
             Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000)).padding(horizontal = 8.dp, vertical = 2.dp), color = Color.White, fontSize = 11.sp)
     }
@@ -99,8 +99,8 @@ private fun ClipBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, c: Clip, 
 
 /** Chuni clip ka kinara: jise khincho sirf wahi hile. Playhead drag khatam hone par hi hilta hai (warna handle ungli ke neeche se hat jata tha). */
 @Composable
-private fun TrimEdge(desk: TrackDesk, selected: Int, isLeft: Boolean, at: Float, videoY: Float) {
-    EdgeGrip(isLeft, Modifier.offset(at.dp, videoY.dp).height(VIDEO.dp).pulls(selected, start = { desk.trim = isLeft to 0f }, move = { dx -> desk.trim = desk.trim?.let { it.first to it.second + dx } },
+private fun TrimEdge(desk: TrackDesk, selected: Int, isLeft: Boolean, at: Float, room: Float, videoY: Float) {
+    PullEdge(isLeft, at, videoY.dp, HANDLE, VIDEO.dp, room, selected, start = { desk.trim = isLeft to 0f }, move = { dx -> desk.trim = desk.trim?.let { it.first to it.second + dx } },
         end = {
             desk.trim?.let { t ->
                 val result = desk.trimmed(desk.timeline, selected, t)
@@ -112,7 +112,7 @@ private fun TrimEdge(desk: TrackDesk, selected: Int, isLeft: Boolean, at: Float,
                 }
             }
             desk.trim = null
-        }, cancel = { desk.trim = null })) { Text(if (isLeft) "‹" else "›", color = Mo.Bg, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+        }, cancel = { desk.trim = null }) { held -> EdgeGrip(isLeft, held) { Text(if (isLeft) "‹" else "›", color = Mo.Bg, fontSize = 18.sp, fontWeight = FontWeight.Bold) } }
 }
 
 /** Dabakar pakdi: clips chhote chaukor ban jati hain, khinch kar kram badlo. */

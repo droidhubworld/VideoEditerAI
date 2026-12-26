@@ -16,4 +16,6 @@ expect fun OverlayVideo(
     window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey? = null, matte: ImageBitmap? = null, blur: Float = 0f,
     /** `Blend.IDS` me se. */
     blend: String = "",
+    /** `matte` sirf cut out ka hai: chalte video me har frame apna mask (`MatteStore`) khud chune, ghadi ke farak se kinara peechhe na chhoote. */
+    exact: Boolean = false,
 )

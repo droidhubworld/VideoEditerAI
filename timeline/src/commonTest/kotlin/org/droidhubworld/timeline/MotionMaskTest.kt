@@ -28,7 +28,16 @@ class MotionMaskTest {
     }
 
     @Test fun everyEaseStartsAtZeroAndEndsAtOne() {
-        for (id in Ease.IDS) assertTrue(abs(Ease.at(id, 0.0)) < 0.01 && abs(Ease.at(id, 1.0) - 1) < 0.01, id)
+        for (id in Ease.IDS + Ease.MORE) assertTrue(abs(Ease.at(id, 0.0)) < 0.01 && abs(Ease.at(id, 1.0) - 1) < 0.01, id)
+    }
+
+    /** Naam jaisa roop: Rebound seema se bahar, Flow 1 beech me wapas, 2-4 ruk-ruk kar aage hi. */
+    @Test fun newGraphsHaveTheirShape() {
+        fun line(id: String) = (0..100).map { Ease.at(id, it / 100.0) }
+        assertTrue(line("reboundin").min() in -.25..-.15); assertTrue(line("reboundout").max() in 1.15..1.25)
+        assertTrue(line("flow1").zipWithNext().any { (a, b) -> b < a - 1e-6 } && line("flow1").all { it in -.01..1.01 })
+        for (id in listOf("circular", "flow2", "flow3", "flow4")) assertTrue(line(id).zipWithNext().all { (a, b) -> b >= a - 1e-9 }, id)
+        assertTrue(line("flow2")[50] == .5 && Ease.at("flow3", .5) == .5 && abs(Ease.at("flow4", 1 / 3.0) - 1 / 3.0) < 1e-9)
     }
 
     @Test fun everyMaskShowsItsOwnPartAndReverses() {
@@ -39,7 +48,35 @@ class MotionMaskTest {
             assertTrue(a.any { it == 255 } && a.any { it == 0 }, id)
             assertTrue(a.indices.all { abs(a[it] + b[it] - 255) <= 1 }, id)
         }
+        // naap 0 = poora band, naram kinare ke saath bhi; ulta = poora khula
+        for (id in Mask.SHAPES - "line") for (soft in listOf(0.0, .25, 1.0)) {
+            val shut = Mask.start(id).copy(w = if (id == "mirror") .6 else 0.0, h = 0.0, feather = soft)
+            assertTrue(shut.alphas(40, 60).all { it == 0 }, "$id $soft")
+            assertTrue(shut.copy(reverse = true).alphas(40, 60).all { it == 255 }, "$id $soft")
+        }
+        // chhota karte jao to beech halka hota jaye, achanak nahi
+        val strip = listOf(.2, .05, .01, .002).map { Mask.start("mirror").copy(h = it, feather = .25).alphas(60, 60).max() }
+        assertEquals(strip.sortedDescending(), strip); assertTrue(strip.last() < 40, "$strip")
         val line = Mask.start("line").alphas(20, 20)
         assertTrue(line[5 * 20 + 10] == 255 && line[15 * 20 + 10] == 0)
+    }
+
+    @Test fun cornersRoundFromSharpToPill() {
+        val box = Mask("rectangle", w = 1.6, h = .8); val small = Mask("rectangle", w = .8, h = .4)
+        assertEquals("rectangle:0.5,0.5,1.6,0.8,0.0,0.0,0", box.write())   // purane project ki likhai wahi
+        assertEquals(.35, Mask.parse("rounded:0.5,0.5,0.6,0.6,0.0,0.0,0")!!.round)
+        val pill = box.copy(round = 1.0)
+        assertEquals(pill, Mask.parse(pill.write()))
+        // 100%: chhoti bhuja ka aadha = asli gol sira (andakaar nahi)
+        for ((x, y) in pill.points(200.0, 200.0)) {
+            val dx = maxOf(0.0, abs(x - 100) - 80); val d = kotlin.math.hypot(dx, y - 100)
+            assertTrue(abs(d - 80) < .01, "$x $y")
+        }
+        fun area(m: Mask) = m.alphas(100, 100).sum()
+        val steps = listOf(0.0, .3, .6, 1.0).map { area(small.copy(round = it)) }
+        assertEquals(steps.sortedDescending().distinct(), steps)
+        // "rounded" ka shuru wala roop, naye raaste se bhi wahi
+        assertTrue(abs(area(Mask.start("rounded")) - area(Mask.start("rectangle").copy(round = .35))) < area(Mask.start("rounded")) / 200)
+        assertEquals(.35, Mask.start("circle").to("rounded").round); assertEquals(0.0, Mask.start("rounded").to("star").round); assertEquals(.8, box.copy(round = .8).to("star").round)
     }
 }

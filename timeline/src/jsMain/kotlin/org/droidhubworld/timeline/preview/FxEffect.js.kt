@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.preview
 
 import androidx.compose.ui.graphics.RenderEffect
+import org.droidhubworld.timeline.model.FxPass
 
-internal actual fun fxEffect(kind: Int, seconds: Float, width: Float, height: Float, strength: Float): RenderEffect? = null
+internal actual fun passEffect(pass: FxPass, width: Float, height: Float): RenderEffect? = null

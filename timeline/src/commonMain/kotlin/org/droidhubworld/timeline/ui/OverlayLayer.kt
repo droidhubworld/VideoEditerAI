@@ -78,6 +78,41 @@ private fun guides(o: Overlay, box: Rect?, frame: Size): Int {
     return on
 }
 
+/** Native player par chalta video overlay. */
+@Composable
+private fun MovingOverlay(o: Overlay, path: String, picture: ImageBitmap, frame: Size, time: Double, playing: Boolean, matte: ImageBitmap?) {
+    val (r, alpha, turn) = posed(o, picture, frame, time)
+    with(LocalDensity.current) {
+        OverlayVideo(path, o.sourceAt(time), playing,
+            // curve ho to is pal ki speed (thode-thode kadam me)
+            if (o.curve.isEmpty()) o.speed else (SpeedCurve.speedAt(o.curve, (time - o.start) / o.duration) * 10).roundToInt() / 10.0, Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration) * SoundTune.parse(o.sound).level(time - o.start), o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength),
+            Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn; val set = Place.parse(o.place); if (set.flipX) scaleX = -1f; if (set.flipY) scaleY = -1f }, ChromaKey.parse(o.chroma), matte, blend = o.blend, exact = o.chroma == Cutout.MODE && o.mask.isEmpty())
+    }
+}
+
+/** Tasveer, sticker, ya (jahan native player nahi) video ka is pal ka frame. Apni Canvas me, taaki neeche-upar ka kram patti jaisa rahe. */
+@Composable
+private fun StillOverlay(o: Overlay, picture: ImageBitmap, time: Double) {
+    val effect = remember(o.chroma) { ChromaKey.parse(o.chroma)?.let(::keyEffect) }
+    val layer = if (effect == null) null else rememberGraphicsLayer()
+    Canvas(Modifier.fillMaxSize()) {
+        val (box, alpha, turn) = posed(o, picture, size, time)
+        val set = Place.parse(o.place)
+        val sticker = Stickers.isSticker(o.source); val n = Stickers.frameAt(time - o.start)
+        val color = colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength))
+        val x = box.left.roundToInt(); val y = box.top.roundToInt(); val w = box.width.roundToInt(); val h = box.height.roundToInt()
+        withTransform({ rotate(turn, box.center); if (set.flipX || set.flipY) scale(if (set.flipX) -1f else 1f, if (set.flipY) -1f else 1f, box.center) }) {
+            if (layer == null) drawPicture(picture, sticker, n, x, y, w, h, alpha, o.window(time), color, blendOf(o.blend))
+            else {
+                layer.record(IntSize(size.width.toInt(), size.height.toInt())) { drawPicture(picture, sticker, n, x, y, w, h, alpha, o.window(time), color) }
+                layer.renderEffect = effect
+                layer.blendMode = blendOf(o.blend)
+                drawLayer(layer)
+            }
+        }
+    }
+}
+
 /**
  * Is pal ki overlay tasveerein. Dabao = chuno; chuni tasveer ko ungli se khiskao, do ungli se chhota-bada karo.
  * `onChange` null = sirf dikhana.
@@ -98,7 +133,7 @@ internal fun OverlayLayer(
         // video native player par chalta hai to mask wahan lagta hai, yahan sirf naap
         val matte = key(i) {
             val cutMatte = rememberMatte(host, path, if (now.isVideo) now.sourceAt(time) else 0.0, cut)
-            rememberMasked(now.mask, raw?.let { it.width.toFloat() / it.height }, cutMatte)
+            rememberMasked(MaskKeys.now(now.mask, ((time - now.start) * 30).toInt() / 30.0), raw?.let { it.width.toFloat() / it.height }, cutMatte)
         }
         if (matte != null) mattes[i] = matte else mattes.remove(i)
         Triple(i, now, remember(raw, now.chroma, matte) { raw?.let { image ->
@@ -114,25 +149,13 @@ internal fun OverlayLayer(
 
     BoxWithConstraints(modifier) {
     val full = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-    val density = LocalDensity.current
-    if (hasNativePlayer) shown.filter { it.second.isVideo }.forEach { (i, o, picture) ->
-        val path = host.resolve(timeline, o.source) ?: return@forEach
-        key(i, path) {
-            val (r, alpha, turn) = posed(o, picture!!, full, time)
-            with(density) {
-                OverlayVideo(path, o.sourceAt(time), playing,
-                    // curve ho to is pal ki speed (thode-thode kadam me)
-                    if (o.curve.isEmpty()) o.speed else (SpeedCurve.speedAt(o.curve, (time - o.start) / o.duration) * 10).roundToInt() / 10.0, Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration) * SoundTune.parse(o.sound).level(time - o.start), o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength),
-                    Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn; val set = Place.parse(o.place); if (set.flipX) scaleX = -1f; if (set.flipY) scaleY = -1f }, ChromaKey.parse(o.chroma), mattes[i], blend = o.blend)
-            }
+    // patti ke kram me ek ke upar ek: native player wale video bhi, tasveerein bhi
+    shown.forEach { (i, o, picture) ->
+        key(i) {
+            if (hasNativePlayer && o.isVideo) host.resolve(timeline, o.source)?.let { path -> key(path) { MovingOverlay(o, path, picture!!, full, time, playing, mattes[i]) } }
+            else StillOverlay(o, picture!!, time)
         }
     }
-    val keyLayers = shown.mapNotNull { (i, o, _) ->
-        key(i) {
-            val effect = remember(o.chroma) { ChromaKey.parse(o.chroma)?.let(::keyEffect) }
-            effect?.let { i to (rememberGraphicsLayer() to it) }
-        }
-    }.toMap()
     Canvas(if (onChange == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -157,8 +180,10 @@ internal fun OverlayLayer(
                 val o = raw
                 if (o != null && (moved || travelled > viewConfiguration.touchSlop || zoom != 1f || twisting)) {
                     moved = true
-                    val next = o.copy(x = (o.x + pan.x / frame.width).coerceIn(0.0, 1.0), y = (o.y + pan.y / frame.height).coerceIn(0.0, 1.0),
-                        width = (o.width * zoom).coerceIn(0.08, 2.0))
+                    val sized = o.copy(width = (o.width * zoom).coerceIn(0.08, 2.0))
+                    val box = picture?.let { place(sized, it, frame) }
+                    val (roomX, roomY) = if (box == null) (0.0..1.0) to (0.0..1.0) else Framing.reach(box.width, box.height, angle, frame.width, frame.height)
+                    val next = sized.copy(x = (o.x + pan.x / frame.width).coerceIn(roomX), y = (o.y + pan.y / frame.height).coerceIn(roomY))
                     raw = next
                     if (twisting) angle += turn
                     val held = next.copy(x = if (kotlin.math.abs(next.x - 0.5) < 0.015) 0.5 else next.x, y = if (kotlin.math.abs(next.y - 0.5) < 0.015) 0.5 else next.y,
@@ -181,24 +206,7 @@ internal fun OverlayLayer(
         }
     }) {
         shown.forEach { (i, o, picture) ->
-            val r = place(o, picture!!, size)
-            if (!(hasNativePlayer && o.isVideo)) {
-                val (box, alpha, turn) = posed(o, picture, size, time)
-                val set = Place.parse(o.place)
-                withTransform({ rotate(turn, box.center); if (set.flipX || set.flipY) scale(if (set.flipX) -1f else 1f, if (set.flipY) -1f else 1f, box.center) }) {
-                val part = keyLayers[i]
-                if (part == null) drawPicture(picture, Stickers.isSticker(o.source), Stickers.frameAt(time - o.start), box.left.roundToInt(), box.top.roundToInt(), box.width.roundToInt(), box.height.roundToInt(),
-                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength)), blendOf(o.blend))
-                else {
-                    part.first.record(IntSize(size.width.toInt(), size.height.toInt())) { drawPicture(picture, Stickers.isSticker(o.source), Stickers.frameAt(time - o.start), box.left.roundToInt(), box.top.roundToInt(), box.width.roundToInt(), box.height.roundToInt(),
-                    alpha, o.window(time), colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength))) }
-                    part.first.renderEffect = part.second
-                    part.first.blendMode = blendOf(o.blend)
-                    drawLayer(part.first)
-                }
-                }
-            }
-            if (i == selected) posed(o, picture, size, time).let { (b, _, turn) -> rotate(turn, b.center) { drawRect(Color(0xFFFBC02D), Offset(b.left, b.top), Size(b.width, b.height), style = Stroke(2.dp.toPx())) } }
+            if (i == selected) posed(o, picture!!, size, time).let { (b, _, turn) -> rotate(turn, b.center) { drawRect(Color(0xFFFBC02D), Offset(b.left, b.top), Size(b.width, b.height), style = Stroke(2.dp.toPx())) } }
             if (i == selected && moving != null) snapLines((if (o.x == 0.5) Snap.X else 0) or (if (o.y == 0.5) Snap.Y else 0), Color(0xFFFBC02D), 1.5.dp.toPx())
         }
     }

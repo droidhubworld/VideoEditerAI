@@ -147,4 +147,21 @@ class ReelAdapterTest {
         val back = Reel.parse(text).toTimeline()
         assertEquals("multiply", back.overlays[0].blend); assertEquals(t.captionStyle, back.captionStyle)
     }
+
+    /** Mask ke keyframe file me bachein aur makereel.py ko taiyar mile; bina mask / bina keyframe ke kuchh naya nahi. */
+    @Test fun maskKeysReachTheExport() {
+        val rest = org.droidhubworld.timeline.model.Mask.start("mirror")
+        val open = org.droidhubworld.timeline.model.MaskKeys.run { put(toggle(rest.copy(h = 0.0).write(), 0.0), 2.0, rest.copy(h = 2.0).write()) }
+        val t = Reel(scenes = listOf(Scene("a.mp4", duration = 4.0), Scene("b.mp4", duration = 4.0, mask = rest.write()), Scene("c.mp4", duration = 4.0, mask = open))).toTimeline()
+        val json = t.toReel().toJson()
+        assertEquals(t.clips.map { it.mask }, Reel.parse(json).toTimeline().clips.map { it.mask })
+        assertEquals(1, Regex("maskTrack").findAll(json.toString()).count())
+    }
+
+    /** Effects ki patti file me bache; khali ho to file me naam bhi nahi. */
+    @Test fun fxTrackSurvivesTheFile() {
+        val fx = listOf(org.droidhubworld.timeline.model.Fx("vhs", 1.0, 2.5, .6, true), org.droidhubworld.timeline.model.Fx("in", 0.0, 1.0))
+        val t = Reel(scenes = listOf(Scene("a.mp4", duration = 4.0))).toTimeline()
+        assertEquals(fx, Reel.parse(t.copy(fx = fx).toReel().toJson()).toTimeline().fx); assertFalse("\"fx\"" in t.toReel().toJson())
+    }
 }

@@ -30,7 +30,8 @@ class PersonDeskTest {
 
     @Test fun followFace() = desk(wide, w = 1500, h = 1000) {
         host.person = true; DeskLayout.pro = 7; settle(40)
-        tap("Follow the face"); wait(1500); save("p12-follow")
+        tap("Follow the face"); wait(1500); repeat(16) { if (now.clips[0].follow.isEmpty()) wait(500) }   // bojh me khoj der se poori hoti hai
+        save("p12-follow")
         val c = now.clips[0]; val path = Follow.of(c)
         check("raasta mila", path.size >= 2 && abs(path.last().x - 300.0 / 320) < .2 && path.first().x < .35, c.follow)
         check("doosri clip waisi hi", now.clips[1].follow.isEmpty())

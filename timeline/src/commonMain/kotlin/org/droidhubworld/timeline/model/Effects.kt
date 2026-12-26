@@ -20,6 +20,10 @@ object Effects {
     /** Pixel wale (shader): kram wahi jo `FxShader` ke `uKind` 1..19 ka. */
     val SPATIAL = listOf("blur", "aura", "edgeblur", "fisheye", "glass", "prism", "mirror", "ghost", "filmcut", "torn", "crumpled", "tiles", "magnify",
         "spin", "stretch", "thermal", "retrotv", "vhs", "glasses3d")
+    /** Flash aur beat (demo video wale): phone ke popup me. `FX_CORE` ka `uKind` 22 se, isi kram me (20, 21 = `FxPass` ke rang aur camera). */
+    val BEAT = listOf("blackflash", "whiteflash", "flashbeat", "darken", "strobe", "jitter", "quake", "ripple", "wiggle", "zoombeat", "chromatic", "sway")
+    /** Naye pixel effect; naam `Prop.FX_NAMES` ke isi kram me. Naye hamesha ant me jodo (number file me nahi jata, par kram shader ka hai). */
+    val MORE = BEAT
     /** Insaan ke mask wale (`BodyShader` ka `uKind` 1..6); sirf mukhya patti ki clip par. Naam `Shelf.B_GLOW` se. */
     val BODY = listOf("b_glow", "b_clone", "b_bolt", "b_holo", "b_spark", "b_trail")
     fun body(id: String) = BODY.indexOf(id) + 1
@@ -27,8 +31,8 @@ object Effects {
     fun moves(id: String) = id in MOTION || id == "flash" || kind(id) > 0 || body(id) > 0
     /** Ab bhi nahi bane. */
     val PENDING = SOON - EXTRA_COLOR.toSet() - SPATIAL.toSet()
-    /** Shader ka number (1..19); 0 = pixel effect nahi. */
-    fun kind(id: String) = SPATIAL.indexOf(id) + 1
+    /** Shader ka number (1..19, 22..); 0 = pixel effect nahi. */
+    fun kind(id: String) = SPATIAL.indexOf(id).takeIf { it >= 0 }?.plus(1) ?: MORE.indexOf(id).takeIf { it >= 0 }?.plus(22) ?: 0
 
     fun shake(seconds: Double) = Pair(.5 + .4 * sin(seconds * 37), .5 + .4 * sin(seconds * 29 + 1))
 
@@ -46,7 +50,7 @@ object Effects {
             "up" -> Triple(1.14 + jolt, .5, 1 - p)
             "down" -> Triple(1.14 + jolt, .5, p)
             "shake" -> shake(seconds).let { Triple(1.12 + jolt, it.first, it.second) }
-            "none", in COLOR, in SPATIAL, in BODY -> Triple(1.0, .5, .5)
+            "none", in COLOR, in SPATIAL, in MORE, in BODY -> Triple(1.0, .5, .5)
             else -> Triple(1.1, .5, .5)
         }
     }

@@ -25,6 +25,7 @@ import org.droidhubworld.timeline.model.Sound
 import org.droidhubworld.timeline.model.Voice
 import org.droidhubworld.timeline.ui.*
 import org.droidhubworld.timeline.ui.mobile.Mo
+import org.droidhubworld.timeline.ui.mobile.PhoneFeel
 
 /** Voiceover aur awaaz: dabao = chuno (neeche menu), der tak dabakar khiskao, chuni patti ke peele kinare khinch kar chhota-bada. */
 @Composable
@@ -55,17 +56,14 @@ private fun VoiceBlock(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, i: Int, 
     LaunchedEffect(file, saved.from, saved.duration) { if (file != null) WaveCache.load(host, file, saved.from, saved.from + saved.duration) }
     val take = isTake(v.source)
     val shape = RoundedCornerShape(7.dp)
-    Box(Modifier.offset(part.x.dp, y).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).alpha(if (v.muted) .45f else 1f).clip(shape).background(if (take) Mo.VoiceFill else Mo.SoundFill)
+    Box(Modifier.offset(part.x.dp, y).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).alpha(if (v.muted) .45f else 1f).lifted(desk.voiceMove?.first == i).clip(shape).background(if (take) Mo.VoiceFill else Mo.SoundFill)
         .border(if (picked) 2.dp else 1.dp, if (picked) Mo.Pick else if (take) Mo.VoiceLine else Mo.SoundLine, shape)
-        .pointerInput(i, saved, geo.pps) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = { desk.voiceMove = i to 0f }, onDragCancel = { desk.voiceMove = null },
-                onDragEnd = {
-                    val px = desk.voiceMove?.second ?: 0f; desk.voiceMove = null
-                    desk.calls.moveVoice(i, (saved.start + px / desk.density / geo.pps).coerceIn(0.0, maxOf(0.0, desk.timeline.totalSeconds - 0.3)))
-                },
-            ) { change, by -> change.consume(); desk.voiceMove = i to ((desk.voiceMove?.second ?: 0f) + by.x) }
-        }.clickable { desk.calls.voice(i) }, contentAlignment = Alignment.CenterStart) {
+        .clickable { desk.calls.voice(i) }
+        .holdMove(i, saved, geo.pps, lift = { PhoneFeel.buzz(host); if (!picked) desk.calls.voice(i); desk.voiceMove = i to 0f }, move = { by -> desk.voiceMove = i to by.x },
+            drop = {
+                val px = desk.voiceMove?.second ?: 0f; desk.voiceMove = null
+                desk.calls.moveVoice(i, (saved.start + px / desk.density / geo.pps).coerceIn(0.0, maxOf(0.0, desk.timeline.totalSeconds - 0.3)))
+            }, cancel = { desk.voiceMove = null }), contentAlignment = Alignment.CenterStart) {
         Wave(file, song, v, take, geo.pps, part.cut)
         VolumeLine(v.sound, geo.pps, v.duration, part.cut)
         Row(Modifier.padding(start = if (picked) 16.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -73,13 +71,12 @@ private fun VoiceBlock(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, i: Int, 
             Text((if (Locks.sound(v) == Sound.AUDIO) "♪ " else "") + voiceName(v, LocalEditorLabels.current), color = Color.White, fontSize = 11.sp, maxLines = 1)
         }
     }
-    if (picked) for (onLeft in listOf(true, false)) Box(Modifier.offset((if (onLeft) left - 4f else left + w - 12f).dp, y).width(16.dp).height(AUDIO.dp)
-        .pulls(i, saved, geo.pps, onLeft, start = { desk.voiceEdge = VoiceEdge(i, onLeft, 0f) }, move = { dx -> desk.voiceEdge = desk.voiceEdge?.let { it.copy(px = it.px + dx) } },
+    if (picked) for (onLeft in listOf(true, false)) PullEdge(onLeft, if (onLeft) left + 2f else left + w - 12f, y, 10f, AUDIO.dp, w, i, saved, geo.pps, onLeft, start = { desk.voiceEdge = VoiceEdge(i, onLeft, 0f) }, move = { dx -> desk.voiceEdge = desk.voiceEdge?.let { it.copy(px = it.px + dx) } },
             end = {
                 val px = desk.voiceEdge?.px ?: 0f; desk.voiceEdge = null
                 desk.voiceTrim(desk.timeline, i, onLeft, px)?.let { desk.calls.trimVoice(i, it) }
-            }, cancel = { desk.voiceEdge = null }), contentAlignment = if (onLeft) Alignment.CenterEnd else Alignment.CenterStart) {
-        Box(Modifier.width(10.dp).height(AUDIO.dp).clip(RoundedCornerShape(4.dp)).background(Mo.Pick), contentAlignment = Alignment.Center) { Box(Modifier.width(2.dp).height(16.dp).background(Color(0xFF5A4300))) }
+            }, cancel = { desk.voiceEdge = null }) { held ->
+        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp)).background(if (held) Color.White else Mo.Pick), contentAlignment = Alignment.Center) { Box(Modifier.width(2.dp).height(16.dp).background(Color(0xFF5A4300))) }
     }
 }
 

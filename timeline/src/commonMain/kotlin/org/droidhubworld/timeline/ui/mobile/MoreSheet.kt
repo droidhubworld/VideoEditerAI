@@ -22,6 +22,7 @@ internal const val MORE_CURVES = 1
 internal const val MORE_MARKERS = 3
 internal const val MORE_DUCK = 4
 internal const val MORE_SCENES = 5
+internal const val MORE_SCOPES = 7
 private val TOOLS = listOf(null, null, null, ProTool.MARKERS, ProTool.DUCKING, ProTool.SCENES, ProTool.MIXER, ProTool.SCOPES, ProTool.TEXT_EDIT, ProTool.NESTED, ProTool.MULTICAM)
 
 /** Desktop ke panne phone par: ungli ke liye thode bade. */
@@ -36,7 +37,10 @@ internal fun PhoneMoreSheet(desk: ProDesk, link: ProLink) {
     val timeline = link.history.present
     val clip = link.aim?.takeIf { it.first == 0 }?.second ?: -1
     ToolSheet(s.prop(Prop.MO_TITLE), { now.cancel(desk) }, { desk.close() }) {
-        SheetChips(s.prop(Prop.MO_TABS).split(','), desk.tab) { desk.tab = it }
+        // Video scopes Pro samooh ka tool hai: is aam soochi me sirf tab jab wahin se khola ho
+        val names = s.prop(Prop.MO_TABS).split(',')
+        val shown = remember { names.indices.filter { it != MORE_SCOPES || desk.tab == MORE_SCOPES } }
+        SheetChips(shown.map { names[it] }, shown.indexOf(desk.tab)) { desk.tab = shown[it] }
         if (desk.tab == MORE_PRESETS) PresetPane(desk, link)
         else CompositionLocalProvider(LocalDensity provides LocalDensity.current.let { Density(it.density * FINGER, it.fontScale) }) {
             key(desk.tab) {

@@ -91,7 +91,7 @@ internal fun Ruler(value: Int, low: Int, top: Int, spacing: Float, name: (Int) -
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onValue)
     val STEP = spacing.dp
-    Canvas(Modifier.fillMaxWidth().height(64.dp).clipToBounds().pointerInput(Unit) {
+    Canvas(Modifier.fillMaxWidth().height(46.dp).clipToBounds().pointerInput(Unit) {
         var at = 0f
         detectHorizontalDragGestures(onDragStart = { at = current.toFloat() }) { touch, dx ->
             touch.consume()
@@ -107,17 +107,17 @@ internal fun Ruler(value: Int, low: Int, top: Int, spacing: Float, name: (Int) -
         for (v in maxOf(low, value - half)..minOf(top, value + half)) {
             val x = middle + (v - value) * step
             val big = major(v)
-            drawLine(if (big) Color.White else Color(0xFF6B7278), Offset(x, 40.dp.toPx()), Offset(x, 56.dp.toPx()), if (big) 1.5.dp.toPx() else 1.dp.toPx())
+            drawLine(if (big) Color.White else Color(0xFF6B7278), Offset(x, 28.dp.toPx()), Offset(x, 40.dp.toPx()), if (big) 1.5.dp.toPx() else 1.dp.toPx())
             if (big && kotlin.math.abs(x - middle) > 34.dp.toPx()) {
                 val label = text.measure(name(v), TextStyle(color = Color(0xFF8A9096), fontSize = 11.sp))
-                drawText(label, topLeft = Offset(x - label.size.width / 2, 14.dp.toPx()))
+                drawText(label, topLeft = Offset(x - label.size.width / 2, 6.dp.toPx()))
             }
         }
         val label = text.measure(name(value), TextStyle(color = Color.Black, fontSize = 12.sp))
         val wide = maxOf(40.dp.toPx(), label.size.width + 16.dp.toPx())
-        drawRoundRect(Color.White, Offset(middle - wide / 2, 10.dp.toPx()), Size(wide, 22.dp.toPx()), CornerRadius(11.dp.toPx()))
-        drawText(label, topLeft = Offset(middle - label.size.width / 2, 21.dp.toPx() - label.size.height / 2))
-        drawLine(Color.White, Offset(middle, 36.dp.toPx()), Offset(middle, 60.dp.toPx()), 2.dp.toPx())
+        drawRoundRect(Color.White, Offset(middle - wide / 2, 2.dp.toPx()), Size(wide, 22.dp.toPx()), CornerRadius(11.dp.toPx()))
+        drawText(label, topLeft = Offset(middle - label.size.width / 2, 13.dp.toPx() - label.size.height / 2))
+        drawLine(Color.White, Offset(middle, 25.dp.toPx()), Offset(middle, 44.dp.toPx()), 2.dp.toPx())
     }
 }
 

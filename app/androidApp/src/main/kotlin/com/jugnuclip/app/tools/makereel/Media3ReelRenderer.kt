@@ -5,6 +5,7 @@ import org.droidhubworld.timeline.model.Follow
 import org.droidhubworld.timeline.model.Framing
 import org.droidhubworld.timeline.model.Grade
 import org.droidhubworld.timeline.model.Mask
+import org.droidhubworld.timeline.model.MaskKeys
 import org.droidhubworld.timeline.model.Place
 import org.droidhubworld.timeline.model.Keys
 import org.droidhubworld.timeline.model.SpeedCurve
@@ -138,15 +139,6 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         val part = listOfNotNull(s.crop?.let { c -> Crop((2 * c.x - 1).toFloat(), (2 * (c.x + c.w) - 1).toFloat().coerceAtMost(1f), (1 - 2 * (c.y + c.h)).toFloat().coerceAtLeast(-1f), (1 - 2 * c.y).toFloat()) })
         fun turned() = Turned(s.rotate, w, h, s.zoom.toFloat(), s.panX.toFloat(), s.panY.toFloat(), fit = s.crop != null, place,
             if (s.follows) { local, shape -> followPan(s, c, local, shape, w, h) } else null)
-        val framed: List<Effect> = part + when {
-            back != null && (s.crop != null || placed) -> listOf(CanvasFrame(if (s.crop != null && !free) Turned(s.rotate, w, h, 1f, 0.5f, 0.5f, fit = true) else turned(), back))
-            s.crop != null && !free -> listOfNotNull(
-                if (s.rotate != 0) ScaleAndRotateTransformation.Builder().setRotationDegrees(-s.rotate.toFloat()).build() else null,
-                Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT),
-            )
-            placed -> listOf(turned())
-            else -> listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
-        }
         val moving = s.animIn.isNotEmpty() || s.animOut.isNotEmpty() || s.keys.isNotEmpty()
         fun poseAt(seconds: Double) = Keys.pose(s.animIn, s.animOut, s.keys, seconds, s.duration, animSeconds = s.animSeconds)
         val slide = object : MatrixTransformation {
@@ -157,6 +149,20 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                 // NDC chaukor hai: ghumane se pehle pixel ke anupaat me lao
                 return Matrix().apply { postScale(w / 2f, h / 2f); postRotate(-p.turn); postScale(p.scale * 2f / w, p.scale * 2f / h); postTranslate(2 * p.dx, -2 * p.dy) }
             }
+        }
+        // Zoom, Effects ka camera aur keyframe ek hi chaal me: Media3 har chaal ke baad frame ke bahar ka hissa kaat deta hai,
+        // alag-alag hon to zoom se bahar gaya hissa khiskane par wapas nahi aata (kaali patti)
+        val moves = listOfNotNull(camera, crop.takeIf { !placed && s.zoom != 1.0 }, slide.takeIf { moving })
+        val framed: List<Effect> = part + when {
+            back != null && (s.crop != null || placed) -> listOf(CanvasFrame(Moved(if (s.crop != null && !free) Turned(s.rotate, w, h, 1f, 0.5f, 0.5f, fit = true) else turned(), moves), back))
+            s.crop != null && !free -> listOfNotNull(
+                if (s.rotate != 0) ScaleAndRotateTransformation.Builder().setRotationDegrees(-s.rotate.toFloat()).build() else null,
+                Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT), Moved(null, moves),
+            )
+            placed -> listOf(Moved(turned(), moves))
+            // seedhi clip khiske to khali jagah me kaala nahi, background
+            back != null && moving -> listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP), CanvasFrame(Moved(null, moves), back))
+            else -> listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP), Moved(null, moves))
         }
         val fade = object : RgbMatrix {
             private var first = C.TIME_UNSET
@@ -173,15 +179,13 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             *graded.toTypedArray(),
             *listOfNotNull(if (s.chroma == Cutout.MODE) MatteEffect(c.file.path) { local -> c.source(local, s.duration) } else null,
                 Fx.body(s.motion).takeIf { it > 0 }?.let { kind -> bodyExport(kind, s.strength.toFloat(), c.file.path) { local -> c.source(local, s.duration) } }).toTypedArray(),
-            *listOfNotNull(Mask.parse(s.mask)?.let(::ShapeEffect)).toTypedArray(),   // cut out ki tarah, asli tasveer par
-            *framed.toTypedArray(), camera,
-            *listOfNotNull(if (!placed && s.zoom != 1.0) crop else null).toTypedArray(),
+            *listOfNotNull(Mask.parse(s.mask)?.let { rest -> ShapeEffect { t -> MaskKeys.at(s.mask, t) ?: rest } }).toTypedArray(),   // cut out ki tarah, asli tasveer par
+            *framed.toTypedArray(),
             *listOfNotNull(if (dim < 1f) colors(floatArrayOf(dim, 0f, 0f, 0f, dim, 0f, 0f, 0f, dim)) else null).toTypedArray(),
             *listOfNotNull(
                 if (graded.isEmpty()) tint(s) else null,
             ).toTypedArray(),
-            // harkat rang ke baad (khali jagah kaali rahe), text se pehle
-            *(if (moving) arrayOf(slide, fade) else emptyArray()),
+            *(if (moving) arrayOf(fade) else emptyArray()),
             *listOfNotNull(
                 // rang-sudhaar se pehle, taaki dono taraf ke ruke frame par bhi wahi lage
                 before?.let { transitionOverlay(w, h, s, it.first, it.second) }?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) },
@@ -194,9 +198,11 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             Contrast(.08f), HslAdjustment.Builder().adjustSaturation(12f).build(),
             *listOfNotNull(if (s.lut.isEmpty()) null else cubeLut(s.lut), detail(s.adjust), s.adjust["motionBlur"]?.takeIf { it > 0 }?.let { TrailEffect(it.toFloat()) }).toTypedArray(),
             *listOfNotNull(PixelEffect.of(s.motion, s.strength)).toTypedArray(),   // pixel effect (blur, fisheye, VHS...)
+            *PixelEffect.track(spec.fx, all = false, from, s.duration).toTypedArray(),   // Effects ki patti: sirf main video
             OverlayEffect(ImmutableList.of<TextureOverlay>(text)),
             // overlay tasveer video ke rang-sudhaar aur text ke baad: sabse upar
             *pictureEffects(spec, from, s.duration, sheets).toTypedArray(),
+            *PixelEffect.track(spec.fx, all = true, from, s.duration).toTypedArray(),   // ... sab layer par
             *listOfNotNull(captionOverlay(spec, from, s.duration)?.let { OverlayEffect(ImmutableList.of<TextureOverlay>(it)) }).toTypedArray(),
         )
         val gain = s.volume * if (quiet) .35 else 1.0
@@ -272,7 +278,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                     if (t < o.start - 1e-3 || t >= o.start + o.duration - 1e-3) continue
                     val raw = still ?: video?.at(sourceSecond(o, t))?.let { frame -> ChromaKey.parse(o.chroma)?.let { keyed(frame, it) } ?: if (o.chroma == Cutout.MODE) cut(frame, o.image, sourceSecond(o, t)) else frame } ?: continue
                     // sticker ki sheet par mask nahi
-                    val picture = Mask.parse(o.mask)?.takeIf { !Stickers.isSticker(o.image) }?.let { shaped(raw, it) } ?: raw
+                    val picture = MaskKeys.at(o.mask, t - o.start)?.takeIf { !Stickers.isSticker(o.image) }?.let { shaped(raw, it) } ?: raw
                     // crop + Effects (preview wala hi ganit)
                     val window = Overlay(o.image, o.start, o.duration, zoom = o.zoom, panX = o.panX, panY = o.panY, motion = o.motion, crop = o.crop, strength = o.strength).window(t)
                     val cut = o.crop ?: CropRect()
@@ -320,6 +326,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
     /** Mask ke aakar ke bahar paardarshi. */
     private fun shaped(frame: Bitmap, mask: Mask): Bitmap {
         val (w, h) = shapeSize(frame.width, frame.height)
+        if (shapes.size > 24) { shapes.values.forEach { it.recycle() }; shapes.clear() }   // keyframe wale mask me har frame ka alag aakar
         val shape = shapes.getOrPut("${mask.write()}:$w:$h") { shapeBitmap(mask, w, h) }
         val out = frame.copy(Bitmap.Config.ARGB_8888, true).apply { setHasAlpha(true) }
         Canvas(out).drawBitmap(shape, null, Rect(0, 0, out.width, out.height), Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })

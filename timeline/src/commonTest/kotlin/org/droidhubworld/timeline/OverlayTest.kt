@@ -41,6 +41,15 @@ class OverlayTest {
         assertEquals(1, TimelineModel.addOverlay(TimelineModel.setLaneHidden(t.copy(overlays = listOf(Overlay("a", 0.0, 1.0))), 0, true), "n", 5.0).overlays.last().lane)
     }
 
+    /** Nayi cheez hamesha us samay ki sabse upar: neeche ki patti khali ho tab bhi. */
+    @Test fun newOneGoesOnTop() {
+        val holes = t.copy(overlays = listOf(Overlay("a.png", 5.0, 2.0), Overlay("photo.png", 0.0, 4.0, lane = 1)))
+        assertEquals(2, TimelineModel.addOverlay(holes, "new.mp4", 0.5, length = 2.0).overlays.last().lane)
+        assertEquals(1, TimelineModel.addOverlay(holes, "new.mp4", 5.0, length = 2.0).overlays.last().lane)
+    }
+
+    @Test fun newClipHasNoEffect() = assertEquals("none", Clip("a.mp4").motion)
+
     @Test fun splitDuplicateDelete() {
         val one = TimelineModel.addOverlay(t, "logo.png", 1.0)
         val two = TimelineModel.splitOverlay(one, 0, 2.0)

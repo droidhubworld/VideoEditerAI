@@ -51,8 +51,10 @@ internal fun ToolSheet(
     RegisterDismiss(onDone)
     val s = LocalEditorLabels.current
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Mo.Surface).pointerInput(Unit) { }) {
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Mo.Dim))
-        Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 6.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // pakadne ki lakeer naam wali patti ke upar hi: apni alag jagah nahi leti
+        Box {
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 3.dp).size(32.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Mo.Dim))
+        Row(Modifier.fillMaxWidth().height(42.dp).padding(start = 6.dp, end = 12.dp, top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             CloseCircle(onCancel, Modifier.padding(start = 4.dp, end = 6.dp))
             Text(title.replace('\n', ' '), Modifier.weight(1f).padding(start = 2.dp, end = 6.dp), color = Mo.Text, fontSize = if (toggle != null && title.length > 8) 13.sp else 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (toggle != null) Row(Modifier.clip(RoundedCornerShape(16.dp)).clickable(interactionSource = null, indication = null) { onToggle(!on) }.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -62,10 +64,11 @@ internal fun ToolSheet(
             }
             extra()
             Spacer(Modifier.width(6.dp))
-            Row(Modifier.clip(RoundedCornerShape(20.dp)).background(Mo.Pick).clickable(onClick = onDone).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.clip(RoundedCornerShape(20.dp)).background(Mo.Pick).clickable(onClick = onDone).padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Tick(Color.Black, Modifier.size(12.dp))
                 Text(s.done, color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
+        }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
         content()
@@ -99,11 +102,11 @@ internal fun SheetChips(names: List<String>, picked: Int, onPick: (Int) -> Unit)
     }
 
 /**
- * Peeli patti. `ticks` > 0 to lakeeron wali (design ka ruler), warna gol ghundi. `from` se ghundi tak peela.
+ * Ruler jaisi patti (`ticks` lakeerein, sab jagah yahi roop); `ticks` 0 = seedhi patti, gol ghundi. `from` se ghundi tak peela.
  * `value` / `from` 0..1.
  */
 @Composable
-internal fun SheetSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier, ticks: Int = 0, from: Float = 0f, enabled: Boolean = true) {
+internal fun SheetSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier, ticks: Int = 40, from: Float = 0f, enabled: Boolean = true) {
     val change by rememberUpdatedState(onChange)
     val live by rememberUpdatedState(enabled)
     Canvas(modifier.height(34.dp)

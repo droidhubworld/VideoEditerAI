@@ -1,5 +1,13 @@
 package org.droidhubworld.timeline.ui.editor
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.model.*
@@ -47,5 +55,27 @@ internal fun KeyStage(host: TimelineHost, on: PictureTarget, wide: Boolean, now:
         close()
     }
     KeyScreen(host, host.resolve(on.timeline, on.source), video(on.source), on.from, on.seconds, on.speed, on.clip?.chroma ?: on.over!!.chroma, onCancel = close,
-        onDone = { put(it, false) }, phone = !wide, onDoneAll = { put(it, true) })
+        onDone = { put(it, false) }, phone = !wide, onDoneAll = { put(it, true) },
+        behind = if (wide) null else { at, playing -> Behind(host, on, at, playing) })
+}
+
+/** `on` ke bina baaki project, theek us jagah se jahan `on` rakhi hai: kati jagah me wahi dikhe jo final video me dikhega. */
+@Composable
+private fun Behind(host: TimelineHost, on: PictureTarget, at: Double, playing: Boolean) = BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+    val t = on.timeline
+    val clip = t.clips.indexOf(on.clip); val over = t.overlays.indexOf(on.over)
+    val rest = remember(t, clip, over) {
+        if (over >= 0) t.copy(overlays = t.overlays.filterIndexed { k, _ -> k != over }, voices = emptyList(), music = null)
+        else t.copy(clips = t.clips.mapIndexed { k, c -> if (k == clip) c.copy(opacity = 0.0, texts = emptyList(), transition = "") else c }, overlays = emptyList(), voices = emptyList(), music = null, captionStyle = "", fx = emptyList())
+    }
+    val start = if (over >= 0) on.over!!.start else TimelineModel.starts(t).getOrElse(clip) { 0.0 }
+    val w = maxWidth; val h = maxHeight; val shape = w / h
+    val (fw, fh) = if (t.format == "16:9") 1920f to 1080f else 1080f to 1920f
+    val spot = if (over >= 0) Framing.spot(on.over!!, shape, fw, fh, Keys.value(Keys.parse(on.over!!.keys), at)) else on.clip?.let { Framing.spot(it, shape, fw, fh, Keys.value(Keys.parse(it.keys), at)) } ?: return@BoxWithConstraints
+    // poora frame dabbe jitna banao, phir utna bada karke khiskao ki tasveer ki jagah dabbe par aa jaye
+    val scale = fw / spot.w
+    PreviewPane(host, rest, start + at, Modifier.requiredSize(w, w * (fh / fw)).graphicsLayer {
+        scaleX = scale; scaleY = scale
+        translationX = (.5f - spot.cx / fw) * size.width * scale; translationY = (.5f - spot.cy / fh) * size.height * scale
+    }, playing = playing, muted = true)
 }

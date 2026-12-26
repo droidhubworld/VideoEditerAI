@@ -3,6 +3,12 @@
 यह फ़ाइल हमेशा अपडेट रखो। कभी भी इसे पढ़कर काम वहीं से आगे बढ़ाया जा सकता है।
 आख़िरी अपडेट: 2026-12-22. चलाने-बनाने के कमांड `docs/RUN.md` में हैं।
 
+**Chat की भाषा:** यूज़र से chat में हमेशा हिंदी में, देवनागरी लिपि में बात करो (यूज़र English या Hinglish में लिखे तब भी)। Code, command और file के नाम जैसे हैं वैसे ही रहें।
+
+**जाँच की doc (पक्का नियम, user 26 दिसंबर 2026):** हर fix या नए option के बाद [docs/test-steps.md](docs/test-steps.md) में उसके जाँचने के क़दम जोड़ना या बदलना ज़रूरी है, उसी बार में, काम पूरा बताने से पहले। हर काम का ढाँचा एक जैसा रखो (फ़ाइल में ऊपर लिखा है), ताकि बाद में उसी से theme वाला page बन सके। User ने phone पर जाँच लिया हो, install हुआ हो या गड़बड़ मिली हो तो `हाल` भी बदलो।
+
+**अभी का काम (26 दिसंबर 2026): सिर्फ़ mobile।** योजना [docs/mobile-fix-plan-v11.md](docs/mobile-fix-plan-v11.md): V11 के 14 बिंदु, popup में timeline, 29 demo video के option और हर video से एक template। एक-एक बिंदु, आपकी जाँच के बाद अगला। Desktop का UI अभी नहीं बदलना है।
+
 **Desktop UI पर काम करना है? पहले [docs/desktop-ui-guide.md](docs/desktop-ui-guide.md) पढ़ो** (क्या बना, क्या बाक़ी, image से मिलाने का तरीका, जाँच)।
 
 ---
@@ -1153,3 +1159,71 @@ User: "1k–2k templates बनाओ ताकि market में बना �
 - **जाँच:** `scripts/check.sh` = 585 tests, 0 fail। 8 ढाँचों की नमूना reel desktop export से बनाकर frame देखे (`TemplateGalleryTest.sampleReel` → `build/shots/tpl-reel.json`)। Android export और असली phone पर template नहीं जाँचा।
 - **ज़रूरी (23 दिसंबर को पता चला):** cloud पर publish हुई `Tools` पुरानी है (version `0cf8fb62ca15`, 16 दिसंबर; `VideoEditerDesktop/VideoMaker-Tools`)। उससे export करने पर template की लिखावट काली आती है, design और sticker गायब। `./gradlew :app:desktopApp:run` सही है क्योंकि `local.properties` का `videomaker.tools` नई Tools देता है। **बाक़ी users के लिए Tools दोबारा publish करना है** (user की इजाज़त से)।
 - **खुला bug:** `makereel.py` में दो बिल्कुल एक जैसी scene (जैसे duplicate clip) एक ही temp file पर साथ लिखती हैं; export `FileNotFoundError ... .tmp.mp4` से रुक सकता है।
+
+## V11 बिंदु 7 और 5 (2026-12-26, mobile)
+
+- **बिंदु 7:** `enter(time, start, length)` (`model/Motion.kt`) तय करता है कि sheet खुलने पर playhead कहाँ जाए; ठीक अंत पर 0.02 s पीछे, शुरुआत पर नहीं। नई sheet में यही लगाओ, अपनी शर्त मत लिखो।
+- **बिंदु 5:** phone पर चुनने से playhead नहीं हिलता। **इसलिए यह मत मानो कि चुनी clip playhead के नीचे है** (Freeze और Split इसी से दूसरी clip पर चल जाते)। Preview पर pinch भी तभी जब चुनी clip दिख रही हो।
+- **Trim handle:** `PullEdge` (`track/TrackParts.kt`): दिखता उतना ही, पकड़ 14 dp ज़्यादा, छूते ही सफ़ेद, 4 dp खींचने पर ही trim। Main, overlay, आवाज़ तीनों पर।
+- **जाँच:** 595 tests, 0 fail, 8 skip; Android build और phone का verifier ठीक। Test: `PhoneKeyEndTest`, `PhoneSelectTest`। 26 दिसंबर को CPH2467 पर install किया; user की जाँच बाक़ी।
+- **दिखी हुई कमी:** clip का दायाँ handle screen के दाएँ किनारे पर हो तो "Add" बटन उसे ढक लेता है।
+
+## V11 बिंदु 11 (2026-12-26, mobile)
+
+- नीचे की पट्टी का खुला समूह (`ToolShelf`) अब हर चुनी चीज़ का अपना है: `remember(overlay, selected, voicePick)`। दूसरी clip / overlay / आवाज़ चुनते ही मुख्य tools। उसी clip पर काम करते हुए समूह खुला रहता है।
+- **जाँच:** 598 tests, 0 fail, 8 skip; Android build और verifier ठीक। Test: `PhoneShelfTest`। Phone पर install नहीं किया।
+
+## V11 बिंदु 9, 10, 12, 13, 14 (2026-12-26, mobile)
+
+- **9 Split:** सिर्फ़ player bar का ✂ (`splitNow`), चुनी चीज़ पर; वह playhead के नीचे न हो तो बंद।
+- **10 खिसकाना:** `Modifier.holdMove` (`track/TrackParts.kt`): चुनी हो या न हो, दबाकर रखो → vibration + सफ़ेद किनारा → खींचो। बिना रुके खींचो तो timeline सरकती है। **उँगली के साथ चलती चीज़ पर `positionChange()` मत जोड़ो**: Compose वे move भेजता ही नहीं, पट्टी आधी चलती है। दूरी `Finger` (परदे के हिसाब से) से नापो।
+- **12 बाहर ले जाना:** सीमा `Framing.reach()` असली नाप और घुमाव से देता है (overlay, keyframe, main clip)। Model सिर्फ़ ±4 पर रोकता है। Transform में X / Y slider।
+- **13 Mini timeline:** `ui/mobile/MiniTrack.kt`, 56 dp, `PhoneLayout` में एक ही जगह; किस चीज़ की पट्टी यह `workingOn()` बताता है। जगह preview से ली है, popup के control वहीं हैं। Opacity popup खुला रखकर कई ◆ बदल सकते हैं।
+- **14 Loop:** `LoopPlay` + `loopPart()`; popup में ▶ = चुना हिस्सा, Transitions में cut से 0.5 s पहले-बाद। `onSeek` / `onPlay` loop को अपने आप रोकते हैं।
+- **जाँच:** 622 tests, 0 fail, 8 skip; Android build ठीक। **Phone का verifier नहीं चला** (USB जुड़ा नहीं था): install से पहले `scripts/verify_apk.sh` चलाओ। नए test: `PhoneShelfTest`, `PhoneSplitTest`, `PhoneHoldTest`, `PhoneOffScreenTest`, `PhoneMiniTest`।
+
+## V11 बिंदु 3, 8, 1, 6, 4, 2 (2026-12-26, mobile)
+
+- **3 अपने आप effect:** `Clip.motion` अब `"none"` से शुरू (`model/Timeline.kt`)। `Scene` (reel.json) का default वही `"out"` है, इसलिए पुराने project नहीं बदलते।
+- **8 Video scopes:** Pro समूह में; "More tools" की आम सूची में तभी दिखता है जब Pro से खोला हो।
+- **1 Layer का क्रम:** नया overlay / sticker उस समय की सबसे ऊपर वाली पट्टी के भी ऊपर (`addOverlay`)। Preview (`OverlayLayer.kt`) हर चीज़ पट्टी के क्रम में बनाता है; पहले native video हमेशा तस्वीरों के नीचे थे। **Test सिर्फ़ बिना native player के चलते हैं: phone पर video + image का क्रम देखना ज़रूरी।**
+- **6 काली पट्टी:** opacity और renderEffect की परत अपने नाप पर कटती है, इसलिए `Framed` में वे बाहर वाली, न हिलने वाली परत पर हैं। Android export में camera, zoom और keyframe एक ही matrix (`Moved`), क्योंकि Media3 हर matrix के बाद काटता है। `makereel.py` में `moved_fit`। Background (रंग, blur, तस्वीर) अपनी जगह रुका रहता है और clip उसके ऊपर चलती है, दोनों export में। Desktop पर पूरे `final.mp4` के हर frame में जाँचा; Android का असली export नहीं जाँचा। Opacity घटाने पर export में background भी गहरा होता है (preview में नहीं)।
+- **4 Filmstrip:** नाप 0 तक (`Mask.alphas`), feather नाप के साथ घटता है; phone पर Size / Width slider (`ui/mobile/MaskAmounts.kt`)।
+- **2 Corner radius:** `Mask.round` 0–1, `CORNERS` वाले आकारों पर; string में आठवाँ मान, सिर्फ़ बदला हो तो। Desktop के Mask panel में slider नहीं जोड़ा।
+- **`makereel.py` बदला** (पुरानी प्रति scratchpad `makereel.before-v11.py`): cloud पर Tools दोबारा publish करना बाक़ी।
+- **14 का सुधार:** loop शुरू पर लौटते पल ▶ दबाने पर रुकता नहीं था; अब `playPart()` में `loop.on && !playing` = रोको। Test: `PhoneMiniTest.clipLoopStopsAtTheSeam`।
+- **duplicate clip वाला पुराना खुला bug:** दो बिल्कुल एक जैसी scene वाला desktop export अब बनता है (26 दिसंबर को चलाकर देखा)।
+
+## खुली पट्टी, योजना 4A.1 (2026-12-26, mobile)
+
+- Edit / Look / Sound / Motion / Pro के समूह हटे। `PhoneToolbars.kt`: `ClipToolbar`, `OverlayToolbar`, `VoiceToolbar` = एक खिसकने वाली पट्टी, सबसे ज़्यादा काम वाले पहले, Pro वाले "Pro" के निशान के बाद। एक नज़र में 5.5 tool (`SHOWN`): आधा कटा tool बताता है कि आगे और हैं।
+- पट्टी का scroll हर चुनी चीज़ का अपना (`bar` in `EditorCore`): दूसरी चीज़ चुनते ही शुरू से, popup से लौटकर वहीं। `ToolShelf` / `ToolGroup` नहीं रहे (V11 बिंदु 11 का काम अब इसी से)।
+- नया tool जोड़ना: सीधे इन तीन function में, अपनी जगह पर। Test में `tool("Mask")`; popup खुला हो तब भी पट्टी पीछे बनी रहती है, इसलिए `shows()` उसके नाम भी देखता है।
+- Testing guide (`docs/testing`) अभी पुरानी पट्टी दिखाता है: योजना 4A.5।
+- **Loop (बिंदु 14) का दूसरा सुधार:** frame देर से आए तो अगली clip पल भर दिखती थी। अब `EditorArgs.onFence` घड़ी को loop के अंत पर रोकता है। Test: `PhoneMiniTest.slowFramesStayInside`।
+
+## Demo video के options जोड़ना, योजना 4A.3 (26 दिसंबर 2026 से)
+
+- **सूची:** [docs/demo-options-list.md](docs/demo-options-list.md) (29 video, हर आधे सेकंड का frame पढ़कर); किस सेकंड पर क्या: `docs/demo-options-raw.txt`। User: app में option / style / effect / animation आए; सेकंड सिर्फ़ template के लिए।
+- **User (26 दिसंबर):** सूची के क्रम में एक-एक करके जोड़ते जाओ।
+- **1. Graphs (बना):** `Ease.MORE` = Circular, Rebound in / out, Flow 1–4 (`model/Motion.kt`)। Phone के Keyframe popup में नाम की जगह चित्र (`EaseTiles`, `KeySheets.kt`)। Desktop की grid में नई चालें नहीं डालीं, पर project खोलने पर चलती हैं। Export अपने आप: `Keys.track` और `Keys.pose` यही `Ease.at` बुलाते हैं।
+- **2. Mask पर ◆ (बना):** `model/MaskKeys.kt`। Keyframe उसी `mask` string में `|` के बाद रहते हैं, इसलिए copy, undo और project में अपने आप साथ चलते हैं; बिना keyframe के string पुरानी जैसी। **`mask` को सीधे `Mask.parse` से मत दिखाओ**: वह सिर्फ़ मूल रूप देता है, इस पल का रूप `MaskKeys.at / now`, बदलाव `MaskKeys.put`। नया आकार और Invert पूरे mask पर लगते हैं, बाक़ी मान इसी पल के ◆ में।
+  - Popup में ऊपर की पट्टी का ◆ mask का है (जगह वाला नहीं); दो ◆ के बीच Graphs।
+  - Export: Android `ShapeEffect` हर बदले frame पर नई texture; desktop `makereel.py` `maskTrack` से हर frame की mask तस्वीर (`moving_mask`), धीमी clip में ज़्यादा fps। नापा: 1x, 4x, 0.25x, curve, photo, overlay, दो scene वाला overlay।
+- **कभी-कभी fail:** `CardLibraryTest.cards` ("nearest cut") एक बार पूरी जाँच में fail हुआ, अकेले 3/3 पास; वजह नहीं मिली।
+- **3. Overlay ⇄ Main और Arrange layers (बना):** `model/Layers.kt` (`toOverlay`, `toMain`, `arrange`), बटन `PhoneToolbars.kt`, popup `ArrangeSheet.kt` (`PRO_LAYERS`)। दिखने की जगह `Framing.spot` से मिलाई जाती है, इसलिए बदलने पर तस्वीर अपनी जगह से नहीं हिलती। Main track पर कम से कम एक clip रहती है; overlay पर curves / LUT / body effect नहीं चलते, वे हटते हैं और message आता है। नया `PRO_*` popup जोड़ो तो `EditorCore` में `in 23..30` भी बढ़ाओ, वरना popup ख़ाली खुलता है।
+- **सीख:** `takeIf` से पहले वाला हिसाब हमेशा चलता है; `MaskKeys.track` ख़ाली mask पर रुकता था और हर project का save टूटता। Model में नई चीज़ reel.json में जाए तो `:app:shared:jvmTest` भी साथ चलाओ।
+- **4. Effects की अपनी पट्टी (बना):** `Timeline.fx: List<Fx>` (`model/FxTrack.kt`), reel.json में `fx`। हर effect का एक पल `FxPass` बनता है और एक ही shader (`FX_CORE`, kind 20 = रंग, 21 = camera) उसे बनाता है: preview (`ui/FxStack.kt`) और Android export (`PixelEffect.track`) दोनों। Desktop: `makereel.py` `fx_pass` (सिर्फ़ अपने समय का टुकड़ा काटकर)। `all` = overlay और titles पर भी; captions पर कभी नहीं।
+  - Preview की परतें हमेशा `FxTrack.DEPTH` (6) रहती हैं: गिनती बदली तो native player नया बन जाता है। Android 12 और पुराने पर preview में पट्टी का असर नहीं दिखता, export में लगता है।
+  - UI: `track/FxTracks.kt`, `FxSheet.kt` (`FxDesk`), `FxToolbar`; `toolNow()` 31, पट्टी का popup 23। किसी एक overlay पर effect लगाना अभी नहीं (सिर्फ़ Main या All)।
+  - **जाँच और install (26 दिसंबर, 22:59):** 662 tests; मुख्य पट्टी में "Effects" जुड़ने से जगह से दबाने वाले 12 पुराने test अटके, उन्हें नाम से दबाने वाला बनाया, फिर पास। Verifier ठीक, CPH2467 पर install।
+- **ReelBox:** अलग app, branch `claude/relaxed-thompson-p7wwyk` (main में नहीं मिलाया)। 26 दिसंबर को पहली बार Gradle से बना (14 tests पास) और phone पर install हुआ; असली link पर जाँच बाक़ी।
+- **5a. Flash और beat (बना):** `Effects.MORE` / `BEAT` (12), shader kind 22 से `FX_CORE` में। **नया effect जोड़ना:** `Effects.MORE` के अंत में id, `FX_CORE` में शाखा (रंग बदलने वाले `bends` से पहले), `Prop.FX_NAMES` तीनों भाषाओं में, `makereel.py` के `FX` और `fx_filter` में वही सूत्र। हिलने वाले effect `_move` (perspective) से, geq से नहीं: geq 1 सेकंड की video पर 10–20 s लेता था। perspective का `on` 1 से गिनता है।
+  - **मिलान:** `FxShaderTest` preview के frame `build/shots/fxcmp/` में लिखता है; `makereel.effect_filter` के frame से औसत फ़र्क़ ~3 (रंग-format का) या कम।
+- **User के दो video वाले बग (26 दिसंबर रात):**
+  - **Cutout पीछे छूटना:** `rememberMatte` हर नए mask पर पिछला पढ़ना रद्द करता था। अब एक ही पढ़ने वाला, 1.5 s आगे तक (`MatteStore`)। Overlay player में हर frame अपना mask खुद चुनता है (`exact`, `VideoFrameMetadataListener`)।
+  - **Border में छोटी तस्वीर:** `KeyTextureView`: नाप बदलने के बाद पहला frame पुराने buffer पर बनता है; अब viewport buffer के नाप से और एक frame दोबारा।
+  - **चौकोर खाने:** `KeyScreen` में `behind` = बाक़ी project उसी जगह से (`PictureScreens.kt` `Behind`)।
+- **छोटा popup (user, 26 दिसंबर रात):** Mask और Arrange layers `PhoneLayout` के `small` रूप में: popup 212 dp, ऊपर असली timeline खुली (छोटी पट्टी नहीं)। Mask में tab: Shape · Adjust (`MaskRulers`, एक बार में एक मान, `VolumeSheet` वाला `Ruler`) · Graphs (दो ◆ के बीच)। Overlay का Mask भी यही popup (`run.mask`)। ◆ player की पट्टी पर; `LocalMaskMarks` से timeline पर mask के ◆। **और popup को `small` करना:** `EditorCore` में `val small`, और उसके बदलाव `current.present` पर लिखो, `base.present` पर नहीं (वरना खुले popup में हुआ trim मिट जाता है)। बाक़ी जिन्हें बाँटना है: Transform, Keyframe, Opacity, Text।
+- **जाँच चलाते समय:** `full.sh` और `check.sh` एक ही copy (`~/.cache/videomaker-check`) इस्तेमाल करते हैं; साथ मत चलाओ।
+- **हर popup का नियम (user, 26 दिसंबर रात):** `docs/mobile-fix-plan-v11.md` का "हर popup का एक नियम"। नया popup इसी से बनाओ: timeline खुली, tab नीचे, ruler, पतला ऊपरी हिस्सा। ऊपरी हिस्सा सब जगह `ToolSheet` से आता है; ruler `SheetSlider` (लकीरें) और `Ruler` (खिसकने वाला)।

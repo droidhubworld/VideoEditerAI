@@ -24,6 +24,7 @@ internal fun TrackHeads(desk: TrackDesk, rows: TrackRows, timeline: Timeline, li
     Box(Modifier.width(HEADS.dp).fillMaxHeight().background(Mo.Bg))
     if (rows.wordRow) TrackHead(rows.yOf(rows.textTop(0)), AUDIO, Icon.Letter, eye = (Rows.TEXT in timeline.hiddenRows) to { commit { it.toggleRow(Rows.TEXT) } })
     if (rows.said) TrackHead(rows.yOf(rows.textTop(if (rows.wordRow) 1 else 0)), AUDIO, Icon.Captions, eye = (Rows.CAPTIONS in timeline.hiddenRows) to { commit { it.toggleRow(Rows.CAPTIONS) } })
+    for (row in 0 until rows.fxRows) TrackHead(rows.yOf(rows.fxTop(row)), AUDIO, Icon.Sparkle)
     if (rows.count == 0) TrackHead(rows.yOf(rows.laneTop(0)), AUDIO, Icon.Pip)
     for (lane in 0 until rows.count) key("head" + rows.lanes.indexOf(lane)) { LaneHead(desk, rows, timeline, lift, lane) }
     for (row in 0 until rows.voiceRows) {

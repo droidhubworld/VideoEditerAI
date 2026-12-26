@@ -4,6 +4,7 @@ import org.droidhubworld.timeline.model.Adjust
 import org.droidhubworld.timeline.model.Grade
 import org.droidhubworld.timeline.model.Keys
 import org.droidhubworld.timeline.model.Mask
+import org.droidhubworld.timeline.model.MaskKeys
 import org.droidhubworld.timeline.model.Rest
 import org.droidhubworld.timeline.model.SoundTune
 import org.droidhubworld.timeline.model.SpeedCurve
@@ -89,7 +90,7 @@ data class Scene(
     ) + kept(strength, preset, rest, under) + soundFields(sound) + motionFields(mask, keys, duration))
 
     companion object {
-        private val known = setOf("video", "start", "speed", "motion", "duration", "lines", "volume", "filter", "transition", "transitionSeconds", "rotate", "opacity", "zoom", "panX", "panY", "adjust", "look", "animIn", "animOut", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "keys", "keyTrack", "place", "grade", "gradeCurves", "strength", "ease", "preset", "rest", "animSeconds", "transitionAt", "lut", "remade", "follow", "under")
+        private val known = setOf("video", "start", "speed", "motion", "duration", "lines", "volume", "filter", "transition", "transitionSeconds", "rotate", "opacity", "zoom", "panX", "panY", "adjust", "look", "animIn", "animOut", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "maskTrack", "keys", "keyTrack", "place", "grade", "gradeCurves", "strength", "ease", "preset", "rest", "animSeconds", "transitionAt", "lut", "remade", "follow", "under")
         fun from(json: JsonObject) = json.merged().let { o -> Scene(
             o["video"]?.jsonPrimitive?.contentOrNull ?: "",
             o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
@@ -120,7 +121,7 @@ data class Scene(
 }
 
 /** Inspector OFF par jo cheezein render me nahi lagti; `off` ke andar bachi rehti hain. */
-private val LOOK = setOf("filter", "adjust", "look", "grade", "gradeCurves", "mask", "maskShape", "keys", "keyTrack", "animIn", "animOut", "zoom", "panX", "panY", "place", "rotate", "opacity", "crop", "lut", "follow")
+private val LOOK = setOf("filter", "adjust", "look", "grade", "gradeCurves", "mask", "maskShape", "maskTrack", "keys", "keyTrack", "animIn", "animOut", "zoom", "panX", "panY", "place", "rotate", "opacity", "crop", "lut", "follow")
 
 /** Inspector me sirf ek cheez band (`Rest`): uske naam. */
 private val RESTS = mapOf(Rest.EFFECT to setOf("motion", "strength"), Rest.TRANSITION to setOf("transition", "transitionSeconds", "transitionAt", "ease"), Rest.PRESET to setOf("filter", "adjust", "look", "grade", "gradeCurves", "lut"))
@@ -185,7 +186,7 @@ data class Picture(
         ("place" to JsonPrimitive(place)).takeIf { place.isNotEmpty() }, ("blend" to JsonPrimitive(blend)).takeIf { blend.isNotEmpty() }, ("animSeconds" to JsonPrimitive(animSeconds)).takeIf { animSeconds != 0.5 }, ("remade" to JsonPrimitive(remade)).takeIf { remade.isNotEmpty() }) + kept(strength, preset, rest, under) + soundFields(sound) + motionFields(mask, keys, duration))
 
     companion object {
-        private val known = setOf("image", "blend", "start", "duration", "x", "y", "width", "lane", "hidden", "opacity", "filter", "adjust", "look", "animIn", "animOut", "zoom", "panX", "panY", "motion", "from", "total", "speed", "volume", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "keys", "keyTrack", "place", "strength", "preset", "rest", "animSeconds", "remade", "under")
+        private val known = setOf("image", "blend", "start", "duration", "x", "y", "width", "lane", "hidden", "opacity", "filter", "adjust", "look", "animIn", "animOut", "zoom", "panX", "panY", "motion", "from", "total", "speed", "volume", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "maskTrack", "keys", "keyTrack", "place", "strength", "preset", "rest", "animSeconds", "remade", "under")
         fun from(json: JsonObject): Picture {
             val o = json.merged()
             fun num(k: String, d: Double) = o[k]?.jsonPrimitive?.doubleOrNull ?: d
@@ -208,12 +209,16 @@ fun soundMix(sound: String) = SoundTune.parse(sound).let { x ->
     JsonObject(mapOf("points" to JsonArray(x.points.map { (t, v) -> JsonArray(listOf(JsonPrimitive(t), JsonPrimitive(v))) }), "left" to JsonPrimitive(x.left), "right" to JsonPrimitive(x.right), "tape" to JsonPrimitive(x.tape)))
 }
 
+private fun shapeFields(m: Mask) = JsonObject(mapOf("x" to JsonPrimitive(m.x), "y" to JsonPrimitive(m.y), "w" to JsonPrimitive(m.w), "h" to JsonPrimitive(m.h),
+        "half" to JsonPrimitive(m.half ?: 99.0), "turn" to JsonPrimitive(m.turn), "feather" to JsonPrimitive(m.feather), "reverse" to JsonPrimitive(m.reverse),
+        "points" to JsonArray(m.unit().map { (x, y) -> JsonArray(listOf(JsonPrimitive(x), JsonPrimitive(y))) })))
+
 /** Mask aur keyframe: apna string (dobara kholne ko) aur makereel.py ke liye taiyar ganit. */
 private fun motionFields(mask: String, keys: String, duration: Double): List<Pair<String, JsonElement>> = listOfNotNull(
     ("mask" to JsonPrimitive(mask)).takeIf { mask.isNotEmpty() },
-    Mask.parse(mask)?.let { m -> "maskShape" to JsonObject(mapOf("x" to JsonPrimitive(m.x), "y" to JsonPrimitive(m.y), "w" to JsonPrimitive(m.w), "h" to JsonPrimitive(m.h),
-        "turn" to JsonPrimitive(m.turn), "feather" to JsonPrimitive(m.feather), "reverse" to JsonPrimitive(m.reverse),
-        "points" to JsonArray(m.unit().map { (x, y) -> JsonArray(listOf(JsonPrimitive(x), JsonPrimitive(y))) }))) },
+    Mask.parse(mask)?.let { "maskShape" to shapeFields(it) },
+    // keyframe wala mask: [[samay, aakar], ...]; beech ka hisaab makereel.py seedhi rekha se
+    ("maskTrack" to JsonArray(MaskKeys.track(mask, duration).map { (t, m) -> JsonArray(listOf(JsonPrimitive(t), shapeFields(m))) })).takeIf { MaskKeys.moving(mask) },
     ("keys" to JsonPrimitive(keys)).takeIf { keys.isNotEmpty() },
     ("keyTrack" to JsonArray(Keys.track(keys, duration).map { step -> JsonArray(step.map { JsonPrimitive(it) }) })).takeIf { keys.isNotEmpty() },
 )

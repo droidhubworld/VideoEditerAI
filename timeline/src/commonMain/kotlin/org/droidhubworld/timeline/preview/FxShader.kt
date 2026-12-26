@@ -1,9 +1,10 @@
 package org.droidhubworld.timeline.preview
 
 import androidx.compose.ui.graphics.RenderEffect
+import org.droidhubworld.timeline.model.FxPass
 
 /**
- * Pixel wale effects (blur, fisheye, VHS...): ek hi shader, `uKind` (1..19, `Effects.SPATIAL` ka kram) se chunta hai.
+ * Pixel wale effects (blur, fisheye, VHS...): ek hi shader, `uKind` (1..19 `Effects.SPATIAL`, 22.. `Effects.MORE`) se chunta hai.
  * Sutra yahin ek jagah: preview (AGSL / SkSL) aur Android export (GLSL) isi se banate hain; makereel.py me ffmpeg wali nakal.
  * Likhavat GLSL jaisi; `S(uv)` = tasveer (uv 0..1, y upar se), `uSize` = pixel me naap, `uTime` = second.
  */
@@ -20,6 +21,10 @@ vec3 blur(vec2 uv, float r) {
   }
   return acc / 12.0;
 }
+float sq(float v) { return v * v; }
+// `n` baar second me: har beat par 1 se tezi se 0 (`fast` = kitni jaldi)
+float beat(float t, float n, float fast) { return sq(1.0 - min(1.0, fract(t * n) * fast)); }
+vec2 turned(vec2 d, float a) { return vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)); }
 vec4 fx(vec2 uv) {
   float k = uKind; float t = uTime;
   float asp = uSize.x / uSize.y;
@@ -100,12 +105,50 @@ vec4 fx(vec2 uv) {
     col = vec3(S(u2 + vec2(0.004, 0.0)).r, S(u2).g, S(u2 - vec2(0.004, 0.0)).b);
     col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 0.85);
     col += (hash(vec2(uv.y * uSize.y, t)) - 0.5) * 0.05;
+  } else if (k > 32.5) {
+    vec2 p = turned(d, 0.03 * sin(t * 1.6) * uMix) * (1.0 - 0.07 * uMix);
+    col = S(c + vec2(p.x / asp, p.y) + vec2(0.012 * sin(t * 1.1), 0.0) * uMix).rgb;
+  } else if (k > 31.5) {
+    vec2 off = vec2(0.006 + 0.02 * beat(t, 2.0, 2.0), 0.0) * uMix;
+    col = vec3(S(uv + off).r, base.g, S(uv - off).b);
+  } else if (k > 30.5) {
+    col = S(c + (uv - c) / (1.0 + 0.28 * beat(t, 2.0, 1.3) * uMix)).rgb;
+  } else if (k > 29.5) {
+    vec2 p = turned(d, 0.045 * sin(t * 9.0) * uMix) * (1.0 - 0.09 * uMix);
+    col = S(c + vec2(p.x / asp, p.y)).rgb * (1.0 - 0.14 * uMix * step(0.5, fract(t * 8.0)));
+  } else if (k > 28.5) {
+    float w = 0.014 * sin(r * 42.0 - t * 9.0) * uMix / max(r, 0.02);
+    col = S(uv + vec2(d.x / asp, d.y) * w).rgb;
+  } else if (k > 27.5) {
+    float e = beat(t, 1.0, 1.0) * uMix;
+    vec2 off = vec2(sin(t * 70.0), cos(t * 53.0)) * 0.03 * e;
+    vec2 q = c + (uv - c) * (1.0 - 0.06 * uMix);
+    col = 0.62 * S(q + off).rgb + 0.38 * S(c + (uv - c) * (1.0 - 0.06 * uMix - 0.12 * e) - off).rgb;
+  } else if (k > 26.5) {
+    float n = floor(t * 12.0 + 0.001);
+    vec2 off = vec2(sin(n * 7.13) * 0.5 + sin(n * 3.7 + 1.0) * 0.5, cos(n * 5.31) * 0.5 + sin(n * 2.9 + 2.0) * 0.5) * 0.022 * uMix;
+    col = S(c + (uv - c) * (1.0 - 0.05 * uMix) + off).rgb;
+  } else if (k > 25.5) {
+    col = mix(base.rgb, vec3(1.0), 0.85 * (1.0 - step(0.35, fract(t * 6.0 + 0.001))));
+  } else if (k > 24.5) {
+    col = base.rgb * (1.0 - 0.8 * (0.5 - 0.5 * cos(t * 5.0)));
+  } else if (k > 23.5) {
+    float v = beat(t + 0.0005, 4.0, 1.6);
+    col = mod(floor(t * 4.0 + 0.002), 2.0) < 0.5 ? mix(base.rgb, vec3(1.0), 0.85 * v) : base.rgb * (1.0 - 0.92 * v);
+  } else if (k > 22.5) {
+    col = mix(base.rgb, vec3(1.0), 0.95 * beat(t + 0.0005, 1.0, 3.0));
+  } else if (k > 21.5) {
+    col = base.rgb * (1.0 - 0.95 * beat(t + 0.0005, 2.0, 2.2));
+  } else if (k > 20.5) {
+    col = S(uv / uAdd.x + (1.0 - 1.0 / uAdd.x) * uAdd.yz).rgb;
+  } else if (k > 19.5) {
+    col = vec3(dot(uRow0, base.rgb), dot(uRow1, base.rgb), dot(uRow2, base.rgb)) + uAdd;
   } else {
     float o = 0.012 * uMix;
     col = vec3(S(uv - vec2(o, 0.0)).r, S(uv + vec2(o, 0.0)).g, S(uv + vec2(o, 0.0)).b);
   }
   // jo jagah hilate hain wo upar hi halke hue; baaki asli tasveer me milte hain
-  bool bends = (k > 3.5 && k < 6.5) || (k > 12.5 && k < 15.5) || k > 18.5;
+  bool bends = (k > 3.5 && k < 6.5) || (k > 12.5 && k < 15.5) || (k > 18.5 && k < 21.5) || k > 26.5;
   if (!bends) col = mix(base.rgb, col, uMix);
   return vec4(clamp(col, 0.0, 1.0), base.a);
 }
@@ -115,6 +158,7 @@ vec4 fx(vec2 uv) {
 internal fun fxSksl(): String = """
 uniform shader content;
 uniform float uKind; uniform float uTime; uniform float uMix; uniform float2 uSize;
+uniform float3 uRow0; uniform float3 uRow1; uniform float3 uRow2; uniform float3 uAdd;
 float4 S(float2 uv) { return float4(content.eval(clamp(uv, 0.0, 1.0) * uSize)); }
 """ + FX_CORE.replace("vec2", "float2").replace("vec3", "float3").replace("vec4", "float4") + """
 half4 main(float2 p) { return half4(fx(p / uSize)); }
@@ -125,6 +169,7 @@ fun fxGlsl(): String = """
 precision highp float;
 uniform sampler2D uTex;
 uniform float uKind; uniform float uTime; uniform float uMix; uniform vec2 uSize;
+uniform vec3 uRow0; uniform vec3 uRow1; uniform vec3 uRow2; uniform vec3 uAdd;
 varying vec2 vUv;
 vec4 S(vec2 uv) { uv = clamp(uv, 0.0, 1.0); return texture2D(uTex, vec2(uv.x, 1.0 - uv.y)); }
 """ + FX_CORE + """
@@ -132,4 +177,6 @@ void main() { gl_FragColor = fx(vec2(vUv.x, 1.0 - vUv.y)); }
 """
 
 /** Preview me pixel effect; null = is platform / Android version par nahi dikhta (export me lagta hai). */
-internal expect fun fxEffect(kind: Int, seconds: Float, width: Float, height: Float, strength: Float = 1f): RenderEffect?
+internal fun fxEffect(kind: Int, seconds: Float, width: Float, height: Float, strength: Float = 1f): RenderEffect? = passEffect(FxPass(kind, seconds, strength), width, height)
+
+internal expect fun passEffect(pass: FxPass, width: Float, height: Float): RenderEffect?

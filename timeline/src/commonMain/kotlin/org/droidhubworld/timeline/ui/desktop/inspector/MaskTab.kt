@@ -35,7 +35,7 @@ internal fun ColumnScope.MaskTab(it: Subject, edits: Edits) {
                 row.forEach { (k, id) ->
                     val on = id == (now?.shape ?: "")
                     Column(Modifier.weight(1f).clip(BOX).background(Ed.Field).border(if (on) 1.5.dp else 1.dp, if (on) Ed.Accent else EDGE, BOX).clickable {
-                        edits.once(it.mask(if (id.isEmpty()) "" else (now?.copy(shape = id) ?: Mask.start(id)).write()))
+                        edits.once(it.mask(if (id.isEmpty()) "" else (now?.to(id) ?: Mask.start(id)).write()))
                     }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         val ink = if (on) Ed.Accent else Ed.Dim
                         Canvas(Modifier.size(26.dp).clipToBounds()) {
@@ -58,7 +58,7 @@ internal fun ColumnScope.MaskTab(it: Subject, edits: Edits) {
         Head(s.prop(Prop.SETTINGS))
         val n = s.deskItems.split(',')
         // chauda ya lamba khincha mask apna anupaat rakhe; "line" ka naap nahi hota
-        if (now.shape != "line") SlideRow(s.prop(Prop.SIZE), now.h * 100, 5.0..300.0, edits, "%", rest = Mask.start(now.shape).h * 100, log = true) { v -> it.mask { m -> val k = v / 100 / m.h; m.copy(w = (m.w * k).coerceIn(.05, 3.0), h = (m.h * k).coerceIn(.05, 3.0)) } }
+        if (now.shape != "line") SlideRow(s.prop(Prop.SIZE), now.h * 100, 5.0..300.0, edits, "%", rest = Mask.start(now.shape).h * 100, log = true) { v -> it.mask { m -> val k = v / 100 / maxOf(m.h, .01); m.copy(w = (m.w * k).coerceIn(.05, 3.0), h = (m.h * k).coerceIn(.05, 3.0)) } }
         // sirf chaudai: gola -> andakaar (oval), chaukor -> patti
         if (now.shape != "line" && now.shape != "mirror") SlideRow(s.prop(Prop.MASK_WIDTH), now.w * 100, 5.0..300.0, edits, "%", rest = now.h * 100, log = true) { v -> it.mask { m -> m.copy(w = v / 100) } }
         SlideRow(s.prop(Prop.FEATHER), now.feather * 100, 0.0..100.0, edits, "%", rest = 0.0) { v -> it.mask { m -> m.copy(feather = v / 100) } }

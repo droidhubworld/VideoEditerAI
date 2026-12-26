@@ -22,6 +22,7 @@ internal const val PRO_KEYS = 4
 internal const val PRO_TRACKS = 5
 internal const val PRO_BEATS = 6
 internal const val PRO_MORE = 7
+internal const val PRO_LAYERS = 8
 
 internal const val CP_EDIT_TAB = 3
 
@@ -73,5 +74,6 @@ internal fun PhoneProSheet(desk: ProDesk, link: ProLink, kind: Int) = when (kind
     PRO_KEYS -> PhoneKeySheet(desk, link)
     PRO_TRACKS -> PhoneTracksSheet(desk, link)
     PRO_MORE -> PhoneMoreSheet(desk, link)
+    PRO_LAYERS -> PhoneArrangeSheet(desk, link)
     else -> PhoneBeatSheet(desk, link)
 }

@@ -91,7 +91,7 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
     val shape = rememberShape(host, timeline, sc)
     // Mask: aakar tasveer ke anupaat me, cut out ho to dono milakar
     val source = rememberFrame(host, sc?.takeIf { it.mask.isNotEmpty() }?.let { host.resolve(timeline, it.source) }, sc?.start ?: 0.0)
-    val matte = rememberMasked(sc?.mask.orEmpty(), source?.let { it.width.toFloat() / it.height }, cutMatte)
+    val matte = rememberMasked(MaskKeys.now(sc?.mask.orEmpty(), (local * 30).toInt() / 30.0), source?.let { it.width.toFloat() / it.height }, cutMatte)
     // ruke hue clip ke bilkul shuru par pichhla frame na chhaye
     val changing = local < rest && (playing || local > 0.001)
     val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
@@ -107,6 +107,9 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
         val shot = if (org.droidhubworld.timeline.ui.desktop.DeskShot.save != null) rememberGraphicsLayer() else null
         SideEffect { if (shot != null) org.droidhubworld.timeline.ui.desktop.DeskShot.layer = shot }
         BoxWithConstraints(Modifier.aspectRatio(ratio).then(if (shot == null) Modifier else Modifier.drawWithContent { shot.record { this@drawWithContent.drawContent() }; drawLayer(shot) }).clipToBounds().background(back?.color?.let { Color(0xFF000000 or it.drop(1).toLong(16)) } ?: Color.Black), contentAlignment = Alignment.Center) {
+            // Effects ki patti: bahar sab par (`all`), andar sirf main video par
+            FxStack(FxTrack.live(timeline.fx, time, true), time) {
+            FxStack(FxTrack.live(timeline.fx, time, false), time) {
             back?.let { BackgroundLayer(host, timeline, it) }
             if (back?.blur != null) {
                 // peechhe wahi clip dhundhla: video ho to chalta hua (native player), warna ek frame
@@ -148,10 +151,12 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
                 }
                 Shade(pose)
             }
+            }
             sc?.let { TextCard(it.texts, timeline.format, local, it.duration, animate = playing, modifier = Modifier.fillMaxSize()) }
             OverlayLayer(host, timeline, time, if (playing) -1 else selectedOverlay, onPickOverlay,
                 // OFF wali tasveer khiskao to uske chhupe badlav na khoyen
                 onChangeOverlay?.let { change -> { k, o -> change(k, if (o.off) project.overlays[k].copy(x = o.x, y = o.y, width = o.width, place = o.place) else o) } }, Modifier.fillMaxSize(), playing)
+            }
             if (timeline.captionStyle.isNotEmpty()) Captions.style(timeline.captionStyle).let { CaptionLayer(Captions.frame(timeline.captions, it, time), it, Modifier.fillMaxSize()) }
         }
         if (org.droidhubworld.timeline.ui.desktop.DeskLayout.safe) org.droidhubworld.timeline.ui.desktop.SafeZone()
@@ -181,7 +186,8 @@ private fun Shade(pose: TransitionPose) {
 
 /**
  * Clip ka ghumav, crop, zoom, jagah aur opacity. Do parat, export ke kram me: andar tasveer frame me baithti hai (crop, `rotate`, `place`, zoom, pan),
- * bahar us poore frame par harkat (Effects ka camera, animation, keyframe) aur rang.
+ * bahar us poore frame par harkat (Effects ka camera, animation, keyframe). Sabse bahar, bina hile, opacity aur pixel wale asar: ye parat ko frame par
+ * kaat dete hain, isliye harkat ke saath hon to zoom ka bahar wala hissa kho jata hai (kaali patti).
  */
 @Composable
 private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = null, lut: org.droidhubworld.timeline.model.Lut? = null, time: Double = 0.0, camera: Triple<Double, Double, Double> = Triple(1.0, .5, .5), fx: ((Float, Float) -> RenderEffect?)? = null, content: @Composable BoxScope.() -> Unit) {
@@ -212,6 +218,8 @@ private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = nul
         Box(Modifier.fillMaxSize().graphicsLayer {
             val pixels = fx?.invoke(size.width, size.height)   // pixel effect chuna ho to wahi (detail uske saath nahi)
             renderEffect = if (pixels == null) detail else { val base = table?.let { gradeEffect(it, pixels) } ?: pixels; lut?.let { lutEffect(it, base) } ?: base }
+            alpha = (clip?.opacity ?: 1.0).toFloat() * pose.alpha
+        }.graphicsLayer {
             // pehle camera (Effects), phir uske upar animation / keyframe
             val (cz, cx, cy) = camera
             val scale = pose.scale * cz.toFloat()
@@ -219,9 +227,7 @@ private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = nul
             val x = (0.5 - cx).toFloat() * (cz - 1).toFloat() * size.width * pose.scale; val y = (0.5 - cy).toFloat() * (cz - 1).toFloat() * size.height * pose.scale
             val a = pose.turn * (kotlin.math.PI / 180).toFloat(); val cos = kotlin.math.cos(a); val sin = kotlin.math.sin(a)
             translationX = x * cos - y * sin + pose.dx * size.width; translationY = x * sin + y * cos + pose.dy * size.height
-            alpha = (clip?.opacity ?: 1.0).toFloat() * pose.alpha
             rotationZ = pose.turn
-            this.clip = placed   // export me frame ke bahar ka hissa kat chuka hota hai
         }, contentAlignment = Alignment.Center) {
             // Dhancha har clip me ek sa rahe (crop ho ya na ho): badla to `content` (native video player) naya ban jata hai,
             // aur chalte waqt naya player apni list hi nahi leta: preview cut par ruk jata tha

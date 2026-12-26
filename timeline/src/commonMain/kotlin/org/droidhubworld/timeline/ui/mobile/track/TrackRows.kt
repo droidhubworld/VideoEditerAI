@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile.track
 
+import org.droidhubworld.timeline.model.FxTrack
 import org.droidhubworld.timeline.model.Timeline
 import org.droidhubworld.timeline.model.TimelineModel
 import org.droidhubworld.timeline.model.Voices
@@ -38,7 +39,12 @@ internal class TrackRows(val shown: Timeline, saved: Timeline, dragging: Boolean
     val addTop = voiceTop(voiceRows)
     fun textTop(row: Int) = textBase + AUDIO_STEP * (row + 1)
     fun laneTop(lane: Int) = base + ROW * (lane + 1)
-    val vmax = maxOf(0f, textTop((if (wordRow) 1 else 0) + (if (said) 1 else 0) - 1) + TOP_GAP - region)
+    /** Effects ki patti sabse upar (`fxRow[i]` = i-ve effect ki); effect na hon to jagah nahi leti. */
+    val fxRow = FxTrack.rows(shown.fx)
+    val fxRows = (fxRow.maxOrNull() ?: -1) + 1
+    private val wordRows = (if (wordRow) 1 else 0) + (if (said) 1 else 0)
+    fun fxTop(row: Int) = textTop(wordRows + row)
+    val vmax = maxOf(0f, textTop(wordRows + fxRows - 1) + TOP_GAP - region)
     private val scrolled = vscroll.coerceIn(0f, vmax)
     /** Neeche se duri -> hisse ke andar y. */
     fun yOf(fromBottom: Float) = region - fromBottom + scrolled

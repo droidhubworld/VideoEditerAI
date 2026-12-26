@@ -79,46 +79,52 @@ internal fun PhoneTransitionSheet(
 /** Design ke saat pehle, phir hamare baaki aakar. "" = None. */
 internal val PHONE_SHAPE_ORDER = listOf("", "line", "mirror", "circle", "rectangle", "heart", "star", "rounded", "diamond", "triangle", "hexagon", "cross", "flower")
 
+/** Mask ka chhota popup: "Shape" aur "Adjust" (ruler) alag tab, taaki preview bada rahe aur upar timeline khiskti rahe. `ease` do ◆ ke beech. */
 @Composable
-internal fun PhoneMaskSheet(mask: String, onMask: (String) -> Unit, onCancel: () -> Unit, onDone: () -> Unit) {
+internal fun PhoneMaskSheet(mask: String, onMask: (String) -> Unit, ease: (@Composable () -> Unit)?, onCancel: () -> Unit, onDone: () -> Unit) {
     BlockOutsideDismiss()   // mask preview par khinchte hain
     val s = LocalEditorLabels.current
     val now = Mask.parse(mask)
-    val names = s.maskNames.split(',')
     val flip = { if (now != null) onMask(now.copy(reverse = !now.reverse).write()) }
+    var tab by remember { mutableStateOf(if (now == null) 0 else 1) }
+    val open = if (now == null || tab == 2 && ease == null) 0.coerceAtLeast(if (now == null) 0 else 1) else tab
     ToolSheet(s.maskTitle, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.prop(Prop.PHONE_INVERT), on = now?.reverse == true, onToggle = { flip() }) {
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PHONE_SHAPE_ORDER.forEach { id ->
-                    val on = id == (now?.shape ?: "")
-                    val name = when (id) { "line" -> s.prop(Prop.PHONE_SPLIT_SHAPE); "mirror" -> s.prop(Prop.PHONE_STRIP); else -> names.getOrElse((listOf("") + Mask.SHAPES).indexOf(id)) { id } }
-                    Column(Modifier.width(52.dp).clickable(interactionSource = null, indication = null) {
-                        // naya aakar: naram kinara 25% se (design); pehle se chuna ho to uska hi
-                        onMask(if (id.isEmpty()) "" else Mask.start(id).copy(reverse = now?.reverse ?: false, feather = now?.feather ?: .25).write())
-                    }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        val shape = RoundedCornerShape(12.dp)
-                        Box(Modifier.size(48.dp).clip(shape).background(Color(0xFF26262E)).border(if (on) 2.dp else 0.dp, if (on) Mo.Pick else Color.Transparent, shape), contentAlignment = Alignment.Center) {
-                            ShapeMark(id, if (on) Mo.Pick else Color.White)
-                        }
-                        Text(name, Modifier.padding(top = 4.dp), color = if (on) Mo.Pick else Mo.Sub, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+        Box(Modifier.fillMaxWidth().weight(1f)) { Column {
+        when (open) {
+            0 -> MaskShapes(now) { id ->
+                // naya aakar: naram kinara 25% se (design); pehle se chuna ho to uska hi
+                onMask(if (id.isEmpty()) "" else Mask.start(id).copy(reverse = now?.reverse ?: false, feather = now?.feather ?: .25).write())
             }
-            if (now != null) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-                    SheetLabel(s.prop(Prop.PHONE_FEATHER), "${(now.feather * 100).roundToInt()}%")
-                    SheetSlider(now.feather.toFloat(), { onMask(now.copy(feather = (it * 100).roundToInt() / 100.0).write()) }, Modifier.fillMaxWidth(), ticks = 40)
-                    SheetMarks(listOf(0f to "0%", 1f to "100%"))
+            1 -> MaskRulers(now!!) { onMask(it.write()) }
+            else -> ease?.invoke()
+        }
+        } }
+        // tab sabse neeche: parde ke kinare par baayen-daayen khinchne se Android app badal deta hai, isliye wahan sirf dabane wali cheezein
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PaneChip(s.prop(Prop.MASK_SHAPE_TAB), open == 0) { tab = 0 }
+            if (now != null) PaneChip(s.adjust, open == 1) { tab = 1 }
+            if (now != null && ease != null) PaneChip(s.prop(Prop.GRAPHS), open == 2) { tab = 2 }
+            Spacer(Modifier.weight(1f))
+            // jagah, naap, ghumav aur kinara shuru jaisa
+            if (now != null) SheetPill("↺  " + s.reset, { onMask(Mask.start(now.shape).copy(feather = .25).write()) })
+        }
+    }
+}
+
+@Composable
+private fun MaskShapes(now: Mask?, onPick: (String) -> Unit) {
+    val s = LocalEditorLabels.current
+    val names = s.maskNames.split(',')
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PHONE_SHAPE_ORDER.forEach { id ->
+            val on = id == (now?.shape ?: "")
+            val name = when (id) { "line" -> s.prop(Prop.PHONE_SPLIT_SHAPE); "mirror" -> s.prop(Prop.PHONE_STRIP); else -> names.getOrElse((listOf("") + Mask.SHAPES).indexOf(id)) { id } }
+            Column(Modifier.width(52.dp).clickable(interactionSource = null, indication = null) { onPick(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                val shape = RoundedCornerShape(12.dp)
+                Box(Modifier.size(48.dp).clip(shape).background(Color(0xFF26262E)).border(if (on) 2.dp else 0.dp, if (on) Mo.Pick else Color.Transparent, shape), contentAlignment = Alignment.Center) {
+                    ShapeMark(id, if (on) Mo.Pick else Color.White)
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SheetPill(s.prop(Prop.PHONE_INVERT_MASK), { flip() }, on = now.reverse)
-                    Spacer(Modifier.width(8.dp))
-                    SheetPill("↻  90°", { onMask(now.copy(turn = Place.wrap(now.turn + 90)).write()) })
-                    Spacer(Modifier.weight(1f))
-                    // jagah, naap, ghumav aur kinara shuru jaisa
-                    SheetPill("↺  " + s.reset, { onMask(Mask.start(now.shape).copy(feather = .25).write()) })
-                }
-                MaskTurn(now.turn, true) { onMask(now.copy(turn = it).write()) }
+                Text(name, Modifier.padding(top = 4.dp), color = if (on) Mo.Pick else Mo.Sub, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

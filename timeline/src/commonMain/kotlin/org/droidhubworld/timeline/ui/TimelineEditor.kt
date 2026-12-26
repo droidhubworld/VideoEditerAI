@@ -87,6 +87,7 @@ fun TimelineEditor(
     var overlayPick by remember { mutableStateOf(-1) }   // phone: chuni overlay tasveer
     LaunchedEffect(history.present) { if (!playing) live = null }   // undo / badlav: purani tasveer hatao
     // Play: bina aawaz. Chalte waqt badlav ho to wahin se dobara shuru.
+    val fence = remember { arrayOfNulls<Double>(1) }   // popup ka loop: `EditorArgs.onFence`
     var round by remember { mutableStateOf(0) }   // loop: har chakkar par player dobara
     LaunchedEffect(playing, history.present, round, org.droidhubworld.timeline.ui.desktop.DeskLayout.mute) {
         if (!playing || hasNativePlayer) return@LaunchedEffect   // native player apni ghadi khud chalata hai
@@ -95,7 +96,8 @@ fun TimelineEditor(
         // I / O nishaan aur loop: aakhir par pahuncho to shuru se
         val end = desk.markOut?.takeIf { desk.loop && it > time }
         playReel(host, timeline, time, muted = recording || desk.mute) { t, picture ->
-            if (end != null && t >= end) { time = desk.markIn ?: 0.0; round++ } else { time = t; selected = TimelineModel.sceneAt(timeline, t); live = picture }
+            val stop = fence[0]
+            if (end != null && t >= end) { time = desk.markIn ?: 0.0; round++ } else if (stop != null && t >= stop) time = stop else { time = t; selected = TimelineModel.sceneAt(timeline, t); live = picture }
         }
         if (desk.loop && timeline.totalSeconds > 0) { time = desk.markIn ?: 0.0; round++ }
         else { time = timeline.totalSeconds; playing = false }
@@ -124,7 +126,7 @@ fun TimelineEditor(
         fun togglePlay() { org.droidhubworld.timeline.debug.EditorLog.event(if (playing) "PAUSE" else "PLAY", "at ${(kotlin.math.round(at * 1000) / 1000.0)}s"); if (!playing && at >= total) time = 0.0; playing = !playing }
         val preview: @Composable (Modifier) -> Unit = { m ->
             PreviewPane(host, timeline, at, m, live, playing, muted = recording || org.droidhubworld.timeline.ui.desktop.DeskLayout.mute,
-                onTime = { t -> time = t; selected = TimelineModel.sceneAt(timeline, t) }, onEnd = { playing = false },
+                onTime = { t -> time = fence[0]?.let { minOf(t, it) } ?: t; selected = TimelineModel.sceneAt(timeline, time) }, onEnd = { playing = false },
                 selectedOverlay = overlayPick, onPickOverlay = { overlayPick = it; if (it >= 0) picked = -1 },
                 onChangeOverlay = { i, o -> edit(TimelineModel.setOverlay(timeline, i, o)) })
         }
@@ -140,12 +142,12 @@ fun TimelineEditor(
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides if (shrink == 1f) density else Density(density.density * shrink, density.fontScale)) { EditorCore(EditorArgs(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
                     onZoom = { zoom = it }, onSeek = ::seek, onPicked = { picked = it },
-                    onSelect = { i -> overlayPick = -1; picked = if (i == picked) -1 else i; if (picked >= 0) select(picked) }, onPlay = ::togglePlay, onExport = onExport,
+                    onSelect = { i -> overlayPick = -1; picked = if (i == picked) -1 else i; if (picked >= 0) { if (desktop) select(picked) else { playing = false; live = null } } }, onPlay = ::togglePlay, onExport = onExport,
                     onBack = onBack, onSave = onSave, onNew = onNew, autoSave = autoSave, onAutoSave = onAutoSave,
                     overlay = overlayPick, onOverlay = { overlayPick = it; if (it >= 0) picked = -1 },
                     onVoiceover = { picked = -1; overlayPick = -1; voiceOpen = true }, onVoice = { voiceLine = it },
                     voice = voiceOpen, onCloseVoice = { voiceOpen = false; prompter.editing = false; prompter.settings = false }, onRecording = { recording = it }, prompter = prompter,
-                    wide = desktop, project = project, onForce = onForce)) }
+                    wide = desktop, project = project, onForce = onForce, onFence = { fence[0] = it })) }
                 return@BoxWithConstraints
             }
             val wide = maxWidth >= 900.dp

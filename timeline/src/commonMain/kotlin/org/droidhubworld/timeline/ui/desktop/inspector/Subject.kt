@@ -32,7 +32,8 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
     val onKey = inside && Keys.at(keys, local) >= 0
     val adjust = this.over?.adjust ?: this.clip?.adjust.orEmpty()
     val filter = this.over?.filter ?: this.clip?.filter.orEmpty()
-    val mask = this.over?.mask ?: this.clip?.mask.orEmpty()
+    /** Is pal ka mask (keyframe hon to beech ka roop). */
+    val mask = MaskKeys.now(this.over?.mask ?: this.clip?.mask.orEmpty(), local)
     val animIn = this.over?.animIn ?: this.clip?.animIn.orEmpty()
     val animOut = this.over?.animOut ?: this.clip?.animOut.orEmpty()
     val animSeconds = this.over?.animSeconds ?: this.clip?.animSeconds ?: ClipAnim.SECONDS
@@ -113,8 +114,11 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
     fun adjust(id: String, v: Double) = adjust { if (v == 0.0) it - id else it + (id to v) }
     fun filter(id: String) = put({ it.copy(filter = id) }, { it.copy(filter = id) })
     fun grade(change: (Grade) -> Grade) = put({ it.copy(grade = change(Grade.parse(it.grade)).write()) })
-    fun mask(text: String) = put({ it.copy(mask = text) }, { it.copy(mask = text) })
-    fun mask(change: (Mask) -> Mask) = put({ c -> c.copy(mask = Mask.parse(c.mask)?.let(change)?.write() ?: c.mask) }, { o -> o.copy(mask = Mask.parse(o.mask)?.let(change)?.write() ?: o.mask) })
+    fun mask(text: String) = put({ it.copy(mask = MaskKeys.put(it.mask, local, text)) }, { it.copy(mask = MaskKeys.put(it.mask, local, text)) })
+    fun mask(change: (Mask) -> Mask): (Timeline) -> Timeline {
+        fun new(old: String) = MaskKeys.at(old, local)?.let(change)?.let { MaskKeys.put(old, local, it.write()) } ?: old
+        return put({ c -> c.copy(mask = new(c.mask)) }, { o -> o.copy(mask = new(o.mask)) })
+    }
     fun anims(animIn: String, animOut: String) = put({ it.copy(animIn = animIn, animOut = animOut) }, { it.copy(animIn = animIn, animOut = animOut) })
     fun animSeconds(v: Double) = put({ it.copy(animSeconds = v) }, { it.copy(animSeconds = v) })
     fun sound(volume: Double = this.volume, fadeIn: Double = this.fadeIn, fadeOut: Double = this.fadeOut) =

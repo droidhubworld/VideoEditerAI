@@ -3,7 +3,9 @@ package org.droidhubworld.timeline.ui.mobile.track
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -13,6 +15,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import org.droidhubworld.timeline.model.Keys
@@ -22,6 +31,11 @@ import org.droidhubworld.timeline.ui.mobile.Mo
 private const val HEAD = 25f     // baayen khane me ek nishan ki chaudai
 
 /** Keyframe ke heere (patti ke andar). */
+/** Mask ka popup khula hai: patti par ◆ mask ke, jagah ke nahi. */
+internal val LocalMaskMarks = androidx.compose.runtime.compositionLocalOf { false }
+@Composable
+internal fun marksOf(keys: String, mask: String) = if (LocalMaskMarks.current) org.droidhubworld.timeline.model.Keys.write(org.droidhubworld.timeline.model.MaskKeys.times(mask).map { org.droidhubworld.timeline.model.Key(it) }) else keys
+
 @Composable
 internal fun BoxScope.KeyMarks(keys: String, dpPerSec: Float, origin: Double, time: () -> Double, cut: Float = 0f) {
     if (keys.isEmpty()) return
@@ -39,17 +53,103 @@ internal fun TrackBlock(modifier: Modifier, fill: Color, line: Color, content: @
     Row(modifier.clip(shape).background(fill).border(1.dp, line, shape).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp), content = content)
 }
 
-/** Chuni clip / overlay ka peela kinara; `content` = beech ka nishan. */
+/** Chuni clip / overlay ka peela kinara; ungli lagte hi (`held`) safed. `content` = beech ka nishan. */
 @Composable
-internal fun EdgeGrip(left: Boolean, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+internal fun EdgeGrip(left: Boolean, held: Boolean, content: @Composable BoxScope.() -> Unit) {
     val round = if (left) RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp) else RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)
-    Box(modifier.width(HANDLE.dp).clip(round).background(Mo.Pick), contentAlignment = Alignment.Center, content = content)
+    Box(Modifier.fillMaxSize().clip(round).background(if (held) Color.White else Mo.Pick), contentAlignment = Alignment.Center, content = content)
 }
 
-/** Aade khinchna: `start`, har px par `move`, aakhir me `end`; ruk jaye to `cancel`. */
-internal fun Modifier.pulls(vararg keys: Any?, start: () -> Unit, move: (Float) -> Unit, end: () -> Unit, cancel: () -> Unit) = pointerInput(*keys) {
-    detectHorizontalDragGestures(onDragStart = { start() }, onDragEnd = end, onDragCancel = cancel) { change, dx -> change.consume(); move(dx) }
+private const val REACH = 14f   // dikhne wale kinare se itna bahar aur andar bhi pakad me aata hai (dp)
+private const val PULL = 4f     // itna khinchne par hi kinara hilta hai: sirf chhune se kuchh na badle
+
+/**
+ * Khinchne wala kinara: dikhta `width` jitna hai (`x` se), pakad `REACH` zyada. `room` = patti ki lambai: chhoti patti me andar kam,
+ * taaki beech me dabane ki jagah bache. `start`, har px par `move`, aakhir me `end`; ruk jaye to `cancel`. `grip` ko pata: pakda hua hai?
+ */
+@Composable
+internal fun PullEdge(left: Boolean, x: Float, y: Dp, width: Float, height: Dp, room: Float, vararg keys: Any?, modifier: Modifier = Modifier,
+    start: () -> Unit, move: (Float) -> Unit, end: () -> Unit, cancel: () -> Unit, grip: @Composable BoxScope.(Boolean) -> Unit) {
+    var held by remember { mutableStateOf(false) }
+    val inner = minOf(REACH, maxOf(0f, room / 4))
+    val before = if (left) REACH else inner
+    Box(modifier.offset((x - before).dp, y).width((width + REACH + inner).dp).height(height).pulls(*keys, hold = { held = it }, start = start, move = move, end = end, cancel = cancel)) {
+        Box(Modifier.offset(before.dp).width(width.dp).fillMaxHeight(), contentAlignment = Alignment.Center) { grip(held) }
+    }
 }
+
+/**
+ * Ungli kahan hai, parde ke hisaab se. Khinchti cheez khud ungli ke saath chalti hai: uske apne hisaab se ungli hilti hi nahi,
+ * aur Compose aise move bhejta hi nahi (patti aadhi doori chalti thi). Isliye doori hamesha yahan se naapo.
+ */
+private class Finger { var at: LayoutCoordinates? = null; fun of(p: Offset) = at?.takeIf { it.isAttached }?.localToRoot(p) ?: p }
+
+/** Ungli lagte hi pakad apni: tirchhi chaal ko timeline ka scroll nahi chheen sakta. Doosri ungli lage to chhod do. */
+@Composable
+private fun Modifier.pulls(vararg keys: Any?, hold: (Boolean) -> Unit, start: () -> Unit, move: (Float) -> Unit, end: () -> Unit, cancel: () -> Unit): Modifier {
+    val finger = remember { Finger() }
+    return onPlaced { finger.at = it }.pointerInput(*keys) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val from = finger.of(down.position).x
+            down.consume(); hold(true)
+            var told = 0f   // `move` ko ab tak kitna bataya
+            var going = false; var done = false
+            try {
+                follow(down.id, { done = true }) { p ->
+                    val far = finger.of(p).x - from
+                    if (!going && abs(far) > PULL * density) { going = true; start() }
+                    if (going) { move(far - told); told = far }
+                }
+            } finally {
+                hold(false)
+                if (going) if (done) end() else cancel()
+            }
+        }
+    }
+}
+
+/** Ungli uthne tak har jagah batao (uthne wali bhi) aur chaal apne paas rakho; `done` = theek se uthi. */
+private suspend fun AwaitPointerEventScope.follow(id: PointerId, done: () -> Unit, at: (Offset) -> Unit) {
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == id } ?: return
+        if (event.changes.count { it.pressed } > 1) return
+        at(change.position)
+        val up = !change.pressed
+        change.consume()
+        if (up) return done()
+    }
+}
+
+/**
+ * Patti khiskana, chuni ho ya na ho ek hi ishara: dabakar rakho (`lift`), phir khincho (`move` = shuru se kul doori, px), chhodo (`drop`).
+ * Bina ruke khincho to timeline sarakti hai. Hile bina chhoda to `cancel`.
+ */
+@Composable
+internal fun Modifier.holdMove(vararg keys: Any?, lift: () -> Unit, move: (Offset) -> Unit, drop: () -> Unit, cancel: () -> Unit): Modifier {
+    val finger = remember { Finger() }
+    val onLift by rememberUpdatedState(lift)
+    return onPlaced { finger.at = it }.pointerInput(*keys) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val from = finger.of(down.position)
+            awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+            onLift()
+            var moved = false; var done = false
+            try {
+                follow(down.id, { done = true }) { p ->
+                    val far = finger.of(p) - from
+                    if (far.getDistance() > PULL * density) moved = true
+                    if (moved) move(far)
+                }
+            } finally { if (done && moved) drop() else cancel() }
+        }
+    }
+}
+
+/** Uthai hui patti ka roop: zara badi, safed kinara. */
+internal fun Modifier.lifted(on: Boolean) = if (!on) this else graphicsLayer { scaleY = 1.14f; shadowElevation = 8.dp.toPx() }.border(2.dp, Color.White, RoundedCornerShape(7.dp))
 
 /**
  * Baayen sthir khane ki ek patti: [type] [aankh] [awaaz]. `eye`: (band hai?, dabane par), `sound`: (chup hai?, dabane par).

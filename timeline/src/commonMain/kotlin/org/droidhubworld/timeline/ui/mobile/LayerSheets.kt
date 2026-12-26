@@ -124,7 +124,7 @@ internal fun PhoneLayerSheet(desk: LayerDesk, link: LayerLink) {
             sticker || desk.tab == OV_TRANSFORM -> TransformPane(link, layer, ::change)
             desk.tab == OV_CHROMA -> ChromaPane(link, layer, ::change)
             desk.tab == OV_BLEND -> BlendPane(link, layer, ::change)
-            desk.tab == OV_MASK -> MaskPane(layer, ::change)
+            desk.tab == OV_MASK -> MaskPane(link, layer, ::change)
             else -> ReplacePane(desk, link, index, layer)
         }
     }
@@ -302,26 +302,32 @@ private fun BlendPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Ove
 private val SHAPE_ORDER = listOf("", "line", "mirror", "circle", "rectangle", "heart", "star", "rounded", "diamond", "triangle", "hexagon", "cross", "flower")
 
 @Composable
-private fun MaskPane(layer: Overlay, change: ((Overlay) -> Overlay) -> Unit) {
+private fun MaskPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Overlay) -> Unit) {
     val s = LocalEditorLabels.current
-    val mask = Mask.parse(layer.mask)
+    val local = (link.time - layer.start).coerceIn(0.0, layer.duration)
+    val mask = MaskKeys.at(layer.mask, local)
     val names = s.maskNames.split(',')
     PaneHead(s.prop(Prop.LY_SHAPE))
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SHAPE_ORDER.forEach { shape ->
             val on = (mask?.shape ?: "") == shape
             SheetTile(names.getOrElse(if (shape.isEmpty()) 0 else Mask.SHAPES.indexOf(shape) + 1) { shape }, on, {
-                change { it.copy(mask = if (shape.isEmpty()) "" else (Mask.parse(it.mask)?.copy(shape = shape) ?: Mask(shape)).write()) }
+                change { it.copy(mask = if (shape.isEmpty()) "" else MaskKeys.put(it.mask, local, (MaskKeys.at(it.mask, local)?.to(shape) ?: Mask(shape)).write())) }
             }, Modifier.width(62.dp), inside = false) { ShapePicture(shape) }
         }
     }
     Spacer(Modifier.height(6.dp))
-    fun edit(set: (Mask) -> Mask) = change { o -> Mask.parse(o.mask)?.let { o.copy(mask = set(it).write()) } ?: o }
+    fun edit(set: (Mask) -> Mask) = change { o -> MaskKeys.at(o.mask, local)?.let { o.copy(mask = MaskKeys.put(o.mask, local, set(it).write())) } ?: o }
     SheetAmount(s.prop(Prop.PHONE_FEATHER), "${percent(mask?.feather ?: 0.0)}%", (mask?.feather ?: 0.0).toFloat(), { v -> edit { it.copy(feather = percent(v.toDouble()) / 100.0) } }, enabled = mask != null)
+    if (mask != null) MaskCorner(mask) { new -> edit { new } }
     MaskTurn(mask?.turn ?: 0.0, mask != null) { v -> edit { it.copy(turn = v) } }
+    if (mask != null) MaskSize(mask) { new -> edit { new } }
+    MaskEase(layer.mask, local) { new -> change { it.copy(mask = new) } }
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SheetPill(s.prop(Prop.PHONE_INVERT_MASK), { edit { it.copy(reverse = !it.reverse) } }, on = mask?.reverse == true)
         SheetPill("↻  90°", { edit { it.copy(turn = Place.wrap(it.turn + 90)) } })
+        Spacer(Modifier.weight(1f))
+        SheetPill("↺  " + s.reset, { edit { Mask(it.shape) } })
     }
     Text("ⓘ  " + s.prop(Prop.LY_MASK_HINT), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = Mo.Dim, fontSize = 11.sp)
 }
@@ -351,17 +357,21 @@ private fun ShapePicture(shape: String) = Canvas(Modifier.fillMaxSize().padding(
 @Composable
 private fun OpacityPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Overlay) -> Unit) {
     val s = LocalEditorLabels.current
-    val now = percent(layer.opacity)
+    // keyframe hon to isi pal wale ka hi maan (clip ki Opacity jaisa), warna poori cheez ka
+    val local = (link.time - layer.start).coerceIn(0.0, layer.duration)
+    val level = layer.opacity * if (layer.keys.isEmpty()) 1.0 else Keys.value(Keys.parse(layer.keys), local).alpha
+    val now = percent(level)
+    fun set(v: Double) = change { o -> if (o.keys.isEmpty()) o.copy(opacity = v) else o.copy(keys = Keys.set(o.keys, local) { it.copy(alpha = (v / maxOf(.01, o.opacity)).coerceIn(0.0, 1.0)) }) }
     LayerRow(link, layer, if (Stickers.isSticker(layer.source)) s.sticker else fileName(layer.source), false, {}) {}
     PaneCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(s.opacity, Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
             Text("$now%", color = Mo.Pick, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
-        SheetSlider(layer.opacity.toFloat(), { v -> change { it.copy(opacity = percent(v.toDouble()) / 100.0) } }, Modifier.fillMaxWidth())
+        SheetSlider(level.toFloat(), { v -> set(percent(v.toDouble()) / 100.0) }, Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(25, 50, if (Stickers.isSticker(layer.source)) 70 else 65, 75, 100).forEach { v ->
-                PaneChip("$v%", now == v, Modifier.weight(1f)) { change { it.copy(opacity = v / 100.0) } }
+                PaneChip("$v%", now == v, Modifier.weight(1f)) { set(v / 100.0) }
             }
         }
         Text(s.prop(Prop.LY_OPACITY_HINT), Modifier.fillMaxWidth().padding(top = 6.dp), color = Mo.Dim, fontSize = 11.sp, textAlign = TextAlign.Center)
@@ -436,6 +446,11 @@ private fun TransformPane(link: LayerLink, layer: Overlay, change: ((Overlay) ->
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp)) {
         SheetLabel(s.prop(Prop.LY_POSITION), "X ${signed(((layer.x - .5) * w).roundToInt())}   Y ${signed(((layer.y - .5) * h).roundToInt())}")
     }
+    // poora frame ke bahar tak (slide-in / slide-out)
+    val (roomX, roomY) = Framing.reach((layer.width * w).toFloat(), (layer.width * w / ratio).toFloat(), place.turn.toDouble(), w.toFloat(), h.toFloat())
+    @Composable fun slide(name: String, value: Double, room: ClosedFloatingPointRange<Double>, set: (Overlay, Double) -> Overlay) =
+        SheetAmount(name, "${percent(value - .5)}%", ((value - room.start) / (room.endInclusive - room.start)).toFloat(),
+            { v -> change { o -> set(o, (room.start + v * (room.endInclusive - room.start)).let { at -> if (kotlin.math.abs(at - .5) < .015) .5 else at }) } })
     val names = s.prop(Prop.LY_QUICK).split(',')
     val actions = listOf<() -> Unit>(
         { change { it.copy(x = .5, y = .5, width = layerWidth(format, ratio, false)) } },
@@ -452,6 +467,10 @@ private fun TransformPane(link: LayerLink, layer: Overlay, change: ((Overlay) ->
                 PaneChip(names[i], on, Modifier.weight(1f)) { actions.getOrNull(i)?.invoke() }
             }
         }
+    }
+    s.prop(Prop.KF_XY).split(',').let { (x, y) ->
+        slide(x, layer.x, roomX) { o, v -> o.copy(x = v) }
+        slide(y, layer.y, roomY) { o, v -> o.copy(y = v) }
     }
 }
 
