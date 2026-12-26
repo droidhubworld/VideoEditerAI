@@ -159,7 +159,6 @@ class MainActivity : Activity() {
                     put(button(R.string.share) { open(s, Intent.ACTION_SEND) }, weight = 1f, start = 8)
                     put(button(R.string.delete) { askDelete(s) }, weight = 1f, start = 8)
                 }, top = 10)
-                if (editor() != null) put(button(R.string.edit) { open(s, Intent.ACTION_SEND, EDITOR) }, top = 8)
             }
             Saved.State.FAILED -> {
                 put(words(getString(if (s.reason == DownloadManager.ERROR_INSUFFICIENT_SPACE) R.string.failed_space else R.string.failed), 14f, R.color.bad), top = 4)
@@ -180,15 +179,12 @@ class MainActivity : Activity() {
         link.setText(text.toString().trim()); link.setSelection(link.length())
     }
 
-    private fun send(to: String?) = Intent(Intent.ACTION_SEND).setType(Saver.MIME).setPackage(to)
-    private fun editor() = send(EDITOR).resolveActivity(packageManager)
-
-    private fun open(s: Saved, action: String, to: String? = null) {
+    private fun open(s: Saved, action: String) {
         val uri = saver.uri(s.id) ?: return toast(R.string.missing)
-        val intent = if (action == Intent.ACTION_VIEW) Intent(action).setDataAndType(uri, Saver.MIME) else send(to).putExtra(Intent.EXTRA_STREAM, uri)
+        val intent = if (action == Intent.ACTION_VIEW) Intent(action).setDataAndType(uri, Saver.MIME) else Intent(action).setType(Saver.MIME).putExtra(Intent.EXTRA_STREAM, uri)
         intent.clipData = ClipData.newRawUri(null, uri)   // padhne ki ijazat chooser ke paar bhi jaye
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        try { startActivity(if (action == Intent.ACTION_SEND && to == null) Intent.createChooser(intent, null) else intent) }
+        try { startActivity(if (action == Intent.ACTION_SEND) Intent.createChooser(intent, null) else intent) }
         catch (_: ActivityNotFoundException) { toast(R.string.no_app) }
     }
 
@@ -209,7 +205,7 @@ class MainActivity : Activity() {
     private fun toast(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
     private companion object {
-        const val LINK = "link"; const val WAITING = "waiting"; const val EDITOR = "com.jugnuclip.app"
+        const val LINK = "link"; const val WAITING = "waiting"
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT; const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
     }
 }

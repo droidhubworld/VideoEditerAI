@@ -1162,4 +1162,5 @@ User: "Instagram से download, सीधे Download folder में, बि
 - **सिर्फ़ public post**; login, cookie, story नहीं। JugnuClip में downloader का code, link या प्रचार मत डालो (Play Store का जोखिम); ReelBox Play Store पर डालने का फ़ैसला user का।
 - **Release की चाबी:** `app/reelbox/keystore.properties` (git से बाहर)।
 - **जाँच (cloud session):** 9 tests पास (नक़ली page); पूरा code Android 17 API पर compile, resources और manifest aapt2 से जुड़े। **नहीं हुआ:** Gradle से APK, असली Instagram page, असली फ़ोन।
-- **बाक़ी:** Mac पर `./gradlew :app:reelbox:testDebugUnitTest :app:reelbox:assembleDebug`, असली reel से जाँच; JugnuClip में Share से video लेना (तब तक ReelBox का "JugnuClip में एडिट करें" बटन छिपा रहता है)।
+- **बाक़ी:** Mac पर `./gradlew :app:reelbox:testDebugUnitTest :app:reelbox:assembleDebug`, असली reel से जाँच।
+- **नहीं करना (user का फ़ैसला):** JugnuClip में Share से video लेना। दोनों ऐप आपस में नहीं जुड़े।
