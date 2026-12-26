@@ -18,8 +18,12 @@ class PostFinder(private val web: Web) {
             val page = try { web.get(url) } catch (e: IOException) { throw PostException(PostProblem.OFFLINE, e) }
             when (page.status) {
                 200 -> {
-                    val post = link as? PostLink.Post ?: PostLink.read(url) as? PostLink.Post ?: throw PostException(PostProblem.CHANGED)
-                    return PostPage.read(page.body, post)
+                    // chhota link: asli post ab pate me hai
+                    return when (val post = if (link is PostLink.Share) PostLink.read(url) else link) {
+                        is PostLink.Post -> PostPage.read(page.body, post)
+                        is PostLink.Facebook -> FacebookPage.read(page.body, post)
+                        is PostLink.Share -> throw PostException(PostProblem.CHANGED)
+                    }
                 }
                 in 300..399 -> url = next(url, page.location)
                 401, 403 -> throw PostException(PostProblem.LOGIN)
@@ -31,11 +35,11 @@ class PostFinder(private val web: Web) {
         throw PostException(PostProblem.CHANGED)
     }
 
-    /** Redirect sirf Instagram ke andar; login ya khaali home par bheja to post bina login nahi dikhti. */
+    /** Redirect sirf Instagram / Facebook ke andar; login ya khaali home par bheja to post bina login nahi dikhti. */
     private fun next(from: String, location: String?): String {
         val to = runCatching { URI(from).resolve(location!!) }.getOrNull() ?: throw PostException(PostProblem.CHANGED)
-        if (to.scheme != "https" || !PostLink.isInstagram(to.host)) throw PostException(PostProblem.CHANGED)
-        if (to.path.isNullOrEmpty() || to.path == "/" || to.path.startsWith("/accounts/") || to.path.startsWith("/challenge")) throw PostException(PostProblem.LOGIN)
+        if (to.scheme != "https" || !PostLink.isOurs(to.host)) throw PostException(PostProblem.CHANGED)
+        if (to.path.isNullOrEmpty() || to.path == "/" || to.path.startsWith("/accounts/") || to.path.startsWith("/challenge") || to.path.startsWith("/login") || to.path.startsWith("/checkpoint")) throw PostException(PostProblem.LOGIN)
         return to.toString()
     }
 

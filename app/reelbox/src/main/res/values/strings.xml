@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">ReelBox</string>
-    <string name="hint">Paste a post or reel link</string>
+    <string name="hint">Paste an Instagram or Facebook link</string>
     <string name="paste">Paste</string>
     <string name="download">Download</string>
     <string name="looking">Reading the post…</string>
     <string name="started">Download started</string>
     <string name="tip">Or in the other app: Share → ReelBox. Videos and photos go straight to your Download folder.</string>
-    <string name="rights">Save only your own posts, or ones you have permission to use. ReelBox is not connected with Instagram.</string>
+    <string name="rights">Save only your own posts, or ones you have permission to use. ReelBox is not connected with Instagram or Facebook.</string>
     <string name="mine">My downloads</string>
     <string name="empty">Nothing here yet</string>
     <string name="waiting">Waiting to start…</string>
@@ -29,7 +29,7 @@
     <string name="story">Stories need a login, so they cannot be saved here</string>
     <string name="offline">No internet. Check your connection and try again.</string>
     <string name="login">This post cannot be seen without logging in. It may be private, or too many videos were saved in a short time; try again later.</string>
-    <string name="busy">Instagram is not answering right now. Try again in a while.</string>
+    <string name="busy">The site is not answering right now. Try again in a while.</string>
     <string name="gone">This post was removed or the link is wrong</string>
     <string name="no_video">There is no video or photo in this post</string>
     <string name="changed">Could not read this post. ReelBox may need an update.</string>

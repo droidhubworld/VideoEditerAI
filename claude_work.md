@@ -1158,9 +1158,10 @@ User: "1k–2k templates बनाओ ताकि market में बना �
 User: "Instagram से download, सीधे Download folder में, बिना कुछ पूछे", और इसे अलग ऐप में रखना।
 
 - **कहाँ:** module `:app:reelbox` (`com.droidhubworld.reelbox`), JugnuClip से कोई dependency नहीं। UI Android के अपने views से, Compose नहीं (छोटा APK)।
-- **कैसे:** link paste या Instagram → Share → ReelBox। `post/PostLink.kt` (link पहचानना), `PostFinder.kt` (page, redirect), `PostPage.kt` (page के JSON से MP4), `PhoneWeb.kt` (network), `Saver.kt` (Android का `DownloadManager`, Download folder)। **Instagram page बदले तो `PostPage.kt` बदलो।** page computer वाले browser के User-Agent से माँगा जाता है।
+- **क्या-क्या:** preview list (thumbnail, account, caption, लंबाई, size), ऐप के अंदर player, link paste पर झलक और carousel से चुनना, 20 तक links एक साथ, photo post, caption copy, दोबारा वही post नहीं, सिर्फ़ आवाज़ (.m4a), खोज, कई एक साथ हटाना, Facebook के public वीडियो। Share से आए link पर कुछ पूछे बिना सीधा download।
+- **कैसे:** link paste या Instagram → Share → ReelBox। `post/PostLink.kt` (link पहचानना), `PostFinder.kt` (page, redirect), `PostPage.kt` (page के JSON से MP4), `PhoneWeb.kt` (network), `Saver.kt` (Android का `DownloadManager`, Download folder)। **Instagram page बदले तो `PostPage.kt`, Facebook बदले तो `FacebookPage.kt` बदलो।** `Notes.kt` हर download का account / caption याद रखता है। page computer वाले browser के User-Agent से माँगा जाता है।
 - **सिर्फ़ public post**; login, cookie, story नहीं। JugnuClip में downloader का code, link या प्रचार मत डालो (Play Store का जोखिम); ReelBox Play Store पर डालने का फ़ैसला user का।
 - **Release की चाबी:** `app/reelbox/keystore.properties` (git से बाहर)।
-- **जाँच (cloud session):** 9 tests पास (नक़ली page); पूरा code Android 17 API पर compile, resources और manifest aapt2 से जुड़े। **नहीं हुआ:** Gradle से APK, असली Instagram page, असली फ़ोन।
+- **जाँच (cloud session):** 14 tests पास (नक़ली page); पूरा code Android 17 API पर compile; screens Robolectric में चलाकर तस्वीरें देखीं (वह test repo में नहीं)। **नहीं हुआ:** Gradle से APK, असली Instagram / Facebook page, असली फ़ोन (असली वीडियो का thumbnail, player, आवाज़ निकालना भी)।
 - **बाक़ी:** Mac पर `./gradlew :app:reelbox:testDebugUnitTest :app:reelbox:assembleDebug`, असली reel से जाँच।
 - **नहीं करना (user का फ़ैसला):** JugnuClip में Share से video लेना। दोनों ऐप आपस में नहीं जुड़े।

@@ -217,7 +217,7 @@ class MainActivity : Activity() {
             }, dp(84), start = if (i == 0) 0 else 8, height = dp(112))
         }
         peek.put(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(strip); post { scrollX = old } }, top = 8)
-        if (p.post.owner.isNotEmpty()) peek.put(words("@${p.post.owner}", 14f, R.color.ink, true, 1), top = 6)
+        if (p.post.owner.isNotEmpty()) peek.put(words(if (' ' in p.post.owner) p.post.owner else "@${p.post.owner}", 14f, R.color.ink, true, 1), top = 6)
         if (p.post.caption.isNotEmpty()) peek.put(words(p.post.caption, 13f, R.color.muted, lines = 2), top = 2)
     }
 

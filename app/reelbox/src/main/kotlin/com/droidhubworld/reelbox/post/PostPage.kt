@@ -1,7 +1,6 @@
 package com.droidhubworld.reelbox.post
 
 import kotlinx.serialization.json.*
-import java.net.URI
 
 /** Post ki ek video ya photo. `cover` = chhoti tasveer (preview ke liye). */
 data class PostItem(val url: String, val photo: Boolean, val cover: String?)
@@ -10,7 +9,7 @@ data class PostItem(val url: String, val photo: Boolean, val cover: String?)
 data class FoundPost(val code: String, val owner: String, val caption: String, val items: List<PostItem>)
 
 /**
- * Public post ka page apne saath JSON laata hai (`<script ... data-sjs>`), usi me MP4 aur photo ke pate hote hain.
+ * Instagram ke public post ka page apne saath JSON laata hai (`<script ... data-sjs>`), usi me MP4 aur photo ke pate hote hain.
  * Page me doosri reels (sujhav) bhi ho sakti hain, isliye sirf wahi post lete hain jiska code / pk maanga gaya.
  * Instagram page badle to yahi file badalni hogi.
  */
@@ -21,9 +20,7 @@ object PostPage {
     fun read(html: String, link: PostLink.Post): FoundPost {
         var gated = false
         var empty = false
-        for (json in blocks(html)) {
-            if (MEDIA !in json && "video_versions" !in json && "image_versions2" !in json) continue
-            val root = runCatching { Json.parseToJsonElement(json) }.getOrNull() ?: continue
+        for (root in pageJson(html, MEDIA, "video_versions", "image_versions2")) {
             for (media in find(root, link)) {
                 if (MEDIA_GATE in media) { gated = true; continue }
                 val items = items(media)
@@ -36,17 +33,6 @@ object PostPage {
             }
         }
         throw PostException(if (empty) PostProblem.NO_VIDEO else if (gated) PostProblem.LOGIN else PostProblem.CHANGED)
-    }
-
-    private fun blocks(html: String) = sequence {
-        var at = 0
-        while (true) {
-            val tag = html.indexOf("<script", at).takeIf { it >= 0 } ?: break
-            val open = html.indexOf('>', tag).takeIf { it >= 0 } ?: break
-            val end = html.indexOf("</script>", open).takeIf { it >= 0 } ?: break
-            if ("data-sjs" in html.substring(tag, open)) yield(html.substring(open + 1, end))
-            at = end
-        }
     }
 
     /** Sirf nishaan: post mili par login ke bina band hai. */
@@ -95,13 +81,4 @@ object PostPage {
     private fun files(list: JsonElement?): List<Pair<String, Long>> = (list as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
         .mapNotNull { f -> f.text("url")?.takeIf(::isMediaHost)?.let { it to (f.text("width")?.toLongOrNull() ?: 0) * (f.text("height")?.toLongOrNull() ?: 0) } }
         .sortedByDescending { it.second }
-
-    /** File sirf Instagram / Facebook ke apne CDN se utaro. */
-    private fun isMediaHost(url: String): Boolean {
-        val u = runCatching { URI(url) }.getOrNull() ?: return false
-        val h = u.host?.lowercase() ?: return false
-        return u.scheme == "https" && (h.endsWith(".cdninstagram.com") || h.endsWith(".fbcdn.net"))
-    }
-
-    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 }

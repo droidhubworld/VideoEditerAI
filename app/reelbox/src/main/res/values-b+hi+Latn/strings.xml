@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint">Post ya reel ka link paste karein</string>
+    <string name="hint">Instagram ya Facebook ka link paste karein</string>
     <string name="paste">Paste</string>
     <string name="download">Download karein</string>
     <string name="looking">Post dekh rahe hain…</string>
     <string name="started">Download shuru hua</string>
     <string name="tip">Ya doosre app me: Share → ReelBox. Video aur photo seedhe Download folder me jayenge.</string>
-    <string name="rights">Sirf apni ya anumati wali post save karein. ReelBox ka Instagram se koi sambandh nahi hai.</string>
+    <string name="rights">Sirf apni ya anumati wali post save karein. ReelBox ka Instagram ya Facebook se koi sambandh nahi hai.</string>
     <string name="mine">Mere downloads</string>
     <string name="empty">Abhi yahan kuch nahi hai</string>
     <string name="waiting">Shuru hone ka intezaar…</string>
@@ -28,7 +28,7 @@
     <string name="story">Story ke liye login chahiye, isliye yahan save nahi ho sakti</string>
     <string name="offline">Internet nahi hai. Connection dekhkar phir koshish karein.</string>
     <string name="login">Ye post bina login nahi dikhti. Account private ho sakta hai, ya thodi der me zyada video save hue hain; kuch der baad dekhein.</string>
-    <string name="busy">Instagram abhi jawab nahi de raha. Thodi der baad koshish karein.</string>
+    <string name="busy">Site abhi jawab nahi de rahi. Thodi der baad koshish karein.</string>
     <string name="gone">Ye post hat chuki hai ya link galat hai</string>
     <string name="no_video">Is post me video ya photo nahi hai</string>
     <string name="changed">Ye post padhi nahi ja saki. ReelBox ko update ki zaroorat ho sakti hai.</string>

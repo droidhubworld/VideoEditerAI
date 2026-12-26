@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint">पोस्ट या रील का लिंक पेस्ट करें</string>
+    <string name="hint">Instagram या Facebook का लिंक पेस्ट करें</string>
     <string name="paste">पेस्ट</string>
     <string name="download">डाउनलोड करें</string>
     <string name="looking">पोस्ट देख रहे हैं…</string>
     <string name="started">डाउनलोड शुरू हुआ</string>
     <string name="tip">या दूसरे ऐप में: Share → ReelBox। वीडियो और फ़ोटो सीधे Download फ़ोल्डर में जाएँगे।</string>
-    <string name="rights">सिर्फ़ अपनी या अनुमति वाली पोस्ट सेव करें। ReelBox का Instagram से कोई संबंध नहीं है।</string>
+    <string name="rights">सिर्फ़ अपनी या अनुमति वाली पोस्ट सेव करें। ReelBox का Instagram या Facebook से कोई संबंध नहीं है।</string>
     <string name="mine">मेरे डाउनलोड</string>
     <string name="empty">अभी यहाँ कुछ नहीं है</string>
     <string name="waiting">शुरू होने का इंतज़ार…</string>
@@ -28,7 +28,7 @@
     <string name="story">स्टोरी के लिए लॉगिन चाहिए, इसलिए यहाँ सेव नहीं हो सकती</string>
     <string name="offline">इंटरनेट नहीं है। कनेक्शन देखकर फिर कोशिश करें।</string>
     <string name="login">यह पोस्ट बिना लॉगिन नहीं दिखती। अकाउंट प्राइवेट हो सकता है, या थोड़ी देर में ज़्यादा वीडियो सेव हुए हैं; कुछ देर बाद देखें।</string>
-    <string name="busy">Instagram अभी जवाब नहीं दे रहा। थोड़ी देर बाद कोशिश करें।</string>
+    <string name="busy">साइट अभी जवाब नहीं दे रही। थोड़ी देर बाद कोशिश करें।</string>
     <string name="gone">यह पोस्ट हट चुकी है या लिंक गलत है</string>
     <string name="no_video">इस पोस्ट में वीडियो या फ़ोटो नहीं है</string>
     <string name="changed">यह पोस्ट पढ़ी नहीं जा सकी। ReelBox को अपडेट की ज़रूरत हो सकती है।</string>

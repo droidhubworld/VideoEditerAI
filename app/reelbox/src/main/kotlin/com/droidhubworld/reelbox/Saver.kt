@@ -12,7 +12,7 @@ import com.droidhubworld.reelbox.post.PhoneWeb
 data class Saved(val id: Long, val name: String, val state: State, val percent: Int?, val reason: Int, val bytes: Long, val type: String, val note: Note?) {
     enum class State { WAITING, NO_NET, RUNNING, DONE, FAILED }
     val photo get() = note?.photo ?: type.startsWith("image/")
-    val title get() = note?.owner?.takeIf { it.isNotEmpty() }?.let { "@$it" } ?: name
+    val title get() = note?.owner?.takeIf { it.isNotEmpty() }?.let { if (' ' in it) it else "@$it" } ?: name
 }
 
 /**
@@ -37,7 +37,7 @@ class Saver(context: Context) {
             val url = Uri.parse(item.url)
             val end = url.path.orEmpty().substringAfterLast('.', "").lowercase()
             val (ending, type) = if (!item.photo) "mp4" to "video/mp4" else when (end) { "webp", "heic", "png" -> end to "image/$end"; else -> "jpg" to "image/jpeg" }
-            val name = listOf("ReelBox", owner, post.code.take(12), stamp, if (post.items.size > 1) "${i + 1}" else "").filter { it.isNotEmpty() }.joinToString("_") + ".$ending"
+            val name = listOf("ReelBox", owner, post.code.take(20), stamp, if (post.items.size > 1) "${i + 1}" else "").filter { it.isNotEmpty() }.joinToString("_") + ".$ending"
             val id = manager.enqueue(DownloadManager.Request(url)
                 .addRequestHeader("User-Agent", PhoneWeb.BROWSER)
                 .setMimeType(type)
