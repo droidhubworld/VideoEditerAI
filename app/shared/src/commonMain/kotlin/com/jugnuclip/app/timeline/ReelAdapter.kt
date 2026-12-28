@@ -4,6 +4,7 @@ import kotlinx.serialization.json.intOrNull
 import org.droidhubworld.timeline.model.Fx
 import org.droidhubworld.timeline.model.FxTrack
 import org.droidhubworld.timeline.model.CropRect
+import org.droidhubworld.timeline.model.TextBlock
 import org.droidhubworld.timeline.model.Voice
 import kotlinx.serialization.json.*
 import org.droidhubworld.timeline.model.Caption
@@ -22,7 +23,7 @@ import com.jugnuclip.app.model.Reel
 import com.jugnuclip.app.model.Scene
 
 /** `Reel.extra` ke wo naam jo `Timeline` me apni jagah rakhte hain. */
-private val OWN = setOf("canvas", "export", "unlinked", "markers", "markerNames", "videoLock", "names", "shelf", "limiter", "hiddenRows", "cams", "fx")
+private val OWN = setOf("canvas", "export", "unlinked", "markers", "markerNames", "videoLock", "names", "shelf", "limiter", "hiddenRows", "cams", "fx", "words")
 
 /** reel.json ↔ editor ka model. Jo editor nahi jaanta (`raw`, anjaan fields) wo `extra` me saath chalta hai. */
 internal data class ReelMeta(val raw: String?, val fields: Map<String, JsonElement>)
@@ -42,7 +43,7 @@ fun Reel.toTimeline() = Timeline(format, music, scenes.map { s ->
         val o = it.jsonObject
         Voice(o["audio"]?.jsonPrimitive?.contentOrNull.orEmpty(), o["start"]?.jsonPrimitive?.doubleOrNull ?: 0.0, o["duration"]?.jsonPrimitive?.doubleOrNull ?: 1.0, o["volume"]?.jsonPrimitive?.doubleOrNull ?: 1.0,
             o["from"]?.jsonPrimitive?.doubleOrNull ?: 0.0, o["total"]?.jsonPrimitive?.doubleOrNull ?: 0.0, o["original"]?.jsonPrimitive?.contentOrNull.orEmpty(), o["effects"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-            lane = o["lane"]?.jsonPrimitive?.intOrNull ?: 0, fadeIn = o["fadeIn"]?.jsonPrimitive?.doubleOrNull ?: 0.0, fadeOut = o["fadeOut"]?.jsonPrimitive?.doubleOrNull ?: 0.0, fade = o["fade"]?.jsonPrimitive?.intOrNull ?: 0, muted = o["mute"]?.jsonPrimitive?.booleanOrNull == true, locked = o["lock"] != null, sound = o["sound"]?.jsonPrimitive?.contentOrNull.orEmpty())
+            lane = o["lane"]?.jsonPrimitive?.intOrNull ?: 0, fadeIn = o["fadeIn"]?.jsonPrimitive?.doubleOrNull ?: 0.0, fadeOut = o["fadeOut"]?.jsonPrimitive?.doubleOrNull ?: 0.0, fade = o["fade"]?.jsonPrimitive?.intOrNull ?: 0, muted = o["mute"]?.jsonPrimitive?.booleanOrNull == true, locked = o["lock"] != null, sound = o["sound"]?.jsonPrimitive?.contentOrNull.orEmpty(), beats = o["beats"]?.jsonPrimitive?.contentOrNull.orEmpty())
     }, canvas = (extra["canvas"] as? JsonPrimitive)?.contentOrNull.orEmpty(), export = (extra["export"] as? JsonPrimitive)?.contentOrNull.orEmpty(), linked = extra["unlinked"] == null,
     markers = (extra["markers"] as? JsonPrimitive)?.contentOrNull.orEmpty().split(',').mapNotNull { it.toDoubleOrNull() },
     videoLocked = extra["videoLock"] != null, limiter = extra["limiter"] != null, hiddenRows = (extra["hiddenRows"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
@@ -51,6 +52,11 @@ fun Reel.toTimeline() = Timeline(format, music, scenes.map { s ->
     fx = (extra["fx"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->
         fun num(k: String, d: Double) = (o[k] as? JsonPrimitive)?.doubleOrNull ?: d
         (o["id"] as? JsonPrimitive)?.contentOrNull?.takeIf { it in FxTrack.IDS }?.let { Fx(it, num("start", 0.0), num("duration", 3.0), num("strength", 1.0).coerceIn(0.0, 1.0), (o["all"] as? JsonPrimitive)?.booleanOrNull == true) }
+    },
+    words = (extra["words"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.map { o ->
+        fun num(k: String, d: Double) = (o[k] as? JsonPrimitive)?.doubleOrNull ?: d
+        fun str(k: String, d: String) = (o[k] as? JsonPrimitive)?.contentOrNull ?: d
+        TextBlock(TextItem(str("text", ""), str("color", "white"), str("anim", "zin"), num("size", 110.0).toInt(), look = str("look", "")), num("start", 0.0), num("duration", 3.0), num("lane", 0.0).toInt())
     },
     cams = (extra["cams"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it } }.toMap(),
     shelf = (extra["shelf"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap())
@@ -62,10 +68,11 @@ fun Timeline.toReel(): Reel {
     }, (meta?.fields ?: emptyMap()) - OWN + (if (linked) emptyMap() else mapOf("unlinked" to JsonPrimitive("1"))) +
         (if (markers.isEmpty()) emptyMap() else mapOf("markers" to JsonPrimitive(markers.joinToString(",")))) + (if (videoLocked) mapOf("videoLock" to JsonPrimitive("1")) else emptyMap()) + (if (limiter) mapOf("limiter" to JsonPrimitive("1")) else emptyMap()) + (if (hiddenRows.isEmpty()) emptyMap() else mapOf("hiddenRows" to JsonPrimitive(hiddenRows))) +
         (if (fx.isEmpty()) emptyMap() else mapOf("fx" to JsonArray(fx.map { f -> JsonObject(mapOf("id" to JsonPrimitive(f.id), "start" to JsonPrimitive(f.start), "duration" to JsonPrimitive(f.duration), "strength" to JsonPrimitive(f.strength), "all" to JsonPrimitive(f.all))) }))) +
+        (if (words.isEmpty()) emptyMap() else mapOf("words" to JsonArray(words.map { w -> JsonObject(mapOf("text" to JsonPrimitive(w.item.text), "color" to JsonPrimitive(w.item.color), "anim" to JsonPrimitive(w.item.anim), "size" to JsonPrimitive(w.item.size), "look" to JsonPrimitive(w.item.look), "start" to JsonPrimitive(w.start), "duration" to JsonPrimitive(w.duration), "lane" to JsonPrimitive(w.lane))) }))) +
         (if (cams.isEmpty()) emptyMap() else mapOf("cams" to JsonObject(cams.mapValues { JsonPrimitive(it.value) }))) +
         (if (shelf.isEmpty()) emptyMap() else mapOf("shelf" to JsonObject(shelf.mapValues { JsonPrimitive(it.value) }))) +
         (if (markerNames.isEmpty()) emptyMap() else mapOf("markerNames" to JsonObject(markerNames.mapValues { JsonPrimitive(it.value) }))) +
-        (if (names.isEmpty()) emptyMap() else mapOf("names" to JsonObject(names.mapValues { JsonPrimitive(it.value) }))) + (if (canvas.isNotEmpty()) mapOf("canvas" to JsonPrimitive(canvas)) else emptyMap()) + (if (export.isNotEmpty()) mapOf("export" to JsonPrimitive(export)) else emptyMap()), overlays.map { Picture(it.source, it.start, it.duration, it.x, it.y, it.width, fields(it.extra) + muteField(it.preMute) + lockField(it.locked), it.lane, it.hidden, it.opacity, it.filter, it.adjust, it.animIn, it.animOut, it.zoom, it.panX, it.panY, it.motion, it.from, it.total, it.speed, it.volume, it.original, it.effects, it.crop?.list().orEmpty(), it.chroma, it.fadeIn, it.fadeOut, it.curve, it.mask, it.keys, it.place, it.off, it.strength, it.preset, it.rest, it.blend, it.sound, it.animSeconds, it.remade, it.under) }, voices = JsonArray(voices.map { JsonObject(mapOf("audio" to JsonPrimitive(it.source), "start" to JsonPrimitive(it.start), "duration" to JsonPrimitive(it.duration), "volume" to JsonPrimitive(it.volume)) + (if (it.from > 0) mapOf("from" to JsonPrimitive(it.from)) else emptyMap()) + (if (it.total > 0) mapOf("total" to JsonPrimitive(it.total)) else emptyMap()) + (if (it.original.isNotEmpty()) mapOf("original" to JsonPrimitive(it.original)) else emptyMap()) + (if (it.effects.isNotEmpty()) mapOf("effects" to JsonPrimitive(it.effects)) else emptyMap()) + (if (it.lane > 0) mapOf("lane" to JsonPrimitive(it.lane)) else emptyMap()) + (if (it.fadeIn > 0) mapOf("fadeIn" to JsonPrimitive(it.fadeIn)) else emptyMap()) + (if (it.muted) mapOf("mute" to JsonPrimitive(true)) else emptyMap()) + lockField(it.locked) + soundFields(it.sound) + (if (it.fade > 0) mapOf("fade" to JsonPrimitive(it.fade)) else emptyMap()) + (if (it.fadeOut > 0) mapOf("fadeOut" to JsonPrimitive(it.fadeOut)) else emptyMap())) }).takeIf { voices.isNotEmpty() }, captions = captionsJson())
+        (if (names.isEmpty()) emptyMap() else mapOf("names" to JsonObject(names.mapValues { JsonPrimitive(it.value) }))) + (if (canvas.isNotEmpty()) mapOf("canvas" to JsonPrimitive(canvas)) else emptyMap()) + (if (export.isNotEmpty()) mapOf("export" to JsonPrimitive(export)) else emptyMap()), overlays.map { Picture(it.source, it.start, it.duration, it.x, it.y, it.width, fields(it.extra) + muteField(it.preMute) + lockField(it.locked), it.lane, it.hidden, it.opacity, it.filter, it.adjust, it.animIn, it.animOut, it.zoom, it.panX, it.panY, it.motion, it.from, it.total, it.speed, it.volume, it.original, it.effects, it.crop?.list().orEmpty(), it.chroma, it.fadeIn, it.fadeOut, it.curve, it.mask, it.keys, it.place, it.off, it.strength, it.preset, it.rest, it.blend, it.sound, it.animSeconds, it.remade, it.under) }, voices = JsonArray(voices.map { JsonObject(mapOf("audio" to JsonPrimitive(it.source), "start" to JsonPrimitive(it.start), "duration" to JsonPrimitive(it.duration), "volume" to JsonPrimitive(it.volume)) + (if (it.from > 0) mapOf("from" to JsonPrimitive(it.from)) else emptyMap()) + (if (it.total > 0) mapOf("total" to JsonPrimitive(it.total)) else emptyMap()) + (if (it.original.isNotEmpty()) mapOf("original" to JsonPrimitive(it.original)) else emptyMap()) + (if (it.effects.isNotEmpty()) mapOf("effects" to JsonPrimitive(it.effects)) else emptyMap()) + (if (it.lane > 0) mapOf("lane" to JsonPrimitive(it.lane)) else emptyMap()) + (if (it.fadeIn > 0) mapOf("fadeIn" to JsonPrimitive(it.fadeIn)) else emptyMap()) + (if (it.muted) mapOf("mute" to JsonPrimitive(true)) else emptyMap()) + lockField(it.locked) + soundFields(it.sound) + (if (it.beats.isNotEmpty()) mapOf("beats" to JsonPrimitive(it.beats)) else emptyMap()) + (if (it.fade > 0) mapOf("fade" to JsonPrimitive(it.fade)) else emptyMap()) + (if (it.fadeOut > 0) mapOf("fadeOut" to JsonPrimitive(it.fadeOut)) else emptyMap())) }).takeIf { voices.isNotEmpty() }, captions = captionsJson())
 }
 
 private fun JsonObject?.lines(): List<Caption> = (this?.get("lines") as? JsonArray).orEmpty().map {

@@ -1,6 +1,5 @@
 package com.jugnuclip.app.ui.components
 
-import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -49,9 +48,10 @@ fun AppDialog(
                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Brand.Ink, textAlign = TextAlign.Center)
                     if (message != null) Text(message, style = MaterialTheme.typography.bodyMedium, color = Brand.Muted, textAlign = TextAlign.Center)
                     content()
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                        DialogCancel(onDismiss, enabled = !busy)
                         Button(
-                            onConfirm, Modifier.weight(1f).height(48.dp), enabled = confirmEnabled && !busy, shape = RoundedCornerShape(99.dp),
+                            onConfirm, (if (isPhone) Modifier.widthIn(min = 120.dp).width(IntrinsicSize.Max) else Modifier.weight(1f)).height(48.dp), enabled = confirmEnabled && !busy, shape = RoundedCornerShape(99.dp),
                             contentPadding = PaddingValues(0.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                         ) {
                             Box(
@@ -59,13 +59,13 @@ fun AppDialog(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp, color = Brand.OnAccent)
-                                else Text(confirmText, color = if (confirmEnabled) Brand.OnAccent else Brand.Muted, fontWeight = FontWeight.Bold)
+                                else Text(confirmText, Modifier.padding(horizontal = 18.dp), maxLines = 1, color = if (confirmEnabled) Brand.OnAccent else Brand.Muted, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
             }
-            CloseCircle({ if (!busy) onDismiss() }, Modifier.align(Alignment.TopStart).padding(14.dp), enabled = !busy)
+            DialogX({ if (!busy) onDismiss() }, Modifier.align(Alignment.TopStart).padding(14.dp), enabled = !busy)
             Box(
                 Modifier.align(Alignment.TopCenter).offset(y = (-34).dp).size(68.dp).background(iconBrush, RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center,

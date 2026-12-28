@@ -148,7 +148,7 @@ private fun ColumnScope.BeatTab(host: TimelineHost, state: DeskState, run: DeskC
     }
     SwitchRow(s.prop(Prop.SHOW_DOTS), DeskLayout.beats) { DeskLayout.beats = it }
     SwitchRow(s.prop(Prop.SNAP_BEATS), DeskLayout.snap && DeskLayout.beats) { on -> DeskLayout.snap = on; if (on) DeskLayout.beats = true }
-    val cuts = Beats.onTimeline(v, BeatCache.of(song))
+    val cuts = Beats.onTimeline(v, BeatCache.of(song, v))
     OutlineButton(s.prop(Prop.CUT_BEATS), icon = Icon.Cut) {
         val next = cuts.fold(run.now()) { t, at -> TimelineModel.split(t, at) }
         if (next != run.now()) run.edit(next) else run.say(s.prop(Prop.NO_BEATS))

@@ -14,7 +14,7 @@ class PhoneSoundTest {
     private val two = Timeline(clips = listOf(Clip("a.mp4", duration = 1.0, motion = "none"), Clip("b.mp4", duration = 5.0, motion = "none")))
 
     /** Doosri clip chuno, samooh kholo, tool dabao. */
-    private fun Desk.pick(name: String) { click(320f, 744f); tool(name) }
+    private fun Desk.pick(name: String) { click(320f, mainY); tool(name) }
 
     private val Desk.second get() = now.clips[1]
     private val Desk.steps get() = history.past.size
@@ -83,13 +83,14 @@ class PhoneSoundTest {
         pick("Speed"); save("m4-speed")
         tap("2x", last = true)   // naap par bhi yahi likha hai
         check("2x", second.speed == 2.0 && second.duration == 2.5, "${second.speed} ${second.duration}")
-        tap("Smooth slow motion"); wait(300); check("tez me nahi banta", second.source == "b.mp4", second.source)
+        tap("Better quality"); wait(300); check("tez me nahi banta", second.source == "b.mp4", second.source)
         tap("0.5x", last = true); check("dheemi", second.speed == .5 && second.duration == 10.0, second.duration)
-        tap("Smooth slow motion"); wait(500); save("m4-smooth")
+        tap("Better quality"); wait(500); save("m4-smooth")
         check("naye frame", Remake.has(second.remade, Remake.SMOOTH) && second.source != "b.mp4", second)
         tap("Keep pitch"); check("pitch se smooth nahi hata", Remake.has(second.remade, Remake.SMOOTH) && SoundTune.parse(second.sound).tape, second)
         check("ek hi undo", steps == 1, steps)
-        tap("Smooth slow motion"); wait(300); check("wapas asli", second.source == "b.mp4" && second.speed == .5, second)
+        tap("Faster"); wait(500); check("Faster: asli se dobara", second.remade.lines().single().startsWith("smooth:60:fast|") && second.source != "b.mp4", second.remade)
+        tap("Off"); wait(300); check("wapas asli", second.source == "b.mp4" && second.speed == .5, second)
         tap("Preset"); wait(200); save("m4-preset"); tap("Montage"); wait(300); check("montage", second.curve == "montage", second.curve)
         tap("Curve"); wait(200); save("m4-curve")
         tap("Done"); check("ek undo", steps == 1, steps)

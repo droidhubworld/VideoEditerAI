@@ -52,6 +52,26 @@ class ReelAdapterTest {
         assertEquals("x", back.overlays[0].under)
     }
 
+    /** Phone ka "Step by step" template, aur brush wale mask ka nishaan: file me jaakar wapas aayein. */
+    @Test fun stepByStepSurvivesRoundTrip() {
+        val base = Reel.parse(json).toTimeline(); val photo = base.clips[0].copy(source = "/v/a.jpg", duration = 3.0, chroma = "cut:c0000000a")
+        val back = Reel.parse(com.jugnuclip.app.ui.screens.stepByStep(base.copy(clips = listOf(photo, photo))).toReel().toJson()).toTimeline()
+        assertEquals(listOf("stepstrip", "wavestrip"), back.clips.map { it.animIn }); assertEquals(listOf(5.0, 5.0), back.clips.map { it.duration })
+        assertEquals(2.5, back.clips[0].animSeconds); assertEquals("cut:c0000000a", back.clips[0].chroma)
+    }
+
+    /** Trending edits: jo editor me saja wahi file se wapas khule (tukde, mask, effect, shabd). */
+    @Test fun looksSurviveRoundTrip() {
+        val pieces = List(3) { org.droidhubworld.timeline.model.Collage.Piece(org.droidhubworld.timeline.model.Clip("/v/$it.jpg", duration = 3.0, motion = "none"), 9f / 16) }
+        for (look in org.droidhubworld.timeline.model.Looks.ALL) {
+            val t = org.droidhubworld.timeline.model.Looks.build(look.id, pieces, "Shabd"); val back = Reel.parse(t.toReel().toJson()).toTimeline()
+            fun o(x: org.droidhubworld.timeline.model.Timeline) = x.overlays.map { listOf(it.source, it.start, it.duration, it.mask, it.filter, it.animIn, it.animSeconds, it.blend, it.keys, it.crop, it.lane) }
+            assertEquals(o(t), o(back), look.id); assertEquals(t.fx, back.fx, look.id); assertEquals(t.words.map { it.item.text to it.duration }, back.words.map { it.item.text to it.duration }, look.id)
+            assertEquals(t.clips.map { listOf(it.duration, it.mask, it.transition, it.motion, it.adjust) }, back.clips.map { listOf(it.duration, it.mask, it.transition, it.motion, it.adjust) }, look.id)
+        }
+        assertEquals(org.droidhubworld.timeline.model.Looks.ALL.size, org.droidhubworld.timeline.model.Looks.ALL.map { com.jugnuclip.app.templates.lookName(it.id).name }.distinct().size)
+    }
+
     @Test fun mutedVoiceSurvivesRoundTrip() {
         val t = Reel.parse(json).toTimeline().let { it.copy(voices = listOf(org.droidhubworld.timeline.model.Voice("/v/a.m4a", 0.0, 2.0, 0.8, muted = true), org.droidhubworld.timeline.model.Voice("/v/b.m4a", 2.0, 1.0))) }
         val back = Reel.parse(t.toReel().toJson()).toTimeline()
@@ -163,5 +183,16 @@ class ReelAdapterTest {
         val fx = listOf(org.droidhubworld.timeline.model.Fx("vhs", 1.0, 2.5, .6, true), org.droidhubworld.timeline.model.Fx("in", 0.0, 1.0))
         val t = Reel(scenes = listOf(Scene("a.mp4", duration = 4.0))).toTimeline()
         assertEquals(fx, Reel.parse(t.copy(fx = fx).toReel().toJson()).toTimeline().fx); assertFalse("\"fx\"" in t.toReel().toJson())
+    }
+
+    /** Text ki apni patti (samay, patti, roop) aur ant ke baad wala kaala hissa file me bache; khali ho to file me naam bhi nahi. */
+    @Test fun wordsSurviveTheFile() {
+        val t = Reel(scenes = listOf(Scene("a.mp4", duration = 4.0))).toTimeline()
+        val item = TextItem("Namaste", "#FFD60A", "pop", 90, look = "p=0.3:0.2;z=1")
+        val words = listOf(TextBlock(item, 0.5, 2.0, 0), TextBlock(item.copy(text = "Dosto"), 3.0, 3.5, 1))
+        val long = Ending.fit(t.copy(words = words), "/p/${Ending.FILE}")
+        val back = Reel.parse(long.toReel().toJson()).toTimeline()
+        assertEquals(words, back.words); assertEquals(6.5, back.totalSeconds, 1e-6); assertEquals(1, back.clips.count { Ending.isBlank(it.source) })
+        assertFalse("\"words\"" in t.toReel().toJson())
     }
 }

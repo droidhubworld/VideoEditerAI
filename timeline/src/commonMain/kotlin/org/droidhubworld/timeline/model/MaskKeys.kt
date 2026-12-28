@@ -25,6 +25,9 @@ object MaskKeys {
     private fun write(base: Mask, list: List<At>) = base.write() + if (list.isEmpty()) "" else "|" + list.sortedBy { it.t }.joinToString(";") {
         val m = it.mask; (listOf(it.t, m.x, m.y, m.w, m.h, m.turn, m.feather, m.round).map(::r) + it.ease).joinToString(",") }
 
+    /** Ek aur keyframe, jaisa diya waisa (paas wale se milaye bina). */
+    fun add(mask: String, t: Double, value: Mask, ease: String = "") = Mask.parse(mask)?.let { write(it, parse(mask) + At(t, value, ease)) } ?: mask
+
     /** Is pal ka mask. */
     fun at(mask: String, t: Double): Mask? {
         val list = parse(mask)

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.Icon
@@ -22,8 +23,8 @@ import org.droidhubworld.timeline.ui.mobile.Mo
 internal fun TrackHeads(desk: TrackDesk, rows: TrackRows, timeline: Timeline, lift: LaneLift) {
     fun commit(change: (Timeline) -> Timeline) = desk.calls.commit(change(desk.timeline))
     Box(Modifier.width(HEADS.dp).fillMaxHeight().background(Mo.Bg))
-    if (rows.wordRow) TrackHead(rows.yOf(rows.textTop(0)), AUDIO, Icon.Letter, eye = (Rows.TEXT in timeline.hiddenRows) to { commit { it.toggleRow(Rows.TEXT) } })
-    if (rows.said) TrackHead(rows.yOf(rows.textTop(if (rows.wordRow) 1 else 0)), AUDIO, Icon.Captions, eye = (Rows.CAPTIONS in timeline.hiddenRows) to { commit { it.toggleRow(Rows.CAPTIONS) } })
+    for (row in 0 until rows.textRows) TrackHead(rows.yOf(rows.textTop(row)), AUDIO, Icon.Letter, eye = (Rows.TEXT in timeline.hiddenRows) to { commit { it.toggleRow(Rows.TEXT) } })
+    if (rows.said) TrackHead(rows.yOf(rows.textTop(rows.textRows)), AUDIO, Icon.Captions, eye = (Rows.CAPTIONS in timeline.hiddenRows) to { commit { it.toggleRow(Rows.CAPTIONS) } })
     for (row in 0 until rows.fxRows) TrackHead(rows.yOf(rows.fxTop(row)), AUDIO, Icon.Sparkle)
     if (rows.count == 0) TrackHead(rows.yOf(rows.laneTop(0)), AUDIO, Icon.Pip)
     for (lane in 0 until rows.count) key("head" + rows.lanes.indexOf(lane)) { LaneHead(desk, rows, timeline, lift, lane) }
@@ -58,10 +59,13 @@ private fun LaneHead(desk: TrackDesk, rows: TrackRows, timeline: Timeline, lift:
 /** Video patti ka sthir khana. */
 @Composable
 internal fun VideoHead(desk: TrackDesk, timeline: Timeline, videoY: Float) {
-    Box(Modifier.offset(y = videoY.dp).width(HEADS.dp).height(VIDEO.dp).background(Mo.Bg))
+    Box(Modifier.offset(y = videoY.dp).width(HEADS.dp).height(VIDEO.dp).semantics { set(MainTrack, Unit) }.background(Mo.Bg))
     val videos = timeline.clips.filter { video(it.source) }
     val silent = videos.all { it.volume <= 0.0 }
     TrackHead(videoY, VIDEO, Icon.Film, eye = (Rows.VIDEO in timeline.hiddenRows) to { desk.calls.commit(desk.timeline.toggleRow(Rows.VIDEO)) }, sound = if (videos.isEmpty()) null else silent to {
         desk.timeline.let { t -> desk.calls.commit(t.copy(clips = t.clips.map { c -> if (video(c.source)) c.hush(!silent) else c })) }
     })
 }
+
+/** Test isse main video ki patti dhoondhte hain (uski unchai pattiyon ki ginti se badalti hai). */
+internal val MainTrack = androidx.compose.ui.semantics.SemanticsPropertyKey<Unit>("MainTrack")

@@ -24,6 +24,7 @@ import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.host.prop
 import org.droidhubworld.timeline.model.Clip
 import org.droidhubworld.timeline.model.SpeedCurve
+import org.droidhubworld.timeline.model.Velocity
 import org.droidhubworld.timeline.ui.*
 import kotlin.math.roundToInt
 
@@ -37,10 +38,16 @@ private val CHIPS = listOf("montage", "hero", "bullet", "jumpcut", "flashin", "h
 @Composable
 internal fun PhoneSpeedSheet(
     speed: Double, curve: String, seconds: Double, now: Double, all: Boolean, onAll: (Boolean) -> Unit,
-    tape: Boolean, onTape: (Boolean) -> Unit, smooth: Boolean, onSmooth: () -> Unit, onSpeed: (Double) -> Unit, onCurve: (String) -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
+    tape: Boolean, onTape: (Boolean) -> Unit, smooth: Int, onSmooth: (Int) -> Unit, onSpeed: (Double) -> Unit, onCurve: (String) -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
+    /** Mukhya patti ki clip: Velocity (overlay par patti ke effect nahi lagte). */
+    velocity: Boolean = false,
+    /** Playhead clip me kahan (0..1). `onBig` = Curve khula: poori timeline jitna bada popup. */
+    head: Double = 0.0, onBig: (Boolean) -> Unit = {},
 ) {
     val s = LocalEditorLabels.current
-    var tab by remember { mutableStateOf(if (curve.isEmpty()) 0 else 1) }
+    var tab by remember { mutableStateOf(if (curve.isEmpty()) 0 else if (velocity && Velocity.of(curve) != null) 3 else 1) }
+    val speeds = s.prop(Prop.VELOCITY_NAMES).split(',')
+    LaunchedEffect(tab) { onBig(tab == 2) }
     fun short(v: Double) = "${v}x".replace(".0x", "x")
     ToolSheet(s.speedLabel.replace('\n', ' '), onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
         Column(Modifier.fillMaxWidth().weight(1f)) {
@@ -60,17 +67,38 @@ internal fun PhoneSpeedSheet(
                         }
                     }
                 }
-                else -> Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) { CurveEditor(curve, onCurve, ink = Mo.Pick, back = PaneFill, high = 104.dp) }
+                3 -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val picked = Velocity.of(curve)
+                    (listOf<Velocity.Kind?>(null) + Velocity.KINDS).forEachIndexed { k, kind ->
+                        val on = kind == picked; val ink = if (on) Mo.Pick else Color.White; val shape = RoundedCornerShape(10.dp)
+                        Column(Modifier.width(72.dp).clickable(interactionSource = null, indication = null) { onCurve(kind?.curve.orEmpty()) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(72.dp, 48.dp).clip(shape).background(PaneFill).border(if (on) 2.dp else 0.dp, if (on) Mo.Pick else Color.Transparent, shape), contentAlignment = Alignment.Center) {
+                                if (kind == null) NoneMark() else {
+                                    kind.hits.forEach { (u, _) -> Box(Modifier.align(androidx.compose.ui.BiasAlignment(u.toFloat() * 2 - 1, 0f)).width(4.dp).fillMaxHeight().background(Mo.Pick.copy(alpha = .45f))) }   // jhatka yahan
+                                    CurvePicture(kind.curve, ink, Modifier.fillMaxSize())
+                                }
+                            }
+                            Text(if (kind == null) s.keyNone else speeds.getOrElse(k) { kind.id }, Modifier.padding(top = 4.dp), color = if (on) Mo.Pick else Mo.Sub, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                else -> PaceGraph(curve, onCurve, seconds, now, head)
             }
-            if (tab < 2) {
-                Text("${s.durationShort}: ${(seconds * 10).roundToInt() / 10.0}s  →  ${(now * 10).roundToInt() / 10.0}s", Modifier.fillMaxWidth().padding(vertical = 2.dp), color = Mo.Sub, fontSize = 11.sp, lineHeight = 14.sp, textAlign = TextAlign.Center)
+            run {
+                if (tab != 2) Text("${s.durationShort}: ${(seconds * 10).roundToInt() / 10.0}s  →  ${(now * 10).roundToInt() / 10.0}s", Modifier.fillMaxWidth().padding(vertical = 2.dp), color = Mo.Sub, fontSize = 11.sp, lineHeight = 14.sp, textAlign = TextAlign.Center)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SheetPill(s.prop(Prop.SMOOTH), onSmooth, on = smooth)
+                    // band / jaldi / behtar: ek hi tap (reference: "Smooth: Better quality")
+                    Row(Modifier.clip(RoundedCornerShape(18.dp)).border(1.dp, Line, RoundedCornerShape(18.dp)).padding(start = 10.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val names = s.prop(Prop.SMOOTH_NAMES).split(',')
+                        Text(names[0], Modifier.padding(end = 4.dp), color = Mo.Sub, fontSize = 12.sp, maxLines = 1)
+                        names.drop(1).forEachIndexed { k, name -> Text(name, Modifier.padding(vertical = 2.dp).clip(RoundedCornerShape(16.dp)).background(if (k == smooth) (if (k == 0) PaneFill else Mo.Pick) else Color.Transparent).clickable { onSmooth(k) }.padding(horizontal = 7.dp, vertical = 6.dp),
+                            color = if (k == smooth && k > 0) Color.Black else Mo.Text, fontSize = 12.sp, maxLines = 1) }
+                    }
                     SheetPill(s.prop(Prop.PHONE_KEEP_PITCH), { onTape(!tape) }, on = !tape)
                 }
             }
         }
-        PopupTabs(listOf(s.speedNormal, s.prop(Prop.PHONE_PRESET), s.speedCurve), tab, { tab = it }, s.reset, { if (tab == 0) onSpeed(1.0) else onCurve("") })
+        PopupTabs(listOf(s.speedNormal, s.prop(Prop.PHONE_PRESET), s.speedCurve) + if (velocity) speeds.take(1) else emptyList(), tab, { tab = it }, s.reset, { if (tab == 0) onSpeed(1.0) else onCurve("") })
     }
 }
 

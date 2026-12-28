@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import com.jugnuclip.app.engine.Engine
 import com.jugnuclip.app.ui.components.*
-import org.droidhubworld.timeline.ui.CloseCircle
 import com.jugnuclip.app.i18n.Lang
 import com.jugnuclip.app.i18n.LocalLanguage
 import com.jugnuclip.app.i18n.LocalStrings
@@ -67,7 +66,7 @@ fun LoginScreen(engine: Engine, onClose: () -> Unit, onLoggedIn: () -> Unit) {
 
     com.jugnuclip.app.SystemBackHandler(enabled = true, onBack = onClose)
     AppBackground {
-        CloseCircle(onClose, Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp))
+        DialogX(onClose, Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp))
         Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Lang.entries.forEach { l -> Chip3D(language.lang == l, { language.lang = l }, { Text(l.label) }) }
         }
@@ -112,5 +111,7 @@ fun LoginScreen(engine: Engine, onClose: () -> Unit, onLoggedIn: () -> Unit) {
                 }
             }
         }
+        // poora parda: band karne ka button neeche (phone)
+        Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) { DialogCancel(onClose, LocalStrings.current.job.close) }
     }
 }

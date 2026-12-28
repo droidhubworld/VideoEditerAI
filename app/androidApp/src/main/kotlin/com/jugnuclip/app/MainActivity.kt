@@ -188,6 +188,45 @@ class MainActivity : ComponentActivity() {
             micAsk.launch(permission)
             done.await()
         }
+        var songDone: CompletableDeferred<Boolean>? = null
+        val songAsk = registerForActivityResult(ActivityResultContracts.RequestPermission()) { songDone?.complete(it) }
+        com.jugnuclip.app.timeline.MultiPick.songs = songs@{ ask ->
+            val need = com.jugnuclip.app.storage.PhoneSongs.PERMISSION
+            if (checkSelfPermission(need) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                if (!ask) return@songs null
+                val done = CompletableDeferred<Boolean>().also { songDone?.complete(false); songDone = it }
+                withContext(Dispatchers.Main) { songAsk.launch(need) }
+                if (!done.await()) return@songs null
+            }
+            withContext(Dispatchers.IO) { com.jugnuclip.app.storage.PhoneSongs.list(applicationContext) }
+        }
+        // sirf sunna ho to copy nahi: player seedha phone wali file chalata hai
+        com.jugnuclip.app.timeline.MultiPick.takeSong = { song, dest ->
+            if (dest == null) song.id else withContext(Dispatchers.IO) { com.jugnuclip.app.storage.PhoneSongs.copy(applicationContext, song, java.io.File(dest)) }
+        }
+        com.jugnuclip.app.timeline.MultiPick.hear = { path, onEnd ->
+            runCatching {
+                val p = android.media.MediaPlayer()
+                var open = true
+                fun close() { if (open) { open = false; runCatching { p.release() } } }
+                if (path.startsWith("content:")) p.setDataSource(this, android.net.Uri.parse(path)) else p.setDataSource(path)
+                p.setOnPreparedListener { if (open) it.start() }
+                p.setOnCompletionListener { close(); onEnd() }
+                p.setOnErrorListener { _, _, _ -> close(); onEnd(); true }
+                p.prepareAsync();
+                { close() }
+            }.onFailure { android.util.Log.w("Hear", path, it) }.getOrNull()
+        }
+        com.jugnuclip.app.timeline.MultiPick.blank = blank@{ path ->
+            val f = paths.safe(path) ?: return@blank false
+            f.length() > 0 || runCatching {
+                f.parentFile?.mkdirs(); val b = android.graphics.Bitmap.createBitmap(108, 192, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(android.graphics.Color.BLACK)
+                f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }; b.recycle(); true
+            }.getOrDefault(false)
+        }
+        com.jugnuclip.app.timeline.MultiPick.write = { path, bytes ->
+            withContext(Dispatchers.IO) { runCatching { val f = paths.safe(path) ?: return@runCatching false; f.parentFile?.mkdirs(); f.writeBytes(bytes); true }.getOrDefault(false) }
+        }
         suspend fun choose(kinds: Array<String>): List<android.net.Uri> {
             val d = kotlinx.coroutines.CompletableDeferred<List<android.net.Uri>>().also { mediaDone?.complete(emptyList()); mediaDone = it }
             withContext(Dispatchers.Main) { media.launch(kinds) }

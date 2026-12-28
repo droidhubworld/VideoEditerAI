@@ -38,8 +38,10 @@ internal fun RulerPick(list: List<RulerValue>, start: String = "") {
 @Composable
 internal fun PopupTabs(names: List<String>, picked: Int, onPick: (Int) -> Unit, reset: String?, onReset: () -> Unit, more: @Composable RowScope.() -> Unit = {}) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        names.forEachIndexed { i, name -> PaneChip(name, i == picked) { onPick(i) } }
-        more()
-        Spacer(Modifier.weight(1f))
+        // naam lambe hon to chips khisakte hain, Reset hamesha dikhta hai
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            names.forEachIndexed { i, name -> PaneChip(name, i == picked) { onPick(i) } }
+            more()
+        }
         if (reset != null) SheetPill("↺  $reset", onReset)
     }

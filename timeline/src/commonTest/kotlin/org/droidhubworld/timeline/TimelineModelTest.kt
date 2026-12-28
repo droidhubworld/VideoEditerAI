@@ -47,4 +47,15 @@ class TimelineModelTest {
         val h = History(timeline).push(TimelineModel.delete(timeline, 0))
         assertTrue(h.dirty); assertEquals(timeline, h.undo().present); assertFalse(h.undo().dirty); assertEquals(h.present, h.undo().redo().present)
     }
+
+    /** Popup khula, badlav hua, autosave ne likh diya, phir ✕: file me radd kiya hua hai, isliye "badla hua" dikhna chahiye. */
+    @Test fun cancelAfterAutosaveIsDirty() {
+        val opened = History(Timeline(clips = listOf(Clip("a.mp4"))))
+        val changed = opened.push(opened.present.copy(canvas = "#FFFFFF"))
+        val onDisk = changed.copy(saved = changed.present)   // autosave
+        assertFalse(onDisk.dirty)
+        val cancelled = opened.after(onDisk)
+        assertEquals(opened.present, cancelled.present); assertTrue(cancelled.dirty)
+        assertFalse(changed.after(onDisk).dirty)             // wahi halat dobara: likhne ko kuchh nahi
+    }
 }

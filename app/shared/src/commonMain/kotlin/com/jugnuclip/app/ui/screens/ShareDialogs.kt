@@ -1,8 +1,9 @@
 package com.jugnuclip.app.ui.screens
 
+import com.jugnuclip.app.ui.components.DialogCancel
+import com.jugnuclip.app.ui.components.DialogX
 import com.jugnuclip.app.ui.components.sizeText
 import androidx.compose.ui.Alignment
-import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,7 +34,7 @@ fun SendModelsDialog(onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose); Text("📤  " + tr("Send tools to another phone", "दूसरे फ़ोन को औज़ार भेजो", "दूसरे phone को tools भेजो"), style = MaterialTheme.typography.titleLarge) }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { DialogX(onClose); Text("📤  " + tr("Send tools to another phone", "दूसरे फ़ोन को औज़ार भेजो", "दूसरे phone को tools भेजो"), style = MaterialTheme.typography.titleLarge) }
                 val s = session
                 when {
                     failed != null -> Text(failed!!)
@@ -66,7 +67,7 @@ fun ReceiveModelsDialog(onClose: () -> Unit) {
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose, enabled = !busy); Text("📥  " + tr("Receive tools from another phone", "दूसरे फ़ोन से औज़ार लो", "दूसरे phone से tools लो"), style = MaterialTheme.typography.titleLarge) }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { DialogX(onClose, enabled = !busy); Text("📥  " + tr("Receive tools from another phone", "दूसरे फ़ोन से औज़ार लो", "दूसरे phone से tools लो"), style = MaterialTheme.typography.titleLarge) }
                 Text(tr("On the other phone open More → Send tools, then type what it shows. Both phones on the same Wi-Fi.", "दूसरे फ़ोन में और → औज़ार भेजो खोलो, फिर जो दिखे वह यहाँ भरो। दोनों फ़ोन एक ही Wi-Fi पर।", "दूसरे phone में More → Send tools खोलो, फिर जो दिखे वह यहाँ भरो। दोनों phone एक ही Wi-Fi पर।"), style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(address, { address = it.trim() }, label = { Text(tr("Address (like 192.168.1.5:40123)", "पता (जैसे 192.168.1.5:40123)", "Address (जैसे 192.168.1.5:40123)")) }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text(tr("6-digit code", "6 अंकों का कोड", "6 digit code")) }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
@@ -76,6 +77,7 @@ fun ReceiveModelsDialog(onClose: () -> Unit) {
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(androidx.compose.ui.Alignment.End)) {
+                    DialogCancel(onClose, enabled = !busy)
                     Button(enabled = !busy && address.isNotBlank() && code.length == 6, onClick = {
                         busy = true; error = null; progress = null
                         scope.launch {

@@ -9,6 +9,7 @@ import org.droidhubworld.timeline.model.Rest
 import org.droidhubworld.timeline.model.SoundTune
 import org.droidhubworld.timeline.model.SpeedCurve
 import org.droidhubworld.timeline.model.Filters
+import org.droidhubworld.timeline.model.Hsl
 import kotlinx.serialization.json.*
 
 /**
@@ -57,10 +58,10 @@ data class Scene(
     val sound: String = "", val animSeconds: Double = 0.5, val transitionAt: String = "", val lut: String = "", val remade: String = "", val follow: String = "", val under: String = "",
 ) {
     /** makereel.py ke liye taiyar ganit, taki wahan alag table na ho. */
-    private fun look() = takeIf { adjust.any { it.value != 0.0 } }?.let {
+    private fun look() = takeIf { adjust.any { it.value != 0.0 } || Filters.made(filter) }?.let {
         val (black, white, gain) = Filters.tone(adjust)
-        JsonObject(mapOf("matrix" to JsonArray(Filters.grade(filter, adjust).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain)) +
-            Adjust.DETAIL.associateWith { JsonPrimitive(adjust[it] ?: 0.0) })
+        JsonObject(mapOf("matrix" to JsonArray(Filters.grade(filter, adjust).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain), "add" to JsonArray(Filters.shift(filter, adjust).map { JsonPrimitive(it) })) +
+            Adjust.lit(adjust).let { lit -> (Adjust.DETAIL - "brilliance").associateWith { JsonPrimitive(lit[it] ?: 0.0) } } + listOfNotNull(Hsl.numbers(adjust)?.let { n -> "hsl" to JsonArray(n.map { JsonPrimitive(it) }) }))
     }
 
     fun toJson() = whenOff(off, rest, extra + mapOf(
@@ -164,9 +165,9 @@ data class Picture(
     val strength: Double = 1.0, val preset: String = "", val rest: String = "", val blend: String = "", val sound: String = "", val animSeconds: Double = 0.5, val remade: String = "", val under: String = "",
 ) {
     /** Desktop ke renderer ke liye Adjust ka hisaab (scene ke `look` jaisa). */
-    private fun look() = takeIf { adjust.any { it.value != 0.0 } }?.let {
+    private fun look() = takeIf { adjust.any { it.value != 0.0 } || Filters.made(filter) }?.let {
         val (black, white, gain) = Filters.tone(adjust)
-        JsonObject(mapOf("matrix" to JsonArray(Filters.grade(filter, adjust).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain)))
+        JsonObject(mapOf("matrix" to JsonArray(Filters.grade(filter, adjust).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain), "add" to JsonArray(Filters.shift(filter, adjust).map { JsonPrimitive(it) })))
     }
 
     fun toJson() = whenOff(off, rest, extra + mapOf(

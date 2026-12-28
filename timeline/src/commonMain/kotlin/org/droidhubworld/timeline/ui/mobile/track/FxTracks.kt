@@ -31,7 +31,7 @@ private val Fill = Color(0xFF5B45E0); private val Line = Color(0xFF8F7BFF)
 @Composable
 internal fun FxTracks(desk: TrackDesk, geo: TrackGeo, rows: TrackRows) {
     // chuna hua (naya joda) saamne aaye
-    LaunchedEffect(desk.fxPick, rows.shown.fx.size) {
+    LaunchedEffect(desk.fxPick, rows.shown.fx.size, rows.region) {
         val top = rows.fxTop(rows.fxRow.getOrNull(desk.fxPick) ?: return@LaunchedEffect)
         if (top - desk.vscroll > rows.region - TOP_GAP) desk.vscroll = top - rows.region + TOP_GAP
     }

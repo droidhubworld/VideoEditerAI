@@ -140,7 +140,7 @@ fun TimelineEditor(
             SideEffect { deskOpen = desktop }
             if (maxWidth < 600.dp || desktop) {
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides if (shrink == 1f) density else Density(density.density * shrink, density.fontScale)) { EditorCore(EditorArgs(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
+                CompositionLocalProvider(LocalPhoneLook provides !desktop, LocalDensity provides if (shrink == 1f) density else Density(density.density * shrink, density.fontScale)) { EditorCore(EditorArgs(host, h, onHistory, at, picked.takeIf { it in timeline.clips.indices } ?: -1, zoom, playing, canExport, preview,
                     onZoom = { zoom = it }, onSeek = ::seek, onPicked = { picked = it },
                     onSelect = { i -> overlayPick = -1; picked = if (i == picked) -1 else i; if (picked >= 0) { if (desktop) select(picked) else { playing = false; live = null } } }, onPlay = ::togglePlay, onExport = onExport,
                     onBack = onBack, onSave = onSave, onNew = onNew, autoSave = autoSave, onAutoSave = onAutoSave,

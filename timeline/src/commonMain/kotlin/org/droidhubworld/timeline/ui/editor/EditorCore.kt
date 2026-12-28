@@ -112,7 +112,9 @@ internal fun EditorCore(args: EditorArgs) {
     var before by remember { mutableStateOf<History?>(null) }   // sheet khulte waqt ki halat
     var panelFor by remember { mutableStateOf(-1) }   // sheet kis clip ke liye khuli
     var full by remember { mutableStateOf(false) }
-    fun edit(r: Timeline) = onHistory(current.push(r))
+    /** Phone: overlay ya text ant se aage gaya ho to peechhe khali hissa (`Ending`), zaroorat na rahe to hatao. */
+    fun ended(r: Timeline) = if (wide) r else Ending.fit(r, if (r.overlays.isEmpty() && r.words.isEmpty()) null else host.blankPicture())
+    fun edit(r: Timeline) = onHistory(current.push(ended(r)))
     var pickPicture by remember { mutableStateOf<Int?>(null) }   // dialog: -1 = nayi, warna kis overlay ki tasveer badalni
     // overlay: tasveer ya video; `length` video ki lambai (0 = tasveer / pata nahi)
     fun place(source: String, replace: Int, length: Double = 0.0) {
@@ -403,11 +405,15 @@ internal fun EditorCore(args: EditorArgs) {
     }
     /** Speed ki sheet khuli hai aur isi beech smooth file ban gayi (ya hati): `now` par hi aage badho. */
     fun <T : Any> paced(base: T, now: T?, remade: (T) -> String) = if (now != null && remade(now) != remade(base)) now else base
-    fun smoothPace() {
+    /** Smooth: 0 = band, 1 = Faster, 2 = Better quality. */
+    fun smoothPace(level: Int) {
         val (kind, i, base) = tools.pace ?: return
-        val speed = if (kind == 1) current.present.overlays.getOrNull(i)?.speed else current.present.clips.getOrNull(i)?.speed
+        val over = kind == 1
+        val speed = (if (over) current.present.overlays.getOrNull(i)?.speed else current.present.clips.getOrNull(i)?.speed) ?: return
+        val now = Remake.smoothness((if (over) current.present.overlays[i].remade else current.present.clips[i].remade))
+        if (level == now) return
         if (playing) onPlay()
-        remaker.toggle(Remake.SMOOTH, Remake.smooth(speed ?: return), kind == 1, i, { current.present }) { pushNow(base.push(it)) }
+        remaker.toggle(Remake.SMOOTH, Remake.smooth(speed, level == 1), over, i, { current.present }, { pushNow(base.push(it)) }, swap = level > 0)
     }
     val paceBook = remember { PaceBook() }
     fun setOverlayPace(all: Boolean, change: (Overlay) -> Overlay) {
@@ -420,7 +426,8 @@ internal fun EditorCore(args: EditorArgs) {
     fun setPace(all: Boolean, change: (Clip) -> Clip) {
         val (_, i, base) = tools.pace ?: return
         val t = paceBook.from(base.present, current.present)
-        onHistory(base.push(paceBook.made(t.copy(clips = t.clips.mapIndexed { k, c -> if (k == i || all && c.source.substringAfterLast('.').lowercase() !in PHOTOS) change(paced(c, current.present.clips.getOrNull(k)) { it.remade }) else c }))))
+        // Velocity ke jhatke speed ke saath: badli clip ke naye, baaki apni clip ke saath
+        onHistory(base.push(paceBook.made(Velocity.carry(t, t.copy(clips = t.clips.mapIndexed { k, c -> if (k == i || all && c.source.substringAfterLast('.').lowercase() !in PHOTOS) change(paced(c, current.present.clips.getOrNull(k)) { it.remade }) else c })))))
     }
     fun soon() = host.message(s.comingSoon)
     fun videoOnly() = host.message(s.onlyVideo)
@@ -470,19 +477,24 @@ internal fun EditorCore(args: EditorArgs) {
         enter(time, start, length)?.let(onSeek)
         tools.animsAll = false; tools.anims = kind to current
     }
-    fun setAnim(animIn: String, animOut: String, all: Boolean) {
+    fun setAnim(animIn: String, animOut: String, all: Boolean, seconds: Double? = null) {
         val (kind, base) = tools.anims ?: return
         val t = base.present; val now = current.present   // popup khula rehte timeline badli ho to wo bachi rahe
         val (start, length) = if (kind == 2) now.overlays.getOrNull(overlay)?.let { it.start to it.duration } ?: return
         else (now.clips.getOrNull(selected) ?: return).let { TimelineModel.starts(now)[selected] to it.duration }
         val before = if (kind == 2) current.present.overlays.getOrNull(overlay)?.let { it.animIn to it.animOut } else current.present.clips.getOrNull(selected)?.let { it.animIn to it.animOut }
-        onHistory(base.push(if (kind == 2) now.copy(overlays = now.overlays.live(t.overlays, { all || it == overlay }, { o, was -> o.copy(animIn = was.animIn, animOut = was.animOut) }) { it.copy(animIn = animIn, animOut = animOut) })
-        else now.copy(clips = now.clips.live(t.clips, { all || it == selected }, { c, was -> c.copy(animIn = was.animIn, animOut = was.animOut) }) { it.copy(animIn = animIn, animOut = animOut) })))
+        // hisson me khulna aadhe second me dikhta hi nahi: pehli baar chunne par lamba
+        val fresh = listOfNotNull(animIn.takeIf { it != before?.first }, animOut.takeIf { it != before?.second })
+        val slow = if (seconds != null) null else if (fresh.any { it in Reveal.IDS || it in Drawing.IDS }) 1.5 else 1.0.takeIf { fresh.any { it in ShaderAnim.IDS } }
+        fun long(was: Double) = seconds ?: slow?.takeIf { was == ClipAnim.SECONDS } ?: was
+        onHistory(base.push(if (kind == 2) now.copy(overlays = now.overlays.live(t.overlays, { all || it == overlay }, { o, was -> o.copy(animIn = was.animIn, animOut = was.animOut, animSeconds = was.animSeconds) }) { it.copy(animIn = animIn, animOut = animOut, animSeconds = long(it.animSeconds)) })
+        else now.copy(clips = now.clips.live(t.clips, { all || it == selected }, { c, was -> c.copy(animIn = was.animIn, animOut = was.animOut, animSeconds = was.animSeconds) }) { it.copy(animIn = animIn, animOut = animOut, animSeconds = long(it.animSeconds)) })))
         // jo badla wahi hissa chala kar dikhao
         val end = start + length
-        val entry = animIn.startsWith("c_") || animIn != before?.first
+        val entry = animIn.startsWith("c_") || (if (seconds == null) animIn != before?.first else animIn.isNotEmpty())
         val from = if (entry) start else maxOf(start, end - ClipAnim.seconds(length, if (kind == 2) current.present.overlays.getOrNull(overlay)?.animSeconds ?: ClipAnim.SECONDS else current.present.clips.getOrNull(selected)?.animSeconds ?: ClipAnim.SECONDS) - 0.3)
-        replay = Triple(from, minOf(from + if (animIn.startsWith("c_")) 2.0 else 1.0, end - 0.02), replay.third + 1)
+        val shown = (if (kind == 2) current.present.overlays.getOrNull(overlay)?.animSeconds else current.present.clips.getOrNull(selected)?.animSeconds) ?: ClipAnim.SECONDS
+        replay = Triple(from, minOf(from + if (animIn.startsWith("c_")) 2.0 else maxOf(1.0, ClipAnim.seconds(length, shown) + .3), end - 0.02), replay.third + 1)
     }
     fun openSheet(tool: OverlayTool) {
         val o = timeline.overlays.getOrNull(overlay) ?: return
@@ -514,7 +526,11 @@ internal fun EditorCore(args: EditorArgs) {
     fun replaceClip(i: Int) { scope.launch { val picked = host.pickClips(current.present); if (picked == null) tools.swap = i else picked.firstOrNull()?.let { put(i, it) } } }
     // ---- Phone: aawaz aur samay ke tools (design M114–M143) ----
     // ---- Phone: text (design M1–M16, M151–M157) ----
-    val words = remember(link) { TextDesk(link) }
+    val draws = remember { DrawDesk() }
+    PanelBackHandler(draws.open) { draws.base?.let(onHistory); draws.close() }
+    val freeNow by rememberUpdatedState { onPicked(-1); onOverlay(-1) }
+    val words = remember(link) { TextDesk(link) { voicePick = -1; fxs.pick = -1; freeNow() } }
+    LaunchedEffect(selected, overlay, voicePick, fxs.pick) { if (selected >= 0 || overlay >= 0 || voicePick >= 0 || fxs.pick >= 0) words.leave() }   // doosri cheez chuni
     PanelBackHandler(words.writing != null) { words.closeText(false) }
     val work = remember(link) { WorkDesk(link) }
     PanelBackHandler(work.job != null) { work.closeWork(false) }
@@ -683,13 +699,14 @@ internal fun EditorCore(args: EditorArgs) {
     // phone: chunne se playhead nahi hilta, isliye chuni clip playhead ke neeche na bhi ho sakti hai: tab doosri clip na kate
     val clipHere = wide || overlayPicked || selected !in timeline.clips.indices || TimelineModel.sceneAt(timeline, time) == selected
     fun splitNow() {
+        if (words.picked != null) return words.split(cutAt(words::canSplit))
         if (fxPicked) return edit(FxTrack.split(timeline, fxs.pick, cutAt { FxTrack.canSplit(timeline, fxs.pick, it) }))
         if (!clipHere && voicePick !in timeline.voices.indices) return
         if (overlayPicked) edit(TimelineModel.splitOverlay(timeline, overlay, cutAt { TimelineModel.canSplitOverlay(timeline, overlay, it) }))
         else if (voicePick in timeline.voices.indices) edit(Voices.split(timeline, voicePick, cutAt { Voices.canSplit(timeline, voicePick, it) }))
         else edit(TimelineModel.split(timeline, cutAt { TimelineModel.canSplit(timeline, it) }))
     }
-    val canSplitNow = if (fxPicked) FxTrack.canSplit(timeline, fxs.pick, time) else if (overlayPicked) TimelineModel.canSplitOverlay(timeline, overlay, time) else if (voicePick in timeline.voices.indices) Voices.canSplit(timeline, voicePick, time) else clipHere && TimelineModel.canSplit(timeline, time)
+    val canSplitNow = if (words.picked != null) words.canSplit(time) else if (fxPicked) FxTrack.canSplit(timeline, fxs.pick, time) else if (overlayPicked) TimelineModel.canSplitOverlay(timeline, overlay, time) else if (voicePick in timeline.voices.indices) Voices.canSplit(timeline, voicePick, time) else clipHere && TimelineModel.canSplit(timeline, time)
     val clipPicked = selected in timeline.clips.indices
     val everything = allPicked && timeline.clips.isNotEmpty()
     // desktop: chuna hua text / effect / transition / preset (tab clip, overlay, awaaz kuchh chuna nahi hota)
@@ -713,8 +730,9 @@ internal fun EditorCore(args: EditorArgs) {
         val from = first + (look?.from ?: 0.0); val till = first + (look?.till?.takeIf { it > 0 } ?: c.duration)
         if (p.part == Part.TRANSITION) onSeek(first + 0.01) else if (time < from || time >= till) onSeek(from + 0.01)
     }
-    val canDelete = part?.full(timeline) == true || everything || overlayPicked || voicePick in timeline.voices.indices || clipPicked && timeline.clips.size > 1
+    val canDelete = words.picked != null || part?.full(timeline) == true || everything || overlayPicked || voicePick in timeline.voices.indices || clipPicked && timeline.clips.size > 1
     fun deleteNow() {
+        if (words.picked != null) return words.remove()
         if (fxPicked) { edit(FxTrack.remove(timeline, fxs.pick)); fxs.pick = -1; return }
         if (part != null) { if (part.full(timeline)) { edit(part.remove()(timeline)); DeskLayout.part = null }; return }
         if (everything) {
@@ -731,6 +749,7 @@ internal fun EditorCore(args: EditorArgs) {
         if (copy == null) host.message(s.noRoom) else { edit(copy); voicePick = copy.voices.lastIndex }
     }
     fun duplicateNow() {
+        if (words.picked != null) return words.copyLine()
         if (fxPicked) { edit(FxTrack.duplicate(timeline, fxs.pick)); fxs.pick = timeline.fx.size; return }
         if (part != null) {
             // naya text thoda neeche, wahi chuna hua
@@ -816,11 +835,12 @@ internal fun EditorCore(args: EditorArgs) {
             tools.loud != null -> 9
             tools.pace != null -> 10
             work.job != null -> 11 + work.job!!.work.ordinal
-            words.writing != null -> if (words.writing!!.titles) 18 else 17
+            words.writing?.popup == true -> words.writing!!.let { if (it.titles) 18 else if (it.tab >= 0) 33 else 17 }
             audio.open != 0 -> 18 + audio.open
             layers.open != 0 -> 20 + layers.open
             pro.open != 0 -> 22 + pro.open
             fxs.base != null -> 31
+            draws.open -> 35
             tools.anims != null && (over || clip) -> 32
             else -> 0
         }
@@ -830,7 +850,7 @@ internal fun EditorCore(args: EditorArgs) {
         in 1..8, 10, 21, 22, 32 -> aim
         9 -> tools.loud?.let { (when (it.first) { 0 -> MINI_CLIP; 1 -> MINI_OVERLAY; else -> MINI_VOICE }) to it.second }
         in 11..16 -> work.job?.takeIf { it.work != Work.ORDER }?.let { (when (it.kind) { 0 -> MINI_CLIP; 1 -> MINI_VOICE; else -> MINI_OVERLAY }) to it.index }
-        17, 18 -> words.writing?.let { MINI_CLIP to it.clip }
+        17, 18, 33 -> words.writing?.takeIf { it.word >= 0 }?.let { MINI_WORD to it.word }
         else -> aim.takeIf { pro.open == PRO_KEYS || pro.open == PRO_MORE || pro.open == PRO_TRACKS || pro.open == PRO_LAYERS }
     }
     val popupOpen = !wide && toolNow() != 0
@@ -844,12 +864,58 @@ internal fun EditorCore(args: EditorArgs) {
     fun playPart() { val part = loopPart(); if (loop.on && !playing) loop.stop() else if (playing || part == null) onPlay() else { stopAt = null; loop.start(part, time) } }
     LaunchedEffect(time, playing) { loop.tick(loopPart(), time, playing) }
     LaunchedEffect(popupOpen, toolNow(), workingOn()) { loop.stop() }
+    // ---- Draw tool ----
+    fun cancelDraw() { draws.base?.let(onHistory); draws.close() }
+    /** `at` = purani drawing (overlay) dobara badlo, -1 = nayi. */
+    fun openDraw(at: Int) {
+        if (timeline.clips.isEmpty()) return host.message(s.emptyHint)
+        if (playing) onPlay()
+        val o = timeline.overlays.getOrNull(at)
+        if (o == null) { voicePick = -1; fxs.pick = -1; onPicked(-1); onOverlay(-1); return draws.begin(current) }
+        enter(time, o.start, o.duration)?.let(onSeek)
+        val was = current.present
+        scope.launch {
+            val saved = host.resolve(was, o.source)?.let { host.readText(Drawing.notes(it)) }?.let(Drawing::parse) ?: return@launch host.message(s.prop(Prop.DRAW_NAMES).split(',')[8])
+            if (current.present != was) return@launch
+            draws.begin(current, at, saved)
+            onHistory(current.copy(present = was.copy(overlays = was.overlays.mapIndexed { i, x -> if (i == at) x.copy(hidden = true) else x })))   // banate waqt purani upar na dikhe
+        }
+    }
+    /** Drawing ki files banao aur timeline par rakho; kuchh na bana ho to jaisa tha. */
+    fun finishDraw() {
+        val base = draws.base ?: return
+        if (draws.busy) return
+        val at = draws.editing; val was = draws.was; val inks = draws.inks; val inside = draws.inside; val t = base.present; val here = time
+        val (w, h) = if (t.format == "16:9") 1920 to 1080 else 1080 to 1920
+        draws.busy = true
+        scope.launch {
+            val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { drawn(inks, w, h, inside)?.let { d -> Triple(org.droidhubworld.timeline.preview.pngBytes(d.picture), org.droidhubworld.timeline.preview.pngBytes(d.map), d.box) } }
+            if (made == null) { onHistory(if (at >= 0) base.push(TimelineModel.deleteOverlay(t, at)) else base); if (at >= 0) onOverlay(-1); return@launch draws.close() }
+            val (picture, map, box) = made
+            val id = List(10) { "abcdefghijklmnopqrstuvwxyz0123456789".random() }.joinToString("")   // har baar nayi file: Undo purani dikhaye
+            val path = host.saveDrawing(Drawing.file(id, inside), picture, map, Drawing.write(Drawing.Saved(box, inside, inks)))
+            if (path == null) { draws.busy = false; return@launch host.message(s.prop(Prop.DRAW_NAMES).split(',')[8]) }
+            val x = box.x + box.w / 2; val y = box.y + box.h / 2
+            if (at >= 0) {
+                // khiskayi ya badi ki hui drawing wahin rahe
+                val next = TimelineModel.setOverlay(t, at, t.overlays[at].let { o ->
+                    if (was == null || inside || Drawing.isInside(o.source)) o.copy(source = path, x = x, y = y, width = box.w, animOut = o.animOut.ifEmpty { if (inside) "fade" else "" })
+                    else { val k = o.width / was.w; o.copy(source = path, x = o.x + (x - was.x - was.w / 2) * k, y = o.y + (y - was.y - was.h / 2) * k, width = box.w * k) } })
+                onHistory(base.push(next)); draws.close()
+            } else {
+                val added = TimelineModel.addOverlay(t, path, here, box.w); val k = added.overlays.lastIndex
+                onHistory(base.push(TimelineModel.setOverlay(added, k, added.overlays[k].copy(x = x, y = y, animIn = Drawing.ORDER, animSeconds = 1.5, animOut = if (inside) "fade" else ""))))
+                draws.close(); onOverlay(k); onPicked(-1)
+            }
+        }
+    }
     /** Khuli tool sheet ko ✓ ki tarah band karo (upar ke button dabane par). */
     fun finishTool() {
-        if (toolNow() == 0) return
+        if (toolNow() == 0) return words.leave()
         if (panel != null) done()
         sheet = null; effects = null; tools.dim = null; tools.masking = null; tools.loud = null; tools.pace = null; tools.anims = null; fxs.base = null
-        words.closeText(true)
+        words.leave()
+        if (draws.open) finishDraw()
         audio.close(); layers.close(); pro.close()
         if (work.job?.work == Work.ORDER) work.finishOrder() else if (work.job != null) work.closeWork(true)
     }
@@ -880,18 +946,54 @@ internal fun EditorCore(args: EditorArgs) {
         else if (kind != PRO_KEYS && kind != PRO_TRACKS && kind != PRO_MORE && kind != PRO_LAYERS) { onPicked(-1); onOverlay(-1) }
         pro.show(kind, current, tab)
     }
+    /** `picked` ko khaanon me sajao; collage `onto` par banta hai (Home se: bina clips wali timeline), ✕ par abhi wali timeline wapas. */
+    fun makeCollage(picked: List<Clip>, onto: Timeline) {
+        if (picked.size < 2) return host.message(s.prop(Prop.COLLAGE_NAMES).split(',')[6])
+        if (picked.size > Collage.MOST) host.message(s.prop(Prop.COLLAGE_NAMES).split(',')[7])
+        if (playing) onPlay()
+        scope.launch {
+            pro.pieces = picked.take(Collage.MOST).map { c -> Collage.Piece(c, host.resolve(onto, c.source)?.let { frameShape(host, it, c.start) } ?: (9f / 16)) }
+            pro.plan = 0; pro.shape = ""; pro.gap = .01; pro.from = if (onto.clips.isEmpty()) 0.0 else time
+            finishTool(); voicePick = -1; onPicked(-1); onOverlay(-1)
+            pro.onto = onto
+            pro.show(PRO_COLLAGE, current, 0)
+            ProLink(host, current, onHistory, time, onSeek, null, {}, {}, {}, {}).collage(pro)
+        }
+    }
+    /** Home ka demo roop (`Looks`): "id|shabd". Tasveer ka aakar yahin pata chalta hai, isliye sajawat editor khulte hi; Undo par saadi clips. */
+    fun makeLook(ask: String) {
+        val id = ask.substringBefore('|')
+        scope.launch {
+            val pieces = timeline.clips.map { c -> Collage.Piece(c, host.resolve(timeline, c.source)?.let { frameShape(host, it, c.start) } ?: (9f / 16)) }
+            if (pieces.size < (Looks.ALL.firstOrNull { it.id == id }?.least ?: 1)) host.message(s.prop(Prop.COLLAGE_NAMES).split(',')[6])
+            val built = Looks.build(id, pieces, ask.substringAfter('|', ""), timeline.format)
+            jobs.look(built) {
+                val next = current.push(built); pushNow(next)
+                // haath se likha naam: seedha Draw, "andar video" chalu, moti kalam
+                if (id == "write") { draws.begin(next); draws.inside = true; draws.size = .09f; draws.tab = 0; draws.brush = "pen" }
+            }
+        }
+    }
     // Home ke template se khula ho to uska panel saamne (phone par preset laga hua hi dikhta hai)
     LaunchedEffect(Unit) {
-        when (StartPanel.take()) {
+        val ask = StartPanel.take()
+        if (ask?.startsWith(StartPanel.LOOK) == true) makeLook(ask.removePrefix(StartPanel.LOOK)) else when (ask) {
             StartPanel.CAPTIONS -> if (wide) DeskLayout.open(Dock.TEXT, 1) else openPro(PRO_CAPTIONS)
             StartPanel.PRESETS -> if (wide) DeskLayout.open(Dock.PRESETS, 1)
+            StartPanel.COLLAGE -> if (!wide) makeCollage(timeline.clips, timeline.copy(clips = emptyList()))
         }
     }
     val dismiss = remember { DismissStack() }
     // phone aur desktop dono yahi tukde lagate hain (sirf jagah alag)
     val stage: @Composable BoxScope.() -> Unit = {
                 preview(Modifier.fillMaxSize())
-                TextStage(words, timeline)
+                TextStage(words, timeline, time)
+                if (draws.open) {
+                    val at = TimelineModel.sceneAt(timeline, time); val c = timeline.clips.getOrNull(at)
+                    val path = c?.let { host.resolve(timeline, it.source) }
+                    val under = if (c != null && !video(c.source)) rememberPicture(host, path) else rememberFrame(host, path, c?.let { TimelineModel.sourceTime(it, (time - TimelineModel.starts(timeline)[at]).coerceAtLeast(0.0)) } ?: 0.0, full = true)
+                    if (draws.dropping) Dropper(under, "", false, { hex -> draws.color = hex; draws.erase = false }, Modifier.matchParentSize().zIndex(.5f)) else DrawStage(draws, timeline, under)
+                }
                 // export aur ⋮ preview ke upar daayen (alag patti nahi)
                 if (!voice && (panel == null || toolNow() != 0) && !full && !wide) Box(Modifier.align(Alignment.TopEnd).zIndex(1f)) {   // chuni clip ki ungli wali parat ke upar, warna button dabte hi nahi
                     fun after(run: (() -> Unit)?): (() -> Unit)? = run?.let { { finishTool(); it() } }
@@ -899,7 +1001,7 @@ internal fun EditorCore(args: EditorArgs) {
                         onRec = { if (org.droidhubworld.timeline.debug.EditorLog.recording) org.droidhubworld.timeline.debug.EditorLog.stop(timeline) else org.droidhubworld.timeline.debug.EditorLog.start(timeline) })
                 }
                 // popup ke bahar (preview par) dabane se sabse upar wala popup band; tool sheet ke saath upar ki patti (Export, ⋮) chalti rahe
-                if (dismiss.outsideCloses && words.writing == null && !audio.recording && layers.open == 0 && !pro.touching && !pro.dropping) Box(Modifier.matchParentSize().padding(top = if (toolNow() != 0) 60.dp else 0.dp).pointerInput(Unit) { detectTapGestures { dismiss.dismissTop() } })
+                if (dismiss.outsideCloses && !draws.open && words.writing == null && !audio.recording && layers.open == 0 && !pro.touching && !pro.dropping) Box(Modifier.matchParentSize().padding(top = if (toolNow() != 0) 60.dp else 0.dp).pointerInput(Unit) { detectTapGestures { dismiss.dismissTop() } })
                 if (pro.dropping || wide && DeskLayout.dropping) {
                     fun colored(hex: String) = current.present.let { t -> t.copy(canvas = CanvasBack.color(hex, CanvasBack.parse(CanvasBack.switched(t.canvas, true))?.opacity ?: 100)) }
                     val starts = TimelineModel.starts(timeline)
@@ -933,7 +1035,7 @@ internal fun EditorCore(args: EditorArgs) {
                 }
                 // desktop: Inspector ka Mask tab khula ho to rekhayein; har khinchna apna ek Undo
                 val masks = if (wide) aimMask.isNotEmpty() && DeskLayout.inspector && DeskLayout.inspect == Inspect.MASK && !playing && !voice && panel == null else tools.masking != null
-                if (!playing && (pro.open == PRO_RATIO || pro.open == PRO_BEATS)) ToolFrame(ExportSettings.parse(timeline.export).shape(timeline.format))
+                if (!playing && (pro.open == PRO_RATIO || pro.open == PRO_BEATS || pro.open == PRO_COLLAGE)) ToolFrame(ExportSettings.parse(timeline.export).shape(timeline.format))
                 else if ((toolNow() in 1..16 || pro.open == PRO_KEYS) && aim?.first == 0 && !playing) ToolFrame(if (timeline.format == "16:9") 16f / 9f else 9f / 16f)
                 if (masks && !aimOff && aim != null && shot != null) MaskGuide(MaskKeys.now(aimMask, local), timeline.format, { w, h -> spot(w, h) }, { setMask(it) }, Modifier.matchParentSize(), onStart = { if (wide) tools.masking = aim to current }, phone = !wide) { PhoneFeel.buzz(host) }
                 else if (aimOff) Unit
@@ -1074,7 +1176,9 @@ internal fun EditorCore(args: EditorArgs) {
     fun freeWork() { if (work.job != null) finishTool() }
     fun trackCalls() = TrackCalls(
         zoom = onZoom, seek = onSeek, select = onSelect, commit = { freeWork(); edit(it) }, moved = onPicked,   // chunne se playhead nahi hilta
-        text = { i -> finishTool(); words.openText(false, false, i) }, sound = { finishTool(); openAudio(AUDIO_SOUND) }, transition = { i -> if (panel == null) finishTool(); open(Panel.TRANSITION, i) }, add = { finishTool(); import() }, overlay = { finishTool(); choosePicture(-1) },   // popup khula ho to pehle uska kaam rakh kar band: ginti badalne par wo galat cheez na badle
+        text = { i -> if (toolNow() != 0) finishTool()
+            if (timeline.clips.getOrNull(i)?.texts?.any { it.text.isNotBlank() } == true) words.pickIn(i) else words.openText(false) },
+        word = { i -> if (toolNow() != 0) finishTool(); words.pick(i) }, sound = { finishTool(); openAudio(AUDIO_SOUND) }, transition = { i -> if (panel == null) finishTool(); open(Panel.TRANSITION, i) }, add = { finishTool(); import() }, overlay = { finishTool(); choosePicture(-1) },   // popup khula ho to pehle uska kaam rakh kar band: ginti badalne par wo galat cheez na badle
         pickOverlay = onOverlay,
         caption = { i -> timeline.captions.getOrNull(i)?.let { if (pro.open != PRO_CAPTIONS) finishTool(); onSeek(it.start + .01); openPro(PRO_CAPTIONS, CP_EDIT_TAB); pro.line = i } },
         voice = { i -> voicePick = if (voicePick == i) -1 else i; if (voicePick >= 0) { onPicked(-1); onOverlay(-1) } },
@@ -1086,10 +1190,11 @@ internal fun EditorCore(args: EditorArgs) {
                 val clockNow by rememberUpdatedState(time)
                 val timeOf = remember { { clockNow } }
                 val calls = rememberCalls(trackCalls())
-                CompositionLocalProvider(LocalMarkKind provides (if (tools.masking != null) 1 else if (pro.open == PRO_KEYS && pro.tab == KEY_VOLUME) 2 else 0)) { MobileTimeline(host, timeline, timeOf, selected, zoom, overlay, voicePick, playing, calls, m, fxs.pick) }
+                CompositionLocalProvider(LocalMarkKind provides (if (tools.masking != null) 1 else if (pro.open == PRO_KEYS && pro.tab == KEY_VOLUME) 2 else 0)) { MobileTimeline(host, timeline, timeOf, selected, zoom, overlay, voicePick, playing, calls, m, fxs.pick, words.writing?.word ?: -1,
+                    if (words.writing != null) LOOK_TEXT else if (pro.open == PRO_CAPTIONS) LOOK_CAPTIONS else if (audio.open != 0 || pro.open == PRO_BEATS) LOOK_SOUND else 0) }
     }
     // doosri cheez chuni (usi kism ki bhi): uski patti shuru se; popup se laut kar wahin
-    val bar = remember(overlay, selected, voicePick, fxs.pick) { androidx.compose.foundation.ScrollState(0) }
+    val bar = remember(overlay, selected, voicePick, fxs.pick, words.writing?.word) { androidx.compose.foundation.ScrollState(0) }
     val kindNow = if (overlayPicked) 2 else if (voicePick >= 0) 1 else 0
     val indexNow = if (overlayPicked) overlay else if (voicePick >= 0) voicePick else selected
     // aam function (composable nahi): warna Compose har lambda ke liye tulna ka code yahin jodta hai
@@ -1120,7 +1225,7 @@ internal fun EditorCore(args: EditorArgs) {
         speed = { if (overlayPicked) onVideo { openOverlaySpeed(overlay) } else openSpeed(selected) }, steady = { remake(Remake.STEADY) }, track = { jobs.track(overlay, time) },
         crop = { if (overlayPicked) { if (playing) onPlay(); tools.cutting = 2 } else openRotate(crop = true) }, rotate = ::openRotate, replace = { if (overlayPicked) replaceOverlay(overlay) else work.openWork(Work.REPLACE, 0, selected) },
         muted = timeline.voices.getOrNull(voicePick)?.muted == true, mute = { edit(timeline.copy(voices = timeline.voices.mapIndexed { k, v -> if (k == voicePick) v.copy(muted = !v.muted) else v })) },
-        text = { titles, add -> words.openText(titles, add) }, swap = ::swapTrack, addFx = { if (playing) onPlay(); onPicked(-1); onOverlay(-1); voicePick = -1; fxs.pick = -1; fxs.base = current }, pro = ::openPro, audio = ::openAudio, layers = ::openLayers,
+        text = { titles, _ -> words.openText(titles) }, swap = ::swapTrack, addFx = { if (playing) onPlay(); onPicked(-1); onOverlay(-1); voicePick = -1; fxs.pick = -1; fxs.base = current }, draw = { again -> openDraw(if (again) overlay else -1) }, collage = { scope.launch { host.pickClips(current.present)?.takeIf { it.isNotEmpty() }?.let { makeCollage(it, current.present) } } }, pro = ::openPro, audio = ::openAudio, layers = ::openLayers,
     )
     val popupNow: @Composable () -> Pair<Int, @Composable () -> Unit> = {
                 val picture = timeline.overlays.getOrNull(overlay)
@@ -1177,9 +1282,10 @@ internal fun EditorCore(args: EditorArgs) {
                 else if (tools.exportOpen && !(wide && !tools.ratioOnly)) 14 to { ExportSheet(ExportSettings.parse(timeline.export), timeline.totalSeconds, host.maxExportHeight(), ::setExport, { tools.exportOpen = false }, { tools.exportOpen = false
                         org.droidhubworld.timeline.debug.EditorLog.event("EXPORT", "tapped, settings=${timeline.export}, ${timeline.clips.size} clip(s), ${timeline.overlays.size} overlay(s)")
                         onExport() }, Modifier.fillMaxSize(), tools.ratioOnly) }
+                else if (words.picked != null) 24 to { TextToolbar(bar, words) { words.closeText(true) } }
                 else if (fxPicked) 23 to { FxToolbar(bar, toolRun(), timeline.fx.getOrNull(fxs.pick)?.all == true, { edit(FxTrack.set(timeline, fxs.pick) { it.copy(all = !it.all) }) }) { fxs.pick = -1 } }
                 else if (voicePick in timeline.voices.indices) 18 to { VoiceToolbar(bar, toolRun(), timeline.voices.getOrNull(voicePick)?.let { timeline.shelf[it.file] } == null) { voicePick = -1 } }
-                else if (picture != null) 19 to { OverlayToolbar(bar, toolRun(), Stickers.isSticker(picture.source), picture.isVideo) { onOverlay(-1) } }
+                else if (picture != null) 19 to { OverlayToolbar(bar, toolRun(), Stickers.isSticker(picture.source), picture.isVideo, Drawing.isDrawing(picture.source)) { onOverlay(-1) } }
                 else if (selected < 0) 20 to { MainToolbar(toolRun(), timeline.clips.isNotEmpty()) }
                 else if (timeline.clips.getOrNull(selected)?.source?.let(::video) == false) 21 to { ClipToolbar(bar, toolRun(), photo = true) { onPicked(-1) } }
                 else 22 to { ClipToolbar(bar, toolRun(), photo = false) { onPicked(-1) } }
@@ -1187,7 +1293,7 @@ internal fun EditorCore(args: EditorArgs) {
     }
     val toolPopup: @Composable () -> Unit = {
         val popup = popupNow()
-        PopupHost(popup.first, popup.first in setOf(0, 18, 19, 20, 21, 22, 23), popup.second)
+        PopupHost(popup.first, popup.first in setOf(0, 18, 19, 20, 21, 22, 23, 24), popup.second)
     }
     /** Phone ki clip-tool sheet (`toolNow` wala number). ✕ = khulne se pehle ka haal, ✓ = rakho. */
     val toolSheet: @Composable (Int) -> Unit = { kind ->
@@ -1197,18 +1303,20 @@ internal fun EditorCore(args: EditorArgs) {
         when (kind) {
             21, 22 -> PhoneLayerSheet(layers, LayerLink(host, history, onHistory, time, overlay, onOverlay, onSeek, ::choosePicture, eyedropper = { openKey(2) },
                 moreAnimations = { layers.close(); openAnims(2) }, replay = { from, to -> replay = Triple(from, to, replay.third + 1) }, soon = ::soon))
+            35 -> PhoneDrawSheet(draws, host, ::cancelDraw, ::finishDraw)
             32 -> {
                 val at = tools.anims?.first
                 val now = if (at == 1) clip?.let { it.animIn to it.animOut } else over?.let { it.animIn to it.animOut }
                 if (now != null) PhoneAnimationSheet(if (at == 1) rememberFrame(host, clip?.let { host.resolve(timeline, it.source) }, clip?.start ?: 0.0) else rememberOverlayPicture(host, timeline, over!!.source),
-                    now.first, now.second, tools.animsAll, onAll = { tools.animsAll = it; setAnim(now.first, now.second, it) }, onPick = { i, o -> setAnim(i, o, tools.animsAll) }, onCancel = ::cancelAnims, onDone = { tools.anims = null })
+                    now.first, now.second, tools.animsAll, onAll = { tools.animsAll = it; setAnim(now.first, now.second, it) }, onPick = { i, o -> setAnim(i, o, tools.animsAll) }, onCancel = ::cancelAnims, onDone = { tools.anims = null },
+                    seconds = if (at == 1) clip!!.animSeconds else over!!.animSeconds, onSeconds = { setAnim(now.first, now.second, tools.animsAll, it) }, drawing = at != 1 && Drawing.isDrawing(over!!.source))
             }
             31 -> FxSheet(fxs, history, onHistory, time, rememberFrame(host, timeline.clips.getOrNull(TimelineModel.sceneAt(timeline, time))?.let { host.resolve(timeline, it.source) }, 0.0), ::soon)
-            in 23..30 -> PhoneProSheet(pro, ProLink(host, history, onHistory, time, onSeek, aim, onClip = { i -> onOverlay(-1); onPicked(i) }, onOverlay, addLayer = { choosePicture(-1) }, ::soon, jobs), kind - 22)
+            in 23..30, 22 + PRO_COLLAGE -> PhoneProSheet(pro, ProLink(host, history, onHistory, time, onSeek, aim, onClip = { i -> onOverlay(-1); onPicked(i) }, onOverlay, addLayer = { choosePicture(-1) }, ::soon, jobs), kind - 22)
             19, 20 -> {
                 val link = AudioLink(host, history, onHistory, time, playing, onPlay, onSeek, onRecording, prompter) { k -> hear(1, k) }
                 if (kind == 19) PhoneVoiceoverSheet(audio, link)
-                else PhoneSoundSheet(audio, link, { k -> audio.close(); openLoud(2, k) }, { k -> audio.close(); work.openWork(Work.VOICE, 1, k) })
+                else PhoneSoundSheet(audio, link) { k -> audio.close(); voicePick = k }
             }
             1 -> if (clip != null) {
                 val mix = clip.adjust[Filters.MIX] ?: 0.0
@@ -1242,18 +1350,18 @@ internal fun EditorCore(args: EditorArgs) {
             }
             6 -> if (over != null || clip != null) {
                 val values = over?.adjust ?: clip!!.adjust
-                val ids = if (over != null) Adjust.IDS - Adjust.DETAIL else Adjust.IDS
+                val ids = if (over != null) Adjust.IDS - Adjust.DETAIL else listOf("brightness", "contrast") + Adjust.MORE + Adjust.IDS.drop(2) - MotionBlur.AMOUNT   // apna popup hai
                 PhoneAdjustSheet(values, ids, tools.dimAll, onAll = { tools.dimAll = it; setAdjust(values, it) },
                     onValue = { id, v -> setAdjust(if (v == 0.0) values - id else values + (id to v), tools.dimAll) },
                     onReset = { setAdjust(values - ids.toSet(), tools.dimAll) },
-                    onCancel = { tools.dim?.let(onHistory); tools.dim = null }, onDone = { tools.dim = null })
+                    onCancel = { tools.dim?.let(onHistory); tools.dim = null }, onDone = { tools.dim = null }, hsl = over == null, onHslReset = { setAdjust(values.filterKeys { !Hsl.owns(it) }, tools.dimAll) }, onBlurReset = { setAdjust(values - MotionBlur.KEYS.toSet(), tools.dimAll) })
             }
             7 -> if (over != null || clip != null) {
                 val value = (over?.opacity ?: clip!!.opacity) * Keys.value(Keys.parse(aimKeys), local).alpha
                 PhoneOpacitySheet(value.toFloat(), tools.dimAll, onAll = { tools.dimAll = it; setOpacity(value, it) }, onValue = { setOpacity(percent(it), tools.dimAll) },
                     onCancel = { tools.dim?.let(onHistory); tools.dim = null }, onDone = { tools.dim = null })
             }
-            17, 18 -> PhoneWriteSheet(words, kind, timeline, ::soon)
+            17, 18, 33 -> PhoneWriteSheet(words, kind, timeline, ::soon)
             8 -> PhoneMaskSheet(MaskKeys.now(aimMask, local), { setMask(it) }, if (MaskKeys.between(aimMask, local) >= 0) ({ MaskEase(aimMask, local) { setMask(it, whole = true) } }) else null, onCancel = { tools.masking?.second?.let(onHistory); tools.masking = null }, onDone = { tools.masking = null })
             9 -> tools.loud?.let { (kind, i, _) ->
                 val now = when (kind) {
@@ -1269,15 +1377,15 @@ internal fun EditorCore(args: EditorArgs) {
                 if (kind == 1) timeline.overlays.getOrNull(i)?.let { o ->
                     val same = { it: Overlay -> if (o.curve.isEmpty()) TimelineModel.withSpeed(it, o.speed) else TimelineModel.withCurve(it, o.curve) }
                     val tape = SoundTune.parse(o.sound).tape
-                    PhoneSpeedSheet(o.speed, o.curve, paceBook.from(base.present, timeline).overlays.getOrNull(i)?.duration ?: o.duration, o.duration, tools.paceAll, tape = tape, smooth = Remake.has(o.remade, Remake.SMOOTH), onSmooth = ::smoothPace, onTape = { on -> setOverlayPace(tools.paceAll) { x -> same(x).tape(on) } },
+                    PhoneSpeedSheet(o.speed, o.curve, paceBook.from(base.present, timeline).overlays.getOrNull(i)?.duration ?: o.duration, o.duration, tools.paceAll, tape = tape, smooth = Remake.smoothness(o.remade), onSmooth = ::smoothPace, onTape = { on -> setOverlayPace(tools.paceAll) { x -> same(x).tape(on) } },
                         onAll = { tools.paceAll = it; setOverlayPace(it) { x -> same(x).tape(tape) } }, onSpeed = { v -> setOverlayPace(tools.paceAll) { TimelineModel.withSpeed(it, v).tape(tape) } },
-                        onCurve = { v -> setOverlayPace(tools.paceAll) { TimelineModel.withCurve(it, v).tape(tape) } }, onCancel = ::cancelPace, onDone = { tools.pace = null })
+                        onCurve = { v -> setOverlayPace(tools.paceAll) { TimelineModel.withCurve(it, v).tape(tape) } }, onCancel = ::cancelPace, onDone = { tools.pace = null }, head = if (aimLength > 0) local / aimLength else 0.0, onBig = { tools.paceBig = it })
                 } else timeline.clips.getOrNull(i)?.let { c ->
                     val same = { it: Clip -> if (c.curve.isEmpty()) TimelineModel.withSpeed(it, c.speed) else TimelineModel.withCurve(it, c.curve) }
                     val tape = SoundTune.parse(c.sound).tape
-                    PhoneSpeedSheet(c.speed, c.curve, paceBook.from(base.present, timeline).clips.getOrNull(i)?.duration ?: c.duration, c.duration, tools.paceAll, tape = tape, smooth = Remake.has(c.remade, Remake.SMOOTH), onSmooth = ::smoothPace, onTape = { on -> setPace(tools.paceAll) { x -> same(x).tape(on) } },
+                    PhoneSpeedSheet(c.speed, c.curve, paceBook.from(base.present, timeline).clips.getOrNull(i)?.duration ?: c.duration, c.duration, tools.paceAll, tape = tape, smooth = Remake.smoothness(c.remade), onSmooth = ::smoothPace, onTape = { on -> setPace(tools.paceAll) { x -> same(x).tape(on) } },
                         onAll = { tools.paceAll = it; setPace(it) { x -> same(x).tape(tape) } }, onSpeed = { v -> setPace(tools.paceAll) { TimelineModel.withSpeed(it, v).tape(tape) } },
-                        onCurve = { v -> setPace(tools.paceAll) { TimelineModel.withCurve(it, v).tape(tape) } }, onCancel = ::cancelPace, onDone = { tools.pace = null })
+                        onCurve = { v -> setPace(tools.paceAll) { TimelineModel.withCurve(it, v).tape(tape) } }, velocity = true, onCancel = ::cancelPace, onDone = { tools.pace = null }, head = if (aimLength > 0) local / aimLength else 0.0, onBig = { tools.paceBig = it })
                 }
             }
             in 11..16 -> PhoneWorkSheet(work, kind, host, timeline, remaker, ::soon)
@@ -1366,7 +1474,7 @@ internal fun EditorCore(args: EditorArgs) {
         // sheet khuli ho to preview chhota (transitions ki sheet ko thodi zyada jagah)
         val tool = toolNow()
         val cap = if (sheet != null) 0.5f else if (tools.fxSheet != 0 || effects != null || tools.anims != null || tools.loud != null) 0.5f else if (tools.pace != null) 0.42f else if (tools.masking != null) 0.55f else if (tools.exportOpen) (if (tools.ratioOnly) 0.55f else 0.3f) else if (panel == Panel.TRANSITION) 0.48f else if (voice) 0.46f else if (tools.dim != null) (if (tools.adjusting) 0.42f else 0.5f) else 1f
-        PhoneLayout(full, voice, recording || audio.recording, cap, stage, quickBar, tracks, toolPopup, panelLayer, tool, toolSheet, popupHeight(tool)) {
+        PhoneLayout(full, voice, recording || audio.recording, cap, stage, quickBar, tracks, toolPopup, panelLayer, tool, toolSheet, popupHeight(tool, adding = when (tool) { 10 -> tools.paceBig; 21, 22 -> layers.tab == 0; else -> fxs.pick < 0 }), { dismiss.dismissTop() }) {
         val slideIn = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200))
         val slideOut = slideOutVertically(tween(240, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200))
         // script likhne ki poori sheet (tool sheet ke upar)

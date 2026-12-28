@@ -26,7 +26,8 @@ class CardLibraryTest {
         drag(320f, 425f, 700f, 640f, "p3-drag-effect"); check("effect dropped on clip 2", now.clips.map { it.motion } == listOf("in", "shake", "none"), now.clips.map { it.motion })
         press(Key.Z, ctrl = true); check("one undo", now.clips[1].motion == "none", now.clips[1].motion)
         open(Dock.EFFECTS, 1); click(190f, 240f); check("audio effects coming soon", host.said.lastOrNull() == "Coming soon", host.said)
-        open(Dock.TRANSITIONS, 0); click(320f, 225f); save("p3-transition-set"); check("nearest cut", now.clips.map { it.transition } == listOf("", "dissolve", ""), now.clips.map { it.transition })
+        // effect lagte hi chal kar dikhata hai aur playhead asli ghadi se badhta hai: bojh me teesri clip tak pahunch jata tha
+        press(Key.MoveHome); settle(4); open(Dock.TRANSITIONS, 0); click(320f, 225f); save("p3-transition-set"); check("nearest cut", now.clips.map { it.transition } == listOf("", "dissolve", ""), now.clips.map { it.transition })
         drag(190f, 292f, 840f, 640f, "p3-drag-transition"); check("dropped on cut 2", now.clips[2].transition == "fade", now.clips.map { it.transition })
         open(Dock.PRESETS, 2); click(320f, 245f); check("filter", now.clips[0].filter == "warm" || now.clips.any { it.filter == "warm" }, now.clips.map { it.filter })
         click(147f, 223f + 81); check("star is remembered", host.memory["presetStars"] == "filter:cool", host.memory); save("p3-preset-star")

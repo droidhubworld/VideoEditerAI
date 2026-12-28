@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import com.jugnuclip.app.storage.AppPaths
+import com.jugnuclip.app.tools.makereel.SequentialDecoder
 import com.jugnuclip.app.whisper.ModelDownloader
 import com.jugnuclip.app.whisper.ModelSpec
 import com.jugnuclip.app.whisper.WhisperModels
@@ -49,17 +50,24 @@ class CutoutMaker(private val paths: AppPaths, private val cloudUrl: String) {
             base = 30
         }
         val env = OrtEnvironment.getEnvironment()
-        // video: sab frame ek hi ffmpeg se (har frame alag nikalna dheema tha); na chale to purana tarika
-        val temp = File(folder, ".frames")
-        val ready = !photo && extract(source, need.first(), need.last(), temp, isStopped)
-        val frames = if (photo || ready) null else MediaMetadataRetriever().apply { setDataSource(source.path) }
+        // video: ek hi decoder aage ki taraf (har frame alag nikalna dheema tha); na chale to purana tarika
+        var decoder = if (photo) null else SequentialDecoder.open(source, SIDE, SIDE)
+        val frames = if (photo) null else MediaMetadataRetriever().apply { setDataSource(source.path) }
+        var soft = false
+        fun shot(us: Long): Bitmap? {
+            while (true) {
+                val d = decoder ?: return frame(frames!!, us)
+                runCatching { d.at(us) }.onSuccess { return it ?: frame(frames!!, us) }
+                d.close(); decoder = if (soft) null else SequentialDecoder.open(source, SIDE, SIDE, soft = true); soft = true   // chip wala atka: software decoder
+            }
+        }
         try {
             OrtSession.SessionOptions().use { options ->
                 options.setIntraOpNumThreads(4)
                 env.createSession(model.path, options).use { session ->
                     need.forEachIndexed { n, index ->
                         if (isStopped()) throw CancellationException()
-                        val frame = if (photo) picture(source) else if (ready) BitmapFactory.decodeFile(File(temp, "${index - need.first() + 1}.png").path) else frame(frames!!, index * 1_000_000L / Cutout.FPS)
+                        val frame = if (photo) picture(source) else shot(index * 1_000_000L / Cutout.FPS)
                         if (frame != null) save(mask(env, session, frame), File(folder, Cutout.name(index)))
                         else if (photo) error("tasveer padhi nahi gayi")
                         onProgress(base + (n + 1) * (100 - base) / need.size)
@@ -67,26 +75,9 @@ class CutoutMaker(private val paths: AppPaths, private val cloudUrl: String) {
                 }
             }
         } finally {
+            decoder?.close()
             frames?.release()
-            temp.deleteRecursively()
         }
-    }
-
-    /** `first..last` mask-ginti ke frame `temp/1.png, 2.png ...` me (SIDE par chhote kiye hue). true = sab ban gaye. */
-    private fun extract(source: File, first: Int, last: Int, temp: File, isStopped: () -> Boolean): Boolean {
-        val ffmpeg = Ffmpeg.file?.takeIf { it.canExecute() } ?: return false
-        temp.deleteRecursively(); temp.mkdirs()
-        val count = last - first + 1
-        val scale = "scale='if(gt(iw,ih),$SIDE,-2)':'if(gt(iw,ih),-2,$SIDE)'"
-        val process = ProcessBuilder(ffmpeg.path, "-y", "-nostdin", "-v", "error", "-ss", "%.4f".format(first.toDouble() / Cutout.FPS), "-i", source.path,
-            "-an", "-vf", "fps=${Cutout.FPS},$scale", "-frames:v", "$count", "-start_number", "1", File(temp, "%d.png").path)
-            .redirectErrorStream(true).start()
-        return try {
-            val drain = Thread { runCatching { process.inputStream.readBytes() } }.apply { start() }
-            while (!process.waitFor(100, java.util.concurrent.TimeUnit.MILLISECONDS)) if (isStopped()) throw CancellationException()
-            drain.join(500)
-            process.exitValue() == 0 && File(temp, "1.png").isFile
-        } finally { if (process.isAlive) process.destroyForcibly() }
     }
 
     private fun picture(file: File): Bitmap? {

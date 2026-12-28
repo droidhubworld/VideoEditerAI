@@ -92,6 +92,16 @@ internal class ProJobs(private val host: TimelineHost, private val scope: Corout
         }
     }
 
+    /** `Looks` ka saja project: pehle usme kati hui cheezon ke mask, phir `then`. Na ban sake to saadi clips hi rehti hain. */
+    fun look(built: Timeline, then: () -> Unit) {
+        val cuts = built.overlays.filter { Cutout.on(it.chroma) }.distinctBy { if (Cutout.isPhoto(it.source)) it.source else "${it.source} ${it.from} ${it.duration}" }
+        if (cuts.isEmpty()) return then()
+        work(Prop.BODY_BUSY, Prop.CUT_FAILED_ANY) {
+            val made = masks(cuts.map { Clip(it.source, start = it.from, speed = it.speed, duration = it.duration) })
+            if (made == false) host.message(s.cutFailed) else { then(); if (made == null) host.message(s.cutOnExport) }
+        }
+    }
+
     /** Clip `i` ka frame chehre ke saath chale; pehle se chal raha ho to band. */
     fun follow(i: Int) {
         val t = now(); val c = t.clips.getOrNull(i) ?: return host.message(s.prop(Prop.COMP_PICK))

@@ -172,16 +172,18 @@ internal fun CaptionEdit(timeline: Timeline, index: Int, onChange: (Timeline) ->
     val s = LocalEditorLabels.current
     val line = timeline.captions.getOrNull(index) ?: return
     var text by remember(index) { mutableStateOf(line.text) }
+    val phone = LocalPhoneLook.current
+    fun drop() { onChange(timeline.copy(captions = timeline.captions.filterIndexed { i, _ -> i != index })); onClose() }
+    fun keep() { onChange(timeline.copy(captions = timeline.captions.mapIndexed { i, c -> if (i == index && text.isNotBlank()) c.copy(text = text.trim()) else c })); onClose() }
     Dialog(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(BACK).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose); Text(s.editCaption, color = Color.White, fontSize = 17.sp) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { if (!phone) CloseCircle(onClose); Text(s.editCaption, color = Color.White, fontSize = 17.sp) }
             BasicTextField(text, { text = it }, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(CELL).padding(12.dp),
                 textStyle = TextStyle(color = Color.White, fontSize = 16.sp), cursorBrush = SolidColor(Color.White))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Round(s.delete, false, Modifier.weight(1f)) { onChange(timeline.copy(captions = timeline.captions.filterIndexed { i, _ -> i != index })); onClose() }
-                Round(s.done, true, Modifier.weight(1f)) {
-                    onChange(timeline.copy(captions = timeline.captions.mapIndexed { i, c -> if (i == index && text.isNotBlank()) c.copy(text = text.trim()) else c })); onClose()
-                }
+            if (phone) DialogButtons(s.delete to ::drop, s.cancel to onClose, s.done to ::keep)
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Round(s.delete, false, Modifier.weight(1f)) { drop() }
+                Round(s.done, true, Modifier.weight(1f)) { keep() }
             }
         }
     }

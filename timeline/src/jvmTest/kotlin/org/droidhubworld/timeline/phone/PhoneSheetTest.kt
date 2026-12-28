@@ -17,7 +17,7 @@ class PhoneSheetTest {
     private val two = Timeline(clips = listOf(Clip("a.mp4", duration = 1.0), Clip("b.mp4", duration = 5.0)))
 
     /** Doosri clip chuno, samooh kholo, tool dabao. */
-    private fun Desk.pick(name: String) { click(320f, 744f); tool(name) }
+    private fun Desk.pick(name: String) { click(320f, mainY); tool(name) }
     private fun Desk.undo() = click(58f, 498f)
 
     @Test fun filters() = desk(two, w = 390, h = 844) {
@@ -73,8 +73,8 @@ class PhoneSheetTest {
 
     @Test fun animation() = desk(two, w = 390, h = 844) {
         fun a() = now.clips[1].animIn to now.clips[1].animOut
-        pick("Animation"); wait(300); tap("Zoom"); check("In", a() == "zoom" to "", a()); save("m3-animation")
-        tap("Out"); wait(200); tap("Fade"); check("Out saath me", a() == "zoom" to "fade", a())
+        pick("Animation"); wait(300); tile("Zoom"); check("In", a() == "zoom" to "", a()); save("m3-animation")
+        tap("Out"); wait(200); tile("Fade"); check("Out saath me", a() == "zoom" to "fade", a())
         // popup khula, timeline par kinara kata: animation badalne par wapas nahi aata
         history = history.push(now.copy(clips = listOf(now.clips[0], now.clips[1].copy(duration = 4.0)))); wait(200)
         tap("Combo"); wait(200); tap("Sway"); check("Combo akela", a() == "c_sway" to "", a()); check("kata hi raha", now.clips[1].duration == 4.0, now.clips[1].duration); save("m3-animation-combo")
@@ -85,15 +85,15 @@ class PhoneSheetTest {
     /** Popup khula rehte timeline se doosri clip chuni: ab tak ka badlav rahe, popup band, agla badlav use na mitaye. */
     @Test fun switchClipWhileOpen() = desk(two, w = 390, h = 844) {
         pick("Filters"); tap("Warm", last = true); wait(100)
-        val y = place("Done")!!.center.y - 50; click(160f, y); wait(400)
+        click(160f, mainY); wait(400)
         check("popup band", !shows("Done")); check("warm bacha", now.clips.map { it.filter } == listOf("", "warm"), now.clips.map { it.filter }); check("ek Undo", history.past.size == 1, history.past.size)
         tool("Filters"); wait(300); tap("Cool", last = true); check("dono apne", now.clips.map { it.filter } == listOf("cool", "warm"), now.clips.map { it.filter })
     }
 
     /** Har transition kisi na kisi tab me hai, aur koi naam galat nahi. */
     @Test fun everyTransitionHasATab() {
-        assertEquals(emptyList(), Transitions.IDS.filter { id -> JOIN_TABS.none { id in it } })
-        assertTrue(JOIN_TABS.flatten().all { it in Transitions.IDS })
+        assertEquals(emptyList(), Transitions.ALL.filter { id -> JOIN_TABS.none { id in it } })
+        assertTrue(JOIN_TABS.flatten().all { it in Transitions.ALL })
     }
 
     @Test fun rotate() = desk(two, w = 390, h = 844) {
@@ -110,7 +110,7 @@ class PhoneSheetTest {
     @Test fun crop() = desk(two, w = 390, h = 844) {
         pick("Crop"); save("m3-crop")
         click(283f, near("Free", -12f))    // 1:1
-        click(75f, 815f)     // Fill frame
+        click(75f, near("Fill Frame"))
         save("m3-crop-fill"); drag(150f, near("Done", -48f), 300f, near("Done", -48f)); save("m3-crop-strip"); check("patti se aage", !shows("0:00 | 0:05"))
         click(340f, near("Done"))
         val c = now.clips[1]
@@ -160,7 +160,7 @@ class PhoneSheetTest {
     @Test fun locked() = desk(two, w = 390, h = 844) {
         pick("Filters")
         val said = host.said.size
-        click(253f, 442f)    // band jod ka button (chalane ki patti): wajah batata hai, kuchh nahi karta
+        click(253f, 498f)    // band jod ka button (chalane ki patti): wajah batata hai, kuchh nahi karta
         check("wajah batai", host.said.size == said + 1 && now.clips[1].keys.isEmpty(), host.said)
         tap("Warm", last = true)
         click(298f, 30f); save("m3-export")   // Export: sheet rakh kar band, export khulta hai
@@ -177,7 +177,7 @@ class PhoneSheetTest {
     private val layered = two.copy(overlays = listOf(Overlay("/v/pic.jpg", start = 0.0, duration = 3.0)))
 
     @Test fun overlayTools() = desk(layered, w = 390, h = 844) {
-        click(230f, 661f); save("m3-overlay-pick")
+        place("pic")!!.center.let { click(it.x, it.y) }; wait(200); save("m3-overlay-pick")
         tool("Filters"); save("m3-overlay-filters")
     }
 

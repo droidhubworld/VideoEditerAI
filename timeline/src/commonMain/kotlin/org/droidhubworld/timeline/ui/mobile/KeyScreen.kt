@@ -7,10 +7,13 @@ import org.droidhubworld.timeline.ui.dropperMark
 import androidx.compose.ui.draw.drawBehind
 import org.droidhubworld.timeline.host.Prop
 import org.droidhubworld.timeline.host.prop
+import kotlinx.coroutines.async
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import org.droidhubworld.timeline.ui.cutImage
 import org.droidhubworld.timeline.ui.rememberMatte
+import org.droidhubworld.timeline.model.CutStroke
 import org.droidhubworld.timeline.model.Cutout
 import org.droidhubworld.timeline.preview.keyedCopy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -61,7 +64,13 @@ internal fun KeyScreen(
     val s = LocalEditorLabels.current
     val start = remember { ChromaKey.parse(initial) }
     var chroma by remember { mutableStateOf(start != null) }
-    var cut by remember { mutableStateOf(initial == Cutout.MODE) }
+    var cut by remember { mutableStateOf(Cutout.base(initial) == Cutout.MODE) }
+    var stroke by remember { mutableStateOf(Cutout.stroke(initial)) }   // kati cheez ki lakeer
+    var lining by remember { mutableStateOf(false) }   // Custom me "Stroke" tab
+    // brush se chunna (Custom): `mark` = bane hue mask ka nishaan
+    var custom by remember { mutableStateOf(Cutout.isCustom(initial)) }
+    var mark by remember { mutableStateOf(initial.takeIf(Cutout::isCustom)?.let(Cutout::base).orEmpty()) }
+    val brush = remember { BrushCut() }
     var made by remember { mutableStateOf(0) }   // mask ban gaye: dobara padho
     var percent by remember { mutableStateOf(-1) }   // -1 = kaam nahi chal raha
     var job by remember { mutableStateOf<Job?>(null) }
@@ -86,7 +95,7 @@ internal fun KeyScreen(
     }
     val live = video && hasNativePlayer && path != null
     // rang chunne ke liye asli (bina kata) frame
-    val frame = if (video) rememberFrame(host, path, from + pos, full = true) else rememberPicture(host, path)
+    val frame = if (video) rememberFrame(host, path, if (custom) Cutout.index(path.orEmpty(), from + pos).toDouble() / Cutout.FPS else from + pos, exact = custom, full = true) else rememberPicture(host, path)
     fun pick() {
         val image = frame ?: return
         rgb = image.colorAt((pin.x * image.width).toInt(), (pin.y * image.height).toInt()).toArgb() and 0xffffff
@@ -94,7 +103,70 @@ internal fun KeyScreen(
     LaunchedEffect(chroma, frame != null) { if (chroma && rgb == null) pick() }
     val key = rgb?.takeIf { chroma }?.let { ChromaKey(it, intensity, sensitivity, reflection, edgeBlur, thickness) }
     val effect = remember(key) { key?.let(::keyEffect) }
-    val matte = rememberMatte(host, path, from + pos, cut, made)
+    val shows = cut || custom && mark.isNotEmpty()   // kata hua dikhana
+    val source = path?.let { if (custom) Cutout.source(it, Cutout.stroked(mark, stroke)) else if (cut) Cutout.source(it, Cutout.stroked(Cutout.MODE, stroke)) else it }
+    val matte = rememberMatte(host, source, from + pos, shows, made)
+    LaunchedEffect(custom) { if (!custom) brush.magnify(1f) else if (path != null && video) host.followReady(path, from, length) }
+    val painting = custom && (brush.fresh || mark.isEmpty())
+    val index = if (path == null) 0 else Cutout.index(path, from + pos)
+    val scopeStroke = rememberCoroutineScope()
+    // Quick brush ka saathi: is pal ke insaan ka mask (AI Cutout wala model). Sirf tab jab model phone me pehle se ho; chupchaap download nahi.
+    var human by remember(path) { mutableStateOf<Pair<Int, ImageBitmap>?>(null) }
+    LaunchedEffect(path, index, custom, lining, playing) {
+        if (path == null || !custom || lining || playing || human?.first == index) return@LaunchedEffect
+        kotlinx.coroutines.delay(350)   // khiskate waqt har pal par nahi
+        runCatching {
+            if (host.cutoutDownload()) return@LaunchedEffect
+            val at = index.toDouble() / Cutout.FPS
+            if (host.cutout(path, at, 0.0) {} == true) host.matte(path, at)?.let { bytes -> human = index to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { bytes.decodeToImageBitmap() } }
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+    }
+    var strokes by remember { mutableStateOf<Job?>(null) }
+    fun stroke(line: List<Offset>) {
+        val image = frame ?: return
+        playing = false
+        val before = strokes
+        strokes = scopeStroke.launch {
+            before?.join()
+            // pehle se bana mask ho to usi me jodo / ghatao
+            val old = if (brush.marks[index] == null && mark.isNotEmpty()) source?.let { org.droidhubworld.timeline.ui.MatteStore.near(Cutout.plain(it), from + pos) ?: org.droidhubworld.timeline.ui.MatteStore.near(it, from + pos) } else null
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val shot = image.shot()
+                fun part(m: ImageBitmap): BooleanArray { val all = IntArray(m.width * m.height); m.readPixels(all); return BooleanArray(shot.w * shot.h) { all[(it / shot.w * m.height / shot.h) * m.width + it % shot.w * m.width / shot.w].let { c -> (c ushr 24) > 127 } } }
+                brush.stroke(index, shot, line, old?.let(::part), human?.takeIf { it.first == index }?.second?.let(::part))
+            }
+        }
+    }
+    /** Peechhe chal raha mask ka kaam: brush rukte hi shuru, taaki Done par intezaar kam ho. Naya brush chala to ye radd. */
+    var early by remember { mutableStateOf<EarlyMask?>(null) }
+    fun begin(file: String): EarlyMask = EarlyMask(brush.marks).also { e ->
+        early?.work?.cancel(); early = e
+        e.work = scope.async { host.follow(file, if (Cutout.isPhoto(file)) 0.0 else from, if (Cutout.isPhoto(file)) 0.0 else length, e.marks.values.toList()) { e.percent = it } }
+    }
+    LaunchedEffect(brush.marks, custom) {
+        if (early != null && early?.marks !== brush.marks) { early?.work?.cancel(); early = null }
+        if (!custom || !brush.fresh || !brush.any || path == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(700); begin(path)
+    }
+    /** Chuni cheez ko poori clip me; ban jaye to `then`. */
+    fun follow(then: () -> Unit) {
+        val file = path ?: return
+        if (percent >= 0) return
+        playing = false
+        job = scope.launch {
+            strokes?.join()
+            if (!brush.any) { host.message(s.prop(Prop.BRUSH_EMPTY)); return@launch }
+            percent = 0
+            val e = early?.takeIf { it.marks === brush.marks && it.work?.isCancelled != true } ?: begin(file)
+            try {
+                val show = launch { snapshotFlow { e.percent }.collect { percent = it } }
+                val name = try { e.work!!.await() } finally { show.cancel() }
+                if (name == null) { early = null; host.message(s.cutFailed) } else { mark = Cutout.custom(name); brush.fresh = false; made++; then() }
+            } catch (stop: kotlinx.coroutines.CancellationException) { e.work?.cancel(); early = null; throw stop }
+            finally { percent = -1 }
+        }
+    }
+    fun play() { if (painting) follow { playing = true } else playing = !playing }
     var first by remember { mutableStateOf(false) }
     fun cutOut() {
         val file = path ?: return
@@ -109,7 +181,7 @@ internal fun KeyScreen(
             } finally { percent = -1 }
         }
     }
-    if (percent >= 0) BusyDialog(s.cuttingTitle, if (first) s.cuttingNote else "", percent) { job?.cancel() }
+    if (percent >= 0) BusyDialog(if (custom) s.prop(Prop.BRUSH_BUSY) else s.cuttingTitle, if (first && !custom) s.cuttingNote else "", percent) { job?.cancel() }
     val ratio = frame?.let { it.width.toFloat() / it.height } ?: (9f / 16)
     var everyClip by remember { mutableStateOf(false) }
 
@@ -119,10 +191,14 @@ internal fun KeyScreen(
             val current by rememberUpdatedState(::pick)
             Box(Modifier.size(w, h)) {
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color.Black).clipToBounds()) {
-                    if ((chroma && key != null || cut && matte != null) && behind != null) behind(pos / speed, playing)
-                    if (live) OverlayVideo(path!!, from + pos, playing, speed, 1.0, CropRect(), 1f, null, Modifier.fillMaxSize(), key, matte, exact = cut)
-                    else frame?.let { raw -> remember(raw, key) { key?.let { keyedCopy(raw, it) } ?: raw } }?.let { image -> matte?.let { m -> remember(image, m) { cutImage(image, m) } } ?: image }?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayerEffect(effect), contentScale = ContentScale.FillBounds) }
+                    Box(Modifier.fillMaxSize().magnified(brush)) {
+                        if ((chroma && key != null || shows && matte != null && !painting) && behind != null) behind(pos / speed, playing)
+                        if (painting) frame?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+                        else if (live) OverlayVideo(path!!, from + pos, playing, speed, 1.0, CropRect(), 1f, null, Modifier.fillMaxSize(), key, matte, mattes = source.takeIf { shows }, ink = stroke?.rgb ?: 0)
+                        else frame?.let { raw -> remember(raw, key) { key?.let { keyedCopy(raw, it) } ?: raw } }?.let { image -> matte?.let { m -> remember(image, m) { cutImage(image, m, stroke?.rgb) } } ?: image }?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayerEffect(effect), contentScale = ContentScale.FillBounds) }
+                    }
                 }
+                if (custom && !lining) frame?.let { BrushLayer(brush, it, brush.marks[index].takeIf { painting }, ::stroke) }
                 if (chroma) Canvas(Modifier.fillMaxSize().pointerInput(frame) {
                     awaitEachGesture {
                         var change = awaitFirstDown()
@@ -136,7 +212,7 @@ internal fun KeyScreen(
                 }) { dropperMark(Color(0xFF000000 or (rgb ?: 0).toLong()), Offset(pin.x * size.width, pin.y * size.height)) }
             }
         }
-        if (video && phone) ClipStrip(host, path, from, length, (pos / length.coerceAtLeast(.1)).toFloat(), "${(pos / speed * 10).roundToInt() / 10.0}s", playing, { playing = !playing }) { playing = false; pos = it * length }
+        if (video && phone) ClipStrip(host, path, from, length, (pos / length.coerceAtLeast(.1)).toFloat(), "${(pos / speed * 10).roundToInt() / 10.0}s", playing, { play() }) { playing = false; pos = it * length }
         else if (video) {
             Box { Bar((pos / length.coerceAtLeast(.1)).toFloat()) { playing = false; pos = it * length } }
             Canvas(Modifier.size(34.dp).clickable(interactionSource = null, indication = null) { playing = !playing }.padding(8.dp)) {
@@ -145,15 +221,17 @@ internal fun KeyScreen(
             }
         }
         if (phone) ToolSheet(s.removeBackground, onCancel, onDone = {
-            val made = if (cut) Cutout.MODE else key?.encode() ?: ""
-            if (everyClip) onDoneAll(made) else onDone(made)
-        }, toggle = s.applyAll, on = everyClip, onToggle = { if (it && cut) host.message(s.comingSoon) else everyClip = it }) {
+            val made = if (cut) Cutout.stroked(Cutout.MODE, stroke) else key?.encode() ?: ""
+            if (custom) { if (brush.fresh && brush.marks.isNotEmpty()) follow { onDone(Cutout.stroked(mark, stroke)) } else onDone(if (brush.fresh) "" else Cutout.stroked(mark, stroke)) }
+            else if (everyClip) onDoneAll(made) else onDone(made)
+        }, toggle = s.applyAll, on = everyClip, onToggle = { if (it && (cut || custom)) host.message(s.comingSoon) else everyClip = it }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Mode(s.keyNone, !chroma && !cut, Modifier.weight(1f), { noneIcon() }) { chroma = false; cut = false }
+                    Mode(s.keyNone, !chroma && !cut && !custom, Modifier.weight(1f), { noneIcon() }) { chroma = false; cut = false; custom = false }
                     // Cutout abhi ek-ek clip par: "sab par" hata do
-                    Mode(s.prop(Prop.PHONE_AI_CUTOUT), cut, Modifier.weight(1f), { cutIcon() }) { everyClip = false; cutOut() }
-                    Mode(s.chromaKey, chroma, Modifier.weight(1f), { dropperIcon() }) { chroma = true; cut = false; if (rgb == null) pick() }
+                    Mode(s.prop(Prop.PHONE_AI_CUTOUT), cut, Modifier.weight(1f), { cutIcon() }) { everyClip = false; custom = false; cutOut() }
+                    Mode(s.prop(Prop.BRUSH_NAMES).split(',')[0], custom, Modifier.weight(1f), { customIcon() }) { playing = false; everyClip = false; custom = true; cut = false; chroma = false }
+                    Mode(s.chromaKey, chroma, Modifier.weight(1f), { dropperIcon() }) { chroma = true; cut = false; custom = false; if (rgb == null) pick() }
                 }
                 if (chroma) {
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF26262E)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -173,6 +251,21 @@ internal fun KeyScreen(
                     RulerValue(s.prop(Prop.PHONE_SPILL), reflection, 0, 100) { reflection = it },   // peechhe ke rang ki jhalak hatao
                 ))
                 PopupTabs(emptyList(), -1, {}, s.reset, { intensity = 50; sensitivity = 30; edgeBlur = 0; thickness = 0; reflection = 0 })
+            } else if (cut || custom && lining) {
+                StrokePane(stroke) { stroke = it }
+                PopupTabs(if (custom) strokeNames().take(2).reversed() else emptyList(), 1, { if (it == 0) lining = false }, s.reset.takeIf { stroke != null }, { stroke = CutStroke(stroke?.kind ?: "solid") })
+            } else if (custom) {
+                val names = s.prop(Prop.BRUSH_NAMES).split(',')
+                BrushTools(brush, names.drop(1))
+                RulerPick(listOf(RulerValue(names.getOrElse(5) { "" }, brush.size, 1, 100, "") { brush.size = it }))
+                Text(s.prop(if (brush.marks[index]?.on?.any { it } == true) Prop.BRUSH_MORE else Prop.BRUSH_HINT), Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Mo.Sub, fontSize = 11.sp, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                // Stroke: pehle chuni cheez poori clip me kato, phir uski lakeer
+                PopupTabs(strokeNames().take(2).reversed(), 0, { if (it == 1) { if (painting) follow { lining = true } else lining = true } }, s.reset, { mark = ""; brush.clear() }) {
+                    // dabane par 1x -> 2x -> 4x -> 1x; do ungli se koi bhi naap aur khiskana
+                    SheetPill("🔍 ${(brush.zoom * 10).roundToInt() / 10.0}×".replace(".0×", "×"), { brush.magnify(if (brush.zoom < 1.5f) 2f else if (brush.zoom < 3.5f) 4f else 1f) })
+                    if (brush.canUndo) SheetPill("↶", { brush.undo() })
+                }
             } else Spacer(Modifier.height(10.dp))
         }
         else if (panel) ChromaPanel(
@@ -200,10 +293,16 @@ internal fun KeyScreen(
         }
         Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.End) {
-            Pill(s.keyDone, true) { onDone(if (cut) Cutout.MODE else key?.encode() ?: "") }
+            Pill(s.keyDone, true) { onDone(if (cut) Cutout.stroked(Cutout.MODE, stroke) else key?.encode() ?: "") }
         }
         }
     }
+}
+
+/** Is chunav (`marks`) ka peechhe banta mask. */
+private class EarlyMask(val marks: Map<Int, org.droidhubworld.timeline.model.Marked>) {
+    var work: kotlinx.coroutines.Deferred<String?>? = null
+    var percent by mutableStateOf(0)
 }
 
 /** Upar teen me se ek (None / Cutout / Chroma Key). */
@@ -311,6 +410,12 @@ private fun DrawScope.cutIcon() {
     line(0f, 1f, .25f, 1f); line(0f, 1f, 0f, .75f); line(1f, 1f, .75f, 1f); line(1f, 1f, 1f, .75f)
     drawCircle(Color.White, size.width * .14f, Offset(size.width / 2, size.height * .34f), style = Stroke(2.dp.toPx()))
     drawArc(Color.White, 180f, 180f, false, Offset(size.width * .24f, size.height * .58f), androidx.compose.ui.geometry.Size(size.width * .52f, size.height * .4f), style = Stroke(2.dp.toPx()))
+}
+
+private fun DrawScope.customIcon() {
+    val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+    drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Size(size.width * .82f, size.height * .82f), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = Stroke(1.8.dp.toPx(), pathEffect = dash))
+    line(.98f, .3f, .55f, .8f); drawCircle(Color.White, size.width * .12f, Offset(size.width * .46f, size.height * .9f))
 }
 
 private fun DrawScope.noneIcon() {

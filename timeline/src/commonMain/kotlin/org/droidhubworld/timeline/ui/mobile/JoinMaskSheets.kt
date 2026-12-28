@@ -14,27 +14,34 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.droidhubworld.timeline.host.EditorLabels
 import org.droidhubworld.timeline.host.LocalEditorLabels
 import org.droidhubworld.timeline.host.Prop
 import org.droidhubworld.timeline.host.prop
 import org.droidhubworld.timeline.model.*
+import org.droidhubworld.timeline.preview.passEffect
 import kotlin.math.roundToInt
 
 /* Phone ki sheets: Transitions (M112, M113) aur Mask (M148–M150). */
 
-/** Transition ke tab (`Prop.PHONE_TRANS_TABS` ke kram me). Har `Transitions.IDS` kisi na kisi me hai (test). */
+/** Transition ke tab (`Prop.PHONE_TRANS_TABS` ke kram me). Har `Transitions.ALL` kisi na kisi me hai (test). */
 internal val JOIN_TABS: List<List<String>> = listOf(
     listOf("", "dissolve", "fade", "fadewhite", "slide", "zoom", "circle", "radial", "diamond", "smooth", "crossfade", "crossfade2", "afterimage"),
+    listOf("") + Transitions.SLICE + "shot", listOf("") + Transitions.FLASH + (Transitions.BLUR - "shot"),
     listOf("", "slide", "slideup", "slideright", "slidedown", "slidefade", "slidefader", "slidefadel", "sliding", "whippanup", "whippan", "whippanleft", "splitpanel"),
     listOf("", "zoom", "tunnelzoom", "snapcut", "dynamic", "dynamic2", "camera", "camera2"),
     listOf("", "tvglitch", "tvglitch2", "pixels", "pixelsorter", "pixelsorter2", "os95"),
     listOf("", "wipeup", "wipe", "wipedown", "wiperight", "diagonal", "diagtr", "diagbl", "diagbr", "wiperadial2", "rubber", "eraser", "venetian", "splitv", "grid", "double", "hips", "collage", "tear"),
     listOf("", "cinematic", "celflame", "lightburst", "filmburn", "exposure", "exposure2", "exposure3", "ambient"),
 )
+
+/** `Transitions.IDS` ke naam labels me, `MORE` ke `Prop.JOIN_NAMES` me. */
+internal fun joinName(s: org.droidhubworld.timeline.host.EditorLabels, id: String) = Transitions.MORE.indexOf(id).let { if (it >= 0) s.prop(Prop.JOIN_NAMES).split(',').getOrElse(it) { _ -> id } else s.transitionNames.getOrElse(Transitions.IDS.indexOf(id)) { _ -> id } }
 
 @Composable
 internal fun PhoneTransitionSheet(
@@ -45,6 +52,7 @@ internal fun PhoneTransitionSheet(
     var tab by remember { mutableStateOf(JOIN_TABS.indexOfFirst { clip.transition in it }.coerceAtLeast(0)) }
     var side by remember { mutableStateOf(0) }
     val open = if (clip.transition.isEmpty()) 0 else side
+    val find = remember { TileFind() }; val hide = hideKeys()
     ToolSheet(s.transitions, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll.takeIf { !first }, on = all, onToggle = onAll) {
         if (first) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { Text(s.firstClipNote, color = Mo.Dim, fontSize = 13.sp) }
@@ -56,13 +64,17 @@ internal fun PhoneTransitionSheet(
                 val range = Transitions.SHORT
                 Ruler((clip.transitionSeconds * 10).roundToInt(), (range.start * 10).roundToInt(), (range.endInclusive * 10).roundToInt(), 14f, { "${it / 10.0}s" }, { it % 5 == 0 }) { onSeconds(it / 10.0) }
             } else {
-                SheetChips(s.prop(Prop.PHONE_TRANS_TABS).split(','), tab) { tab = it }
-                TileRow(JOIN_TABS[tab], clip.transition, tab, { s.transitionNames.getOrElse(Transitions.IDS.indexOf(it)) { _ -> it } }, onPick = onPick) { id ->
-                    if (id.isEmpty()) NoneMark() else Box(Modifier.fillMaxSize().tileImage(id, Transitions.pose(id, transitionMoment(id))))
+                val chips = s.prop(Prop.PHONE_TRANS_TABS).split(',')
+                FindChips(find, chips, tab) { tab = it }
+                val names = remember(s, find.on) { if (!find.on) emptyMap() else { val every = JOIN_TABS.flatten().distinct() - ""; val en = EditorLabels(); val enChips = en.prop(Prop.PHONE_TRANS_TABS).split(','); val own = every.associateWith { joinName(s, it) }
+                    every.associateWith { id -> listOf(own.getValue(id), joinName(en, id)) + JOIN_TABS.indices.filter { it > 0 && id in JOIN_TABS[it] }.flatMap { listOf(chips[it], enChips[it]) } } } }
+                val shown = find.query?.let { q -> Finder.match(q, names.keys.toList()) { names.getValue(it) } } ?: JOIN_TABS[tab]
+                if (shown.isEmpty()) FindNone() else TileRow(shown, clip.transition, find.query ?: tab, { joinName(s, it) }, onPick = { hide(); onPick(it) }) { id ->
+                    if (id.isEmpty()) NoneMark() else Box(Modifier.fillMaxSize().graphicsLayer { renderEffect = Transitions.fx(id, .4f)?.let { passEffect(it, size.width, size.height) } }.tileImage(id, Transitions.pose(id, transitionMoment(id))))
                 }
             }
         }
-        PopupTabs(listOfNotNull(s.transitions, s.prop(Prop.PHONE_DURATION).takeIf { clip.transition.isNotEmpty() }), open, { side = it }, s.reset.takeIf { open == 1 }, { onSeconds(Transitions.SECONDS) })
+        if (!find.typing()) PopupTabs(listOfNotNull(s.transitions, s.prop(Prop.PHONE_DURATION).takeIf { clip.transition.isNotEmpty() }), open, { side = it }, s.reset.takeIf { open == 1 }, { onSeconds(Transitions.SECONDS) })
     }
 }
 

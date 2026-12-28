@@ -7,16 +7,12 @@ import android.graphics.Paint
 import androidx.media3.common.Effect
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.FrameDropEffect
-import androidx.media3.effect.OverlayEffect
-import androidx.media3.effect.TextureOverlay
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.VideoEncoderSettings
-import com.google.common.collect.ImmutableList
 import org.droidhubworld.timeline.model.ExportSettings
 
 /** Export sheet ki chuni settings Media3 par: aakar, frame rate, bitrate, watermark. */
@@ -32,8 +28,8 @@ internal object ExportFinish {
         val list = mutableListOf<Effect>()
         if (w != baseW || h != baseH) list += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT)
         if (s.fps < 30) list += FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat())
-        if (s.watermark) list += OverlayEffect(ImmutableList.of<TextureOverlay>(BitmapOverlay.createStaticBitmapOverlay(mark(w),
-            StaticOverlaySettings.Builder().setOverlayFrameAnchor(1f, -1f).setBackgroundFrameAnchor(.94f, -.96f).build())))
+        if (s.watermark) list += BlendEffect(BitmapOverlay.createStaticBitmapOverlay(mark(w).let { m ->   // neeche-daayen kona
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(m, w * .97f - m.width, h * .98f - m.height, null) } }), "")
         return Effects(if (limiter) listOf<AudioProcessor>(org.droidhubworld.timeline.preview.LimiterProcessor()) else emptyList(), list)
     }
 

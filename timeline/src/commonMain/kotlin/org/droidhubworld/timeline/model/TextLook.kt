@@ -39,6 +39,8 @@ data class TextLook(
     val arc: Double = 0.0,
     /** Peechhe laal aur neeli khiski parchhai. */
     val glitch: Boolean = false,
+    /** Overlay ke peechhe (jaise kate hue insaan ke peechhe likha); warna text sab overlay ke upar. */
+    val under: Boolean = false,
 ) {
     val placed get() = x != null && y != null
 
@@ -55,7 +57,7 @@ data class TextLook(
         put("p", "${r(x ?: 0.5)}:${r(y ?: 0.5)}", placed); put("r", r(turn), turn != 0.0)
         put("n", r(inSeconds), inSeconds > 0); put("e", out, out.isNotEmpty()); put("m", r(outSeconds), outSeconds > 0); put("l", loop, loop.isNotEmpty())
         put("t", "${r(from)}:${r(till)}", from > 0 || till > 0)
-        put("k", r(arc), arc != 0.0); put("h", "1", glitch)
+        put("k", r(arc), arc != 0.0); put("h", "1", glitch); put("z", "1", under)
         return out_.joinToString(";")
     }
 
@@ -76,7 +78,7 @@ data class TextLook(
                 c("x")?.let { TextPlate(it, n("x", 1) ?: 0.6, n("x", 2) ?: 16.0, n("x", 3) ?: 24.0, m["x"]?.split(':')?.getOrNull(4)?.takeIf { k -> k in PlateShape.KINDS }.orEmpty()) },
                 c("w")?.let { TextGlow(it, n("w", 1) ?: 40.0) },
                 n("p"), n("p", 1), n("r") ?: 0.0, n("n") ?: 0.0, m["e"].orEmpty(), n("m") ?: 0.0, m["l"].orEmpty(), n("t") ?: 0.0, n("t", 1) ?: 0.0,
-                (n("k") ?: 0.0).coerceIn(-TextRich.MAX_ARC, TextRich.MAX_ARC), m["h"] == "1")
+                (n("k") ?: 0.0).coerceIn(-TextRich.MAX_ARC, TextRich.MAX_ARC), m["h"] == "1", m["z"] == "1")
         }
     }
 }
@@ -121,6 +123,22 @@ object TextRich {
         val at = middles(texts, format)
         return texts.mapIndexed { k, t -> if (t.text.isEmpty() || t.style.placed) t else t.styled { it.copy(x = 0.5, y = at[k]) } }
     }
+
+    /**
+     * Overlay ke upar banega? Apni jagah wala har text, jab tak "Overlay ke peechhe" na ho. Beech ki kataar wale purane text (jagah nahi) peechhe:
+     * unke saath halka andhera banta hai, jo sticker aur overlay par nahi aana chahiye. Preview, Android export aur makereel.py me yahi niyam.
+     */
+    fun onTop(look: String) = TextLook.parse(look).let { it.placed && !it.under }
+
+    /** Text ko `at` (clip ke andar ka second) par do tukdon me: pehla wahan tak, doosra wahan se. null = yahan nahi kat'ta. */
+    fun split(texts: List<TextItem>, line: Int, at: Double, duration: Double, format: String): List<TextItem>? {
+        val all = pin(texts, format); val o = all.getOrNull(line)?.takeIf { it.text.isNotBlank() } ?: return null
+        val till = o.style.till.takeIf { it > 0 } ?: duration
+        if (at < o.style.from + SHORTEST || at > till - SHORTEST) return null
+        val cut = kotlin.math.round(at * 1000) / 1000
+        return all.take(line) + o.styled { it.copy(till = cut, out = "") } + o.copy(anim = "none").styled { it.copy(from = cut) } + all.drop(line + 1)
+    }
+    private const val SHORTEST = .2
 
     /** Peechhe ka halka andhera tabhi jab koi text beech ki kataar me ho. */
     fun scrim(texts: List<TextItem>) = texts.any { it.text.isNotEmpty() && !it.style.placed }

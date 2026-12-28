@@ -9,7 +9,7 @@ import kotlin.math.sin
 
 /** Pichhle frame ka kaunsa hissa abhi dikhe. */
 enum class TransitionMask { NONE, LEFT, TOP, CIRCLE, DIAGONAL, RADIAL, RIGHT, BOTTOM, DIAMOND, DIAG_TR, DIAG_BL, DIAG_BR,
-    VENETIAN, GRID, SPLIT_V, SPLIT_H, DOUBLE, RUBBER, ERASER, RADIAL2, TEAR, FLAME, TVGLITCH, TVGLITCH2, PIXELS, OS95, SORT, SORT2, HIPS, COLLAGE }
+    VENETIAN, GRID, SPLIT_V, SPLIT_H, DOUBLE, RUBBER, ERASER, RADIAL2, TEAR, FLAME, TVGLITCH, TVGLITCH2, PIXELS, OS95, SORT, SORT2, HIPS, COLLAGE, CUTS }
 
 /** Pichhli clip ka aakhri frame is pal kaise dikhe. Khiskav chaudai / unchai ke hisse me. */
 data class TransitionPose(
@@ -19,6 +19,8 @@ data class TransitionPose(
     val cut: Float = 0f,
     /** Upar rang ka parda (kala, ya `white` ho to safed). */
     val cover: Float = 0f, val white: Boolean = false,
+    /** `CUTS` ka kaunsa kataav (`Transitions.MORE` ki id). */
+    val kind: String = "",
 )
 
 /**
@@ -31,6 +33,16 @@ object Transitions {
     val IDS = listOf("", "dissolve", "fade", "fadewhite", "wipeup", "wipe", "diagonal", "circle", "radial", "slide", "slideup", "zoom",
         "wipedown", "wiperight", "slideright", "slidedown", "diamond", "diagtr", "diagbl", "diagbr",
         "wiperadial2", "rubber", "eraser", "venetian", "slidefade", "slidefader", "slidefadel", "sliding", "smooth", "whippanup", "whippan", "whippanleft", "tunnelzoom", "snapcut", "dynamic", "dynamic2", "camera", "camera2", "afterimage", "splitv", "splitpanel", "grid", "double", "hips", "collage", "cinematic", "tear", "celflame", "lightburst", "filmburn", "exposure", "exposure2", "exposure3", "ambient", "crossfade", "crossfade2", "tvglitch", "tvglitch2", "pixels", "pixelsorter", "pixelsorter2", "os95")
+    /** Phone ke naye (desktop ki grid me abhi nahi): tukdon me kataav, phir chamak / jhatka. */
+    val SLICE = listOf("slicezoom", "threeslices", "triplet", "sliceby", "slantsplit", "beam", "splitflow", "sliceflash", "flashslice", "photo")
+    val FLASH = listOf("strobe", "shakeflash", "jitter", "vibration", "snapback", "dazzle", "pulldown", "clap", "glass", "twistflash", "pinwheel")
+    /** Do clip ke beech poori tasveer dhundhli / rang ki lahar: kataav seedha ghulna, asar `FxExtra.kt` ke shader se (`fx`). */
+    val BLUR = listOf("shot", "heatwave", "blurshock", "dazzleblur", "blurfocus", "mattesnap")
+    val MORE = SLICE + FLASH + BLUR
+    /** `p` (0..1) par poori main tasveer par lagne wala asar; null = is transition me nahi. */
+    fun fx(id: String, p: Float, ease: String = ""): FxPass? = BLUR.indexOf(id).takeIf { it >= 0 && p > 0f && p < 1f }
+        ?.let { FxPass(org.droidhubworld.timeline.preview.JOIN_FIRST + it, if (ease.isEmpty()) p else Ease.at(ease, p.toDouble()).toFloat(), 1f) }
+    val ALL = IDS + MORE
     const val SECONDS = 0.5
     const val MIN_SECONDS = 0.1
     const val MAX_SECONDS = 3.0
@@ -49,7 +61,7 @@ object Transitions {
     fun sides(clips: List<Clip>, i: Int) = sides(clips.getOrNull(i)?.transitionAt.orEmpty(), seconds(clips, i))
     /** `shortest` = dono me se chhoti clip: har taraf uska aadha hi ja sakta hai (doosre kinare par bhi transition ho sakta hai). */
     fun seconds(id: String, wanted: Double, shortest: Double, at: String = "") =
-        if (id in IDS && id.isNotEmpty()) minOf(wanted.coerceIn(MIN_SECONDS, MAX_SECONDS), if (at.isEmpty()) shortest else shortest / 2) else 0.0
+        if (id in ALL && id.isNotEmpty()) minOf(wanted.coerceIn(MIN_SECONDS, MAX_SECONDS), if (at.isEmpty()) shortest else shortest / 2) else 0.0
 
     /** Dikhane ke liye chalane ka hissa: transition aur dono taraf thoda. */
     fun window(t: Timeline, i: Int, around: Double = 0.0): Pair<Double, Double> {
@@ -126,6 +138,18 @@ object Transitions {
         "exposure" -> flash(p, .25f)
         "exposure2" -> TransitionPose(alpha = 1 - p, cover = 4 * p * (1 - p), white = true)
         "exposure3" -> flash(p, .7f)
+        "sliceflash" -> TransitionPose(mask = TransitionMask.CUTS, cut = p, kind = id, cover = .75f * 4 * p * (1 - p), white = true)
+        "flashslice" -> TransitionPose(mask = TransitionMask.CUTS, cut = p, kind = id, cover = .8f * if (p < .2f) p / .2f else (1 - p) / .8f, white = true)
+        "twistflash" -> TransitionPose(mask = TransitionMask.RADIAL, cut = p, cover = .8f * 4 * p * (1 - p), white = true)
+        "slicezoom", "threeslices", "triplet", "sliceby", "slantsplit", "beam", "splitflow", "photo", "clap", "glass", "pinwheel" -> TransitionPose(mask = TransitionMask.CUTS, cut = p, kind = id)
+        in BLUR -> TransitionPose(alpha = ((.65f - p) / .3f).coerceIn(0f, 1f))
+        "strobe" -> TransitionPose(alpha = if (p < .5f) 1f else 0f, cover = if ((p * 8).toInt() % 2 == 1) .9f else 0f, white = true)
+        "shakeflash" -> TransitionPose(alpha = if (p < .5f) 1f else 0f, shiftX = .07f * sin(p * 60) * minOf(1f, p * 6), scale = 1 + .16f * minOf(1f, p * 6), cover = 1 - abs(2 * p - 1), white = true)
+        "jitter" -> (p * 14).toInt().let { n -> val on = minOf(1f, p * 8); TransitionPose(alpha = 1 - smooth(p), shiftX = .06f * (hash(n * 12.9898) - .5f) * on, shiftY = .06f * (hash(n * 78.233 + 1) - .5f) * on, scale = 1 + .08f * on) }
+        "vibration" -> sin(PI * p).toFloat().let { k -> TransitionPose(alpha = 1 - p * p, shiftY = .05f * sin(p * 90) * k, scale = 1 + .12f * k) }
+        "snapback" -> TransitionPose(shiftX = if (p >= 1) -1f else if (p < .35f) .14f * sin(p / .35f * PI / 2).toFloat() else ((p - .35f) / .65f).let { .14f - 1.14f * it * it })
+        "dazzle" -> TransitionPose(alpha = if (p < .5f) 1f else 0f, cover = if (p >= 1) 0f else .85f * abs(sin(3 * PI * p)).toFloat(), white = true)
+        "pulldown" -> TransitionPose(shiftY = if (p >= 1) 1f else if (p < .3f) -.08f * sin(p / .3f * PI / 2).toFloat() else ((p - .3f) / .7f).let { -.08f + 1.08f * it * it })
         else -> TransitionPose(alpha = 0f)
     }
 
@@ -180,9 +204,39 @@ object Transitions {
             TransitionMask.COLLAGE -> { val cs = w / 5; var j = 0; while (j * cs < h) { for (i in 0 until 5) {
                 val q = ((p - .5f * hash(i * 12.9898 + j * 78.233)) / .5f).coerceIn(0f, 1f); val half = (1 - q) * cs / 2; val cx = (i + .5f) * cs; val cy = (j + .5f) * cs
                 if (half > .01f) out.add(rect(cx - half, cy - half, cx + half, cy + half)) }; j++ } }
+            TransitionMask.CUTS -> cuts(pose.kind, p, w, h, out)
             else -> return null
         }
         return out
+    }
+
+    /** `MORE` ke kataav: `out` me pichhle frame ke bache hisse. makereel.py ka `CUTS` yahi sutra maanta hai. */
+    private fun cuts(kind: String, p: Float, w: Float, h: Float, out: MutableList<FloatArray>) {
+        // `k`-wa tukda (0..n-1) apni baari par, har ek `long` hisse me
+        fun turn(k: Int, n: Int, long: Float) = ((p - k.toFloat() / (n - 1) * (1 - long)) / long).coerceIn(0f, 1f)
+        fun columns(n: Int, long: Float) { for (k in 0 until n) { val q = turn(k, n, long); if (q < 1) out.add(if (k % 2 == 0) rect(k * w / n, q * h, (k + 1) * w / n, h) else rect(k * w / n, 0f, (k + 1) * w / n, (1 - q) * h)) } }
+        fun rows(n: Int, long: Float) { for (k in 0 until n) { val q = turn(k, n, long); if (q < 1) out.add(if (k % 2 == 0) rect(q * w, k * h / n, w, (k + 1) * h / n) else rect(0f, k * h / n, (1 - q) * w, (k + 1) * h / n)) } }
+        // do tedhi lakeeron (x = a(v), x = b(v), v = 0..1) ke beech
+        fun between(a: (Float) -> Float, b: (Float) -> Float) {
+            val poly = ArrayList<Float>(); for (i in 0..EDGE) { val v = i / EDGE.toFloat(); poly.add(w * a(v).coerceIn(0f, 1f)); poly.add(h * v) }
+            for (i in EDGE downTo 0) { val v = i / EDGE.toFloat(); poly.add(w * b(v).coerceIn(0f, 1f)); poly.add(h * v) }
+            out.add(poly.toFloatArray())
+        }
+        if (p >= 1) return
+        when (kind) {
+            "threeslices" -> columns(3, .6f); "splitflow" -> columns(2, 1f); "sliceflash" -> columns(5, .7f)
+            "triplet" -> rows(3, .6f); "flashslice" -> rows(5, .7f)
+            "sliceby" -> for (k in 0 until 8) { val q = turn(k, 8, .35f); if (q < 1) out.add(rect((k + q) * w / 8, 0f, (k + 1) * w / 8, h)) }
+            "slicezoom" -> for (k in 0 until 9) { val half = (1 - turn(abs(k - 4), 5, .5f)) / 2; if (half > 0) out.add(rect((k + .5f - half) * w / 9, 0f, (k + .5f + half) * w / 9, h)) }
+            "photo" -> { val x = w * (1 - p) / 2; val y = h * (1 - p) / 2; out.add(rect(0f, 0f, w, y)); out.add(rect(0f, h - y, w, h)); out.add(rect(0f, y, x, h - y)); out.add(rect(w - x, y, w, h - y)) }
+            "slantsplit" -> { val a = .675f * p; between({ 0f }, { v -> .5f - .35f * (v - .5f) - a }); between({ v -> .5f - .35f * (v - .5f) + a }, { 1f }) }
+            "beam" -> for (k in 0 until 6) between({ v -> 1.35f * (k + p) / 6 - .35f * v }, { v -> 1.35f * (k + 1) / 6 - .35f * v })
+            "clap" -> out.add(rect(w * p / 2, 0f, w * (1 - p / 2), h))
+            "pinwheel" -> for (k in 0 until 6) { val poly = mutableListOf(w / 2, h / 2); for (i in 0..12) { val a = (k + p + (1 - p) * i / 12) / 6 * 2 * PI; poly.add(w / 2 + (w + h) * sin(a).toFloat()); poly.add(h / 2 - (w + h) * cos(a).toFloat()) }; out.add(poly.toFloatArray()) }
+            "glass" -> for (j in 0 until 8) for (i in 0 until 5) { val x = i * w / 5; val y = j * h / 8; val x1 = x + w / 5; val y1 = y + h / 8
+                if (hash(i * 12.9898 + j * 78.233) >= p) out.add(floatArrayOf(x, y, x1, y, x, y1))
+                if (hash(i * 12.9898 + j * 78.233 + 37.719) >= p) out.add(floatArrayOf(x1, y, x1, y1, x, y1)) }
+        }
     }
 
     /** Pichhle frame ke dikhne wale hisse (ek ya kai bahubhuj); null = poora. */

@@ -13,11 +13,11 @@ import org.droidhubworld.timeline.model.FxTrack
 import org.droidhubworld.timeline.preview.passEffect
 
 /**
- * Effects ki patti wale effect `content` ke upar, ek ke upar ek. Parat hamesha `FxTrack.DEPTH` hi rehti hain (khali wali kuchh nahi karti):
+ * Effects ki patti wale effect `content` ke upar, ek ke upar ek; `first` = transition ka asar, sabse neeche. Parat hamesha `FxTrack.DEPTH` + 1 hi rehti hain (khali wali kuchh nahi karti):
  * ginti badalne se andar ka native video player naya ban jata.
  */
 @Composable
-internal fun FxStack(list: List<Fx>, time: Double, content: @Composable BoxScope.() -> Unit) = Layer(list.mapNotNull { FxPass.of(it, (time * 30).toInt() / 30.0) }, FxTrack.DEPTH - 1, content)
+internal fun FxStack(list: List<Fx>, time: Double, first: FxPass? = null, content: @Composable BoxScope.() -> Unit) = Layer(listOfNotNull(first) + list.mapNotNull { FxPass.of(it, (time * 30).toInt() / 30.0) }, FxTrack.DEPTH, content)
 
 @Composable
 private fun Layer(passes: List<FxPass>, at: Int, content: @Composable BoxScope.() -> Unit) {

@@ -20,7 +20,7 @@ class PhoneProTest {
     /** Mukhya patti ka tool naam se: patti me naya jude to bhi sahi khule. */
     private fun Desk.tool(i: Int) { tool(mapOf(4 to "Captions", 6 to "BG", 7 to "Ratio")[i]!!); wait(200) }
     /** Sheet ke neeche ki patti: `of` me se i-wan. */
-    private fun Desk.strip(i: Int, of: Int) { click(390f / of * (i + .5f), 815f); wait(300) }
+    private fun Desk.strip(i: Int, of: Int) { click(390f / of * (i + .5f), popupBottom()!! - 30f); wait(300) }
 
     @Test fun captionLook() = desk(one, w = 390, h = 844) {
         tool(4); save("m8-auto")
@@ -66,7 +66,7 @@ class PhoneProTest {
     private fun Desk.done() = click(340f, 435f)
 
     @Test fun keyLook() = desk(one.copy(clips = listOf(one.clips[0].copy(keys = "0,-0.2,0.2,1,0,1,cubeinout;3,0.2,-0.2,1.2,0,1,"))), w = 390, h = 844) {
-        click(232f, 743f); wait(400); save("m10-clip")
+        click(232f, mainY); wait(400); save("m10-clip")
         tool("Keyframe"); save("m10-clip-end")
     }
 
@@ -131,13 +131,13 @@ class PhoneProTest {
     @Test fun ratioWorks() = desk(one, w = 390, h = 844) {
         tool(7); click(209f, near("Original", -44f)); save("m9-ratio-square")
         check("1:1", ExportSettings.parse(now.export).ratio == "1:1" && now.format == "9:16", now.export)
-        tap("Fit (whole video)"); wait(500); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
+        click(100f, near("Fit (whole video)")); wait(500); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
         click(289f, near("Original", -44f)); wait(300); save("m9-ratio-wide"); check("16:9", now.format == "16:9" && now.clips[0].zoom > .95, now.clips[0])
         cross(near("Done")); check("cross = kuch nahi", now == one && history.past.isEmpty(), now)
     }
 
     @Test fun keyWorks() = desk(keyed, w = 390, h = 844) {
-        click(232f, 743f); wait(300); click(252f, 498f); wait(400); save("m10-keys")
+        click(232f, mainY); wait(300); click(252f, 498f); wait(400); save("m10-keys")
         tap("Scale"); wait(200); save("m10-keys-scale")
         ruler(50); check("naap", Keys.parse(now.clips[0].keys)[0].scale in 1.2..1.8, now.clips[0].keys)
         fun ease() = Keys.parse(now.clips[0].keys)[0].ease
@@ -163,9 +163,20 @@ class PhoneProTest {
         }
     }
 
+    /** Beat haath se jodna, hatana, apne aap wale band karna; sab gaane ke saath rehta hai. */
+    @Test fun handBeats() = desk(one.copy(voices = listOf(Voice("dhol.mp3", 0.0, 6.0))), w = 390, h = 844) {
+        host.found = List(12) { .25 + it * .5 }; org.droidhubworld.timeline.ui.BeatCache.forget("dhol.mp3")
+        wheel(300f, 808f, 100f); click(293f, 808f); wait(500)
+        tap("＋ Add beat"); check("juda", now.voices[0].beats in listOf("+0", "+0.0"), now.voices[0].beats); save("v11-beats-hand")
+        tap("− Delete beat"); check("hata", now.voices[0].beats == "", now.voices[0].beats)
+        tap("Auto-generate"); check("apne aap band", now.voices[0].beats == "off", now.voices[0].beats); save("v11-beats-off")
+        tap("Auto-generate"); click(300f, near("Light → Intense")); wait(200); check("halke / sab", now.voices[0].beats.startsWith("s"), now.voices[0].beats); tap("↺"); check("sab wapas", now.voices[0].beats == "", now.voices[0].beats)
+        tap("＋ Add beat"); tap("Done"); wait(300); check("ek undo", history.past.size == 1 && now.voices[0].beats in listOf("+0", "+0.0"), "${history.past.size} ${now.voices[0].beats}")
+    }
+
     /** Keyframe sheet ka Volume tab. */
     @Test fun volumeKeys() = desk(keyed.copy(clips = listOf(keyed.clips[0].copy(sound = "v=0:1,2:0.3,4:1.5"))), w = 390, h = 844) {
-        click(232f, 743f); wait(300); click(252f, 498f); wait(400); tap("Volume"); wait(300); save("m10-keys-volume"); val was = now.clips[0].sound; ruler(-20); check("volume badla", now.clips[0].sound != was && now.clips[0].keys == keyed.clips[0].keys, now.clips[0].sound)
+        click(232f, mainY); wait(300); click(252f, 498f); wait(400); tap("Volume"); wait(300); save("m10-keys-volume"); val was = now.clips[0].sound; ruler(-20); check("volume badla", now.clips[0].sound != was && now.clips[0].keys == keyed.clips[0].keys, now.clips[0].sound)
     }
 
     /** Do ungli: `a`, `b` se `c`, `d` tak. */
@@ -183,7 +194,7 @@ class PhoneProTest {
 
     /** Ek ungli video ke patle dabbe se bahar bhi ho to zoom pehli baar me chale; ghumane par ghume. */
     @Test fun pinchClip() = desk(one, w = 390, h = 844) {
-        click(232f, 743f); wait(300)
+        click(232f, mainY); wait(300)
         two(Offset(150f, 250f), Offset(250f, 250f), Offset(20f, 250f), Offset(370f, 250f), "m2-pinch")
         check("zoom pehli baar me", now.clips[0].zoom > 2.0 && now.clips[0].rotate == 0, now.clips[0])
         two(Offset(100f, 250f), Offset(300f, 250f), Offset(120f, 190f), Offset(280f, 310f), "m2-turn")
@@ -191,7 +202,7 @@ class PhoneProTest {
     }
 
     @Test fun pinchKeyed() = desk(keyed, w = 390, h = 844) {
-        click(232f, 743f); wait(300); save("m2-keyed")
+        click(232f, mainY); wait(300); save("m2-keyed")
         two(Offset(150f, 250f), Offset(250f, 250f), Offset(110f, 250f), Offset(290f, 250f), "m2-keyed-pinch")
         val k = Keys.parse(now.clips[0].keys)[0]
         check("keyframe ka naap", k.scale > 1.5 && now.clips[0].zoom == 1.0 && k.turn == 0.0, k)

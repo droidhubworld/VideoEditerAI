@@ -40,6 +40,7 @@ import kotlin.time.TimeSource
 
 internal const val AUDIO_VOICEOVER = 1
 internal const val AUDIO_SOUND = 2
+internal const val SOUND_RECORD = 3
 
 private const val SHORT = 0.3
 private val VIDEO_TYPES = setOf("mp4", "mov", "mkv", "webm", "m4v", "3gp")
@@ -56,7 +57,7 @@ internal class SoundDesk : SheetDesk() {
     fun show(kind: Int, history: History, picked: Int, tab: Int = 0) { target = picked; begin(kind, history, tab) }
     /** Sheet band; record chal raha ho to pehle use timeline par rakho. */
     override fun close() { if (recording) stop(); super.close() }
-    val prompting get() = open == AUDIO_VOICEOVER && tab == 0 || open == AUDIO_SOUND && tab == 4
+    val prompting get() = open == AUDIO_VOICEOVER && tab == 0 || open == AUDIO_SOUND && tab == SOUND_RECORD
 }
 
 /** Sheet ko editor se jo chahiye. */
@@ -390,9 +391,9 @@ private fun DeletedPane(desk: SoundDesk, link: AudioLink) {
 
 /* ----------------------------------------------------------------------------------------------------- Sound */
 
-/** `onVolume` / `onVoice`: chuni aawaz par pehle se bane tool. */
+/** Lagbhag poore parde ki soochi: upar khoj, phir tab. `onAdded`: aawaz jud gayi (popup band, wahi chuni hui). */
 @Composable
-internal fun PhoneSoundSheet(desk: SoundDesk, link: AudioLink, onVolume: (Int) -> Unit, onVoice: (Int) -> Unit) {
+internal fun PhoneSoundSheet(desk: SoundDesk, link: AudioLink, onAdded: (Int) -> Unit) {
     val s = LocalEditorLabels.current
     val now by rememberUpdatedState(link)
     val host = link.host
@@ -427,6 +428,7 @@ internal fun PhoneSoundSheet(desk: SoundDesk, link: AudioLink, onVolume: (Int) -
             now.step(desk, next.copy(shelf = next.shelf + (path to tag)))
             desk.target = next.voices.lastIndex
             host.message(s.prop(Prop.AU_ADDED))
+            onAdded(next.voices.lastIndex)
         }
     }
     if (picker.isNotEmpty()) host.Picker(if (picker == "video") MediaKind.CLIP else MediaKind.MUSIC, timeline, { path ->
@@ -437,103 +439,73 @@ internal fun PhoneSoundSheet(desk: SoundDesk, link: AudioLink, onVolume: (Int) -
         else host.message(s.prop(Prop.AU_NOT_VIDEO))
     }, { picker = "" })
 
-    fun remove(i: Int) { now.step(desk, Voices.delete(now.history.present, i)); desk.target = -1 }
-    /** Neeche ke tools kis aawaz par. */
-    fun chosen(): Int = now.history.present.voices.let { list -> desk.target.takeIf { it in list.indices } ?: list.lastIndex }
-        .also { if (it < 0) host.message(s.prop(Prop.AU_NEED)) }
+    var songs by remember { mutableStateOf<List<PhoneSong>?>(emptyList()) }   // null = ijazat nahi
+    LaunchedEffect(Unit) { songs = host.phoneSongs(false) }
+    var opening by remember { mutableStateOf("") }   // gaana file ban raha hai
+    fun take(song: PhoneSong, keep: Boolean, use: (String) -> Unit) {
+        if (opening.isNotEmpty()) return
+        opening = song.id
+        scope.launch { val path = try { host.takeSong(song, keep) } finally { opening = "" }; if (path == null) host.message(s.prop(Prop.SOUND_NAMES).split(',')[6]) else use(path) }
+    }
+    var heard by remember { mutableStateOf("") }   // abhi sunaya ja raha gaana
 
-    val tabs = s.prop(Prop.AU_TABS).split(',')
+    val names = s.prop(Prop.SOUND_NAMES).split(',')
+    var query by remember { mutableStateOf("") }
+    fun fits(name: String) = query.isBlank() || name.contains(query.trim(), ignoreCase = true)
     ToolSheet(s.soundTool, { now.restore(desk) }, { desk.close() }) {
-        PaneTabs(tabs, desk.tab, spread = false) { if (!desk.recording) desk.tab = it }
+        PaneSearch(query, s.prop(Prop.AU_SEARCH)) { query = it }
+        PaneTabs(names.take(4), desk.tab, spread = false) { if (!desk.recording) desk.tab = it }
         key(desk.tab) {
-            var query by remember { mutableStateOf("") }
             var kind by remember { mutableStateOf(0) }
-            fun fits(name: String) = query.isBlank() || name.contains(query.trim(), ignoreCase = true)
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                /** Video me pehle se lagi aawaazein (hataane ke liye). */
-                @Composable
-                fun placed(title: String, show: (Voice) -> Boolean) {
-                    val list = timeline.voices.indices.filter { show(timeline.voices[it]) }
-                    if (list.isEmpty()) return
-                    PaneHead(title)
-                    list.forEach { i ->
-                        val v = timeline.voices[i]
-                        SoundRow(fileTitle(v.file), "${clockOf(v.start)} → ${clockOf(v.start + v.duration)}", false, null) {
-                            Box(Modifier.clip(CircleShape).clickable { remove(i) }.padding(8.dp)) { EdIcon(Icon.Trash, 16.dp, Mo.Sub) }
-                        }
-                    }
-                }
+            if (desk.tab == SOUND_RECORD) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) { RecordPane(desk, link) }
+            else androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                fun put(content: @Composable () -> Unit) = item { content() }
                 when (desk.tab) {
                     0 -> {
-                        PaneCard {
-                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(s.prop(Prop.AU_ONLINE), color = Mo.Sub, fontSize = 12.sp, textAlign = TextAlign.Center)
-                                PaneYellow(s.prop(Prop.AU_PICK_SONG)) { picker = "music" }
-                            }
-                        }
-                        timeline.music?.takeIf { it.isNotBlank() }?.let { m ->
-                            SoundRow(fileTitle(m), "", false, null) {
+                        put { SoundRow(s.prop(Prop.AU_PICK_FILE), names[4], false, { picker = "music" }, Icon.Folder) { } }
+                        timeline.music?.takeIf { it.isNotBlank() }?.let { m -> put {
+                            SoundRow(fileTitle(m), s.prop(Prop.AU_IN_VIDEO), false, null) {
                                 Box(Modifier.clip(CircleShape).clickable { now.step(desk, now.history.present.copy(music = null)) }.padding(8.dp)) { EdIcon(Icon.Trash, 16.dp, Mo.Sub) }
                             }
+                        } }
+                        // is project me pehle se: record ki hui aur laayi hui
+                        val mine = (takes + timeline.shelf.filterValues { it == "audio" || it == "music" }.keys + timeline.voices.map { it.file }).distinct().filter { path -> found.none { it.path == path } && fits(fileTitle(path)) }
+                        mine.forEach { path -> put { SoundRow(fileTitle(path), path.substringAfterLast('.').uppercase(), false, null) { AddButton { add(path, timeline.shelf[path] ?: "audio") } } } }
+                        val all = songs
+                        if (all == null) put {
+                            PaneCard { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(names[5], color = Mo.Sub, fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.Center)
+                                PaneYellow(names[7]) { scope.launch { songs = host.phoneSongs(true) } }
+                            } }
+                        } else {
+                            val shown = all.filter { fits(it.name) }
+                            if (shown.isEmpty() && mine.isEmpty()) put { PaneHead(s.prop(Prop.AU_NOTHING)) }
+                            items(shown.size, { shown[it].id }) { k ->
+                                val song = shown[k]; val on = audition.playing != null && heard == song.id
+                                SoundRow(song.name, if (opening == song.id) "…" else clockOf(song.seconds), on, { if (on) audition.stop() else take(song, false) { p -> heard = song.id; audition.toggle(p, song.seconds) } }) {
+                                    AddButton { take(song, true) { p -> add(p, "music", song.seconds) } }
+                                }
+                            }
                         }
-                        placed(s.prop(Prop.AU_IN_VIDEO)) { timeline.shelf[it.file] == "music" }
                     }
                     1 -> {
-                        PaneSearch(query, s.prop(Prop.AU_SEARCH)) { query = it }
-                        SheetChips(listOf(s.prop(Prop.AU_ALL)) + s.shelf(Shelf.WHOOSH, Shelves.SOUNDS.size), kind) { kind = it }
+                        put { SheetChips(listOf(s.prop(Prop.AU_ALL)) + s.shelf(Shelf.WHOOSH, Shelves.SOUNDS.size), kind) { kind = it } }
                         val kinds = s.shelf(Shelf.WHOOSH, Shelves.SOUNDS.size)
                         val list = found.filter { (kind == 0 || it.kind == Shelves.SOUNDS[kind - 1]) && fits(fileTitle(it.path)) }
-                        if (list.isEmpty()) PaneHead(s.prop(Prop.AU_NOTHING))
-                        list.forEach { item ->
-                            val on = audition.playing == item.path
-                            SoundRow(fileTitle(item.path), "${kinds.getOrElse(Shelves.SOUNDS.indexOf(item.kind)) { "" }} · ${TimelineModel.round1(item.seconds)}s", on, { audition.toggle(item.path, item.seconds) }) {
+                        if (list.isEmpty()) put { PaneHead(s.prop(Prop.AU_NOTHING)) }
+                        items(list.size, { list[it].path }) { k ->
+                            val item = list[k]
+                            SoundRow(fileTitle(item.path), "${kinds.getOrElse(Shelves.SOUNDS.indexOf(item.kind)) { "" }} · ${TimelineModel.round1(item.seconds)}s", audition.playing == item.path, { audition.toggle(item.path, item.seconds) }) {
                                 AddButton { add(item.path, "sfx", item.seconds) }
                             }
                         }
                     }
-                    2 -> {
-                        PaneCard {
-                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(s.prop(Prop.AU_EXTRACT), color = Mo.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                                Text(s.prop(Prop.AU_EXTRACT_SUB), color = Mo.Sub, fontSize = 11.sp, lineHeight = 15.sp, textAlign = TextAlign.Center)
-                                PaneYellow("＋ " + s.prop(Prop.AU_PICK_VIDEO)) { picker = "video" }
-                            }
-                        }
-                        placed(s.prop(Prop.AU_EXTRACTED)) { timeline.isVideoSound(it) }
-                    }
-                    3 -> {
-                        val sources = s.prop(Prop.AU_SOURCES).split(',')
-                        SheetChips(sources, 0) { if (it == 0) picker = "audio" else host.message(s.comingSoon) }
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PaneYellow(s.prop(Prop.AU_PICK_FILE)) { picker = "audio" } }
-                        PaneSearch(query, s.prop(Prop.AU_SEARCH)) { query = it }
-                        val mine = (takes + timeline.shelf.filterValues { it == "audio" || it == "music" }.keys + timeline.voices.map { it.file })
-                            .distinct().filter { path -> found.none { it.path == path } && fits(fileTitle(path)) }
-                        if (mine.isEmpty()) PaneHead(s.prop(Prop.AU_NOTHING))
-                        mine.forEach { path ->
-                            SoundRow(fileTitle(path), path.substringAfterLast('.').uppercase(), false, null) {
-                                AddButton { add(path, timeline.shelf[path] ?: "audio") }
-                            }
-                        }
-                    }
-                    else -> RecordPane(desk, link)
-                }
-            }
-        }
-        PaneStrip(listOf(Icon.Speaker, Icon.Wave, Icon.Marker, Icon.VoiceFx), s.prop(Prop.AU_STRIP).split(','), -1) { i ->
-            if (desk.recording) return@PaneStrip
-            val k = chosen()
-            if (k >= 0) when (i) {
-                0, 1 -> onVolume(k)
-                3 -> onVoice(k)
-                else -> {
-                    val v = now.history.present.voices[k]
-                    scope.launch {
-                        val path = host.resolve(now.history.present, v.source) ?: v.source
-                        val beats = BeatCache.now(host, path).map { v.start + it - v.from }.filter { it >= v.start && it <= v.start + v.duration }
-                        val t = now.history.present
-                        val next = Chapters.onBeats(t, beats, 1)
-                        if (next == t) host.message(s.prop(Prop.AU_NO_BEATS))
-                        else { now.step(desk, next); host.message("${abs(next.markers.size - t.markers.size)} ${s.prop(Prop.AU_MARKED)}") }
+                    else -> {
+                        put { PaneCard { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(s.prop(Prop.AU_EXTRACT), color = Mo.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            Text(s.prop(Prop.AU_EXTRACT_SUB), color = Mo.Sub, fontSize = 11.sp, lineHeight = 15.sp, textAlign = TextAlign.Center)
+                            PaneYellow("＋ " + s.prop(Prop.AU_PICK_VIDEO)) { picker = "video" }
+                        } } }
                     }
                 }
             }
@@ -546,15 +518,15 @@ internal fun PhoneSoundSheet(desk: SoundDesk, link: AudioLink, onVolume: (Int) -
 @Composable
 private fun Empty(text: String, action: String, onClick: () -> Unit) = PaneMessage(text) { PaneYellow(action, onClick) }
 
+/** Soochi ki ek qataar: chitra wala chaukor (dabao = suno), naam, neeche samay, daayen button. */
 @Composable
-private fun SoundRow(name: String, sub: String, on: Boolean, onPlay: (() -> Unit)?, end: @Composable () -> Unit) =
-    Row(Modifier.fillMaxWidth().background(if (on) Mo.Pick.copy(alpha = .08f) else Color.Transparent).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(PaneFill).clickable(enabled = onPlay != null) { onPlay?.invoke() }, contentAlignment = Alignment.Center) {
-            EdIcon(if (onPlay == null) Icon.Note else if (on) Icon.Pause else Icon.Play, 16.dp, if (on) Mo.Pick else Mo.Text)
-        }
-        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(name, color = Mo.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (sub.isNotEmpty()) Text(sub, color = Mo.Dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun SoundRow(name: String, sub: String, on: Boolean, onPlay: (() -> Unit)?, icon: Icon = Icon.Note, end: @Composable () -> Unit) =
+    Row(Modifier.fillMaxWidth().background(if (on) Mo.Pick.copy(alpha = .08f) else Color.Transparent).clickable(enabled = onPlay != null) { onPlay?.invoke() }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        val shape = RoundedCornerShape(10.dp)
+        Box(Modifier.size(50.dp).clip(shape).border(1.dp, if (on) Mo.Pick else PaneEdge, shape), contentAlignment = Alignment.Center) { EdIcon(if (on) Icon.Pause else icon, 20.dp, if (on) Mo.Pick else Mo.Text) }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(name, color = if (on) Mo.Pick else Mo.Text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotEmpty()) Text(sub, color = Mo.Sub, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         end()
     }

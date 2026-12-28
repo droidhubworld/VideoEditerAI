@@ -70,7 +70,7 @@ object Layers {
         val p = Place.parse(o.place)
         val plain = Clip(o.source, crop = o.crop)
         val whole = Framing.spot(plain, shape, w, h)   // zoom 1 par poori tasveer
-        val zoom = (o.width * w / (whole.w * cut.w)).coerceIn(0.3, 4.0)
+        val zoom = (o.width * w / (whole.w * cut.w)).coerceIn(0.15, 4.0)
         val c = Clip(o.source, if (o.isVideo) o.from else 0.0, o.speed, o.motion.ifEmpty { "none" }, o.duration, volume = o.volume, filter = o.filter, opacity = o.opacity, zoom = zoom, adjust = o.adjust,
             animIn = o.animIn, animOut = o.animOut, original = o.original, effects = o.effects, crop = o.crop, chroma = o.chroma, fadeIn = o.fadeIn, fadeOut = o.fadeOut, curve = o.curve,
             mask = o.mask, preMute = o.preMute, place = Place(o.x - .5, o.y - .5, p.turn, p.flipX, p.flipY).write(), off = o.off, strength = o.strength, preset = o.preset, rest = o.rest, sound = o.sound,

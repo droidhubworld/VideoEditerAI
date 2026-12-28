@@ -61,3 +61,35 @@ object Beats {
     /** Beat ke beech ke aam gap se BPM; do se kam beat ho to null. */
     fun perMinute(beats: List<Double>): Int? = beats.zipWithNext { a, b -> b - a }.sorted().let { it.getOrNull(it.size / 2) }?.takeIf { it > 0 }?.let { (60 / it).roundToInt() }
 }
+
+/**
+ * Ek aawaz ke beat par user ke badlav, file ke second me (isliye kaatne ya khisakne par saath rehte hain):
+ * "off,s0.8,+1.25,-3.4" = apne aap wale band, kitne halke beat (0..1), joda, hataya. Khali = jaise mile waise.
+ */
+data class HandBeats(val auto: Boolean = true, val sense: Float? = null, val added: List<Double> = emptyList(), val gone: List<Double> = emptyList()) {
+    /** `found` = apne aap mile beat. */
+    fun of(found: List<Double>) = if (this == PLAIN) found else ((if (auto) found.filter { b -> gone.none { abs(it - b) < SAME } } else emptyList()) + added).sorted()
+
+    fun add(at: Double): HandBeats {
+        val back = gone.filter { abs(it - at) < SAME }
+        return if (auto && back.isNotEmpty()) copy(gone = gone - back.toSet()) else if (added.any { abs(it - at) < SAME }) this else copy(added = (added + (at * 1000).roundToInt() / 1000.0).sorted())
+    }
+
+    /** `beat` = `of` ka diya hua ek beat. */
+    fun remove(beat: Double) = added.filter { abs(it - beat) < 1e-6 }.let { mine -> if (mine.isNotEmpty()) copy(added = added - mine.toSet()) else copy(gone = gone + (beat * 1000).roundToInt() / 1000.0) }
+
+    fun stretch(k: Double) = copy(added = added.map { (it * k * 1000).roundToInt() / 1000.0 }, gone = gone.map { (it * k * 1000).roundToInt() / 1000.0 })
+
+    fun write() = (listOfNotNull("off".takeIf { !auto }, sense?.let { "s" + (it * 100).roundToInt() / 100f }) + added.map { "+$it" } + gone.map { "-$it" }).joinToString(",")
+
+    companion object {
+        private const val SAME = .06   // itne paas ka beat wahi beat hai
+        private val PLAIN = HandBeats()
+        fun parse(text: String): HandBeats {
+            if (text.isEmpty()) return PLAIN
+            val p = text.split(',')
+            fun all(sign: Char) = p.filter { it.startsWith(sign) }.mapNotNull { it.drop(1).toDoubleOrNull() }
+            return HandBeats("off" !in p, p.firstOrNull { it.startsWith("s") }?.drop(1)?.toFloatOrNull()?.coerceIn(0f, 1f), all('+').sorted(), all('-'))
+        }
+    }
+}

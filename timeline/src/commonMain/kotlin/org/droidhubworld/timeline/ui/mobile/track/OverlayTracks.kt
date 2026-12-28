@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import org.droidhubworld.timeline.host.prop
+import org.droidhubworld.timeline.host.Prop
 import org.droidhubworld.timeline.host.LocalEditorLabels
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.*
@@ -90,7 +92,7 @@ private fun OverlayBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, o: Ove
             if (picture != null) {
                 if (sticker) StickerImage(picture, 0, thumb) else Image(picture, null, thumb, contentScale = ContentScale.Crop)
             }
-            Text((if (sticker) LocalEditorLabels.current.sticker else o.source.substringAfterLast('/').substringBeforeLast('.')) + if (on) " · ${TimelineModel.round1(o.duration)}s" else "",
+            Text((if (sticker) LocalEditorLabels.current.sticker else if (Drawing.isDrawing(o.source)) LocalEditorLabels.current.prop(Prop.DRAW_NAMES).substringBefore(',') else o.source.substringAfterLast('/').substringBeforeLast('.')) + if (on) " · ${TimelineModel.round1(o.duration)}s" else "",
                 color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
@@ -110,7 +112,7 @@ private fun OverlayBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, o: Ove
 @Composable
 internal fun LaneScroll(desk: TrackDesk, rows: TrackRows, overlay: Int, overlays: Int) {
     val now by rememberUpdatedState(rows)
-    LaunchedEffect(overlay, overlays) {
+    LaunchedEffect(overlay, overlays, rows.region) {
         val top = rows.laneTop(rows.lanes.getOrNull(overlay) ?: return@LaunchedEffect)
         if (top - desk.vscroll > rows.region - TOP_GAP) desk.vscroll = top - rows.region + TOP_GAP else if (top - ROW < desk.vscroll) desk.vscroll = maxOf(0f, top - ROW)
     }

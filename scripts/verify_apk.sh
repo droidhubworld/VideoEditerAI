@@ -5,6 +5,8 @@
 APK="$1"
 A="$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/adb")"
 [ -f "$APK" ] || { echo "verify_apk: APK nahi mili: $APK"; exit 2; }
+# ek se zyada device jude hon to asli phone chuno (warna adb kisi ko nahi chunta aur jaanch chupchaap chhoot jaati thi)
+if [ -z "$ANDROID_SERIAL" ]; then P="$("$A" devices | awk '$2=="device" && $1 !~ /^emulator-/ {print $1; exit}')"; [ -n "$P" ] && export ANDROID_SERIAL="$P"; fi
 "$A" get-state >/dev/null 2>&1 || { echo "verify_apk: phone juda nahi, jaanch chhodi"; exit 0; }
 D=/data/local/tmp/jcverify
 "$A" shell "mkdir -p $D; rm -f $D/a.*" && "$A" push "$APK" $D/a.apk >/dev/null || exit 2

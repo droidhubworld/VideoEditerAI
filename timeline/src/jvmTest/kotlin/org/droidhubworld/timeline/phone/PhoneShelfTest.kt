@@ -21,8 +21,8 @@ class PhoneShelfTest {
         check("$name: aakhri tool tak", place(last)!!.center.x < scene.constraints.maxWidth - 12f, n) }
 
     @Test fun clipToClip() = desk(t.copy(overlays = emptyList()), w = 390, h = 844) {
-        click(230f, 744f); check("Delete pehle", first())
-        for (x in listOf(320f, 230f)) { far(); click(x, 744f); check("doosri clip: shuru se", first()) }
+        click(230f, mainY); check("Delete pehle", first())
+        for (x in listOf(320f, 230f)) { far(); click(x, mainY); check("doosri clip: shuru se", first()) }
     }
     @Test fun overlayToOverlay() = desk(t, w = 390, h = 844) {
         val one = place("one")!!.center; val two = place("two")!!.center
@@ -30,12 +30,12 @@ class PhoneShelfTest {
     }
     /** Popup se laut kar patti wahin; usi clip par kaam karte hue bhi. */
     @Test fun staysPut() = desk(t, w = 390, h = 844) {
-        click(320f, 744f); tool("Duplicate"); check("copy bani", now.clips.size == 3, now.clips.size); check("patti wahin", !first())
+        click(320f, mainY); tool("Duplicate"); check("copy bani", now.clips.size == 3, now.clips.size); check("patti wahin", !first())
         wheel(200f, 808f, -60f); val at = place("Opacity", last = true)!!.center.x; tool("Opacity"); wait(300); check("popup khula", shows("Apply to all")); click(26f, near("Apply to all", -1f)); wait(500)
         check("popup ke baad wahin", place("Opacity", last = true)?.center?.x?.let { kotlin.math.abs(it - at) < 2 } == true, "$at ${place("Opacity", last = true)?.center?.x}")
     }
     @Test fun photo() = desk(Timeline(clips = listOf(Clip("/v/pic.jpg", duration = 5.0))), w = 390, h = 844) {
-        click(232f, 743f); wait(300); has("photo", "Delete", "Animation", "Effects", "Mask", "Crop", "Duplicate", "Presets", "Video scopes"); check("aawaz / raftaar nahi", listOf("Speed", "Volume", "Reverse", "Stabilize").none(::shows))
+        click(232f, mainY); wait(300); has("photo", "Delete", "Animation", "Effects", "Mask", "Crop", "Duplicate", "Presets", "Video scopes"); check("aawaz / raftaar nahi", listOf("Speed", "Volume", "Reverse", "Stabilize").none(::shows))
         pages("photo", "Video scopes")
     }
     @Test fun overlayTools() = desk(t, w = 390, h = 844) {

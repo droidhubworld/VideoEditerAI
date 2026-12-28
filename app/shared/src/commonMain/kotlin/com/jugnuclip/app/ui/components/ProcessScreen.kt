@@ -1,6 +1,5 @@
 package com.jugnuclip.app.ui.components
 
-import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,17 +25,17 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 fun ProcessScreen(title: String, onClose: () -> Unit, panel: @Composable () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        Column(
-            Modifier.fillMaxSize().background(Brand.Back).windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CloseCircle(onClose, Modifier.padding(end = 12.dp))
-                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Brand.Ink)
+        Column(Modifier.fillMaxSize().background(Brand.Back).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    DialogX(onClose, Modifier.padding(end = 12.dp))
+                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Brand.Ink)
+                }
+                panel()
+                AdSlot(AdSize.Medium)
             }
-            panel()
-            AdSlot(AdSize.Medium)
+            // poora parda: band karne ka button neeche
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) { DialogCancel(onClose, LocalStrings.current.job.close) }
         }
     }
 }

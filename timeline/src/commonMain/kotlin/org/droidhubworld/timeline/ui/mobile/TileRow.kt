@@ -2,6 +2,10 @@ package org.droidhubworld.timeline.ui.mobile
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
@@ -18,3 +22,16 @@ internal fun TileRow(ids: List<String>, picked: String, shelf: Any, name: (Strin
         items(ids) { id -> SheetTile(name(id), id == picked, { onPick(id) }, Modifier.width(60.dp), inside = false, dim = dim(id)) { picture(id) } }
     }
 }
+
+/** `TileRow` jaisa hi, par popup bada ho (poori timeline ke upar) to wahi dabbe paanch-paanch ki khadi grid me: kam khiskana, sab saamne. */
+@Composable
+internal fun ColumnScope.Tiles(ids: List<String>, picked: String, shelf: Any, name: (String) -> String, dim: (String) -> Boolean = { false }, onPick: (String) -> Unit, picture: @Composable BoxScope.(String) -> Unit) =
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        if (maxHeight < 170.dp) TileRow(ids, picked, shelf, name, dim, onPick, picture)
+        else key(shelf) {
+            LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxSize(), rememberLazyGridState((ids.indexOf(picked) / 5 * 5 - 5).coerceAtLeast(0)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(ids) { id -> SheetTile(name(id), id == picked, { onPick(id) }, Modifier, inside = false, dim = dim(id)) { picture(id) } }
+            }
+        }
+    }

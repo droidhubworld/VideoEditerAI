@@ -16,7 +16,7 @@ class PhoneSplitTest {
 
     @Test fun nothingPicked() = desk(t, w = 390, h = 844) { toOne(); cut(); only("kuchh na chuna: main clip", Triple(2, 1, 1)) }
     @Test fun clip() = desk(t, w = 390, h = 844) {
-        toOne(); click(280f, 744f); check("Split neeche nahi", shows("Delete") && !shows("Split")); save("v11-9-clip")
+        toOne(); click(280f, mainY); check("Split neeche nahi", shows("Delete") && !shows("Split")); save("v11-9-clip")
         cut(); only("main clip", Triple(2, 1, 1))
     }
     @Test fun overlay() = desk(t, w = 390, h = 844) {

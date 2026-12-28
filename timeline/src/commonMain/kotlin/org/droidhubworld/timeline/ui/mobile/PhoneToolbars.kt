@@ -31,6 +31,9 @@ internal class ToolRun(
     val swap: () -> Unit,
     /** Effects ki patti par naya. */
     val addFx: () -> Unit,
+    val collage: () -> Unit,
+    /** Draw tool; true = chuni drawing dobara badlo. */
+    val draw: (Boolean) -> Unit,
     val pro: (Int, Int) -> Unit, val audio: (Int, Int) -> Unit, val layers: (Int, Int) -> Unit,
 )
 
@@ -77,7 +80,7 @@ internal fun ClipToolbar(scroll: ScrollState, run: ToolRun, photo: Boolean, onCo
     ToolDivider()
     MobileTool(Icon.Palette, more[MORE_PRESETS]) { run.pro(PRO_MORE, MORE_PRESETS) }
     MobileTool(Icon.User, look[1]) { run.adjust("retouch") }
-    MobileTool(Icon.Wave, look[2]) { run.adjust("motionBlur") }
+    if (!photo) MobileTool(Icon.Wave, look[2]) { run.adjust("motionBlur") }
     if (!photo) MobileTool(Icon.Camera, look[0], onClick = run.steady)
     ProMark()
     MobileTool(Icon.Curve, s.prop(Prop.MO_CURVES)) { run.pro(PRO_MORE, MORE_CURVES) }
@@ -89,13 +92,14 @@ internal fun ClipToolbar(scroll: ScrollState, run: ToolRun, photo: Boolean, onCo
 
 /** Overlay ya sticker. Aawaz / raftaar wale tool sirf video overlay par. */
 @Composable
-internal fun OverlayToolbar(scroll: ScrollState, run: ToolRun, sticker: Boolean, video: Boolean, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
+internal fun OverlayToolbar(scroll: ScrollState, run: ToolRun, sticker: Boolean, video: Boolean, drawing: Boolean = false, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
     val s = LocalEditorLabels.current
     val look = s.soonClip.split(',')
     val more = s.prop(Prop.MO_TABS).split(',')
     val names = s.prop(if (sticker) Prop.LY_ST_TABS else Prop.LY_OV_TABS).split(',')
     val kind = if (sticker) LAYER_STICKER else LAYER_OVERLAY
     MobileTool(Icon.Trash, s.delete, run.canDelete, onClick = run.delete)
+    if (drawing) MobileTool(Icon.Pencil, s.prop(Prop.DRAW_NAMES).split(',')[7]) { run.draw(true) }
     MobileTool(Icon.Fit, names[if (sticker) ST_TRANSFORM else OV_TRANSFORM - 1]) { run.layers(kind, if (sticker) ST_TRANSFORM else OV_TRANSFORM) }
     if (video) MobileTool(Icon.Gauge, s.speedLabel, onClick = run.speed)
     if (video) MobileTool(Icon.Speaker, s.volumeLabel, onClick = run.volume)
@@ -126,7 +130,6 @@ internal fun OverlayToolbar(scroll: ScrollState, run: ToolRun, sticker: Boolean,
     MobileTool(Icon.Pin, look[3], onClick = run.track)
     MobileTool(Icon.Palette, more[MORE_PRESETS]) { run.pro(PRO_MORE, MORE_PRESETS) }
     MobileTool(Icon.User, look[1]) { run.adjust("retouch") }
-    MobileTool(Icon.Wave, look[2]) { run.adjust("motionBlur") }
     if (video) MobileTool(Icon.Camera, look[0], onClick = run.steady)
     ProMark()
     MobileTool(Icon.Flag, more[MORE_MARKERS]) { run.pro(PRO_MORE, MORE_MARKERS) }
@@ -161,6 +164,7 @@ internal fun VoiceToolbar(scroll: ScrollState, run: ToolRun, take: Boolean, onCo
     MobileTool(Icon.Motion, s.fade, onClick = run.volume)
     MobileTool(Icon.Cleanup, s.audioCleanup) { run.work(Work.CLEAN) }
     MobileTool(Icon.VoiceFx, s.voiceEffects) { run.work(Work.VOICE) }
+    MobileTool(Icon.Magnet, s.prop(Prop.BT_TOOL)) { run.pro(PRO_BEATS, 0) }
     if (take) {
         MobileTool(Icon.Sparkle, more[0]) { run.audio(AUDIO_VOICEOVER, 1) }
         MobileTool(Icon.Gauge, more[1]) { run.audio(AUDIO_VOICEOVER, 3) }
@@ -172,6 +176,19 @@ internal fun VoiceToolbar(scroll: ScrollState, run: ToolRun, take: Boolean, onCo
     MobileTool(Icon.Wave, more[3]) { run.pro(PRO_MORE, MORE_DUCK) }
     MobileTool(Icon.Note, s.soundTool) { run.audio(AUDIO_SOUND, 0) }
     MobileTool(Icon.Mic, s.voiceover) { run.audio(AUDIO_VOICEOVER, 0) }
+}
+
+/** Chuna hua text: uske saare option seedhe patti me. */
+@Composable
+internal fun TextToolbar(scroll: ScrollState, desk: org.droidhubworld.timeline.ui.editor.TextDesk, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
+    val s = LocalEditorLabels.current
+    val names = s.prop(Prop.TX_TABS).split(',')
+    MobileTool(Icon.Trash, s.delete, onClick = desk::remove)
+    MobileTool(Icon.Pencil, s.prop(Prop.TX_EDIT)) { desk.openTab(org.droidhubworld.timeline.ui.editor.TEXT_ALL) }
+    listOf(Icon.Letter, Icon.Titles, Icon.Palette, Icon.Motion, Icon.Captions, Icon.Sparkle, Icon.Opacity).forEachIndexed { i, icon -> MobileTool(icon, names[i]) { desk.openTab(i) } }
+    ToolDivider()
+    MobileTool(Icon.Copy, s.duplicate, onClick = desk::copyLine)
+    MobileTool(Icon.Sort, s.prop(Prop.TX_UNDER).split(',')[if (desk.under) 1 else 0], onClick = { desk.flipUnder() })
 }
 
 /** Effects ki patti ka chuna effect. */
@@ -192,7 +209,9 @@ internal fun MainToolbar(run: ToolRun, some: Boolean) = MobileToolbar(null, fit 
     MobileTool(Icon.Letter, s.textTool, some) { run.text(false, true) }
     MobileTool(Icon.Note, s.soundTool) { run.audio(AUDIO_SOUND, 0) }
     MobileTool(Icon.Pip, s.overlay, some) { run.layers(LAYER_OVERLAY, 0) }
+    MobileTool(Icon.Pattern, s.prop(Prop.COLLAGE_NAMES).substringBefore(','), onClick = run.collage)
     MobileTool(Icon.Sticker, s.sticker, some) { run.layers(LAYER_STICKER, ST_ADD) }
+    MobileTool(Icon.Pencil, s.prop(Prop.DRAW_NAMES).substringBefore(','), some) { run.draw(false) }
     MobileTool(Icon.Sparkle, s.effects, some, onClick = run.addFx)
     MobileTool(Icon.Captions, s.captions, some) { run.pro(PRO_CAPTIONS, 0) }
     MobileTool(Icon.Mic, s.voiceover, some) { run.audio(AUDIO_VOICEOVER, 0) }

@@ -46,8 +46,8 @@ class PhoneHoldTest {
     @Test fun voiceFresh() = voice(false)
     @Test fun voicePicked() = voice(true)
     private fun clip(picked: Boolean) = desk(t, w = 390, h = 844) {
-        if (picked) click(265f, 744f)
-        hold(265f, 744f, 64f, shot = "v11-10-clip-$picked")
+        if (picked) click(265f, mainY)
+        hold(265f, mainY, 64f, shot = "v11-10-clip-$picked")
         check("clip chuni=$picked", now.clips.map { it.source } == listOf("b.mp4", "a.mp4", "c.mp4"), now.clips.map { it.source })
     }
     @Test fun clipFresh() = clip(false)

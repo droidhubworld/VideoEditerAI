@@ -29,7 +29,7 @@ private const val FRAGMENT = """
 precision highp float;
 uniform sampler2D uTex;
 uniform vec2 uPixel;
-uniform float highlights, shadows, sharpen, vignette, softness, glow, grain, retouch;
+uniform float highlights, shadows, sharpen, vignette, softness, glow, grain, retouch, clarity;
 uniform float uUnit, uSeed;
 varying vec2 vUv;
 vec3 at(vec2 d) { return texture2D(uTex, vUv + d * uPixel).rgb; }
@@ -40,17 +40,19 @@ float skin(vec3 c) {
 }
 void main() {
   vec3 x = texture2D(uTex, vUv).rgb;
-  if (retouch > 0.0 || softness > 0.0 || glow > 0.0) {
-    vec3 even = x; float weight = 1.0; vec3 wide = x; vec3 lit = max(x - 0.5, 0.0);
+  if (retouch > 0.0 || softness > 0.0 || glow > 0.0 || clarity != 0.0) {
+    vec3 close = x; vec3 even = x; float weight = 1.0; vec3 wide = x; vec3 lit = max(x - 0.5, 0.0);
     for (int i = 0; i < 16; i++) {
       float a = float(i) * 2.39996; float r = sqrt((float(i) + 0.5) / 16.0);
       vec2 d = vec2(cos(a), sin(a)) * r;
       if (retouch > 0.0) { vec3 s = at(d * 9.0 * uUnit); float w = exp(-dot(s - x, s - x) * 90.0); even += s * w; weight += w; }
       if (softness > 0.0) wide += at(d * 14.0 * softness * uUnit);
+      if (clarity != 0.0) close += at(d * 30.0 * uUnit);
       if (glow > 0.0) lit += max(at(d * 36.0 * uUnit) - 0.5, 0.0) + max(at(d * 16.0 * uUnit) - 0.5, 0.0);
     }
     if (retouch > 0.0) x = mix(x, even / weight, skin(x) * retouch);
     if (softness > 0.0) x = mix(x, wide / 17.0, min(1.0, softness * 1.5));
+    if (clarity != 0.0) x += clarity * 0.9 * (x - close / 17.0) * 4.0 * x * (1.0 - x);
     if (glow > 0.0) x = 1.0 - (1.0 - x) * (1.0 - clamp(lit / 33.0 * 2.0 * glow, 0.0, 1.0));
   }
   if (sharpen > 0.0) x += sharpen * 0.6 * (4.0 * x - at(vec2(1.5, 0.0)) - at(vec2(-1.5, 0.0)) - at(vec2(0.0, 1.5)) - at(vec2(0.0, -1.5)));
@@ -63,12 +65,13 @@ void main() {
   gl_FragColor = vec4(clamp(x, 0.0, 1.0), 1.0);
 }
 """
-private val PARTS = listOf("highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch")
+private val PARTS = listOf("highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "clarity")
 
 /** Jo color matrix se nahi hote (`Adjust.DETAIL`, motion blur chhodkar). */
 @OptIn(UnstableApi::class)
-internal class DetailEffect(private val adjust: Map<String, Double>) : GlEffect {
-    companion object { fun needed(adjust: Map<String, Double>) = PARTS.any { (adjust[it] ?: 0.0) != 0.0 } }
+internal class DetailEffect(raw: Map<String, Double>) : GlEffect {
+    private val adjust = org.droidhubworld.timeline.model.Adjust.lit(raw)
+    companion object { fun needed(adjust: Map<String, Double>) = PARTS.any { (org.droidhubworld.timeline.model.Adjust.lit(adjust)[it] ?: 0.0) != 0.0 } }
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
         private val program = GlProgram(VERTEX, FRAGMENT)
@@ -104,58 +107,39 @@ internal class DetailEffect(private val adjust: Map<String, Double>) : GlEffect 
     }
 }
 
-private const val TRAIL = """
+private const val PLAIN = """
 precision mediump float;
-uniform sampler2D uTex, uPast;
-uniform float uKeep;
+uniform sampler2D uTex;
 varying vec2 vUv;
-void main() { gl_FragColor = vec4(mix(texture2D(uTex, vUv).rgb, texture2D(uPast, vUv).rgb, uKeep), 1.0); }
+void main() { gl_FragColor = texture2D(uTex, vUv); }
 """
 
-/** Motion blur: har frame me pichhle frame ka hissa (makereel.py me `tmix` ke wahi bhaar). */
+/** Motion blur, preview wale hi engine se (`MotionBlurGl`): clip ki asli tasveer par, sabse pehle. */
 @OptIn(UnstableApi::class)
-internal class TrailEffect(private val amount: Float) : GlEffect {
+internal class MotionBlurEffect(private val blur: org.droidhubworld.timeline.model.MotionBlur) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
-        private val program = GlProgram(VERTEX, TRAIL)
-        private var width = 1
-        private var height = 1
-        private var past = 0      // pichhla bana frame
-        private var ready = false
+        private val program = GlProgram(VERTEX, PLAIN)
+        private val engine = org.droidhubworld.timeline.preview.MotionBlurGl()
+        private var size = Size(1, 1)
 
-        override fun configure(inputWidth: Int, inputHeight: Int): Size {
-            width = inputWidth; height = inputHeight
-            if (past != 0) GlUtil.deleteTexture(past)
-            past = GlUtil.createTexture(width, height, false); ready = false
-            return Size(inputWidth, inputHeight)
-        }
+        override fun configure(inputWidth: Int, inputHeight: Int) = Size(inputWidth, inputHeight).also { size = it }
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             try {
+                val soft = engine.draw(inputTexId, false, null, size.width, size.height, presentationTimeUs, true, blur)
                 program.use()
-                program.setSamplerTexIdUniform("uTex", inputTexId, 0)
-                program.setSamplerTexIdUniform("uPast", past, 1)
-                program.setFloatUniform("uKeep", if (ready) amount * .8f else 0f)
+                program.setSamplerTexIdUniform("uTex", soft, 0)
                 program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-                // jo abhi bana wahi agle frame ka "pichhla"
-                GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
-                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, past)
-                GLES20.glCopyTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height)
-                GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-                ready = true
                 GlUtil.checkGlError()
-            } catch (e: GlUtil.GlException) {
+            } catch (e: Exception) {
                 throw VideoFrameProcessingException(e, presentationTimeUs)
             }
         }
 
-        override fun flush() { super.flush(); ready = false }
-
-        override fun release() {
-            super.release()
-            runCatching { if (past != 0) GlUtil.deleteTexture(past); program.delete() }
-        }
+        override fun flush() { super.flush(); engine.forget() }
+        override fun release() { super.release(); runCatching { engine.release(); program.delete() } }
     }
 }
 
@@ -221,7 +205,19 @@ precision mediump float;
 uniform sampler2D uTex;
 uniform sampler2D uMatte;
 varying vec2 vUv;
-void main() { gl_FragColor = vec4(texture2D(uTex, vUv).rgb * texture2D(uMatte, vec2(vUv.x, 1.0 - vUv.y)).a, 1.0); }
+uniform vec3 uInk;
+void main() { vec4 m = texture2D(uMatte, vec2(vUv.x, 1.0 - vUv.y)); gl_FragColor = vec4(texture2D(uTex, vUv).rgb * m.r + uInk * max(m.a - m.r, 0.0), 1.0); }   // preview ka `strokedMatte`
+"""
+// wahi, par mask ke bahar `uBack` ki tasveer (`ShapeEffect`)
+private const val MATTE_BACK = """
+precision mediump float;
+uniform sampler2D uTex;
+uniform sampler2D uMatte;
+varying vec2 vUv;
+uniform vec3 uInk;
+uniform sampler2D uBack;
+uniform float uHasBack;
+void main() { vec2 p = vec2(vUv.x, 1.0 - vUv.y); vec4 m = texture2D(uMatte, p); gl_FragColor = vec4(texture2D(uTex, vUv).rgb * m.r + uInk * max(m.a - m.r, 0.0) + texture2D(uBack, p).rgb * (1.0 - m.a) * uHasBack, 1.0); }   // preview ka `strokedMatte`
 """
 
 /** Mask ka aakar; lambi bhuja 512 tak. */
@@ -237,14 +233,19 @@ internal fun shapeBitmap(mask: Mask, width: Int, height: Int): Bitmap {
 
 /** Clip par aakar wala mask (cut out wala hi shader). `at` = clip ke is second ka mask; na badle to ek hi tasveer. */
 @OptIn(UnstableApi::class)
-internal class ShapeEffect(private val at: (Double) -> Mask) : GlEffect {
+/** `back` = jahan mask khali ho wahan kya dikhe (Canvas ka background); null = kaala. */
+internal class ShapeEffect(private val draw: (Any, Int, Int) -> Bitmap, private val at: (Double) -> Any, private val back: (() -> Bitmap?)? = null) : GlEffect {
+    constructor(at: (Double) -> Mask) : this({ mask, w, h -> shapeBitmap(mask as Mask, w, h) }, at)
+
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
-        private val program = GlProgram(VERTEX, MATTE)
+        private val program = GlProgram(VERTEX, MATTE_BACK)
         private var texture = 0
+        private var under = 0
+        private var hasUnder = false
         private var width = 1
         private var height = 1
         private var first = Long.MIN_VALUE
-        private var drawn: Mask? = null
+        private var drawn: Any? = null
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
             width = inputWidth; height = inputHeight
@@ -257,14 +258,21 @@ internal class ShapeEffect(private val at: (Double) -> Mask) : GlEffect {
                 val mask = at((presentationTimeUs - first).coerceAtLeast(0) / 1e6)
                 if (mask != drawn) {
                     val (w, h) = shapeSize(width, height)
-                    val bitmap = shapeBitmap(mask, w, h)
+                    val bitmap = draw(mask, w, h)
                     if (texture != 0) GlUtil.deleteTexture(texture)
                     texture = GlUtil.createTexture(bitmap); drawn = mask
                     bitmap.recycle()
                 }
+                if (under == 0) {
+                    val picture = runCatching { back?.invoke() }.getOrNull(); hasUnder = picture != null
+                    under = GlUtil.createTexture(picture ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)); picture?.recycle()
+                }
                 program.use()
+                program.setSamplerTexIdUniform("uBack", under, 2)
+                program.setFloatUniform("uHasBack", if (hasUnder) 1f else 0f)
                 program.setSamplerTexIdUniform("uTex", inputTexId, 0)
                 program.setSamplerTexIdUniform("uMatte", texture, 1)
+                program.setFloatsUniform("uInk", floatArrayOf(0f, 0f, 0f))
                 program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -276,9 +284,21 @@ internal class ShapeEffect(private val at: (Double) -> Mask) : GlEffect {
 
         override fun release() {
             super.release()
-            runCatching { if (texture != 0) GlUtil.deleteTexture(texture); program.delete() }
+            runCatching { if (texture != 0) GlUtil.deleteTexture(texture); if (under != 0) GlUtil.deleteTexture(under); program.delete() }
         }
     }
+}
+
+private fun inkOf(source: String) = (Cutout.stroke(source)?.rgb ?: 0).let { floatArrayOf((it shr 16 and 255) / 255f, (it shr 8 and 255) / 255f, (it and 255) / 255f) }
+
+/** `Cutout.source` ka ek mask, lakeer ho to uske saath (timeline ka `strokedMatte`: alpha = cheez ya lakeer, safedi = cheez). */
+internal fun matteBitmap(source: String, file: String): Bitmap? {
+    val raw = BitmapFactory.decodeFile(file) ?: return null; val stroke = Cutout.stroke(source) ?: return raw
+    val w = raw.width; val h = raw.height; val px = IntArray(w * h).also { raw.getPixels(it, 0, w, 0, 0, w, h) }
+    val line = stroke.line(IntArray(px.size) { px[it] ushr 24 }, w, h)
+    val out = Bitmap.createBitmap(IntArray(px.size) { line[it] shl 24 }, w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
+    android.graphics.Canvas(out).drawBitmap(raw, 0f, 0f, null); raw.recycle()
+    return out
 }
 
 /** `source` ke mask; `at` = clip ke andar ke samay par video ka second. `shader` ko aur kuchh chahiye to `more` (clip ka second, chaudai, unchai). */
@@ -306,6 +326,7 @@ internal class MatteEffect(private val source: String, private val shader: Strin
                 program.use()
                 program.setSamplerTexIdUniform("uTex", inputTexId, 0)
                 program.setSamplerTexIdUniform("uMatte", texture, 1)
+                if (shader == MATTE) program.setFloatsUniform("uInk", inkOf(source))
                 program.more(local.toFloat(), width, height)
                 program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
                 program.bindAttributesAndUniforms()
@@ -319,7 +340,7 @@ internal class MatteEffect(private val source: String, private val shader: Strin
         /** Mask na mile to pichhla hi (aakhri pal ek frame aage ho sakta hai). */
         private fun load(file: String) {
             if (file == loaded) return
-            val bitmap = BitmapFactory.decodeFile(file) ?: return
+            val bitmap = matteBitmap(source, file) ?: return
             if (texture != 0) GlUtil.deleteTexture(texture)
             texture = GlUtil.createTexture(bitmap)
             bitmap.recycle()
@@ -408,7 +429,7 @@ internal class CanvasFrame(private val frame: MatrixTransformation, private val 
                 program.setFloatUniform("uBlur", back.amount * 0.06f)
                 program.setFloatUniform("uHasBg", if (bgTexture != 0) 1f else 0f)
                 program.setFloatsUniform("uBgCover", bgCover)
-                if (bgTexture != 0) program.setSamplerTexIdUniform("uBg", bgTexture, 1)
+                program.setSamplerTexIdUniform("uBg", if (bgTexture != 0) bgTexture else inputTexId, 1)   // khali sampler par Media3 export rok deta hai
                 program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -420,7 +441,7 @@ internal class CanvasFrame(private val frame: MatrixTransformation, private val 
 
         override fun release() {
             super.release()
-            runCatching { program.delete() }
+            runCatching { if (bgTexture != 0) GlUtil.deleteTexture(bgTexture); program.delete() }
         }
     }
 }

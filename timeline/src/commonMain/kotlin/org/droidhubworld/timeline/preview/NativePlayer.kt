@@ -8,7 +8,9 @@ import androidx.compose.ui.Modifier
 
 /** Player ke liye ek clip. `path` null / photo = video nahi (tasveer host dikhata hai, samay chalta rahta hai). */
 data class PlayClip(val path: String?, val start: Double, val speed: Double, val duration: Double, val volume: Double = 1.0, val fadeIn: Double = 0.0, val fadeOut: Double = 0.0, val sound: String = "",
-    val curve: String = "")
+    val curve: String = "",
+    /** Is clip ko chroma, cut out ya motion blur chahiye. Aisi ek bhi clip ho to video ka view shuru se wahi rahta hai: chalte-chalte badle to parda kaala hota hai. */
+    val worked: Boolean = false)
 
 private val PHOTO_EXT = setOf("jpg", "jpeg", "png", "webp", "heic", "bmp", "gif")
 fun PlayClip.isVideo() = path != null && path.substringAfterLast('.').lowercase() !in PHOTO_EXT
@@ -32,4 +34,8 @@ expect fun NativePlayer(
     chroma: ChromaKey? = null,
     /** Cut out ka is pal wala mask. */
     matte: ImageBitmap? = null,
+    /** Kati cheez ki lakeer ka rang (`strokedMatte`). */
+    ink: Int = 0,
+    /** Abhi dikh rahi clip ka motion blur (sirf Android par dikhta hai). */
+    blur: org.droidhubworld.timeline.model.MotionBlur? = null,
 )

@@ -33,7 +33,7 @@ internal val PaneRed = Color(0xFFEA3323)
 internal fun PaneSheet(title: String, icons: List<Icon>, names: List<String>, tab: Int, onTab: (Int) -> Unit, onCancel: () -> Unit, onDone: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     ToolSheet(listOfNotNull(title, names.getOrNull(tab)).joinToString(" · "), onCancel, onDone) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 4.dp), content = content)
-        PaneStrip(icons, names, tab, onTab)
+        if (names.isNotEmpty()) PaneStrip(icons, names, tab, onTab)
     }
 
 @Composable
@@ -115,7 +115,7 @@ internal fun PaneDeleted(title: String, sub: String, undo: (() -> Unit)?, again:
 /** Dhoondhne ka khana. */
 @Composable
 internal fun PaneSearch(query: String, hint: String, onChange: (String) -> Unit) =
-    BasicTextField(query, onChange, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(8.dp)).background(PaneFill).padding(10.dp),
+    BasicTextField(query, onChange, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(PaneFill).padding(horizontal = 16.dp, vertical = 10.dp),
         singleLine = true, textStyle = TextStyle(Mo.Text, 13.sp), cursorBrush = SolidColor(Mo.Pick),
         decorationBox = { field -> Box { if (query.isEmpty()) Text(hint, color = Mo.Dim, fontSize = 13.sp); field() } })
 

@@ -3,12 +3,25 @@ package org.droidhubworld.timeline.model
 /** Adjust sheet ki cheezein, isi kram me. */
 object Adjust {
     val IDS = listOf("brightness", "contrast", "highlights", "shadows", "whitePoint", "blackPoint", "saturation", "warmth", "tint", "skinTone", "blueTone", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur")
+    /** Phone ke naye (desktop ki soochi me abhi nahi), Adjust me sabse aage. */
+    val MORE = listOf("brilliance", "clarity")
+    fun known(id: String) = id in IDS || id in MORE || id in MotionBlur.KEYS || Hsl.owns(id)
+
+    /**
+     * Brilliance ek saath kai sudhaar hai: gehre hisse khulte hain, tez hisse sambhalte hain, bareeki aur rang thode badhte hain.
+     * Isliye use yahin baaki sudhaaron me mila dete hain; aage kisi ko iska pata nahi chahiye.
+     */
+    fun lit(adjust: Map<String, Double>): Map<String, Double> {
+        val b = adjust["brilliance"]?.takeIf { it != 0.0 } ?: return adjust
+        fun more(id: String, by: Double) = id to ((adjust[id] ?: 0.0) + b * by).coerceIn(-1.0, 1.0)
+        return adjust - "brilliance" + listOf(more("shadows", .55), more("highlights", -.3), more("clarity", .3), more("saturation", .12))
+    }
 
     /** Sirf 0..1; baaki -1..1. */
     val ONE_SIDED = setOf("sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur")
 
     /** Ye color matrix se nahi hote; shader / alag filter. */
-    val DETAIL = setOf("highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur")
+    val DETAIL = setOf("brilliance", "clarity", "highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur", MotionBlur.BLEND, MotionBlur.SIDE, MotionBlur.TIMES)
 
     /** Highlights / shadows ki curve (0..1 -> 0..1). Shader aur makereel.py me yahi sutra. */
     fun curve(x: Float, highlights: Float, shadows: Float) = (x + shadows * .6f * x * (1 - x) * (1 - x) + highlights * .6f * x * x * (1 - x)).coerceIn(0f, 1f)

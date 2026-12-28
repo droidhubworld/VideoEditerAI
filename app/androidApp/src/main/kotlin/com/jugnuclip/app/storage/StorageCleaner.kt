@@ -20,7 +20,9 @@ internal class StorageCleaner(private val home: File, private val cache: File, p
             .joinToString("\n") { runCatching { it.readText() }.getOrDefault("") }
         return files().filter { f ->
             val folder = f.parentFile ?: return@filter false
-            if (folder.parentFile?.name == ".cutout8") folder.name !in used
+            // brush se bane mask dobara apne aap nahi bante: undo ke liye ek din ruko
+            val brush = folder.name.substringAfterLast('@', "")
+            if (folder.parentFile?.name == ".cutout8") (if (brush.length == 9 && brush[0] == 'c') "cut:$brush" !in used && now - f.lastModified() > DAY else folder.name !in used)
             // undo se wapas aa sakta hai: ek din baad
             else if (folder.parentFile?.name == "compound") folder.name !in used && now - f.lastModified() > DAY
             else now - f.lastModified() > DAY && made(f) && f.name !in used

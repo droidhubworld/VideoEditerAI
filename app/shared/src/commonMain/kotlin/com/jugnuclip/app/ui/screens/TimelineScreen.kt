@@ -202,7 +202,7 @@ fun TimelineScreen(
         // video banate waqt editor hata do: uske preview wale player video decoder pakde rahte hain, kamzor phone par
         // encoder ko memory nahi milti aur export "Codec exception" se fail ho jata hai
         if (runner.running) return@Column
-        key(proj) { TimelineEditor(h, ::set, host, ::export, exportEnabled = !runner.running, modifier = Modifier.weight(1f),
+        key(proj) { TimelineEditor(h, { set(it.after(history)) }, host, ::export, exportEnabled = !runner.running, modifier = Modifier.weight(1f),
             onBack = onBack.takeIf { !deskUi }, // auto save chalu ho to Save button tabhi jab save na ho paya ho
             onSave = if (!deskUi && (autoSave != "on" || error != null)) ({ scope.launch { save() } }) else null, onNew = newVideo.takeIf { !deskUi },
             autoSave = autoSave == "on", onAutoSave = onAutoSave,

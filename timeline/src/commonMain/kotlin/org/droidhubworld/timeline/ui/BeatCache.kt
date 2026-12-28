@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.model.Beats
+import org.droidhubworld.timeline.model.HandBeats
 import org.droidhubworld.timeline.model.Timeline
+import org.droidhubworld.timeline.model.Voice
 
 /** Har gaane ke beat ek hi baar nikalte hain. */
 internal object BeatCache {
@@ -37,7 +39,19 @@ internal object BeatCache {
     /** Dikhane aur chipakne wale beat. */
     fun of(path: String?): List<Double> = raw(path).let { all -> if (every <= 1) all else all.filterIndexed { i, _ -> i % every == 0 } }
 
-    fun forget(path: String) { found.remove(path); heard.remove(path) }
+    /** `v` ke apne beat: uski sensitivity, aur haath se jode / hataye. Voiceover (`path` null) me sirf haath wale. */
+    fun of(path: String?, v: Voice): List<Double> {
+        val hand = HandBeats.parse(v.beats)
+        return hand.of(if (!hand.auto) emptyList() else if (hand.sense == null) of(path) else tuned(path, hand.sense))
+    }
+    private val memo = HashMap<Pair<String, Float>, List<Double>>()
+    private fun tuned(path: String?, sense: Float): List<Double> {
+        val all = raw(path)   // yahi padhna: aawaz padhte hi patti dobara bane
+        val levels = path?.let { heard[it] } ?: return all
+        return memo.getOrPut(path to sense) { Beats.find(levels, sense) }
+    }
+
+    fun forget(path: String) { found.remove(path); heard.remove(path); memo.keys.removeAll { it.first == path } }
 
     suspend fun load(host: TimelineHost, path: String) {
         if (path in found || !running.add(path)) return
@@ -51,8 +65,9 @@ internal object BeatCache {
         if (raw(path).isEmpty()) keep(path, host.beatLevels(path))
         return raw(path)
     }
+    suspend fun now(host: TimelineHost, path: String, v: Voice): List<Double> { now(host, path); return of(path, v.takeIf { it.beats.isNotEmpty() } ?: return raw(path)) }
 
     /** Timeline ki saari (chalu) aawazon ke beat, timeline ke second me. */
     fun all(host: TimelineHost, timeline: Timeline) =
-        timeline.voices.filter { !it.muted }.flatMap { Beats.onTimeline(it, of(path(host, timeline, it.source))) }
+        timeline.voices.filter { !it.muted }.flatMap { Beats.onTimeline(it, of(path(host, timeline, it.source), it)) }
 }

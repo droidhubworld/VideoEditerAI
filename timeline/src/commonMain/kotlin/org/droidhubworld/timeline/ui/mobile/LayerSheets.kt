@@ -110,7 +110,9 @@ internal fun PhoneLayerSheet(desk: LayerDesk, link: LayerLink) {
         }
         desk.tab = tab
     }
-    PaneSheet(title, icons, names, picked, ::tab, { now.restore(desk) { t -> if (now.at >= t.overlays.size) now.onOverlay(-1) } }, { desk.close() }) {
+    // sticker chunte waqt poore parde ki soochi: uske baaki tool chunne ke baad neeche ki patti me
+    val adding = sticker && desk.tab == ST_ADD
+    PaneSheet(title, if (adding) emptyList() else icons, if (adding) emptyList() else names, picked, ::tab, { now.restore(desk) { t -> if (now.at >= t.overlays.size) now.onOverlay(-1) } }, { desk.close() }) {
         when {
             sticker && desk.tab == ST_ADD -> StickerAdd(desk, link, layer)
             sticker && desk.tab == ST_DELETE -> Deleted(desk, link)
@@ -219,7 +221,7 @@ private fun ChromaPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Ov
     val host = link.host
     val latest by rememberUpdatedState(change)
     val key = ChromaKey.parse(layer.chroma)
-    val cut = layer.chroma == Cutout.MODE
+    val cut = Cutout.on(layer.chroma)
     var progress by remember { mutableStateOf(-1) }   // -1 = kaam nahi chal raha
     var job by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
@@ -467,6 +469,7 @@ private fun StickerAdd(desk: LayerDesk, link: LayerLink, layer: Overlay?) {
                 val t = now.history.present
                 now.step(desk, TimelineModel.addOverlay(t, sticker.source, now.time, sticker.kind.width))
                 now.onOverlay(t.overlays.size)
+                desk.close()   // sticker preview par, wahi chuna hua
             }.padding(6.dp)) { if (sheet != null) StickerImage(sheet, frame, Modifier.fillMaxSize()) }
         }
     }

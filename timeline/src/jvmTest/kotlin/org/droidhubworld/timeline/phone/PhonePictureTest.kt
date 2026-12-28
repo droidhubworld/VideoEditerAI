@@ -41,12 +41,12 @@ class PhonePictureTest {
 
     private val two = Timeline(clips = listOf(Clip("a.mp4", duration = 5.0)), overlays = listOf(Overlay("/v/pic.jpg", 0.0, 5.0)))
     private fun Desk.rule(by: Int) { val y = (place("Size") ?: run { save("v11-mask-lost"); error("Size nahi") }).center.y + 44; repeat(if (kotlin.math.abs(by) > 20) kotlin.math.abs(by) / 20 else 1) { val d = by.coerceIn(-20, 20) * 7f; drag(195f, y, 195f - d, y) }; wait(100) }
-    private fun Desk.openMask(over: Boolean) { if (over) place("pic")!!.center.let { click(it.x, it.y) } else click(232f, 743f); wait(300); tool("Mask"); wait(300) }
+    private fun Desk.openMask(over: Boolean) { if (over) place("pic")!!.center.let { click(it.x, it.y) } else click(232f, mainY); wait(300); tool("Mask"); wait(300) }
     /** Kone, naap 0, reset: main clip aur overlay dono par; popup chhota, timeline dikhti rahe. */
     @Test fun maskAmounts() {
         for (over in listOf(false, true)) for ((w, h) in listOf(390 to 844, 360 to 640)) desk(two, w = w, h = h) {
             fun mask() = Mask.parse(if (over) now.overlays[0].mask else now.clips[0].mask)
-            if (over) place("pic")!!.center.let { click(it.x, it.y) } else click(w * .6f, h - 100f)
+            if (over) place("pic")!!.center.let { click(it.x, it.y) } else click(w * .6f, mainY)
             wait(300); tool("Mask"); wait(300); tap("Rectangle"); wait(200); save("v11-mask-shape-$over-$w"); tap("Adjust"); wait(200); save("v11-mask-rule-$over-$w")
             val row = place(if (over) "pic · 5.0s" else "pic")!!.center.y; check("timeline khuli", row < place("Reset".let { "↺  $it" })!!.center.y && row > h * .4f, row)
             if (w < 390) return@desk

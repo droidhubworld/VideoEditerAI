@@ -18,14 +18,14 @@ class PhoneKeyEndTest {
     }
 
     @Test fun projectEnd() = desk(Timeline(clips = listOf(Clip("a.mp4", duration = 3.0, keys = keys(3.0)))), w = 390, h = 844) {
-        click(230f, 744f); drag(300f, 640f, 40f, 640f); settle(40)
+        click(230f, mainY); drag(300f, 640f, 40f, 640f); settle(40)
         tool("Opacity"); half(); save("v11-7-end")
         lastOnly("sirf aakhri keyframe", now.clips[0].keys)
     }
 
     /** Beech wali clip ka ant: usi pal agli clip shuru hoti hai. */
     @Test fun middleClip() = desk(Timeline(clips = listOf(Clip("a.mp4", duration = 1.0, keys = keys(1.0)), Clip("b.mp4", duration = 5.0))), w = 390, h = 844) {
-        click(230f, 744f); drag(300f, 640f, 230f, 640f)
+        click(230f, mainY); drag(300f, 640f, 230f, 640f)
         tool("Opacity"); half()
         lastOnly("sirf aakhri keyframe", now.clips[0].keys)
     }

@@ -34,3 +34,6 @@ internal expect fun keyedCopy(image: ImageBitmap, key: ChromaKey): ImageBitmap
 
 /** Safed tasveer jiska alpha diya hua (mask). */
 internal expect fun alphaBitmap(width: Int, height: Int, alpha: IntArray): ImageBitmap
+
+/** Tasveer ki PNG file ke bytes. */
+internal expect fun pngBytes(image: ImageBitmap): ByteArray

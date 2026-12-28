@@ -3,6 +3,8 @@ package org.droidhubworld.timeline.ui
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.model.Cutout
+import org.droidhubworld.timeline.model.CutStroke
 import org.droidhubworld.timeline.model.Mask
 import org.droidhubworld.timeline.preview.alphaBitmap
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -23,16 +26,18 @@ internal object MatteStore {
     private const val KEEP = 60
     @kotlin.concurrent.Volatile private var all: Map<String, ImageBitmap> = emptyMap()
 
-    fun has(path: String, index: Int) = Cutout.folder(path) + "/" + Cutout.name(index) in all
+    private fun key(path: String, index: Int) = path + "|" + index
+    fun has(path: String, index: Int) = key(path, index) in all
+    fun get(path: String, index: Int) = all[key(path, index)]
     /** `seconds` ka mask; wo na aaya ho to zyada se zyada chauthai second door wala. */
     fun near(path: String, seconds: Double): ImageBitmap? {
-        val i = Cutout.index(path, seconds); val now = all; val folder = Cutout.folder(path) + "/"
-        for (d in listOf(0, -1, 1, -2, 2)) now[folder + Cutout.name(maxOf(0, i + d))]?.let { return it }
+        val i = Cutout.index(path, seconds); val now = all
+        for (d in listOf(0, -1, 1, -2, 2)) now[key(path, maxOf(0, i + d))]?.let { return it }
         return null
     }
-    fun put(path: String, index: Int, image: ImageBitmap) { all = LinkedHashMap(all).also { it[Cutout.folder(path) + "/" + Cutout.name(index)] = image; while (it.size > KEEP) it.remove(it.keys.first()) } }
+    fun put(path: String, index: Int, image: ImageBitmap) { all = LinkedHashMap(all).also { it[key(path, index)] = image; while (it.size > KEEP) it.remove(it.keys.first()) } }
     /** Mask dobara bane: purane bhoolo. */
-    fun forget(path: String) { val folder = Cutout.folder(path) + "/"; all = all.filterKeys { !it.startsWith(folder) } }
+    fun forget(path: String) { val file = Cutout.plain(path); all = all.filterKeys { Cutout.plain(it.substringBeforeLast('|')) != file } }
 }
 
 /** Playhead se itne mask aage tak pehle se padh lo (1.5 second). */
@@ -45,7 +50,7 @@ private const val AHEAD = 12
 @Composable
 internal fun rememberMatte(host: TimelineHost, path: String?, seconds: Double, on: Boolean, version: Int = 0): ImageBitmap? {
     if (!on || path == null) return null
-    var shown by remember(path) { mutableStateOf<ImageBitmap?>(null) }
+    var shown by remember(Cutout.plain(path)) { mutableStateOf<ImageBitmap?>(null) }   // lakeer badalte waqt purani dikhti rahe
     val at by rememberUpdatedState(Cutout.index(path, seconds))
     var loaded by remember(path) { mutableStateOf(0) }
     LaunchedEffect(path, version) {
@@ -57,7 +62,9 @@ internal fun rememberMatte(host: TimelineHost, path: String?, seconds: Double, o
             if (i != last) { missing.clear(); last = i }
             val next = (i..(if (Cutout.isPhoto(path)) i else i + AHEAD)).firstOrNull { it !in missing && !MatteStore.has(path, it) }
             if (next == null) { snapshotFlow { at }.first { it != i }; continue }
-            val image = runCatching { host.matte(path, next.toDouble() / Cutout.FPS)?.let { bytes -> withContext(Dispatchers.Default) { bytes.decodeToImageBitmap() } } }
+            val plain = Cutout.plain(path); val stroke = Cutout.stroke(path)
+            val image = runCatching { (MatteStore.get(plain, next) ?: host.matte(plain, next.toDouble() / Cutout.FPS)?.let { bytes -> withContext(Dispatchers.Default) { bytes.decodeToImageBitmap() } })
+                ?.let { raw -> if (stroke == null) raw else { if (next == i) MatteStore.put(plain, next, raw); withContext(Dispatchers.Default) { strokedMatte(raw, stroke) } } } }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
             if (image == null) missing += next else { MatteStore.put(path, next, image); loaded++ }
         }
@@ -66,8 +73,31 @@ internal fun rememberMatte(host: TimelineHost, path: String?, seconds: Double, o
     return MatteStore.near(path, seconds)?.also { shown = it } ?: shown
 }
 
-/** Tasveer me sirf mask wala hissa. */
-internal fun cutImage(image: ImageBitmap, matte: ImageBitmap): ImageBitmap {
+/**
+ * Mask + lakeer ek hi tasveer me: alpha = cheez ya lakeer, safedi (premultiplied) = sirf cheez. Isliye `rang = tasveer * safedi + lakeer ka rang * (alpha - safedi)`;
+ * bina lakeer wale mask me dono barabar hote hain aur yahi sutra chalta hai.
+ */
+internal fun strokedMatte(raw: ImageBitmap, stroke: CutStroke): ImageBitmap {
+    val w = raw.width; val h = raw.height; val px = IntArray(w * h); raw.readPixels(px)
+    val line = alphaBitmap(w, h, stroke.line(IntArray(px.size) { px[it] ushr 24 }, w, h))
+    val out = ImageBitmap(w, h, ImageBitmapConfig.Argb8888, true); val canvas = Canvas(out)
+    canvas.drawImage(line, androidx.compose.ui.geometry.Offset.Zero, Paint().apply { colorFilter = ColorFilter.tint(Color.Black) })
+    canvas.drawImage(raw, androidx.compose.ui.geometry.Offset.Zero, Paint())
+    return out
+}
+
+/** Tasveer me sirf mask wala hissa; `ink` = lakeer ka rang (`strokedMatte` ke saath). */
+internal fun cutImage(image: ImageBitmap, matte: ImageBitmap, ink: Int? = null): ImageBitmap {
+    if (ink != null) {
+        val all = androidx.compose.ui.geometry.Rect(0f, 0f, image.width.toFloat(), image.height.toFloat())
+        // pehle tasveer ka utna hissa jitna lakeer nahi (safedi), phir uske neeche lakeer ka rang, phir poora aakar
+        fun fit(canvas: Canvas, paint: Paint) = canvas.drawImageRect(matte, IntOffset.Zero, IntSize(matte.width, matte.height), IntOffset.Zero, IntSize(image.width, image.height), paint.apply { blendMode = BlendMode.DstIn; filterQuality = FilterQuality.Low })
+        val part = ImageBitmap(image.width, image.height, ImageBitmapConfig.Argb8888, true)
+        Canvas(part).let { c -> c.drawImage(image, androidx.compose.ui.geometry.Offset.Zero, Paint())
+            fit(c, Paint().apply { colorFilter = ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 0f, 0f))) }) }
+        return ImageBitmap(image.width, image.height, ImageBitmapConfig.Argb8888, true).also { out -> Canvas(out).let { c ->
+            c.drawRect(all, Paint().apply { color = Color(0xFF000000 or ink.toLong()) }); c.drawImage(part, androidx.compose.ui.geometry.Offset.Zero, Paint()); fit(c, Paint()) } }
+    }
     val out = ImageBitmap(image.width, image.height, ImageBitmapConfig.Argb8888, true)
     val canvas = Canvas(out)
     canvas.drawImage(image, androidx.compose.ui.geometry.Offset.Zero, Paint())
@@ -91,7 +121,7 @@ internal fun rememberMasked(mask: String, ratio: Float?, cut: ImageBitmap?): Ima
         when {
             shape == null -> cut
             cut == null -> shape
-            else -> cutImage(shape, cut)
+            else -> cutImage(cut, shape)   // is kram me: lakeer ki jankari (safedi) bachi rahe
         }
     }
 }

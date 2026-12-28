@@ -32,3 +32,5 @@ internal actual fun keyedCopy(image: ImageBitmap, key: ChromaKey): ImageBitmap {
 
 internal actual fun alphaBitmap(width: Int, height: Int, alpha: IntArray): ImageBitmap =
     Bitmap.createBitmap(IntArray(alpha.size) { (alpha[it] shl 24) or 0xFFFFFF }, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
+
+internal actual fun pngBytes(image: ImageBitmap): ByteArray = java.io.ByteArrayOutputStream().also { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()

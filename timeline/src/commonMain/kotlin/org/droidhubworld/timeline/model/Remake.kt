@@ -10,7 +10,9 @@ object Remake {
     const val STEADY = "steady"
     const val SMOOTH = "smooth"
     /** Slow motion ke beech ke naye frame: itne fps ki file jo `speed` par 30 fps chale. */
-    fun smooth(speed: Double) = "$SMOOTH:${(30 / speed).toInt().coerceIn(60, 240)}"
+    fun smooth(speed: Double, fast: Boolean = false) = "$SMOOTH:${(30 / speed).toInt().coerceIn(60, 240)}${if (fast) ":fast" else ""}"
+    /** 0 = laga nahi, 1 = Faster, 2 = Better quality. */
+    fun smoothness(remade: String) = remade.lines().firstOrNull { it.startsWith("$SMOOTH:") || it.startsWith("$SMOOTH|") }?.let { if (it.substringBefore('|').endsWith(":fast")) 1 else 2 } ?: 0
     fun audio(type: String) = "audio:$type"
     val AUDIO = listOf("aac", "mp3", "wav")
 

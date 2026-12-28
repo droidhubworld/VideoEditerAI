@@ -103,7 +103,7 @@ class LocalEngine(
     }
     override suspend fun myProjects(): List<AppProject> = withContext(Dispatchers.IO) { projectStore.list() }
     override suspend fun createProject(name: String, path: String): AppProject = withContext(Dispatchers.IO) {
-        try { projectStore.create(name) } catch (e: IllegalArgumentException) { throw EngineException(e.message ?: "galat", "badRequest") }
+        try { projectStore.create(name) } catch (e: IllegalArgumentException) { throw EngineException(e.message ?: "galat", projectStore.nameProblem(name)) }
     }
     override suspend fun setProjectRaw(id: String, raw: String): AppProject = withContext(Dispatchers.IO) { projectStore.setRaw(id, raw) }
     override suspend fun deleteProject(id: String, cleanup: Boolean) = withContext(Dispatchers.IO) {
@@ -291,6 +291,24 @@ class LocalEngine(
             } catch (e: Exception) {
                 android.util.Log.w("Cutout", "mask", e); false
             }
+        }
+    }
+
+    override suspend fun followReady(path: String, from: Double, seconds: Double) {
+        val source = paths.safe(path) ?: return
+        withContext(Dispatchers.IO) {
+            try { com.jugnuclip.app.cutout.ObjectMasks(paths).prepare(source, from, seconds) { !isActive } }
+            catch (e: java.util.concurrent.CancellationException) { throw e }
+            catch (e: Exception) { android.util.Log.w("Cutout", "taiyari", e) }
+        }
+    }
+
+    override suspend fun follow(path: String, from: Double, seconds: Double, marks: List<org.droidhubworld.timeline.model.Marked>, onProgress: (Int) -> Unit): String? {
+        val source = paths.safe(path) ?: return null
+        return withContext(Dispatchers.Default) {
+            try { com.jugnuclip.app.cutout.ObjectMasks(paths).make(source, from, seconds, marks, { !isActive }, onProgress) }
+            catch (e: java.util.concurrent.CancellationException) { throw e }
+            catch (e: Exception) { android.util.Log.w("Cutout", "follow", e); null }
         }
     }
 

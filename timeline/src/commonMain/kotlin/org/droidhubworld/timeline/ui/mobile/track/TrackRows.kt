@@ -4,6 +4,7 @@ import org.droidhubworld.timeline.model.FxTrack
 import org.droidhubworld.timeline.model.Timeline
 import org.droidhubworld.timeline.model.TimelineModel
 import org.droidhubworld.timeline.model.Voices
+import org.droidhubworld.timeline.model.Words
 import org.droidhubworld.timeline.ui.isTake
 
 /**
@@ -12,7 +13,8 @@ import org.droidhubworld.timeline.ui.isTake
  */
 internal class TrackRows(val shown: Timeline, saved: Timeline, dragging: Boolean, val region: Float, vscroll: Float) {
     val music = shown.music?.takeIf { it.isNotBlank() }
-    val words = shown.clips.any { it.texts.isNotEmpty() }
+    val words = shown.clips.any { it.texts.isNotEmpty() } || shown.words.isNotEmpty()
+    val wordLane = Words.lanes(shown)
     val said = shown.captionStyle.isNotEmpty() && shown.captions.isNotEmpty()
     val wordRow = words || shown.clips.isNotEmpty() && !said   // text na ho to "Add text" wali patti
     /** Voiceover (mic) aur baaki awaaz alag pattiyan; `voiceRow[i]` = i-vi aawaz ki patti. */
@@ -42,9 +44,23 @@ internal class TrackRows(val shown: Timeline, saved: Timeline, dragging: Boolean
     /** Effects ki patti sabse upar (`fxRow[i]` = i-ve effect ki); effect na hon to jagah nahi leti. */
     val fxRow = FxTrack.rows(shown.fx)
     val fxRows = (fxRow.maxOrNull() ?: -1) + 1
-    private val wordRows = (if (wordRow) 1 else 0) + (if (said) 1 else 0)
+    /** Text ki kitni pattiyan; captions unke upar. */
+    val textRows = if (!wordRow) 0 else maxOf(1, (wordLane.maxOrNull() ?: 0) + 1)
+    private val wordRows = textRows + (if (said) 1 else 0)
     fun fxTop(row: Int) = textTop(wordRows + row)
-    val vmax = maxOf(0f, textTop(wordRows + fxRows - 1) + TOP_GAP - region)
+    /** Saari upar wali pattiyon ki kul unchai. */
+    val height = textTop(wordRows + fxRows - 1)
+    /** Jis par kaam ho raha hai uski patti (neeche se duri); koi nahi to null. */
+    fun aimed(overlay: Int, voice: Int, fx: Int, look: Int, word: Int = -1): Float? = when {
+        look == LOOK_TEXT -> textTop(wordLane.getOrElse(word) { 0 })
+        look == LOOK_CAPTIONS -> textTop(textRows)
+        fx in fxRow.indices -> fxTop(fxRow[fx])
+        overlay in lanes.indices -> laneTop(lanes[overlay])
+        voice in voiceRow.indices -> voiceTop(voiceRow[voice])
+        look == LOOK_SOUND -> if (voiceRows > 0) voiceTop(voiceRows - 1) else addTop
+        else -> null
+    }
+    val vmax = maxOf(0f, height + TOP_GAP - region)
     private val scrolled = vscroll.coerceIn(0f, vmax)
     /** Neeche se duri -> hisse ke andar y. */
     fun yOf(fromBottom: Float) = region - fromBottom + scrolled

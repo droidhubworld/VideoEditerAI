@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,7 +40,7 @@ private val Line = Color(0xFF3A3A44)
 private val Card = Color(0xFF26262E)
 
 /**
- * Timeline ke upar chadhne wali sheet: pakadne ki lakeer, ✕ naam ... [toggle] ✓ Done.
+ * Timeline ke upar chadhne wali sheet: pakadne ki lakeer, saaman, aur ek patli qataar ✕ naam ... [toggle] ✓ Done (timeline wale popup me upar, poore parde me neeche).
  * ✕ = khulne se pehle ka haal wapas; ✓ = rakho. Preview par dabane se bhi rakh kar band (badlav na khoye).
  */
 @Composable
@@ -50,11 +52,13 @@ internal fun ToolSheet(
 ) {
     RegisterDismiss(onDone)
     val s = LocalEditorLabels.current
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Mo.Surface).pointerInput(Unit) { }) {
-        // pakadne ki lakeer naam wali patti ke upar hi: apni alag jagah nahi leti
-        Box {
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 3.dp).size(32.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Mo.Dim))
-        Row(Modifier.fillMaxWidth().height(42.dp).padding(start = 6.dp, end = 12.dp, top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+    val top = LocalBarOnTop.current
+    val fixed = LocalFixedSheet.current   // timeline wale popup ki unchai tay hai; poore parde wali screen (Crop, Remove background) me saaman jitni
+    Column(modifier.fillMaxWidth().then(if (fixed) Modifier.fillMaxHeight() else Modifier).semantics { paneTitle = title }.clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(Mo.Surface).pointerInput(Unit) { }) {
+        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 3.dp, bottom = 4.dp).size(32.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Mo.Dim))
+        // Pakka niyam (user, 28 disambar): timeline par khulne wale popup me ✕ upar baayen aur Done upar daayen; poore parde wale me yahi patti neeche.
+        val bar: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth().height(SHEET_FOOT.dp).padding(start = 6.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             CloseCircle(onCancel, Modifier.padding(start = 4.dp, end = 6.dp))
             Text(title.replace('\n', ' '), Modifier.weight(1f).padding(start = 2.dp, end = 6.dp), color = Mo.Text, fontSize = if (toggle != null && title.length > 8) 13.sp else 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (toggle != null) Row(Modifier.clip(RoundedCornerShape(16.dp)).clickable(interactionSource = null, indication = null) { onToggle(!on) }.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -70,10 +74,19 @@ internal fun ToolSheet(
             }
         }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
-        content()
+        val line: @Composable () -> Unit = { Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f))) }
+        if (top) { bar(); line() }
+        Column(Modifier.fillMaxWidth().then(if (fixed) Modifier.weight(1f) else Modifier), content = content)
+        if (!top) { line(); bar() }
     }
 }
+
+internal val LocalFixedSheet = compositionLocalOf { false }
+/** Popup timeline par khula hai (poora parda nahi): ✕ aur Done upar. Sirf `PhoneLayout` tay karta hai, koi sheet khud nahi. */
+internal val LocalBarOnTop = compositionLocalOf { false }
+
+/** ✕, naam aur Done wali qataar. */
+internal const val SHEET_FOOT = 36f
 
 @Composable
 private fun Tick(color: Color, modifier: Modifier) = Canvas(modifier) {

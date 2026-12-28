@@ -1,6 +1,6 @@
 package com.jugnuclip.app.ui.components
 
-import org.droidhubworld.timeline.ui.CloseCircle
+import com.jugnuclip.app.i18n.LocalStrings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -16,15 +16,16 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 expect fun VideoPlayer(path: String, modifier: Modifier)
 
-/** Poori screen ka player; system Back ya "✕" se band. */
+/** Poori screen ka player; system Back ya neeche "Close" se band. */
 @Composable
 fun PlayerScreen(path: String, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            VideoPlayer(path, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
-            Box(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
-                CloseCircle(onClose)
+        Column(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                VideoPlayer(path, Modifier.fillMaxSize())
+                DialogX(onClose, Modifier.align(Alignment.TopStart).padding(12.dp))
             }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) { DialogCancel(onClose, LocalStrings.current.job.close) }
         }
     }
 }

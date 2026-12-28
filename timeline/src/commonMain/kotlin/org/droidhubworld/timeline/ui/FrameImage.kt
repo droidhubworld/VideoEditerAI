@@ -90,8 +90,8 @@ internal suspend fun ratioFor(host: TimelineHost, t: Timeline, ratio: String): S
     if (ratio != ExportSettings.ORIGINAL) ratio else t.clips.firstOrNull()?.let { c -> host.resolve(t, c.source)?.let { frameShape(host, it, c.start) } }?.let(ExportSettings::nearest)
 
 /** Dikhne se pehle hi tasveer bana kar rakh lo. */
-internal suspend fun preloadFrame(host: TimelineHost, path: String, seconds: Double) {
-    FrameCache.load(host, path, rounded(seconds, false), exact = false, full = false)
+internal suspend fun preloadFrame(host: TimelineHost, path: String, seconds: Double, full: Boolean = false) {
+    FrameCache.load(host, path, rounded(seconds, false), exact = false, full = full)
 }
 
 /**

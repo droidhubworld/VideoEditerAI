@@ -1232,3 +1232,63 @@ User: "1k–2k templates बनाओ ताकि market में बना �
 - **पूरे परदे वाले tool:** Crop, Rotate, Remove background में timeline की जगह `ClipStrip`। Loop वाला code (`LoopPlay`, `miniSpan`) अब `PopupLoop.kt` में है।
 - **Popup और timeline साथ:** timeline का Add / overlay / text / sound दबे तो पहले `finishTool()`। Reverse, Replace, Rearrange, Extract शुरू वाली हालत पर लिखते हैं, इसलिए timeline बदलते ही `freeWork()` उन्हें सहेजकर बंद करता है।
 - **Test:** `Desk.near(...)` popup के अंदर छुपी चीज़ तक खुद खिसकता है।
+- **पूरी जाँच:** `bash scripts/check_all.sh` (तीन copy एक साथ, Android app भी बनता है)। `check.sh` के साथ मत चलाओ। Mac restart होने पर scratchpad साफ़ हो जाता है, इसलिए काम की script `scripts/` में ही रखो।
+- **नया effect:** `Effects.FILM` / `MONO` जैसी सूची में id, `FxShader.kt` के `film()` / `mono()` में सूत्र, `makereel.py` के `film_filter` में वही, नाम तीनों भाषा में। फिर `check.sh FxShaderTest` और `scripts/fx_compare.py`: फ़र्क़ 6 से नीचे रहे। पूरे नाप का `geq` धीमा है: छोटी परत (160 / 640 क़तार), `lut`, `blend` और एक बार बनी `loop` बनावट से काम चलाओ।
+- **makereel.py git में नहीं है:** बदलने से पहले `~/.cache/makereel-backup/` में copy रखो।
+- **Emulator पर जाँच:** AVD `jugnu_phone` (`ANDROID_AVD_HOME=/Volumes/MyExternalDrive/qa-android/avd`), `-read-only` से खोलो। App बनाकर डालना: `scripts/android_app.sh`। नाम से दबाना और तस्वीर: `scripts/emulator/emu.py`। Project सीधे `run-as` से `files/projects/<id>/reel.json` में रखो और `config/projects.json` में जोड़ो। AI cutout emulator पर गिरता है (M4 का SME)।
+- **Editor की पुरानी हालत:** popup का ✕ और ✓ खुलते समय वाली `History` से बनता है; `TimelineScreen` उसे `after(history)` से file की असली हालत देता है। इसे मत हटाओ।
+- **Export का रंग-सुधार हटाया (user का फ़ैसला, 27 दिसंबर):** export वैसा ही बने जैसा preview में है। `Contrast` / saturation या makereel का `GRADE` वापस मत जोड़ो।
+- **Animation की तीन क़िस्में (27 दिसंबर):** `ClipAnim` (हिलना), `Reveal` (हिस्सों में खुलना; main और overlay), `ShaderAnim` (Unfold / रोशनी; सिर्फ़ main video)। नई जोड़ो तो सूत्र तीन जगह: `Reveal.kt` या `FxShader.kt` का `opening`, और makereel.py। नाम `Prop.ANIM_NAMES` में उसी क्रम में। मिलान: `scripts/fx_compare.py opening`।
+- **Custom background remover:** `ObjectCut.kt` (पकड़ना और पीछे चलना), `BrushCut.kt` (screen)। `chroma = "cut:<निशान>"`, mask `.cutout8/<file>@<निशान>/`; mask का रास्ता हमेशा `Cutout.source(path, chroma)` से लो।
+- **Android export में परत:** Media3 का `OverlayEffect` मत लगाओ, `BlendEffect(overlay, "")` लगाओ। Media3 वाला Android की bitmap का alpha दो बार घटाता है, इसलिए हर आधी-पारदर्शी चीज़ गहरी बनती थी।
+- **App के अंदर का ffmpeg छोटा है:** `split`, `rawvideo`, PNG लिखना इसमें नहीं है (`scripts/build-ffmpeg-android.sh`)। Video से frame चाहिए तो `SequentialDecoder` (पहले phone का chip, अटके तो `soft = true`)।
+- **नए transitions:** `Transitions.MORE` (सिर्फ़ phone पर दिखते हैं); सूत्र `Transitions.cuts` / `pose` और makereel.py का `_joins`। मिलान: `scripts/fx_compare.py joins`।
+- **Stroke (कटी चीज़ की outline):** `CutStroke.kt`; `chroma` के पीछे `#st:solid,ffffff,35,100` जुड़ता है। इसलिए `chroma == "cut"` से मत जाँचो, `Cutout.on` / `Cutout.base` लो। Mask में alpha = चीज़ या लकीर, सफ़ेदी = सिर्फ़ चीज़ (`strokedMatte`); यही रूप preview, `matteBitmap` और makereel.py के `stroke_masks` में है। मिलान: `scripts/fx_compare.py stroke`।
+- **Quick brush (28 दिसंबर):** `ObjectCut.tighten`: मोटा रंगो, चुनाव किनारे पर बैठे। User के दो नियम साथ चलें: रंगे हिस्से से बाहर न फैले, और बाहर निकला रंग हटे। इंसान पर AI Cutout का उसी पल का mask मदद करता है, सिर्फ़ तब जब model phone में हो। पूरी चीज़ एक लकीर से चाहिए तो **Object** (`grow`)।
+- **नए filters और Adjust (28 दिसंबर):** `Filters.MORE`, `Adjust.MORE`, `Hsl` सिर्फ़ phone पर दिखते हैं। Filter में अब जोड़ भी है: `grade` के साथ हमेशा `shift` लगाओ (या सीधे `look`)। Brilliance अपने आप कुछ नहीं करता, `Adjust.lit` उसे बाक़ी sliders में बदलता है। Desktop को सब `reel.json` के `look` से मिलता है। मिलान: `scripts/fx_compare.py color`।
+- **Text और overlay का क्रम (28 दिसंबर):** `TextRich.onTop`: अपनी जगह वाला text overlay के ऊपर, `under` (`z=1`) हो तो नीचे; कतार वाला पुराना text नीचे। Preview, Android export और makereel.py तीनों में यही नियम।
+- **Text चुनना:** `TextDesk.writing` में `tab = TEXT_PICKED` = सिर्फ़ चुना हुआ (popup नहीं), तब नीचे `TextToolbar`। Text पर काम करते समय main clip नहीं चुनी जाती। Popup की जाँच `writing != null` से नहीं, `writing?.popup` से करो।
+- **Beats:** `Voice.beats` = `HandBeats` ("off,s0.8,+1.25,-3.4", file के second)। किसी गाने के beat चाहिए तो `BeatCache.of(path, voice)` लो, `of(path)` नहीं।
+- **Motion blur:** `MotionBlurGl.kt` preview (`KeyTextureView`) और Android export दोनों चलाता है; chroma और mask से पहले लगता है। Desktop export में `tmix` का मिलता-जुलता रूप।
+- **Collage:** `Collage.kt`: पहली चीज़ main clip, बाक़ी overlay। Popup का अंक 34 है (`PRO_COLLAGE = 12`; 31 से 33 दूसरे popup के हैं)।
+- **Emulator का video decoder:** अगली clip का decoder पहले से तैयार रखने पर `KeyTextureView` अटकता है, इसलिए `NativePlayer` में सिर्फ़ emulator पर वह बंद है और software decoder चलता है।
+- **Popup तीन तरह के (user का फ़ैसला, 28 दिसंबर):** `popupHeight`: चुनी चीज़ बदलने वाले छोटे; चुनने या जोड़ने वाले `OVER` (पूरी timeline के ऊपर); Sound और Sticker `TALL` (पूरी screen)। Preview और ▶ की पट्टी popup से कभी न हिलें। Tracks ऊपर से शुरू होती हैं; दबी हुई चुनी track ही ज़रूरत भर उठती है (`LocalCover`, `lift`)। ✕ और Done की जगह: आख़िर वाला "पक्का नियम"।
+- **Test में जगह:** main video की पट्टी के लिए `mainY`, popup का ऊपरी किनारा `popupTop()`; पक्का अंक मत लिखो।
+- **Draw tool:** `Drawing.kt` (नियम), `DrawArt.kt` (brush), `DrawSheet.kt` (popup और preview)। Drawing एक आम overlay है; `draw-x.map.png` बताता है कौन सा pixel कब बना, "Draw on" उसी से preview, Android और makereel.py (`draw_video`) में चलता है।
+- **Phone के गाने:** `PhoneSongs.kt`; अनुमति `READ_MEDIA_AUDIO`। चुना गाना `input/music` में copy होता है।
+- **Text अपनी पट्टी पर (28 दिसंबर):** `Timeline.words` = `TextBlock` की सूची (`Words.kt`)। Phone पर नया text यहीं बनता है; `Clip.texts` सिर्फ़ पुराने project और desktop के लिए है, phone पर दबाते ही `Words.free` उसे यहाँ लाता है। Reel में `words`; दोनों export इसे पूरे video के समय से चलाते हैं।
+- **अंत से आगे:** `Ending.fit` पीछे `blank-end.png` वाली clip जोड़ता या हटाता है (सिर्फ़ phone, `EditorCore.edit` में)।
+- **ShapeEffect** का shader `MATTE_BACK` है, cutout का `MATTE`: एक में नया uniform जोड़ो तो दूसरे को मत छेड़ो, Media3 छूटे हुए sampler पर export रोक देता है।
+- **Export error की असली वजह:** `adb logcat -s JugnuExport` (`Media3ReelRenderer.onError` लिखता है)। App में सिर्फ़ "Video frame processing error" दिखता है।
+- **Shader का हर sampler हर frame में भरो**, तस्वीर न हो तब भी। 28 दिसंबर तक `CanvasFrame` का `uBg` ख़ाली छूटता था, इसलिए रंग या blur वाले background पर phone export रुक जाता था।
+- **Gradle बंद करना हो तो सिर्फ़ अपना PID**, `pkill -f gradle` कभी नहीं: user के दूसरे project भी Gradle से चलते हैं। दो build साथ चलाने पर cache का lock अटक सकता है ("Timeout waiting to lock"), तब test चला ही नहीं होता।
+- **Velocity (28 दिसंबर):** `model/Velocity.kt`। अलग render code नहीं: `Clip.curve` + Effects की पट्टी के `HIT` (0.48s) वाले टुकड़े। Speed बदले तो `Velocity.carry` पुराने झटके हटाकर नए रखता है। Reference videos में Velocity का button दिखता है पर कोई खोलता नहीं, इसलिए रूप हमारे अपने हैं।
+- **Popup में खोज:** `TileFind`, `FindChips`, `Finder` (`ui/mobile/TileFind.kt`)। नया समूह वाला popup बने तो यही लगाओ। नाम तीन तरह से मिलते हैं: अपनी भाषा, English, समूह।
+- **Keyboard वाली हर चीज़ emulator पर देखो:** computer के test में keyboard जगह नहीं घेरता। Emulator में `show_ime_with_hard_keyboard 1` और `stylus_handwriting_enabled 0` चाहिए।
+- **Speed का Curve popup** user की तस्वीर जैसा है (`PaceGraph.kt`), इसलिए `OVER` ऊँचाई लेता है; बाक़ी tab छोटे रहते हैं।
+
+## पक्का नियम: popup और dialog के बटन (user, 28 दिसंबर 2026, पूरे app के लिए locked)
+1. **Timeline पर खुलने वाला popup:** ✕ ऊपर बाएँ, ✓ Done ऊपर दाएँ। नीचे कभी नहीं।
+2. **पूरे परदे पर खुलने वाला** (Sound, Sticker, Crop, Remove background, Login, चलते काम की screen, player): यही बटन नीचे।
+3. **Dialog:** ✕ का icon नहीं। बटन नीचे दाएँ, नाम के साथ (Cancel, Done...), मुख्य बटन सबसे दाएँ।
+- Popup हमेशा `ToolSheet` से बनाओ; ऊपर या नीचे `LocalBarOnTop` (`PhoneLayout`) तय करता है, sheet ख़ुद नहीं। App के dialog में `DialogX` + `DialogCancel`, editor के dialog में `DialogButtons`।
+- Test जो इसे पकड़ते हैं: `PhoneMiniTest.closeAndDoneStayPut`, `DialogRuleTest`। नया popup बने तो पहले वाले की सूची में जोड़ो।
+- Desktop का UI अभी नहीं बदला (`isPhone` / `LocalPhoneLook`)।
+- **नए effects का सूत्र एक ही जगह (28 दिसंबर):** `preview/FxExtra.kt` (`Effects.EXTRA`, `uKind` 120 से)। उसे बदलो तो **`python3 scripts/fx_to_python.py`** चलाओ: makereel.py का numba code उसी से बनता है, हाथ से मत लिखो। फिर `check.sh FxShaderTest` और `scripts/fx_extra_compare.py` से मिलान। नया effect: सूची के अंत में id, FX_EXTRA में शाखा, `FX_NAMES` में तीनों भाषा का नाम, `FX_TABS` में समूह।
+- **PixelEffect का group:** 0 = पुराना shader, 1 = `FX_EXTRA`। Clip के अपने effect का समय clip के शुरू से गिनो (28 दिसंबर तक phone export पूरे video से गिनता था, इसलिए दूसरी clip पर चाल अलग दिखती थी)।
+- **ffmpeg का `fps` filter बार-बार लगे तो हर बार एक frame खाता है:** बीच की file `trim=end_frame` से गिनकर बनाओ।
+- **नई animations और blur transitions (28 दिसंबर):** `AnimExtra.kt` (`ShaderAnim.MORE`, uKind 200 से, shader group 2) और `FxExtra.kt` के 160 से 165 (`Transitions.BLUR`, `Transitions.fx`)। दोनों भी `scripts/fx_to_python.py` से makereel.py में जाते हैं।
+- **Shader की लंबी `else if` कड़ी मत बनाओ:** Skia "exceeded max parse depth" देता है। `flat()` उसे अपने आप खोलता है।
+- **commonMain में Regex लिखते समय `}` और `{` को हमेशा escape करो:** Android का regex computer वाले से अलग है, computer के test पास होकर भी phone पर गिरता है। Shader या regex बदलो तो emulator पर एक export ज़रूर लो।
+- **numba के engine सिर्फ़ `one_by_one` से:** scenes कई धागों में बनते हैं; ताला न हो तो desktop export गिर जाता है।
+- **Desktop export के रंग (28 दिसंबर, ठीक हुआ):** हर ffmpeg command `run()` → `true_colours()` से गुज़रता है: बिना tag का HD video 709 माना जाता है, YUV में लौटते समय साफ़ BT.709 tv, सटीक गोलाई (`accurate_rnd`, वरना हर बार तस्वीर 2 स्तर गहरी), और नई file पर tag। सीधे `Popen` लिखो तो भी `true_colours([...])` में लपेटो। रंग या ffmpeg graph छुओ तो **`<Tools>/venv/bin/python scripts/colour_check.py`** चलाओ (लगभग 1.5 मिनट, असली export नापता है)।
+- **सारी shader animations (37) एक जगह (28 दिसंबर):** `AnimExtra.kt`; पुराना `FxShader.opening` और makereel.py का `opening_frame` हट गए। Overlay पर भी चलती हैं: preview `OverlayLayer.shaded`, phone export `AnimBaker` (Bitmap → GL → Bitmap, पारदर्शिता के साथ), desktop `layer_anim`। नई शाखा में जगह हिले तो `ax ay` भी दो, वरना कटी तस्वीर का किनारा वहीं रह जाता है।
+- **Main clip की animation के पीछे** project का background: phone `PixelEffect(back = ...)`, desktop `canvas_back`।
+- **`BlendEffect` में overlay की texture `program.use()` से पहले लो:** overlay बनते समय अपना shader चल सकता है।
+- **Test में कुछ लगाने के बाद playhead पर भरोसा मत करो:** app उसे चलाकर दिखाता है और घड़ी असली है; पहले `press(Key.MoveHome)`।
+- **Trending edits (`model/Looks.kt`):** demo video वाले रूप; `Looks.build` सिर्फ़ आम चीज़ें (overlay, mask, keyframe, effect, text) रखता है, अलग render कुछ नहीं। Home → `StartPanel.LOOK` → editor का `makeLook`, क्योंकि तस्वीर का आकार वहीं पता चलता है। नया रूप: `ALL`, `parts` या `when`, और `LookGallery.lookName`।
+- **Mask पूरी मूल तस्वीर पर गिना जाता है, crop से पहले।** Frame के हिसाब से mask बनाना हो तो `Looks.onPicture` जैसा बदलो।
+- **बिना जगह (`x`, `y`) वाला text overlay के नीचे जाता है;** ऊपर चाहिए तो जगह दो।
+- **makereel.py:** scene जोड़ने से पहले हर एक की आवाज़ तस्वीर जितनी काटी जाती है (AAC 1–18 ms लंबी होती है, देरी जुड़ती जाती थी)।
+- **पूरी जाँच और emulator साथ मत चलाओ:** emulator अटक जाता है।
+- **Preview में अगली फ़ोटो पहले से पढ़ी जाती है** (`PreviewPane` → `preloadFrame(full = true)`): पहले हर फ़ोटो के कट पर एक झलक काली आती थी। Computer के test इसे नहीं दिखाते थे; emulator पर `screenrecord` लेकर काले frame गिनने से दिखा।

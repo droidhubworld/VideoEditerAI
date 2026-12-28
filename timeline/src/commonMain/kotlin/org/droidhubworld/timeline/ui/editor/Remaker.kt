@@ -30,8 +30,8 @@ internal class Remaker(private val host: TimelineHost, private val scope: Corout
         }
     }
 
-    /** Clip `i` (ya overlay) par; is beech wahi cheez badal gayi ho to kuchh nahi chhedta. Laga hua ho to hata deta hai. */
-    fun toggle(kind: String, how: String, over: Boolean, i: Int, now: () -> Timeline, edit: (Timeline) -> Unit) {
+    /** Clip `i` (ya overlay) par; is beech wahi cheez badal gayi ho to kuchh nahi chhedta. Laga hua ho to hata deta hai; `swap` = hatao nahi, asli se `how` wala dobara banao. */
+    fun toggle(kind: String, how: String, over: Boolean, i: Int, now: () -> Timeline, edit: (Timeline) -> Unit, swap: Boolean = false) {
         val t = now()
         // smooth = beech ke naye frame; wo tabhi chahiye jab cheez dheemi ho
         fun early(remade: String, speed: Double) = (kind == Remake.SMOOTH && speed >= 1.0 && !Remake.has(remade, kind)).also { if (it) host.message(s.prop(Prop.RM_SLOW_FIRST)) }
@@ -39,13 +39,15 @@ internal class Remaker(private val host: TimelineHost, private val scope: Corout
             val o = t.overlays.getOrNull(i) ?: return
             if (early(o.remade, o.speed)) return
             fun put(next: (Overlay) -> Overlay) = now().let { n -> if (n.overlays.getOrNull(i)?.source == o.source) edit(n.copy(overlays = n.overlays.mapIndexed { k, x -> if (k == i) next(x) else x })) }
-            if (Remake.has(o.remade, kind)) put { Remake.off(it, kind) }
+            if (swap && Remake.has(o.remade, kind)) Remake.off(o, kind).let { was -> file(how, host.resolve(t, was.source), was.from, was.duration * was.speed) { made -> put { Remake.on(Remake.off(it, kind), how, made) } } }
+            else if (Remake.has(o.remade, kind)) put { Remake.off(it, kind) }
             else file(how, host.resolve(t, o.source), o.from, o.duration * o.speed) { made -> put { Remake.on(it, how, made) } }
         } else {
             val c = t.clips.getOrNull(i) ?: return
             if (early(c.remade, c.speed)) return
             fun put(next: (Clip) -> Clip) = now().let { n -> n.clips.getOrNull(i)?.takeIf { it.source == c.source }?.let { edit(TimelineModel.update(n, i, next(it))) } }
-            if (Remake.has(c.remade, kind)) put { Remake.off(it, kind) }
+            if (swap && Remake.has(c.remade, kind)) Remake.off(c, kind).let { was -> file(how, host.resolve(t, was.source), was.start, was.duration * was.speed) { made -> put { Remake.on(Remake.off(it, kind), how, made) } } }
+            else if (Remake.has(c.remade, kind)) put { Remake.off(it, kind) }
             else file(how, host.resolve(t, c.source), c.start, c.duration * c.speed) { made -> put { Remake.on(it, how, made) } }
         }
     }

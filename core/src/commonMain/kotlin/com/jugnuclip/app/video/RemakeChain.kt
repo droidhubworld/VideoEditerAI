@@ -6,7 +6,8 @@ object RemakeChain {
     fun filter(how: String, quick: Boolean = false): String? = when (how.substringBefore(':')) {
         // kinare ka hilta hissa 6% kaat kar chhupa
         "steady" -> "deshake=rx=32:ry=32${if (quick) ":search=less:blocksize=32" else ""}:edge=mirror,crop=trunc(iw*0.94/2)*2:trunc(ih*0.94/2)*2"
-        "smooth" -> "minterpolate=fps=${(how.substringAfter(':', "").toIntOrNull() ?: 60).coerceIn(30, 240)}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
+        // "smooth:90" = har cheez ki chaal dekh kar beech ke frame; "smooth:90:fast" = do frame ka mel, kai guna jaldi
+        "smooth" -> how.split(':').let { p -> "minterpolate=fps=${(p.getOrNull(1)?.toIntOrNull() ?: 60).coerceIn(30, 240)}:" + if (p.getOrNull(2) == "fast") "mi_mode=blend" else "mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" }
         else -> null
     }
 

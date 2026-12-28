@@ -30,7 +30,7 @@ class PhoneMoreTest {
 
     /** Clip ka har tool khuli patti me, isi kram me. `BOX` lines se docs/testing/source/map-mobile.txt ke dabbe. */
     @Test fun clipBar() = desk(t, w = 390, h = 844) {
-        click(232f, 743f); wait(400); save("m12-clip-bar")
+        click(232f, mainY); wait(400); save("m12-clip-bar")
         val tools = listOf("Delete", "Speed", "Volume", "Animation", "Effects", "Filters", "Adjust", "Mask", "Opacity", "Keyframe", "Transitions",
             "To overlay", "Crop", "Rotate", "Replace", "Remove background", "Titles", "Reverse", "Duplicate", "Freeze frame", "Copy", "Paste", "Rearrange",
             "Audio cleanup", "Voice effects", "Extract audio", "Presets", "Face retouch", "Motion blur", "Stabilize", "Color curves", "Markers", "Scene cuts", "Reframe", "Video scopes")
@@ -47,7 +47,7 @@ class PhoneMoreTest {
 
     /** V11 bindu 8: Video scopes sirf Pro samooh se. */
     @Test fun scopesInPro() = desk(t, w = 390, h = 844) {
-        click(232f, 743f); wait(400); tool("Video scopes"); wait(400); save("m12-scopes")
+        click(232f, mainY); wait(400); tool("Video scopes"); wait(400); save("m12-scopes")
         check("khula", shows("More tools") && shows("Histogram"))
     }
 }

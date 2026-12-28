@@ -46,7 +46,7 @@ object Rows {
 fun Timeline.toggleRow(row: String) = copy(hiddenRows = Rest.set(hiddenRows, row, row !in hiddenRows))
 
 fun Timeline.shown(): Timeline = if (hiddenRows.isEmpty()) worn() else worn().let { t ->
-    t.copy(captions = if (Rows.CAPTIONS in hiddenRows) emptyList() else t.captions, clips = t.clips.map { c ->
+    t.copy(words = if (Rows.TEXT in hiddenRows) emptyList() else t.words, captions = if (Rows.CAPTIONS in hiddenRows) emptyList() else t.captions, clips = t.clips.map { c ->
         val quiet = if (Rows.TEXT in hiddenRows) c.copy(texts = emptyList()) else c
         if (Rows.VIDEO in hiddenRows) quiet.copy(opacity = 0.0, motion = "none", transition = "") else quiet
     })

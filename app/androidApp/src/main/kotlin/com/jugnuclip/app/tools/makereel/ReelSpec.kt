@@ -20,6 +20,9 @@ typealias Pose = TextPose
 
 data class SpecLine(val text: String, val size: Int, val color: String, val anim: String, val rule: Boolean = false, val look: String = "")
 
+/** Samay poori video ka. */
+data class SpecWord(val line: SpecLine, val start: Double, val duration: Double)
+
 data class SpecScene(val video: String, val start: Double, val speed: Double, val motion: String, val duration: Double, val lines: List<SpecLine>,
                      val volume: Double = 1.0, val filter: String = "", val transition: String = "", val transitionSeconds: Double = 0.5,
                      val rotate: Int = 0, val opacity: Double = 1.0, val zoom: Double = 1.0, val panX: Double = 0.5, val panY: Double = 0.5,
@@ -28,7 +31,7 @@ data class SpecScene(val video: String, val start: Double, val speed: Double, va
                      val fadeIn: Double = 0.0, val fadeOut: Double = 0.0, val curve: String = "",
     val mask: String = "", val keys: String = "", val place: String = "", val grade: String = "", val strength: Double = 1.0, val ease: String = "", val sound: String = "", val animSeconds: Double = 0.5, val transitionAt: String = "", val lut: String = "", val follow: List<Follow.Point> = emptyList()) {
     /** Insaan ka mask chahiye (background hatana ya body effect). */
-    val needsMask get() = chroma == Cutout.MODE || Effects.body(motion) > 0
+    val needsMask get() = Cutout.base(chroma) == Cutout.MODE || Effects.body(motion) > 0 && !Cutout.isCustom(chroma)   // brush wale mask pehle se bane hain
     /** Frame chehre ke saath: is scene me lagega ya nahi (`Follow.fits` jaisa). */
     val follows get() = follow.isNotEmpty() && rotate == 0 && crop == null && place.isEmpty() && zoom >= 1
 }
@@ -44,7 +47,9 @@ data class SpecPicture(val image: String, val start: Double, val duration: Doubl
 
 data class ReelSpec(val format: String, val raw: String, val music: String?, val scenes: List<SpecScene>, val overlays: List<SpecPicture> = emptyList(),
     val captions: List<Caption> = emptyList(), val captionStyle: String = "",
-    val voices: List<Voice> = emptyList(), val canvas: String = "", val export: org.droidhubworld.timeline.model.ExportSettings = org.droidhubworld.timeline.model.ExportSettings(), val limiter: Boolean = false, val fx: List<org.droidhubworld.timeline.model.Fx> = emptyList()) {
+    val voices: List<Voice> = emptyList(), val canvas: String = "", val export: org.droidhubworld.timeline.model.ExportSettings = org.droidhubworld.timeline.model.ExportSettings(), val limiter: Boolean = false, val fx: List<org.droidhubworld.timeline.model.Fx> = emptyList(),
+    /** Apni patti wale text (`Timeline.words`). */
+    val words: List<SpecWord> = emptyList()) {
     val width: Int get() = if (format == "16:9") 1920 else 1080
     val height: Int get() = if (format == "16:9") 1080 else 1920
 
@@ -66,7 +71,7 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                     }.filter { it.text.isNotEmpty() || it.rule },
                     (s.num("volume") ?: 1.0).coerceIn(0.0, 2.0), s.str("filter").orEmpty(), s.str("transition").orEmpty(), s.num("transitionSeconds") ?: 0.5,
                     ((s.num("rotate") ?: 0.0).toInt() % 360 + 360) % 360, (s.num("opacity") ?: 1.0).coerceIn(0.0, 1.0),
-                    (s.num("zoom") ?: 1.0).coerceIn(0.3, 4.0), (s.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (s.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
+                    (s.num("zoom") ?: 1.0).coerceIn(0.15, 4.0), (s.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (s.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
                     (s["adjust"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it.coerceIn(-1.0, 1.0) } }.toMap(),
                     s.str("animIn").orEmpty(), s.str("animOut").orEmpty(), s.crop(), s.str("chroma").orEmpty(), s.num("fadeIn") ?: 0.0, s.num("fadeOut") ?: 0.0, s.str("curve").orEmpty(), s.str("mask").orEmpty(), s.str("keys").orEmpty(),
                     s.str("place").orEmpty(), s.str("grade").orEmpty(), (s.num("strength") ?: 1.0).coerceIn(0.0, 1.0), s.str("ease").orEmpty(), s.str("sound").orEmpty(), s.num("animSeconds") ?: 0.5, s.str("transitionAt").orEmpty(), s.str("lut").orEmpty(),
@@ -87,12 +92,15 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
             }
             val fx = (o["fx"] as? kotlinx.serialization.json.JsonArray).orEmpty().map { it.jsonObject }.map { f ->
                 org.droidhubworld.timeline.model.Fx(f.str("id").orEmpty(), f.num("start") ?: 0.0, f.num("duration") ?: 3.0, (f.num("strength") ?: 1.0).coerceIn(0.0, 1.0), (f["all"] as? JsonPrimitive)?.booleanOrNull == true) }
+            val words = (o["words"] as? kotlinx.serialization.json.JsonArray).orEmpty().takeIf { Rows.TEXT !in rows }.orEmpty().map { it.jsonObject }.map { w ->
+                SpecWord(SpecLine(w.str("text").orEmpty(), (w.num("size") ?: 110.0).toInt(), w.str("color") ?: "white", w.str("anim") ?: "zin", false, w.str("look").orEmpty()), w.num("start") ?: 0.0, (w.num("duration") ?: 3.0).coerceAtLeast(.1))
+            }.filter { it.line.text.isNotBlank() }
             return ReelSpec(o.str("format") ?: "9:16", o.str("raw").orEmpty(), o.str("music")?.takeIf { it.isNotBlank() }, scenes, overlays,
                 (o["captions"] as? JsonObject)?.takeIf { Rows.CAPTIONS !in rows }?.get("lines")?.jsonArray.orEmpty().map { it.jsonObject }.map { Caption(it.num("start") ?: 0.0, it.num("end") ?: 0.0, it.str("text").orEmpty()) },
                 (o["captions"] as? JsonObject)?.str("style").orEmpty(),
                 o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.filter { it["mute"]?.jsonPrimitive?.booleanOrNull != true }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0, fadeIn = it.num("fadeIn") ?: 0.0, fadeOut = it.num("fadeOut") ?: 0.0, fade = (it.num("fade") ?: 0.0).toInt(), sound = it.str("sound").orEmpty()) } +
                     // video overlay ki apni aawaz bhi voiceover ki tarah milti hai
-                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed, fadeIn = it.fadeIn, fadeOut = it.fadeOut, curve = it.curve, sound = it.sound) }, canvas = o.str("canvas").orEmpty(), export = org.droidhubworld.timeline.model.ExportSettings.parse(o.str("export").orEmpty()), limiter = o["limiter"] != null).copy(fx = fx)
+                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed, fadeIn = it.fadeIn, fadeOut = it.fadeOut, curve = it.curve, sound = it.sound) }, canvas = o.str("canvas").orEmpty(), export = org.droidhubworld.timeline.model.ExportSettings.parse(o.str("export").orEmpty()), limiter = o["limiter"] != null).copy(fx = fx, words = words)
         }
     }
 }

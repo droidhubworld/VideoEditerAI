@@ -7,12 +7,12 @@ import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 
-private val effect by lazy { RuntimeEffect.makeForShader(fxSksl()) }
+private val effects = List(FX_GROUPS) { group -> lazy { RuntimeEffect.makeForShader(fxSksl(group)) } }
 
 internal actual fun passEffect(pass: FxPass, width: Float, height: Float): RenderEffect? {
     if (pass.kind <= 0 || width < 1f || height < 1f) return null
     return runCatching {
-        val builder = RuntimeShaderBuilder(effect)
+        val builder = RuntimeShaderBuilder(effects[fxGroup(pass.kind)].value)
         builder.uniform("uKind", pass.kind.toFloat()); builder.uniform("uTime", pass.seconds); builder.uniform("uMix", pass.mix); builder.uniform("uSize", width, height)
         val m = pass.more
         builder.uniform("uRow0", m[0], m[1], m[2]); builder.uniform("uRow1", m[3], m[4], m[5]); builder.uniform("uRow2", m[6], m[7], m[8])

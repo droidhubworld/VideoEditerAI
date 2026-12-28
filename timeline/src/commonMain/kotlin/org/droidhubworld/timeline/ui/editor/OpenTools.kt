@@ -20,6 +20,8 @@ internal class OpenTools {
     var masking by mutableStateOf<Pair<Pair<Int, Int>, History>?>(null)
     var pace by mutableStateOf<Triple<Int, Int, History>?>(null)   // (0 = clip, 1 = video overlay), kaunsa
     var paceAll by mutableStateOf(false)
+    /** Speed ka Curve khula: bada popup. */
+    var paceBig by mutableStateOf(false)
     var sheetAll by mutableStateOf(false)
     var effectsAll by mutableStateOf(false)
     var wantEffects by mutableStateOf(-1)

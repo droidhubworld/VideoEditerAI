@@ -61,6 +61,9 @@ class ProjectStore(private val paths: AppPaths, private val now: () -> Long = Sy
 
     @Synchronized fun list(): List<AppProject> = all().sortedByDescending { it.createdAt }
 
+    /** `create` ne kyon mana kiya: wahi code jo server deta hai. "nameTaken" par home ka button agla naam ("Video 2") aazmata hai. */
+    @Synchronized fun nameProblem(name: String) = name.trim().take(80).let { n -> if (n.isEmpty()) "nameEmpty" else if (all().any { it.name.equals(n, true) }) "nameTaken" else "badRequest" }
+
     /** `name` bhar saaf; folder ka naam hamesha apna banta hai (user ka diya path Android par nahi chalta). */
     @Synchronized fun create(name: String): AppProject {
         val n = name.trim().take(80)

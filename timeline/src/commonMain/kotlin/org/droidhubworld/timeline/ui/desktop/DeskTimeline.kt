@@ -329,7 +329,7 @@ internal fun DeskTimeline(
                         Waveform(host, host.resolve(shown, v.source), part.skip, part.w, pps, v.duration, v.volume.toFloat()) { v.from + it }
                         Canvas(Modifier.fillMaxSize()) {
                             var last = -100.0   // dot aapas me na milein: bahut chhote zoom par kuchh chhodo
-                            for (b in BeatCache.of(song)) if (b >= v.from && b <= v.from + v.duration && (b - last) * pps >= 7) {
+                            for (b in BeatCache.of(song, saved)) if (b >= v.from && b <= v.from + v.duration && (b - last) * pps >= 7) {
                                 last = b
                                 drawCircle(BEAT_COLORS[DeskLayout.dot], 2.5.dp.toPx(), Offset((((b - v.from) * pps).toFloat() - part.skip).dp.toPx(), size.height - 4.dp.toPx()))
                             }

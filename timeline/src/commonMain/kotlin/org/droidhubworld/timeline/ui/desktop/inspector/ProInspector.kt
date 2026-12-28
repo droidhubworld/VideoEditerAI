@@ -112,7 +112,7 @@ private fun MarkerTool(seat: ProSeat, edits: Edits) {
         else if (!busy) {
             busy = true
             scope.launch {
-                val beats = BeatCache.now(seat.host, path).map { voice.start + it - voice.from }.filter { it >= voice.start && it <= voice.start + voice.duration }
+                val beats = BeatCache.now(seat.host, path, voice).map { voice.start + it - voice.from }.filter { it >= voice.start && it <= voice.start + voice.duration }
                 if (beats.isEmpty()) seat.say(s.prop(Prop.PRO_NOTHING)) else edits.once { Chapters.onBeats(it, beats, 4) }
                 busy = false
             }

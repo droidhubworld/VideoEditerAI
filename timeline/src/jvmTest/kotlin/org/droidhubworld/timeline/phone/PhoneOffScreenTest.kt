@@ -29,7 +29,7 @@ class PhoneOffScreenTest {
     } }
     /** Mukhya clip bhi keyframe se poori bahar. */
     @Test fun keyedClip() { for ((name, dx, dy) in ways) desk(Timeline(clips = listOf(Clip("a.mp4", duration = 5.0, keys = Keys.write(listOf(Key(0.0), Key(5.0)))))), w = 390, h = 844) {
-        click(230f, 744f); push(dx, dy); val k = Keys.parse(now.clips[0].keys)[0]
+        click(230f, mainY); push(dx, dy); val k = Keys.parse(now.clips[0].keys)[0]
         check("clip $name", if (dx != 0f) k.x * dx >= 1 else k.y * dy >= 1, "${k.x} ${k.y}")
     } }
     @Test fun modelKeepsIt() {

@@ -1,6 +1,5 @@
 package com.jugnuclip.app.ui.components
 
-import org.droidhubworld.timeline.ui.CloseCircle
 import com.jugnuclip.app.ui.components.*
 import com.jugnuclip.app.ui.state.*
 import com.jugnuclip.app.ui.screens.*
@@ -82,7 +81,7 @@ fun PickerDialog(engine: Engine, folderMode: Boolean, kinds: Set<String>?, start
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onDismiss); Text(listing?.path ?: s.connecting, style = MaterialTheme.typography.titleSmall) } },
+        title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { DialogX(onDismiss); Text(listing?.path ?: s.connecting, style = MaterialTheme.typography.titleSmall) } },
         text = {
             Column(Modifier.heightIn(max = 420.dp)) {
                 err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -98,6 +97,7 @@ fun PickerDialog(engine: Engine, folderMode: Boolean, kinds: Set<String>?, start
             }
         },
         confirmButton = { if (folderMode) Button(onClick = { listing?.path?.let(onPick) }, enabled = listing != null) { Text(s.selectThis) } },
+        dismissButton = { DialogCancel(onDismiss) },
     )
 }
 

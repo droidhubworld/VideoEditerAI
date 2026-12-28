@@ -46,7 +46,7 @@ object Voices {
         val k = from / to
         val length = minOf(v.duration * k, maxOf(SHORTEST, t.totalSeconds - v.start))
         val lane = freeLane(t.voices, v.start, length, v.lane, i)
-        val next = v.copy(source = source, original = original, effects = effects, from = v.from * k, duration = length, total = if (v.total > 0) v.total * k else v.length * k, lane = lane, sound = SoundTune.stretch(v.sound, k))
+        val next = v.copy(source = source, original = original, effects = effects, from = v.from * k, duration = length, total = if (v.total > 0) v.total * k else v.length * k, lane = lane, sound = SoundTune.stretch(v.sound, k), beats = HandBeats.parse(v.beats).stretch(k).write())
         return t.copy(voices = t.voices.mapIndexed { n, o -> if (n == i) next else o })
     }
 

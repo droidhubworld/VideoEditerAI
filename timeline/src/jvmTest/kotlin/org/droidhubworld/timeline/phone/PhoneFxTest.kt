@@ -24,7 +24,7 @@ class PhoneFxTest {
         tool("Applies to: Main"); check("sab par", now.fx[0].all, now.fx); tool("Duplicate"); wait(200); save("v11-fx-two"); check("do", now.fx.size == 2 && FxTrack.rows(now.fx) == listOf(0, 1), now.fx)
         tool("Delete"); check("hata", now.fx.size == 1); check("mukhya patti", !shows("Applies to: All"))
     }
-    @Test fun cancelUndoes() = desk(t, w = 390, h = 844) { tap("Effects"); wait(300); tap("Flashes"); check("juda", now.fx.size == 1); click(26f, near("Effects")); wait(300); check("wapas", now.fx.isEmpty() && history.past.isEmpty(), now.fx) }
+    @Test fun cancelUndoes() = desk(t, w = 390, h = 844) { tap("Effects"); wait(300); tap("Flashes"); check("juda", now.fx.size == 1); click(26f, near("Done")); wait(300); check("wapas", now.fx.isEmpty() && history.past.isEmpty(), now.fx) }
     @Test fun moveTrimSplit() = desk(t.copy(fx = listOf(Fx("xray", 1.0, 2.0))), w = 390, h = 844) {
         val at = place("X-ray")!!.center; click(at.x, at.y); wait(300); check("chuna", shows("Applies to: Main")); val was = now.fx[0]
         val edge = place("X-ray · 2.0s")!!
@@ -53,6 +53,41 @@ class PhoneFxTest {
             for ((name, id) in listOf("Black flash" to "blackflash", "Strobe" to "strobe", "Jitter" to "jitter")) { tile(name); check(name, now.fx.singleOrNull()?.id == id, now.fx) }
             tap("Done"); wait(300); check("patti par naam", shows("Jitter · 3.0s"))
         }
-        desk(t, w = 390, h = 844) { click(320f, 744f); tool("Effects"); wait(300); tap("Flash & beat"); tile("Earthquake"); check("clip par", now.clips[0].motion == "quake", now.clips[0].motion) }
+        desk(t, w = 390, h = 844) { click(320f, mainY); tool("Effects"); wait(300); tap("Flash & beat"); tile("Earthquake"); check("clip par", now.clips[0].motion == "quake", now.clips[0].motion) }
+    }
+
+    /** Samooh "Film & noise": baarah ke baarah chune ja sakein, patti par naam sahi, aur project file me bachein. */
+    @Test fun filmEffects() = desk(t, w = 390, h = 844) {
+        tap("Effects"); wait(400); tap("Film & noise"); wait(500); save("v11-fx-film")
+        for ((name, id) in listOf("Old footage", "Fuzzy memory", "Retro flicker", "Vintage film", "Noir noise", "BW noise pulse", "VHS noise", "Video noise", "Retro noise", "Noise leak", "Black noise", "Jumpy film").zip(Effects.FILM)) {
+            tile(name); check(name, now.fx.singleOrNull()?.id == id, now.fx)
+        }
+        tap("Done"); wait(300); check("patti par naam", shows("Jumpy film · 3.0s")); save("v11-fx-film-track")
+    }
+
+    @Test fun monoEffects() = desk(t, w = 390, h = 844) {
+        tap("Effects"); wait(400); tap("B&W"); wait(500); save("v11-fx-mono")
+        for ((name, id) in listOf("B&W classic", "B&W comic", "B&W sketch", "B&W electric", "B&W flash", "B&W VHS", "B&W error", "B&W brush", "Trippy shadow", "Retro cinema").zip(Effects.MONO)) {
+            tile(name); check(name, now.fx.singleOrNull()?.id == id, now.fx)
+        }
+    }
+
+    /** Blur aur Light ke tab me purane ke saath naye bhi. */
+    @Test fun softAndLightEffects() = desk(t, w = 390, h = 844) {
+        tap("Effects"); wait(400)
+        for ((tab, all) in listOf("Blur" to listOf("Chrome blur", "Halo blur", "Radial blur", "Motion blur", "Galaxy blur", "Dynamic blur", "Smoky focus").zip(Effects.SOFT),
+            "Light" to listOf("Orange leak", "God rays", "Delicate rays", "Passing light", "Light swipe", "Light pulse", "Backlight", "Sun flare", "Dreamy light", "Light bokeh", "Edge glow", "Hazy noir", "Dreamy clouds", "Whiteout").zip(Effects.LIGHT))) {
+            tap(tab); wait(400); save("v11-fx-$tab"); for ((name, id) in all) { tile(name); check(name, now.fx.singleOrNull()?.id == id, now.fx) }
+        }
+    }
+
+    /** Naye samooh (Cut & zoom, Decor, Frames & 3D): bade popup me grid, har effect ka naam teeno bhasha me, aur lagta bhi hai. */
+    @Test fun extraShelves() {
+        kotlin.test.assertEquals(35, Effects.EXTRA.size); kotlin.test.assertTrue(Effects.EXTRA.all { it in FxTrack.IDS && Effects.kind(it) >= 120 } && Effects.MORE.last() == "figureglare" && Effects.kind("whiteout") == 76)
+        for (id in Effects.EXTRA) kotlin.test.assertTrue(org.droidhubworld.timeline.ui.mobile.FX_TABS.drop(2).any { id in it }, id)
+        desk(Timeline(clips = listOf(Clip("a.mp4", duration = 5.0, motion = "none"))), w = 390, h = 844) {
+            tool("Effects"); wait(500); save("v11-extra-open"); tap("Decor"); wait(300); check("grid: sab saamne", listOf("Butterflies", "Kirakira", "Explosion").all(::shows)); save("v11-extra-decor")
+            val at = place("Kirakira")!!.center; click(at.x, at.y - 30f); wait(400); check("laga", now.fx.single().id == "kirakira", now.fx); save("v11-extra-on"); check("popup chhota, samooh wahi", shows("Dotted snow") && popupTop()!! > 580f)
+        }
     }
 }

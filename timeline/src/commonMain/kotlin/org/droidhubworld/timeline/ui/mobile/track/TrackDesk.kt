@@ -27,6 +27,8 @@ internal class TrackCalls(
     val text: (Int) -> Unit, val sound: () -> Unit, val transition: (Int) -> Unit, val add: () -> Unit, val overlay: () -> Unit, val pickOverlay: (Int) -> Unit,
     val caption: (Int) -> Unit, val voice: (Int) -> Unit, val moveVoice: (Int, Double) -> Unit, val trimVoice: (Int, Voice) -> Unit,
     val fx: (Int) -> Unit = {},
+    /** Apni patti wala text. */
+    val word: (Int) -> Unit = {},
 )
 
 /** Hamesha wahi `TrackCalls`, andar naya kaam: taaki poori timeline har badlav par bekaar me dobara na bane. */
@@ -35,7 +37,7 @@ internal fun rememberCalls(fresh: TrackCalls): TrackCalls {
     val now by rememberUpdatedState(fresh)
     return remember {
         TrackCalls({ now.zoom(it) }, { now.seek(it) }, { now.select(it) }, { now.commit(it) }, { now.moved(it) }, { now.text(it) }, { now.sound() }, { now.transition(it) }, { now.add() }, { now.overlay() },
-            { now.pickOverlay(it) }, { now.caption(it) }, { now.voice(it) }, { i, at -> now.moveVoice(i, at) }, { i, v -> now.trimVoice(i, v) }, { now.fx(it) })
+            { now.pickOverlay(it) }, { now.caption(it) }, { now.voice(it) }, { i, at -> now.moveVoice(i, at) }, { i, v -> now.trimVoice(i, v) }, { now.fx(it) }, { now.word(it) })
     }
 }
 
@@ -58,8 +60,11 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
     var trim by mutableStateOf<Pair<Boolean, Float>?>(null)   // main clip ka kinara: (baayan?, px)
     var voiceMove by mutableStateOf<Pair<Int, Float>?>(null)   // khisakti voiceover: (kaun, kitne px)
     var voiceEdge by mutableStateOf<VoiceEdge?>(null)
+    var wordPick by mutableStateOf(-1)   // chuna text
+    var wordDrag by mutableStateOf<OverlayDrag?>(null)
     var fxPick by mutableStateOf(-1)   // chuna effect
     var fxDrag by mutableStateOf<OverlayDrag?>(null)   // khinchta effect: (kaunsa, MOVE / LEFT / RIGHT, px)
+    var videoY = 0f   // main video ki patti kahan hai (dp)
     var vscroll by mutableStateOf(0f)   // dp; 0 = neeche (aawaz) dikhe, badhao to upar ki pattiyan
     var vmax by mutableStateOf(0f)
     val scrolled get() = vscroll.coerceIn(0f, vmax)
@@ -99,7 +104,7 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
                 val free = o.start + sec
                 val head = near(free)
                 val tail = if (head == null) near(free + o.duration) else null
-                val start = (head ?: tail?.let { it - o.duration } ?: free).coerceIn(0.0, maxOf(0.0, r.totalSeconds - o.duration))
+                val start = (head ?: tail?.let { it - o.duration } ?: free).coerceIn(0.0, reach(r) - TimelineModel.MIN)
                 edge = if (tail != null || head == null && d.px > 0) start + o.duration else start
                 val up = ((d.py / density - (scrolled - d.scroll)) / ROW).roundToInt()
                 o.copy(start = start, lane = (own[d.index] - up).coerceIn(0, (own.maxOrNull() ?: 0) + 1))
@@ -112,12 +117,33 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
             }
             else -> {
                 val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE
-                val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, r.totalSeconds, beatNear(end + sec) ?: near(end + sec) ?: (end + sec))); edge = stop
+                val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, reach(r), beatNear(end + sec) ?: near(end + sec) ?: (end + sec))); edge = stop
                 o.copy(duration = stop - o.start, lane = own[d.index])
             }
         }
-        return TimelineModel.placeOverlay(r, d.index, next, compact) to edge
+        return TimelineModel.placeOverlay(r, d.index, next, compact, room = Ending.ROOM) to edge
     }
+    /** Overlay aur text main video ke ant se itna aage tak khinch sakte hain. */
+    private fun reach(r: Timeline) = Ending.real(r) + Ending.ROOM
+
+    /** Ungli chalte waqt text kahan, aur hilta kinara. */
+    fun wordDragged(r: Timeline): Pair<Timeline, Double?> {
+        val d = wordDrag ?: return r to null
+        val w = r.words.getOrNull(d.index) ?: return r to null
+        val sec = (d.px / density / zoom).toDouble()
+        val points = listOf(0.0, clock(), r.totalSeconds) + TimelineModel.starts(r) + r.words.filterIndexed { k, _ -> k != d.index }.flatMap { listOf(it.start, it.end) }
+        fun near(t: Double) = beatNear(t) ?: points.takeIf { PhoneFeel.snap }?.minByOrNull { abs(it - t) }?.takeIf { abs(it - t) * zoom <= 8 }
+        if (d.mode == MOVE) {
+            val head = near(w.start + sec); val tail = if (head == null) near(w.end + sec) else null
+            val up = -((d.py / density - (scrolled - d.scroll)) / AUDIO_STEP).roundToInt()
+            val next = Words.move(r, d.index, (head ?: tail?.minus(w.duration) ?: (w.start + sec)).coerceAtMost(reach(r) - TimelineModel.MIN), up); val at = next.words[d.index]
+            return next to if (tail != null || head == null && d.px > 0) at.end else at.start
+        }
+        val left = d.mode == LEFT; val to = (if (left) w.start else w.end) + sec
+        val next = Words.trim(r, d.index, left, (near(to) ?: to).coerceAtMost(reach(r))); val at = next.words[d.index]
+        return next to if (left) at.start else at.end
+    }
+    fun finishWord() { if (wordDrag != null) calls.commit(Words.settle(wordDragged(timeline).first)); wordDrag = null }
 
     /** Ungli chalte waqt effect kahan, aur hilta kinara. */
     fun fxDragged(r: Timeline): Pair<Timeline, Double?> {

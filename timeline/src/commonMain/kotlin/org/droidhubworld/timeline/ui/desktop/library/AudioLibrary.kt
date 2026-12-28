@@ -34,14 +34,19 @@ internal class Audition(private val host: TimelineHost, private val scope: Corou
     private var job: Job? = null
     private var turn = 0
 
-    fun stop() { turn++; job?.cancel(); job = null; playing = null }
+    private var halt: (() -> Unit)? = null
+
+    fun stop() { turn++; job?.cancel(); job = null; halt?.invoke(); halt = null; playing = null }
 
     fun toggle(path: String, seconds: Double) {
         val same = playing == path
         stop()
-        val make = PreviewSound.create
-        if (same || make == null || seconds <= 0) return
+        if (same) return
         val mine = turn
+        halt = host.hear(path) { if (turn == mine) { halt = null; playing = null } }   // phone
+        if (halt != null) { playing = path; return }
+        val make = PreviewSound.create
+        if (make == null || seconds <= 0) return
         playing = path
         job = scope.launch {
             val out = make()

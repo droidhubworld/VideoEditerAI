@@ -1,9 +1,10 @@
 package com.jugnuclip.app.ui.screens
 
+import com.jugnuclip.app.ui.components.DialogCancel
+import com.jugnuclip.app.ui.components.DialogX
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -57,8 +58,8 @@ internal fun LicensesLink() {
     TextButton(onClick = { open = true }) { Text(title) }
     if (open) AlertDialog(
         onDismissRequest = { open = false },
-        title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle({ open = false }); Text(title) } },
+        title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { DialogX({ open = false }); Text(title) } },
         text = { SelectionContainer { Text(NOTICES, Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall) } },
-        confirmButton = {},
+        confirmButton = { DialogCancel({ open = false }, tr("Close", "बंद करें", "Band karein")) },
     )
 }

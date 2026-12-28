@@ -27,6 +27,9 @@ interface VoiceRecorder {
 }
 
 /** App ke saath aane wala sound effect; `kind` `Shelves.SOUNDS` me se. */
+/** Phone me pehle se rakha gaana; `id` = host ka pata (`takeSong` use file bana deta hai). */
+data class PhoneSong(val id: String, val name: String, val seconds: Double)
+
 data class LibrarySound(val path: String, val kind: String, val seconds: Double)
 
 /** Editor ko jo cheezein app se chahiye: media kahan hai, uski tasveer/aawaz, aur file chunna. */
@@ -94,6 +97,20 @@ interface TimelineHost {
     /** Aawaz ki file kitne second ki hai (null = pata nahi). */
     suspend fun audioLength(path: String): Double? = null
 
+    /** Phone ke saare gaane, naye pehle. null = ijazat nahi mili; `ask` = ijazat maango. Khali = is host par aisi soochi nahi. */
+    suspend fun phoneSongs(ask: Boolean): List<PhoneSong>? = emptyList()
+    /** Gaane ki padhne layak file: `keep` = project me copy, warna sirf sunne ke liye. null = nahi khula. */
+    suspend fun takeSong(song: PhoneSong, keep: Boolean): String? = null
+
+    /** Aawaz ki file system ke player se sunao (`onEnd` = khatam); lautata hai "band karo". null = ye host nahi karta (tab `PreviewSound`). */
+    fun hear(path: String, onEnd: () -> Unit): (() -> Unit)? = null
+
+    /** Poori kaali tasveer (`Ending.FILE`) ka path, project ke andar; null = nahi bana sakta. */
+    fun blankPicture(): String? = null
+
+    /** Draw tool ki files (`Drawing`) project me; tasveer ka path lautata hai. null = nahi likhi. */
+    suspend fun saveDrawing(name: String, picture: ByteArray, map: ByteArray, notes: String): String? = null
+
     /** Ek halka vibration (beat / guide par pahunchne ka ishara). */
     fun buzz() {}
 
@@ -124,6 +141,10 @@ interface TimelineHost {
 
     /** Cut out ka saaman abhi download hona baaki hai? (tabhi dialog me download wali baat dikhe) */
     suspend fun cutoutDownload(): Boolean = false
+    /** Brush wali screen khuli: `follow` ke liye frame pehle se taiyar karo (screen band hote hi ruk jata hai). */
+    suspend fun followReady(path: String, from: Double, seconds: Double) {}
+    /** Brush se chuni cheez (`marks`) ka mask `from` se `seconds` tak har pal banao. Wapas: naya nishaan (`Cutout.custom`); null = nahi bana. */
+    suspend fun follow(path: String, from: Double, seconds: Double, marks: List<org.droidhubworld.timeline.model.Marked>, onProgress: (Int) -> Unit): String? = null
     /** Us pal ka mask (PNG); null = nahi hai. */
     suspend fun matte(path: String, seconds: Double): ByteArray? = null
 

@@ -81,6 +81,7 @@ object TimelineModel {
         return after.copy(
             overlays = after.overlays.mapNotNull { o -> moved(o.start)?.let { o.copy(start = it) } },
             voices = after.voices.mapNotNull { v -> moved(v.start)?.let { v.copy(start = it) } },
+            words = after.words.mapNotNull { w -> moved(w.start)?.let { w.copy(start = it) } },
             fx = after.fx.mapNotNull { f -> moved(f.start)?.let { f.copy(start = it) } },
         )
     }
@@ -128,10 +129,10 @@ object TimelineModel {
      * na takraye to dono usi patti me. Usi patti me takraaye to aap upar ki khaali patti me.
      * `compact` = khaali pattiyan hata do (ungli chhodne par).
      */
-    fun placeOverlay(r: Timeline, i: Int, o: Overlay, compact: Boolean = true): Timeline {
+    fun placeOverlay(r: Timeline, i: Int, o: Overlay, compact: Boolean = true, room: Double = 0.0): Timeline {
         if (i !in r.overlays.indices) return r
         // main track se aage nahi: lambai chhoti, ya (khiskaane par) shuru peeche
-        val total = r.totalSeconds
+        val total = r.totalSeconds + room   // `room` = main track ke ant se itna aage ja sakti hai (phone, `Ending`)
         val begin = if (total > 0) o.start.coerceIn(0.0, maxOf(0.0, total - MIN)) else o.start.coerceAtLeast(0.0)
         val length = if (total > 0) minOf(o.duration, maxOf(MIN, total - begin)) else o.duration
         val next = o.copy(start = round1(begin), duration = round1(length.coerceAtLeast(MIN)),
@@ -292,6 +293,7 @@ object TimelineModel {
         }
         return r.copy(clips = r.clips.take(i) + parts + r.clips.drop(i + 1), voices = voices,
             overlays = if (r.linked) r.overlays.map { it.copy(start = moved(it.start)) } else r.overlays,
+            words = if (r.linked) r.words.map { it.copy(start = moved(it.start)) } else r.words,
             captions = r.captions.mapNotNull { c -> val a = moved(c.start); val b = moved(c.end); if (b - a < .15) null else c.copy(start = a, end = b) },
             markers = r.markers.filterNot { it > from && it < to }.map(::moved))
     }
@@ -314,6 +316,11 @@ object TimelineModel {
 /** Undo / redo. `push` sirf asli badlav par. */
 data class History(val present: Timeline, val past: List<Timeline> = emptyList(), val future: List<Timeline> = emptyList(), val saved: Timeline = present) {
     val dirty get() = present != saved
+    /**
+     * Editor se aayi halat, par file me abhi jo hai wahi yaad rahe (`live` = screen wali halat). Popup ka ✕ aur ✓ khulte waqt wali
+     * purani halat se bante hain: beech me autosave ho chuka ho to unka `saved` jhootha hota hai, aur radd kiya badlav file me reh jata tha.
+     */
+    fun after(live: History?) = if (live == null || live.saved === saved) this else copy(saved = live.saved)
     fun push(r: Timeline) = if (r == present) this else copy(present = r, past = (past + present).takeLast(100), future = emptyList())
     fun undo() = if (past.isEmpty()) this else copy(present = past.last(), past = past.dropLast(1), future = listOf(present) + future)
     fun redo() = if (future.isEmpty()) this else copy(present = future.first(), past = past + present, future = future.drop(1))

@@ -34,7 +34,8 @@ internal class PaceBook {
             else if (o == seen || o.source != seen.source || o.remade != seen.remade) old
             else if (was.curve.isEmpty()) TimelineModel.withSpeed(o, was.speed) else TimelineModel.withCurve(o, was.curve)
         }
-        from = now.copy(clips = clips, overlays = overlays)
+        // Velocity ke jhatke nayi ginti me phir se bante hain
+        from = Velocity.clear(now) { k -> base.clips.getOrNull(k)?.curve != now.clips[k].curve }.copy(clips = clips, overlays = overlays)
         known = now
         return from
     }

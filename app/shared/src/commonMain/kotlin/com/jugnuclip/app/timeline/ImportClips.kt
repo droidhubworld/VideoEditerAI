@@ -11,6 +11,16 @@ import com.jugnuclip.app.engine.Engine
 object MultiPick {
     var handler: (suspend (dest: String?, imagesOnly: Boolean) -> List<String>)? = null
     /** Sirf in extension ki files (awaaz, subtitles). null = ye kism yahan nahi (editor ka apna Picker chale); phone sirf subtitle deta hai. */
+    /** Phone ke gaane (`TimelineHost.phoneSongs`); null = ye system par nahi. */
+    var songs: (suspend (ask: Boolean) -> List<org.droidhubworld.timeline.host.PhoneSong>?)? = null
+    /** Gaana `dest` folder me copy (null = sirf sunne ke liye). */
+    var takeSong: (suspend (org.droidhubworld.timeline.host.PhoneSong, dest: String?) -> String?)? = null
+    /** `TimelineHost.hear`. */
+    var hear: ((path: String, onEnd: () -> Unit) -> (() -> Unit)?)? = null
+    /** `TimelineHost.blankPicture`: is path par kaali tasveer (na ho to banao). */
+    var blank: ((path: String) -> Boolean)? = null
+    /** Editor ki bani tasveerein (Draw tool) likhna: path aur bytes. */
+    var write: (suspend (path: String, bytes: ByteArray) -> Boolean)? = null
     var files: (suspend (types: Set<String>) -> List<String>?)? = null
 }
 

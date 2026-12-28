@@ -34,7 +34,9 @@ void main() {
 }
 """
 
-/** `overlay` ki tasveer (video ke naap ki) neeche ke frame se `Blend` ke hisaab se milti hai; preview wala hi sutra. */
+/** Media3 ka apna `OverlayEffect` mat lagana: wo Android ki bitmap (premultiplied) ko alpha se dobara guna karta hai, har aadhi paardarshi cheez gehri ho jati hai.
+ * `blend` khali = seedha upar.
+ * `overlay` ki tasveer (video ke naap ki) neeche ke frame se `Blend` ke hisaab se milti hai; preview wala hi sutra. */
 @OptIn(UnstableApi::class)
 internal class BlendEffect(private val overlay: BitmapOverlay, private val blend: String) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean) = object : BaseGlShaderProgram(useHdr, 1) {
@@ -48,9 +50,10 @@ internal class BlendEffect(private val overlay: BitmapOverlay, private val blend
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             try {
+                val top = overlay.getTextureId(presentationTimeUs)   // `use` se pehle: overlay ki animation apna shader chala sakti hai
                 program.use()
                 program.setSamplerTexIdUniform("uTex", inputTexId, 0)
-                program.setSamplerTexIdUniform("uTop", overlay.getTextureId(presentationTimeUs), 1)
+                program.setSamplerTexIdUniform("uTop", top, 1)
                 program.setIntUniform("uMode", Blend.IDS.indexOf(blend))
                 program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
                 program.bindAttributesAndUniforms()

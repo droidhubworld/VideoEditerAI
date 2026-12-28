@@ -6,10 +6,7 @@ import org.droidhubworld.timeline.model.Clip
 import org.droidhubworld.timeline.model.Filters
 import org.droidhubworld.timeline.model.Overlay
 
-internal fun filterColor(id: String): ColorFilter? = Filters.matrix(id)?.let { m ->
-    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-        m[0], m[1], m[2], 0f, 0f, m[3], m[4], m[5], 0f, 0f, m[6], m[7], m[8], 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
-}
+internal fun filterColor(id: String): ColorFilter? = if (id.isEmpty()) null else colorOf(Filters.look(id))
 
 /** Filter ke saath Adjust bhi. */
 internal fun lookColor(c: Clip): ColorFilter? = colorOf(Filters.look(c))

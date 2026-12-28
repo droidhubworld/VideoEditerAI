@@ -67,14 +67,26 @@ internal class FakeHost : TimelineHost {
         for (i in 0..5) c.drawRect(org.jetbrains.skia.Rect.makeXYWH(i * 58f, 60f + i % 3 * 18, 40f, 90f), Paint().apply { color = listOf(0xAAB03A3A, 0xAA3A6FB0, 0xAAB0963A)[i % 3].toInt() })
         s.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG)!!.bytes
     }
+    /** Preview ke liye maange gaye poore frame. */
+    val asked = mutableListOf<String>()
+    override suspend fun previewFrame(path: String, seconds: Double): ByteArray { asked += path; return frame(path, seconds) }
     override suspend fun previewFrames(path: String, from: Double, seconds: Double, speed: Double, onFrame: suspend (ByteArray) -> Unit) {}
     override suspend fun previewAudio(clips: List<PreviewClip>, music: String?, from: Double, voices: List<Voice>, limiter: Boolean, onSound: suspend (ByteArray) -> Unit) { auditioned += voices; repeat(3) { onSound(ByteArray(4410 * 4)) } }
     override suspend fun pcm(path: String, from: Double, seconds: Double) = ByteArray((8000 * minOf(seconds, 9.0)).toInt() * 2).also { b ->
         for (i in 0 until b.size / 2) { val v = (sin(i * .3) * 14000 * (.3 + .7 * abs(sin(i * PI / 1700)))).toInt(); b[i * 2] = v.toByte(); b[i * 2 + 1] = (v shr 8).toByte() }
     }
     override suspend fun pickFiles(types: Set<String>) = picked
-    override suspend fun readText(path: String) = "1\n00:00:00,500 --> 00:00:02,000\nनमस्ते दोस्तों, स्वागत है\n\n2\n00:00:02,200 --> 00:00:04,000\nआज हम चलेंगे बिहार\n\n3\n00:59:00,000 --> 00:59:10,000\nbahut door\n"
+    override suspend fun readText(path: String) = drawings[path]?.decodeToString() ?: "1\n00:00:00,500 --> 00:00:02,000\nनमस्ते दोस्तों, स्वागत है\n\n2\n00:00:02,200 --> 00:00:04,000\nआज हम चलेंगे बिहार\n\n3\n00:59:00,000 --> 00:59:10,000\nbahut door\n"
     override suspend fun recordings() = folder
+    override fun blankPicture() = "/p/input/draw/${Ending.FILE}"
+    /** Draw tool ki files. */
+    val drawings = mutableMapOf<String, ByteArray>()
+    override suspend fun saveDrawing(name: String, picture: ByteArray, map: ByteArray, notes: String): String { val path = "/p/input/draw/$name"; drawings[path] = picture; drawings[Drawing.map(path)] = map; drawings[Drawing.notes(path)] = notes.encodeToByteArray(); return path }
+    override suspend fun image(path: String) = drawings[path] ?: frame(path, 0.0)
+    /** Phone ke gaane; null = ijazat nahi (maangne par `allowed`). */
+    var songs: List<PhoneSong>? = emptyList(); var allowed: List<PhoneSong>? = null; val taken = mutableListOf<String>()
+    override suspend fun phoneSongs(ask: Boolean): List<PhoneSong>? { if (ask) songs = allowed; return songs }
+    override suspend fun takeSong(song: PhoneSong, keep: Boolean): String? { taken += "${song.name} $keep"; return if (keep) "/p/input/music/${song.name}" else "/cache/${song.name}" }
     override suspend fun sounds() = listOf("Fast Whoosh" to "whoosh", "Soft Click" to "click", "Rising Sweep" to "transition", "Pop" to "pop", "Cinematic Boom" to "impact")
         .mapIndexed { i, (n, k) -> LibrarySound("/app/sounds/$n.wav", k, .4 + i * .5) }
     var makes = false; val made = mutableListOf<String>(); var found = emptyList<Double>()
@@ -89,6 +101,8 @@ internal class FakeHost : TimelineHost {
     /** Insaan milta hai? null = tool nahi. Mask me wo baayen se daayen chalta hai. */
     var person: Boolean? = null; var matteDelay = 0L; val cuts = mutableListOf<String>()
     override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? { cuts += "$path $from $seconds"; onProgress(50); return person }
+    val followed = mutableListOf<Marked>()
+    override suspend fun follow(path: String, from: Double, seconds: Double, marks: List<Marked>, onProgress: (Int) -> Unit): String? { cuts += "$path $from $seconds"; followed.clear(); followed += marks; onProgress(50); return if (person == true) "c0000000${cuts.size}" else null }
     override suspend fun matte(path: String, seconds: Double): ByteArray? = if (person != true) null else {
         if (matteDelay > 0) kotlinx.coroutines.delay(matteDelay)
         val s = Surface.makeRasterN32Premul(320, 180); val x = (60 + seconds * 40).toFloat(); val ink = Paint().apply { color = 0xFFFFFFFF.toInt() }
@@ -170,9 +184,35 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     fun near(text: String, by: Float = 0f, last: Boolean = false): Float {
         fun at() = (place(text, last) ?: error("'$text' popup me nahi")).center.y + by
         // popup chhota hai: cheez neeche chhupi ho to panna khiskao (sabse neeche ki pakki patti khisakti nahi, wahin rahti hai)
-        val done = place("Done")?.center?.y ?: return at(); val floor = scene.constraints.maxHeight - 60f
+        val done = place("Done")?.center?.y ?: return at()
+        val top = popupTop()
+        if (top != null) {
+            // "Done" ab popup ke sabse neeche hai; `near("Done", 90f)` = pehle ki tarah saaman ki unchai (tab naam ki patti upar thi)
+            if (done - top < 60f) {   // timeline wala popup: Done upar, uske neeche saaman
+                if (text == "Done") return if (by > 20f) top + by - 10.5f + 37f else if (by < -20f) popupBottom()!! - 18f + by + 37f else done + by
+                val floor = popupBottom()!! - 60f
+                for (k in 0..14) { val was = at(); if (was in done + 27f..floor) break; wheel(200f, (done + floor) / 2, 0f, if (was > floor) 4f else -4f); if (at() == was) break }
+                return at()
+            }
+            if (text == "Done") return if (by > 20f) top + by - 10.5f else done + by
+            for (k in 0..14) { val was = at(); if (was in top + 8f..done - 79f) break; wheel(200f, (top + done) / 2, 0f, if (was > done - 79f) 4f else -4f); if (at() == was) break }
+            return at()
+        }
+        val floor = scene.constraints.maxHeight - 60f
         for (k in 0..14) { val was = at(); if (was in done - 20f..floor) break; wheel(200f, done + 110f, 0f, if (was > floor) 4f else -4f); if (at() == was) break }
         return at()
+    }
+    /** Khule popup (`ToolSheet`) ka upar ka kinara; band ho to null. */
+    fun popupTop(): Float? = popupBox()?.top
+    fun popupBottom(): Float? = popupBox()?.bottom
+    private fun popupBox(): Rect? {
+        fun walk(n: SemanticsNode): SemanticsNode? = n.children.firstNotNullOfOrNull(::walk) ?: n.takeIf { it.config.getOrNull(SemanticsProperties.PaneTitle) != null }
+        return scene.semanticsOwners.toList().asReversed().firstNotNullOfOrNull { walk(it.unmergedRootSemanticsNode) }?.let { Rect(it.positionInRoot, Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+    }
+    /** Phone: main video ki patti ka beech. */
+    val mainY: Float get() {
+        fun walk(n: SemanticsNode): SemanticsNode? = n.children.firstNotNullOfOrNull(::walk) ?: n.takeIf { it.config.getOrNull(org.droidhubworld.timeline.ui.mobile.track.MainTrack) != null }
+        return scene.semanticsOwners.toList().firstNotNullOf { walk(it.unmergedRootSemanticsNode) }.positionInRoot.y + 25f
     }
     fun shows(text: String) = place(text) != null
     /** Likhe hue naam par dabao; aadi patti me chhupa ho to pehle khiskao. */

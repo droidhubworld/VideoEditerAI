@@ -324,13 +324,17 @@ private fun Words(line: Int, item: TextItem, fresh: Boolean, change: ((TextItem)
 }
 
 @Composable
-internal fun PhoneAddTextSheet(line: Int, item: TextItem, fresh: Boolean, change: ((TextItem) -> TextItem) -> Unit, soon: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit) {
+internal fun PhoneAddTextSheet(line: Int, item: TextItem, fresh: Boolean, change: ((TextItem) -> TextItem) -> Unit, soon: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit, only: Int = -1) {
     val s = LocalEditorLabels.current
-    var tab by remember { mutableStateOf(1) }
-    ToolSheet(s.prop(Prop.TX_ADD), onCancel, onDone, Modifier.fillMaxHeight()) {
-        Words(line, item, fresh, change)
-        PaneTabs(s.prop(Prop.TX_TABS).split(','), tab, spread = false) { tab = it }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
+    var picked by remember { mutableStateOf(1) }
+    val tab = if (only >= 0) only else picked
+    val names = s.prop(Prop.TX_TABS).split(',')
+    ToolSheet(if (only >= 0) names[only] else s.prop(if (fresh) Prop.TX_ADD else Prop.TX_EDIT), onCancel, onDone, Modifier.fillMaxHeight()) {
+        if (only < 0) {
+            Words(line, item, fresh, change)
+            PaneTabs(names, tab, spread = false) { picked = it }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
+        }
         key(tab) {
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
                 when (tab) {

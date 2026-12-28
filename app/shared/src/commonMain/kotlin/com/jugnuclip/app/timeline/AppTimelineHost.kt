@@ -28,6 +28,15 @@ import com.jugnuclip.app.ui.state.FormMemory
 class AppTimelineHost(private val engine: Engine, private val folder: String, private val toolsGate: suspend () -> Boolean = { true }) : TimelineHost {
     override fun resolve(timeline: Timeline, source: String) = clipPath(timeline.toReel(), Scene(video = source))
     override suspend fun frame(path: String, seconds: Double) = engine.thumbnail(path, seconds)
+    override suspend fun phoneSongs(ask: Boolean) = MultiPick.songs.let { if (it == null) emptyList() else it(ask) }
+    override suspend fun takeSong(song: org.droidhubworld.timeline.host.PhoneSong, keep: Boolean) =
+        MultiPick.takeSong?.invoke(song, if (keep) folder.takeIf { it.isNotBlank() }?.let { it.trimEnd('/') + "/input/music" } else null)?.also { p -> runCatching { engine.allowFolder(p.substringBeforeLast('/')) } }
+    override fun blankPicture() = folder.takeIf { it.isNotBlank() }?.let { it.trimEnd('/') + "/input/draw/" + org.droidhubworld.timeline.model.Ending.FILE }?.takeIf { MultiPick.blank?.invoke(it) == true }
+    override fun hear(path: String, onEnd: () -> Unit) = MultiPick.hear?.invoke(path, onEnd)
+    override suspend fun saveDrawing(name: String, picture: ByteArray, map: ByteArray, notes: String): String? {
+        val write = MultiPick.write ?: return null; val path = (folder.takeIf { it.isNotBlank() } ?: return null).trimEnd('/') + "/input/draw/" + name
+        return path.takeIf { write(org.droidhubworld.timeline.model.Drawing.map(path), map) && write(org.droidhubworld.timeline.model.Drawing.notes(path), notes.encodeToByteArray()) && write(path, picture) }
+    }
     override suspend fun audioLength(path: String) = runCatching { engine.mediaDuration(path) }.getOrNull()
     override suspend fun beatLevels(path: String) = runCatching { engine.beatLevels(path) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; emptyList() }
     override suspend fun pcm(path: String, from: Double, seconds: Double) = engine.pcm(path, from, seconds)
@@ -74,6 +83,8 @@ class AppTimelineHost(private val engine: Engine, private val folder: String, pr
     override suspend fun cutoutDownload() = engine.cutoutDownload()
     override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit) = engine.cutout(path, from, seconds, onProgress)
 
+    override suspend fun followReady(path: String, from: Double, seconds: Double) = engine.followReady(path, from, seconds)
+    override suspend fun follow(path: String, from: Double, seconds: Double, marks: List<org.droidhubworld.timeline.model.Marked>, onProgress: (Int) -> Unit) = engine.follow(path, from, seconds, marks, onProgress)
     override suspend fun matte(path: String, seconds: Double) = engine.matte(path, seconds)
 
     override suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? {

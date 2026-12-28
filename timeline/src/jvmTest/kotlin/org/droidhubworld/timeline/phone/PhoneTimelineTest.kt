@@ -16,7 +16,7 @@ class PhoneTimelineTest {
         save("m2-rows")
         drag(300f, 640f, 190f, 640f); save("m2-scrolled")
         // video patti dabakar chuno
-        click(250f, 744f); save("m2-picked")
+        click(250f, mainY); save("m2-picked")
     }
     @Test fun bare() = desk(Timeline(clips = listOf(Clip("a.mp4", duration = 4.0))), w = 340, h = 700) { save("m2-bare") }
 

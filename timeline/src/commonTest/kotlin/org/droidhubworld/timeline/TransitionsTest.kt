@@ -11,7 +11,7 @@ class TransitionsTest {
     }
 
     @Test fun endsWithTheOldFrameGone() {
-        Transitions.IDS.drop(1).forEach { id ->
+        Transitions.ALL.drop(1).forEach { id ->
             val pose = Transitions.pose(id, 1f)
             val regions = Transitions.regions(pose, 90f, 160f)
             val inFrame = regions != null && when (pose.mask) {
@@ -24,12 +24,12 @@ class TransitionsTest {
     }
 
     @Test fun everyNewTransitionHasAName() {
-        assertEquals(62, Transitions.IDS.size)
+        assertEquals(62, Transitions.IDS.size); assertEquals(27, Transitions.MORE.size); assertEquals(Transitions.ALL.size, Transitions.ALL.toSet().size)
         assertEquals(Transitions.IDS.size, Transitions.IDS.toSet().size)
     }
 
     @Test fun startsWithTheWholeOldFrame() {
-        Transitions.IDS.drop(1).forEach { id ->
+        Transitions.ALL.drop(1).forEach { id ->
             val pose = Transitions.pose(id, 0f)
             val whole = (Transitions.regions(pose, 90f, 160f)?.sumOf { area(it).toDouble() } ?: 14400.0)
             assertTrue(pose.alpha == 1f && pose.cover == 0f && pose.shiftX == 0f && pose.shiftY == 0f || id == "zoom", id)

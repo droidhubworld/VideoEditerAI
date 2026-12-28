@@ -55,8 +55,10 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onQuickEdit: (String) -> Uni
     LaunchedEffect(newRequest) { if (newRequest > 0) asking = true }   // nav ke "+" popup se "Text to Reel"
     fun reload() { scope.launch { projects = runCatching { engine.myProjects() }.getOrDefault(emptyList()) } }
     var gallery by remember { mutableStateOf(false) }   // sabhi templates ki soochi khuli
+    var trending by remember { mutableStateOf(false) }   // demo video wale roop
     fun startFrom(template: HomeTemplate) {
         if (template.panel == GALLERY) { gallery = true; return }
+        if (template.panel == TRENDING) { trending = true; return }
         if (quickBusy) return
         quickBusy = true
         scope.launch {
@@ -67,9 +69,13 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onQuickEdit: (String) -> Uni
     var toolsMissing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { reload(); toolsMissing = runCatching { engine.setupStatus().let { !it.ready && !it.ownTools } }.getOrDefault(false) }
 
+    if (trending) return com.jugnuclip.app.templates.LookGallery({ trending = false }) { look ->
+        trending = false
+        startFrom(HomeTemplate("", "", "", org.droidhubworld.timeline.ui.StartPanel.LOOK + look.id + "|" + com.jugnuclip.app.templates.lookName(look.id).title) { it })
+    }
     if (gallery) return com.jugnuclip.app.templates.TemplateGallery({ gallery = false }) { picked ->
         gallery = false
-        startFrom(HomeTemplate("", "", "", "", picked::apply))
+        startFrom(HomeTemplate("", "", "", "", shape = picked::apply))
     }
 
     if (!deskUi) AppBackground {
@@ -79,7 +85,7 @@ fun HomeScreen(engine: Engine, onSetup: () -> Unit, onQuickEdit: (String) -> Uni
             ActionCard("🎞", s.tl.title, s.tl.homeQuickHint, Modifier.fillMaxWidth(), strong = true) { if (!quickBusy) { quickBusy = true; scope.launch { quickEdit(engine, open = onQuickEdit); quickBusy = false; reload() } } }
             ActionCard("✍️", s.navText2Reel, s.tl.homePlusText, Modifier.fillMaxWidth()) { asking = true }
             ActionCard("☁️", tr("Cloud projects", "क्लाउड प्रोजेक्ट", "Cloud projects"), tr("Open your work on any device", "अपना काम किसी भी डिवाइस पर खोलें", "Apna kaam kisi bhi device par kholein"), Modifier.fillMaxWidth()) { openClouds() }
-            homeTemplates().forEach { t -> ActionCard(t.icon, t.title, t.hint, Modifier.fillMaxWidth()) { startFrom(t) } }
+            homeTemplates().sortedByDescending { it.panel == TRENDING }.forEach { t -> ActionCard(t.icon, t.title, t.hint, Modifier.fillMaxWidth()) { startFrom(t) } }
             Text(s.homeYour, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (projects?.isEmpty() == true) Text(s.homeEmpty, color = Brand.Muted, style = MaterialTheme.typography.bodyMedium)
             projects.orEmpty().forEach { p -> ProjectTile(p, Modifier.fillMaxWidth(), { onOpenProject(p) }, { onQuickEdit(p.path) }, { session.need { saving = p } }, { deleting = p }) }

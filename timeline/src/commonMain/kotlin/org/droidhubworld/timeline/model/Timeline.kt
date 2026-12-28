@@ -122,6 +122,7 @@ data class Voice(
     val muted: Boolean = false,   // patti band: na preview me, na export me (volume jaisa ka taisa)
     val locked: Boolean = false,   // `Locks`
     val sound: String = "",   // `SoundTune` (`tape` sirf export: video overlay ki aawaz)
+    val beats: String = "",   // `HandBeats`: haath se jode / hataye beat
 ) {
     val length get() = maxOf(total, from + duration)
     /** Jo file user ne jodi thi (`source` cleanup / effect wali copy ho sakti hai). */
@@ -155,6 +156,7 @@ data class Timeline(
     /** `Multicam`: camere ki file -> pehli se kitne second aage. */
     val cams: Map<String, Double> = emptyMap(),
     val fx: List<Fx> = emptyList(),   // Effects ki apni patti
+    val words: List<TextBlock> = emptyList(),   // text apni patti par (`Words`)
 ) {
     val totalSeconds get() = clips.sumOf { it.duration }
 }

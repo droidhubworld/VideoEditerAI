@@ -112,7 +112,8 @@ internal class SequentialDecoder private constructor(
         private const val WAIT_US = 10_000L
         private const val MAX_QUIET = 300           // ~3 s tak kuch na nikle to haar maano
 
-        fun open(file: File, side: Int, wide: Int): SequentialDecoder? {
+        /** `soft` = phone ke chip ki jagah Android ka software decoder (chip wala atke to). */
+        fun open(file: File, side: Int, wide: Int, soft: Boolean = false): SequentialDecoder? {
             val extractor = MediaExtractor()
             var codec: MediaCodec? = null
             return try {
@@ -124,7 +125,9 @@ internal class SequentialDecoder private constructor(
                 // rotation khud lagate hain (bina surface ke decoder nahi ghumata)
                 format.setInteger("rotation-degrees", 0)
                 format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-                codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
+                val mime = format.getString(MediaFormat.KEY_MIME)!!
+                codec = if (!soft) MediaCodec.createDecoderByType(mime) else MediaCodec.createByCodecName(android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos
+                    .first { !it.isEncoder && it.supportedTypes.any { t -> t.equals(mime, true) } && (if (android.os.Build.VERSION.SDK_INT >= 29) it.isSoftwareOnly else it.name.startsWith("OMX.google.")) }.name)
                 codec.configure(format, null, null, 0)
                 codec.start()
                 val hd = format.getInteger(MediaFormat.KEY_HEIGHT) >= 720 || format.getInteger(MediaFormat.KEY_WIDTH) >= 1280

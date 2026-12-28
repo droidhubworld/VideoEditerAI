@@ -10,7 +10,7 @@ class PhonePersonTest {
 
     @Test fun body() = desk(two, w = 390, h = 844) {
         host.person = true
-        click(320f, 744f); tool("Effects"); tap("Body Effects"); wait(300); save("m13-body")
+        click(320f, mainY); tool("Effects"); tap("Body Effects"); wait(300); save("m13-body")
         tap("Fairy Sparkles"); wait(600); save("m13-body-on")
         check("laga", now.clips.map { it.motion } == listOf("none", "b_spark"), now.clips.map { it.motion })
         check("sirf chuni clip ka mask", host.cuts.size == 1 && host.cuts[0].startsWith("b.mp4"), host.cuts)

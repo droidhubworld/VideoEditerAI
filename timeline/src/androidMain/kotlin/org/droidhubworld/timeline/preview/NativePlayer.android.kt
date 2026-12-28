@@ -43,6 +43,12 @@ private fun ExoPlayer.pace(speed: Float, tune: SoundTune?) { playbackParameters 
 
 /** Aam player, bas awaaz `side` se hokar jaati hai. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+/** Emulator ka apna decoder doosri clip se `KeyTextureView` par purana / kaala frame deta hai; wahan software wala. Asli phone par kuchh nahi badalta. */
+private val EMULATOR = android.os.Build.HARDWARE == "ranchu"
+private val softFirst = androidx.media3.exoplayer.mediacodec.MediaCodecSelector { mime, secure, tunneling ->
+    androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunneling).sortedBy { if (it.name.startsWith("c2.android.")) 0 else 1 }
+}
+
 private class SideRenderers(context: android.content.Context, private val side: SideProcessor) : DefaultRenderersFactory(context) {
     override fun buildAudioSink(context: android.content.Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): androidx.media3.exoplayer.audio.AudioSink =
         androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput)
@@ -53,6 +59,13 @@ private class SideRenderers(context: android.content.Context, private val side: 
  * Ek hi ExoPlayer: saari video clips uski playlist me (katne ke liye clipping), isliye agli clip pehle se buffer hoti hai.
  * Music alag halka `MediaPlayer` (sirf aawaz). Photo wali jagah par player ruka rehta hai aur ghadi samay badhati hai.
  */
+/** Main video ka abhi dikh raha frame: `us` = file ka samay, `ns` = parde par aane ka samay; `lead` = wo timeline ki ghadi se kitne second aage hai. */
+internal object MainFrame {
+    @Volatile var us = 0L
+    @Volatile var ns = 0L
+    @Volatile var lead = 0.0
+}
+
 /** view.setTag ki kunji (resource-jaisi sankhya chahiye). */
 private const val R_FIT = 0x7f0b0f17
 
@@ -60,12 +73,14 @@ private const val R_FIT = 0x7f0b0f17
 actual fun NativePlayer(
     clips: List<PlayClip>, music: String?, time: Double, playing: Boolean,
     onTime: (Double) -> Unit, onEnd: () -> Unit, modifier: Modifier,
-    colorMatrix: FloatArray?, voices: List<Voice>, chroma: ChromaKey?, matte: ImageBitmap?,) {
+    colorMatrix: FloatArray?, voices: List<Voice>, chroma: ChromaKey?, matte: ImageBitmap?, ink: Int,
+    blur: org.droidhubworld.timeline.model.MotionBlur?,
+) {
     val context = LocalContext.current
     // ek hi player; bas agli clip ka video decoder pehle se tayyar rehta hai (beech se shuru hone wali clip par cut na atke)
     val side = remember { SideProcessor() }
     val player = remember {
-        ExoPlayer.Builder(context, SideRenderers(context, side).experimentalSetEnableMediaCodecVideoRendererPrewarming(true)).build()
+        ExoPlayer.Builder(context, SideRenderers(context, side).experimentalSetEnableMediaCodecVideoRendererPrewarming(!EMULATOR).also { if (EMULATOR) it.setMediaCodecSelector(softFirst) }).build()
     }
     val speeds = remember { mutableListOf<Float>() }   // playlist ke har item ki speed
     val volumes = remember { mutableListOf<Float>() }  // aur aawaz (music ka dabav mila kar)
@@ -101,13 +116,6 @@ actual fun NativePlayer(
             override fun onRenderedFirstFrame(e: AnalyticsListener.EventTime, output: Any, renderTimeMs: Long) { Log.d(TAG, "first frame item ${player.currentMediaItemIndex}") }
         }
         player.addAnalyticsListener(trace)
-        // screen par do frame ke beech 70 ms se zyada = dikhne wala atkav
-        var last = 0L
-        player.setVideoFrameMetadataListener { _, releaseNs, _, _ ->
-            val gap = (releaseNs - last) / 1_000_000
-            if (last != 0L && gap in 70..2000) Log.d(TAG, "freeze $gap ms")
-            last = releaseNs
-        }
         onDispose { player.removeAnalyticsListener(trace); player.removeListener(speed); player.removeListener(listener); player.release() }
     }
     val song = remember(music) {
@@ -265,6 +273,12 @@ actual fun NativePlayer(
                             }
                             t = maxOf(t, minOf(end, next))
                         }
+                        // parde par dikh raha frame ghadi se kitna aage hai: overlay isi se milte hain
+                        if (since > .25) sources.getOrNull(item)?.let { (_, from, to) ->
+                            val c = clips[i]; val base = if (to == null) 0.0 else from / 1000.0; val ns = MainFrame.ns
+                            val shown = starts[i] + SpeedCurve.time(c.curve, (MainFrame.us / 1e6 - base) / (c.duration * c.speed)) * c.duration + (System.nanoTime() - ns) / 1e9
+                            if (ns != 0L && kotlin.math.abs(shown - t) < 1) MainFrame.lead += (shown - t - MainFrame.lead) * .15
+                        }
                         speedAt(i, t).let { if (clips[i].curve.isNotEmpty() && it != rate) { rate = it; player.pace(it, tunes.getOrNull(item)) } }
                         // fade in / out: is pal ki aawaz
                         volumes.getOrNull(item)?.let { base -> booster.set(Loudness.gain(base.toDouble(), clips[i].fadeIn, clips[i].fadeOut, t - starts[i], clips[i].duration).times(tunes.getOrNull(item)?.level(t - starts[i]) ?: 1.0).toFloat()) }
@@ -273,7 +287,7 @@ actual fun NativePlayer(
                 }
                 // photo, ya video na chal paye: ghadi se aage badho
                 if (item < 0 || player.playerError != null) {
-                    player.pause()
+                    player.pause(); MainFrame.lead = 0.0
                     // photo ke dauran agli video clip ka frame pehle se tayyar (cut par atkav na ho)
                     videos.firstOrNull { it > i }?.let { nv -> videos.indexOf(nv).let { n -> if (n >= 0 && n < sources.size) player.seekTo(n, positionMs(nv, starts[nv])) } }
                     val from = t
@@ -292,12 +306,19 @@ actual fun NativePlayer(
         }
     }
 
+    // screen par do frame ke beech 70 ms se zyada = dikhne wala atkav
+    val onFrame = remember { { us: Long, ns: Long ->
+        val gap = (ns - MainFrame.ns) / 1_000_000
+        if (MainFrame.ns != 0L && gap in 70..2000) Log.d(TAG, "freeze $gap ms")
+        MainFrame.us = us; MainFrame.ns = ns
+    } }
+    DisposableEffect(Unit) { onDispose { MainFrame.ns = 0L; MainFrame.lead = 0.0 } }
     var keyable by remember { mutableStateOf(false) }
-    if (chroma != null || matte != null) keyable = true
+    if (chroma != null || matte != null || blur != null || clips.any { it.worked }) keyable = true
     key(keyable) {
-    AndroidView(factory = { videoView(it, player, keyable) }, modifier = modifier.clipToBounds(), update = { view ->
+    AndroidView(factory = { videoView(it, player, keyable, onFrame) }, modifier = modifier.clipToBounds(), update = { view ->
         val a = aspect
-        (view as? KeyTextureView)?.let { it.key = chroma; it.matte = matte?.asAndroidBitmap() }
+        (view as? KeyTextureView)?.let { it.key = chroma; it.blur = blur; it.ink = ink; it.matte = matte?.asAndroidBitmap() }
         val look = colorMatrix?.contentHashCode() ?: 0
         if (view.tag != look) view.tag = look.also { view.setLayerPaint(colorMatrix?.let { m ->
             android.graphics.Paint().apply {

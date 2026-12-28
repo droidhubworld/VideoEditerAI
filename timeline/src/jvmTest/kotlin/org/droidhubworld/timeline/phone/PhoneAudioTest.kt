@@ -2,6 +2,7 @@ package org.droidhubworld.timeline.phone
 
 import org.droidhubworld.timeline.desk.Desk
 import org.droidhubworld.timeline.desk.desk
+import org.droidhubworld.timeline.host.PhoneSong
 import org.droidhubworld.timeline.model.*
 import kotlin.test.Test
 
@@ -10,9 +11,9 @@ class PhoneAudioTest {
     private val one = Timeline(clips = listOf(Clip("a.mp4", duration = 6.0, motion = "none")))
 
     private fun Desk.voiceover() { tool("Voiceover"); wait(200) }
-    private fun Desk.sound() { click(74f, 808f); wait(400) }
-    private fun Desk.voTab(i: Int) { click(floatArrayOf(33f, 97f, 162f, 227f, 293f, 357f)[i], 815f); wait(100) }
-    private fun Desk.soundTab(i: Int) { click(floatArrayOf(33f, 108f, 218f, 310f, 370f)[i], near("My files")); wait(200) }
+    private fun Desk.sound(picked: Boolean = false) { if (picked) tool("Sound") else click(74f, 808f); wait(500) }
+    private fun Desk.voTab(i: Int) { click(floatArrayOf(33f, 97f, 162f, 227f, 293f, 357f)[i], popupBottom()!! - 30f); wait(100) }
+    private fun Desk.soundTab(name: String) { tap(name); wait(300) }
     private fun Desk.done() = click(347f, near("Done", -1f))
     private fun Desk.cross() = click(26f, near("Voiceover · Delete", -1f))
     /** Bina ulti ginti ke ek record. */
@@ -49,10 +50,9 @@ class PhoneAudioTest {
 
     @Test fun effects() = desk(one, w = 390, h = 844) {
         sound(); save("m6-sound")
-        soundTab(1); save("m6-sfx")
-        soundTab(2); save("m6-extract")
-        soundTab(3); save("m6-files")
-        soundTab(4); save("m6-sound-record")
+        soundTab("Sound effects"); save("m6-sfx")
+        soundTab("From video"); save("m6-extract")
+        soundTab("Record"); save("m6-sound-record")
     }
 
     @Test fun volumeAndFade() = desk(one, w = 390, h = 844) {
@@ -64,13 +64,22 @@ class PhoneAudioTest {
     }
 
     @Test fun addEffect() = desk(one, w = 390, h = 844) {
-        sound(); soundTab(1)
-        click(338f, near("Add  ＋", 5f)); wait(300)
+        sound(); soundTab("Sound effects")
+        click(338f, near("Add  ＋", 5f)); wait(400)
         check("sfx juda", now.voices.size == 1 && now.shelf[now.voices[0].source] == "sfx", "${now.voices} ${now.shelf}")
-        click(338f, near("Soft Click", 11f)); wait(300); check("doosra, alag patti", now.voices.size == 2 && now.voices[1].lane != now.voices[0].lane, now.voices)
-        soundTab(0); save("m6-music")
-        click(49f, 815f); wait(400); save("m6-to-volume")
-        check("do aawaz bani rahi", now.voices.size == 2, now.voices)
+        check("popup band, wahi aawaz chuni", popupTop() == null && shows("Voice Effects") || shows("Fade"), ""); save("m6-added")
+        sound(true); soundTab("Sound effects"); click(338f, near("Soft Click", 11f)); wait(400); check("doosra, alag patti", now.voices.size == 2 && now.voices[1].lane != now.voices[0].lane, now.voices)
+    }
+
+    /** Phone ke gaane: ijazat, soochi, khoj, sunna (sirf cache), jodna (project me copy). */
+    @Test fun yourMusic() = desk(one, w = 390, h = 844) {
+        host.songs = null; host.allowed = List(40) { PhoneSong("song/$it", if (it == 3) "Chhath Puja.mp3" else "Gaana $it.mp3", 200.0 + it) }; host.folder = emptyList()
+        sound(); save("v11-sound-ask"); tap("Show my songs"); wait(300); check("soochi", shows("Gaana 0.mp3") && shows("3:20"), ""); save("v11-sound-list")
+        tap("Search"); type("chhath"); wait(300); check("khoj", shows("Chhath Puja.mp3") && !shows("Gaana 0.mp3"), ""); save("v11-sound-search")
+        tap("Chhath Puja.mp3"); wait(200); check("sirf suna", host.taken == listOf("Chhath Puja.mp3 false") && now.voices.isEmpty(), host.taken)
+        click(338f, near("Chhath Puja.mp3", 11f)); wait(400)
+        check("juda", now.voices.singleOrNull()?.source == "/p/input/music/Chhath Puja.mp3" && now.shelf.values.toList() == listOf("music") && now.voices[0].total == 203.0, "${now.voices} ${now.shelf}")
+        check("ek undo", history.past.size == 1, history.past.size)
     }
 
     @Test fun enhanceAndSpeed() = desk(one, w = 390, h = 844) {
@@ -85,12 +94,9 @@ class PhoneAudioTest {
         done(); check("ek undo", history.past.size == 1, history.past.size)
     }
 
-    @Test fun beatsAndMyFiles() = desk(one, w = 390, h = 844) {
-        host.found = listOf(.5, 1.5, 2.5)
-        sound(); soundTab(3); click(338f, near("Add  ＋", 5f)); wait(300)
+    @Test fun myRecording() = desk(one, w = 390, h = 844) {
+        sound(); click(338f, near("Add  ＋", 5f)); wait(400)
         check("purani recording judi", now.voices.singleOrNull()?.source == "/v/voice-100.wav" && now.shelf["/v/voice-100.wav"] == "audio", "${now.voices} ${now.shelf}")
-        click(243f, 815f); wait(300)
-        check("beat nishaan", now.markers == listOf(.5, 1.5, 2.5), now.markers)
-        done(); check("ek undo", history.past.size == 1, history.past.size)
+        check("ek undo", history.past.size == 1, history.past.size)
     }
 }

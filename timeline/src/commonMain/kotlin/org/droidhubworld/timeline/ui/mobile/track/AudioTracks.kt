@@ -96,7 +96,7 @@ private fun BoxScope.Wave(file: String?, song: String?, v: Voice, take: Boolean,
             drawLine(ink, Offset(at, mid - half), Offset(at, mid + half), 1.5.dp.toPx())
             at += step; k++
         }
-        for (b in BeatCache.of(song)) if (b >= v.from && b <= v.from + v.duration)
+        for (b in BeatCache.of(song, v)) if (b >= v.from && b <= v.from + v.duration)
             drawCircle(Mo.Pick, 2.dp.toPx(), Offset(((b - v.from) * pps - cut).toFloat().dp.toPx(), size.height - 3.5.dp.toPx()))
     }
 }

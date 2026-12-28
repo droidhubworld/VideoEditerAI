@@ -1,11 +1,12 @@
 package com.jugnuclip.app.ui.screens
 
+import com.jugnuclip.app.ui.components.DialogCancel
+import com.jugnuclip.app.ui.components.DialogX
 import com.jugnuclip.app.ui.components.sizeText
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.jugnuclip.app.engine.Engine
@@ -34,7 +35,7 @@ internal fun StorageSection(engine: Engine) {
         val done = tr("Freed: ", "खाली हुई जगह: ", "Free hui jagah: ")
         AlertDialog(
             onDismissRequest = { asking = false },
-            title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle({ asking = false }); Text(tr("Clean up storage?", "स्टोरेज साफ़ करें?", "Storage clean karein?")) } },
+            title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { DialogX({ asking = false }); Text(tr("Clean up storage?", "स्टोरेज साफ़ करें?", "Storage clean karein?")) } },
             text = { Text(tr("Your projects and the videos you picked stay. These files are deleted for good.",
                 "आपके project और चुने हुए वीडियो रहेंगे। ये फ़ाइलें हमेशा के लिए हट जाएँगी।",
                 "Aapke projects aur chune hue videos rahenge. Ye files hamesha ke liye delete hongi.")) },
@@ -45,6 +46,7 @@ internal fun StorageSection(engine: Engine) {
                     round++
                 }
             }) { Text(tr("Clean up", "साफ़ करें", "Clean karein")) } },
+            dismissButton = { DialogCancel({ asking = false }) },
         )
     }
 }

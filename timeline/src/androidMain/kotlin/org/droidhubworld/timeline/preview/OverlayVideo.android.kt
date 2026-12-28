@@ -17,33 +17,67 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.draw.clipToBounds
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
+import android.util.Log
 import java.io.File
 import kotlin.math.abs
 
 @Composable
 actual fun OverlayVideo(
     path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
-    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String, exact: Boolean,) {
+    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String, mattes: String?, ink: Int,) {
     val context = LocalContext.current
     val player = remember(path) {
-        ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))); prepare() }
+        ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))) }   // `prepare` parda milne par (`videoView`)
     }
     val booster = remember(player) { Booster({ player.audioSessionId }) { player.volume = it } }
     DisposableEffect(player) { onDispose { booster.release(); player.release() } }
-    LaunchedEffect(player, speed) { player.setPlaybackSpeed(speed.toFloat()) }
+    val pace = rememberUpdatedState(speed)
+    var push by remember(player) { mutableStateOf(1f) }   // main video se milne ke liye thodi der tez / dheema
+    LaunchedEffect(player, speed, push) { player.setPlaybackSpeed((speed * push).toFloat()) }
     LaunchedEffect(player, volume) { booster.set(volume.toFloat()) }
-    LaunchedEffect(player, playing) { if (playing) { player.seekTo((at * 1000).toLong()); player.play() } else player.pause() }
-    // ruka hua: usi pal ka frame; chalte waqt sirf tab jodo jab saaf peechhe / aage ho
+    LaunchedEffect(player, playing) {
+        push = 1f
+        // pehle se usi jagah ruka ho to dobara seek nahi: usi se shuru me der lagti thi
+        if (playing) { if (abs(player.currentPosition - at * 1000) > 15) player.seekTo((at * 1000).toLong()); player.play() } else player.pause()
+    }
+    // chalte waqt: is player ka dikh raha frame, main video ke dikh rahe frame ke barabar
+    val frame = remember(player) { LongArray(2) }
+    val clock = remember(player) { longArrayOf(0L) }
+    val want by rememberUpdatedState(at)
+    remember(at) { clock[0] = System.nanoTime(); at }
+    LaunchedEffect(player, playing) {
+        if (!playing) return@LaunchedEffect
+        var behind = 0.0; var seen = 0; var jumped = System.nanoTime(); var from = frame[1]
+        while (true) {
+            kotlinx.coroutines.delay(50)
+            val now = System.nanoTime(); val (us, ns) = synchronized(frame) { frame[0] to frame[1] }
+            if (ns == 0L || ns == from || !player.isPlaying || now - clock[0] > 200_000_000L) continue   // abhi naya frame aaya hi nahi
+            val rate = pace.value
+            val here = us / 1e6 + (now - ns) / 1e9 * rate * push
+            val there = want + ((now - clock[0]) / 1e9 + MainFrame.lead) * rate
+            val gap = (there - here) / rate
+            behind = if (seen++ == 0) gap else behind + (gap - behind) * .35
+            if (seen < 4) continue
+            val next = Together.pace(behind, push)
+            if (next != null) push = next
+            else if (now - jumped > 1_500_000_000L) {
+                Log.d("OverlayVideo", "jump ${(behind * 1000).toInt()} ms"); push = 1f
+                player.seekTo(((there + .12 * rate) * 1000).toLong()); jumped = now; from = ns; seen = 0
+            }
+            if (seen % 20 == 0) Log.d("OverlayVideo", "behind ${(behind * 1000).toInt()} ms, push $push, lead ${(MainFrame.lead * 1000).toInt()} ms")
+        }
+    }
+    // ruka hua: usi pal ka frame; chalte waqt sirf tab jab playhead kahin aur koode
     LaunchedEffect(player, at) {
         val ms = (at * 1000).toLong()
-        if (!playing || abs(player.currentPosition - ms) > 400) player.seekTo(ms)
+        if (!playing || abs(player.currentPosition - ms) > 1500) player.seekTo(ms)
     }
     // TextureView ka bada kiya (crop) hissa apne dabbe se bahar bhi banta hai, isliye kaatna zaroori
     // ek baar chroma laga to wahi view rahta hai (surface baar-baar na badle)
     var keyable by remember(path) { mutableStateOf(false) }
     if (chroma != null || matte != null) keyable = true
     key(keyable) {
-    AndroidView(factory = { videoView(it, player, keyable).apply {
+    AndroidView(factory = { videoView(it, player, keyable) { us, ns -> synchronized(frame) { frame[0] = us; frame[1] = ns } }.apply {
         // dabba bada-chhota hua to usi frame me hissa dobara baithao
         addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> (v as TextureView).showWindow() }
     } }, modifier = modifier.clipToBounds(), update = { view ->
@@ -53,7 +87,8 @@ actual fun OverlayVideo(
         if (android.os.Build.VERSION.SDK_INT >= 31) view.setRenderEffect(if (blur > 0f) android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP) else null)
         (view as? KeyTextureView)?.let {
             it.key = chroma
-            it.matteAt = if (exact && matte != null) ({ us -> org.droidhubworld.timeline.ui.MatteStore.near(path, us / 1e6)?.asAndroidBitmap() }) else null
+            it.matteAt = if (mattes != null && matte != null) ({ us -> org.droidhubworld.timeline.ui.MatteStore.near(mattes, us / 1e6)?.asAndroidBitmap() }) else null
+            it.ink = ink
             it.matte = matte?.asAndroidBitmap()
         }
         view.setLayerPaint(if (look == null && blend.isEmpty()) null else Paint().apply {

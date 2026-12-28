@@ -11,10 +11,12 @@ import org.droidhubworld.timeline.model.*
 internal const val MINI_CLIP = 0
 internal const val MINI_OVERLAY = 1
 internal const val MINI_VOICE = 2
+internal const val MINI_WORD = 3
 
 /** `at` (`MINI_*`, kaunsa) kab se kab tak; null = poora project. */
 internal fun Timeline.miniSpan(at: Pair<Int, Int>?): Pair<Double, Double> = when (at?.first) {
     MINI_VOICE -> voices.getOrNull(at.second)?.let { it.start to it.duration }
+    MINI_WORD -> words.getOrNull(at.second)?.let { it.start to it.duration }
     null -> null
     else -> span(at)
 } ?: (0.0 to totalSeconds)

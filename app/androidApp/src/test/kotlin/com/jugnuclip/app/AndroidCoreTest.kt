@@ -79,6 +79,12 @@ class LocalProjectStoreTest {
         assertEquals("raw", s.setRaw(p.id, "raw").raw)
     }
 
+    /** Home ka "Video editor" isi code se agla naam aazmata hai; galat code par button chupchaap kuchh nahi karta tha. */
+    @Test fun saysWhyTheNameWasRefused() {
+        val s = store(); s.create("Video 1")
+        assertEquals("nameTaken", s.nameProblem(" video 1 ")); assertEquals("nameEmpty", s.nameProblem("  ")); assertEquals("badRequest", s.nameProblem("Video 2"))
+    }
+
     @Test fun deleteRemovesFolderAndEntry() {
         val s = store(); val p = s.create("x"); File(p.path, "a.txt").writeText("1")
         s.delete(p.id); assertTrue(s.list().isEmpty()); assertFalse(File(p.path).exists())

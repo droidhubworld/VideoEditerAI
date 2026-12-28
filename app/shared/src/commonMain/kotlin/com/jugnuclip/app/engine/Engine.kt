@@ -134,6 +134,8 @@ interface Engine {
     suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
     suspend fun cutoutDownload(): Boolean = false
 
+    suspend fun followReady(path: String, from: Double, seconds: Double) {}
+    suspend fun follow(path: String, from: Double, seconds: Double, marks: List<org.droidhubworld.timeline.model.Marked>, onProgress: (Int) -> Unit): String? = null
     suspend fun matte(path: String, seconds: Double): ByteArray? = null
 
     /** Jagah jo saaf ho sakti hai; null = is platform par nahi. */

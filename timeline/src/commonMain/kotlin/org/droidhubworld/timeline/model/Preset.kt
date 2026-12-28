@@ -42,7 +42,7 @@ object Presets {
         val f = row.split('\t')
         if (f.size < 6 || f[0].isBlank()) return@mapNotNull null
         fun part(i: Int) = f[i].takeIf { it != "-" }
-        val adjust = f[2].split(',').mapNotNull { one -> one.split('=').takeIf { it.size == 2 && (it[0] in Adjust.IDS || it[0] == Filters.MIX) }?.let { (k, v) -> v.toDoubleOrNull()?.let { k to it } } }.toMap()
+        val adjust = f[2].split(',').mapNotNull { one -> one.split('=').takeIf { it.size == 2 && (Adjust.known(it[0]) || it[0] == Filters.MIX) }?.let { (k, v) -> v.toDoubleOrNull()?.let { k to it } } }.toMap()
         Preset(f[0], f[1], adjust, part(3), part(4), part(5), grade = f.getOrElse(6) { "" }, strength = f.getOrNull(7)?.toDoubleOrNull() ?: 1.0)
     }
 }

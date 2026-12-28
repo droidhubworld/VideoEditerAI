@@ -82,7 +82,7 @@ internal fun DesktopHub(
                 }
                 Heading(tr("Templates", "टेम्पलेट", "Templates"))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    homeTemplates().forEach { t ->
+                    homeTemplates().filter { !it.phone }.forEach { t ->
                         Row(Modifier.weight(1f).card().clickable { onTemplate(t) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Text(t.icon, fontSize = 22.sp)
                             Column {

@@ -4,9 +4,9 @@
 
 **ढाँचा (नया काम जोड़ते समय यही रखें):** `## नंबर · नाम`, फिर इसी क्रम में `समूह`, `कहाँ`, `पहले`, `क़दम` (1, 2, 3…), `दिखना चाहिए`, `Export`, `हाल`, `Test`। जो लागू न हो वहाँ `नहीं`।
 
-**`हाल` के मान:** `जाँच बाक़ी` (app में है, phone पर देखना है) · `जाँच बाक़ी (26 दिसंबर 2026, 23:56 को install)` (बन गया, phone के app में नहीं) · `ठीक` (user ने phone पर देख लिया) · `गड़बड़` (नीचे वजह)।
+**`हाल` के मान:** `जाँच बाक़ी` (app में है, phone पर देखना है) · `install बाक़ी` (बन गया, phone के app में नहीं) · `ठीक` (user ने phone पर देख लिया) · `गड़बड़` (नीचे वजह)।
 
-**Phone पर अभी:** 26 दिसंबर 2026, 22:59 वाला JugnuClip (Effects की पट्टी समेत) और ReelBox (CPH2467)।
+**Phone पर अभी:** 28 दिसंबर 2026, 20:59 वाला JugnuClip (Trending edits के 12 रूप, overlay पर सारी animations, फ़ोटो बदलते समय काली झलक ठीक, और उससे पहले का सब कुछ)।
 
 ---
 
@@ -20,7 +20,7 @@
   3. ▶ चलाएँ।
 - **दिखना चाहिए:** Video तस्वीर के ऊपर, पीछे नहीं।
 - **Export:** बनाकर देखें, क्रम वही रहे।
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: export में क्रम सही); phone पर जाँच बाक़ी
 - **Test:** `PhonePictureTest.laneOrder`, `OverlayTest.newOneGoesOnTop`
 
 ## A2 · Mask में Corner radius
@@ -46,7 +46,7 @@
   2. उसे चुनकर Effects खोलें।
 - **दिखना चाहिए:** "None" चुना हो। Video अपने आप zoom न हो।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: नई clip पर कोई effect नहीं); phone पर जाँच बाक़ी
 - **Test:** `OverlayTest.newClipHasNoEffect`
 
 ## A4 · Filmstrip पूरा बंद हो
@@ -58,7 +58,7 @@
   2. Invert चालू करें।
 - **दिखना चाहिए:** 0% पर पूरा काला, बीच में कोई पट्टी नहीं। Invert में पूरा video।
 - **Export:** एक बार देखें।
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: Size 0% पर पूरा बंद); phone पर जाँच बाक़ी
 - **Test:** `PhonePictureTest.stripShuts`
 
 ## A5 · चुनने पर playhead न हिले, trim handle आसान
@@ -71,7 +71,7 @@
   3. किनारे को सिर्फ़ छूकर छोड़ें।
 - **दिखना चाहिए:** Timeline न हिले। छूते ही handle सफ़ेद हो और खींचने पर trim चले। सिर्फ़ छूने से लंबाई न बदले।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: clip और overlay दोनों चुनने पर); phone पर जाँच बाक़ी
 - **Test:** `PhoneSelectTest`
 
 ## A6 · Zoom, slide और opacity पर काली पट्टी न आए
@@ -85,7 +85,7 @@
   4. BG में blur लगाकर दोबारा देखें।
 - **दिखना चाहिए:** किनारे पर काली पट्टी नहीं। Background अपनी जगह रुका रहे।
 - **Export:** ज़रूर देखें, दोनों बार।
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: export नापा: पूरा frame एक जैसा); phone पर जाँच बाक़ी
 - **Test:** `PhonePictureTest.noStripWhenFaded`
 
 ## A7 · आख़िरी ◆ पर Opacity
@@ -109,7 +109,7 @@
   2. मुख्य पट्टी से More tools खोलें।
 - **दिखना चाहिए:** पहले में Histogram और बाक़ी graph। More tools की सूची में Video scopes न हो।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: Pro में दिखता है); phone पर जाँच बाक़ी
 - **Test:** `PhoneMoreTest.scopesInPro`
 
 ## A9 · ✂ चुनी हुई चीज़ को काटे
@@ -121,7 +121,7 @@
   2. यही आवाज़ और clip पर करें।
 - **दिखना चाहिए:** वही चीज़ कटे जो चुनी है।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: overlay और main दोनों, Undo भी); phone पर जाँच बाक़ी
 - **Test:** `PhoneSplitTest`
 
 ## A10 · दबाकर पट्टी खिसकाना
@@ -168,7 +168,7 @@
   2. ऊपर की पट्टी पर खींचें, ◆ पर दबाएँ, + ◆ दबाएँ।
 - **दिखना चाहिए:** Clip की तस्वीरें, playhead और ◆ दिखें; ◆ जुड़े और हटे।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: सब popup); phone पर जाँच बाक़ी
 - **Test:** `PhoneMiniTest`
 
 ## A14 · Popup में सिर्फ़ चुनी clip loop हो
@@ -181,7 +181,7 @@
   3. Transitions खोलकर ▶ दबाएँ।
 - **दिखना चाहिए:** "Clip loop" लिखा आए, अगली clip की झलक न दिखे, ⏸ से तुरंत रुके। Transitions में सिर्फ़ cut के आसपास चले।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: Opacity popup में); phone पर जाँच बाक़ी
 - **Test:** `PhoneMiniTest`
 
 ## A15 · Remove background में पीछे का असली दृश्य
@@ -195,7 +195,7 @@
   4. यही मुख्य clip पर करें।
 - **दिखना चाहिए:** कटी जगह में चौकोर खाने नहीं, पीछे की असली clip दिखे। मुख्य clip के पीछे project का background (न हो तो काला)।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी (26 दिसंबर 2026, 23:56 को install)
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: Chroma key में; Cutout emulator पर नहीं चलता); phone पर जाँच बाक़ी
 - **Test:** `PhonePersonTest.seesWhatIsBehind`
 
 ## A16 · Cutout चलते समय शरीर के बगल में कुछ न दिखे
@@ -207,7 +207,7 @@
   2. Done करके editor में भी चलाएँ।
 - **दिखना चाहिए:** कटाई व्यक्ति के साथ चले; बगल में दीवार या ज़मीन के बड़े टुकड़े न दिखें। बहुत तेज़ हिलने पर किनारे पर हल्की झलक आ सकती है (mask एक सेकंड में 8 बनते हैं)।
 - **Export:** एक बार देखें।
-- **हाल:** जाँच बाक़ी (26 दिसंबर 2026, 23:56 को install)
+- **हाल:** जाँच बाक़ी (26 दिसंबर 2026, 23:56 को install)। Emulator पर नहीं जाँच सकते: AI वाली library वहाँ नहीं चलती
 - **Test:** `PhonePersonTest.matteKeepsUpWhilePlaying`
 
 ## A17 · Popup खुलने पर overlay अपने border में पूरा रहे
@@ -220,8 +220,129 @@
   3. Popup बंद करें और दोबारा खोलें; overlay को खिसकाएँ।
 - **दिखना चाहिए:** Video हर बार पीले border को पूरा भरे, छोटा होकर कोने में न सिमटे।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी (26 दिसंबर 2026, 23:56 को install)
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: Chroma key वाले overlay पर भी); phone पर जाँच बाक़ी
 - **Test:** नहीं (Android का GL हिस्सा, सिर्फ़ phone पर दिखता है)
+
+## A18 · Home का "Video editor" बटन दूसरी बार भी चले
+- **समूह:** Emulator की जाँच में मिला (27 दिसंबर)
+- **कहाँ:** Home → Video editor (पीला बटन), और templates
+- **पहले:** "Video 1" नाम का project पहले से हो
+- **क़दम:**
+  1. Home पर Video editor दबाएँ।
+  2. दो video चुनें और Select दबाएँ।
+- **दिखना चाहिए:** Video चुनने की screen खुले, फिर "Video 2" नाम से नया project editor में खुले। पहले बटन चुपचाप कुछ नहीं करता था।
+- **Export:** नहीं
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026); phone पर जाँच बाक़ी (20:56 को install, 27 दिसंबर 2026)
+- **Test:** `LocalProjectStoreTest.saysWhyTheNameWasRefused`
+
+## A19 · ✕ से रद्द किया बदलाव वापस न आए
+- **समूह:** Emulator की जाँच में मिला (27 दिसंबर)
+- **कहाँ:** कोई भी popup, जैसे Mask
+- **पहले:** Auto save चालू
+- **क़दम:**
+  1. Mask खोलकर Heart चुनें और 3 सेकंड रुकें।
+  2. ✕ दबाएँ और 3 सेकंड रुकें।
+  3. App बंद करें, फिर वही project खोलें।
+- **दिखना चाहिए:** Mask न लगा हो। पहले रद्द किया हुआ mask वापस आ जाता था।
+- **Export:** नहीं
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026); phone पर जाँच बाक़ी (20:56 को install, 27 दिसंबर 2026)
+- **Test:** `TimelineModelTest.cancelAfterAutosaveIsDirty`
+
+## A20 · Video overlay काला न दिखे
+- **समूह:** Emulator की जाँच में मिला (27 दिसंबर)
+- **कहाँ:** Video overlay वाला project खोलना; Remove background से लौटना
+- **पहले:** एक clip और एक video overlay
+- **क़दम:**
+  1. Project खोलें, बाहर जाएँ, फिर खोलें। चार-पाँच बार करें।
+  2. Overlay पर Chroma key लगाकर Done दबाएँ, फिर Mask खोलें और बंद करें।
+- **दिखना चाहिए:** Overlay हर बार दिखे। Emulator पर 6 में से 4 बार काला आता था, अब 6 में से 6 बार सही।
+- **Export:** नहीं
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026); phone पर जाँच बाक़ी (20:56 को install, 27 दिसंबर 2026)
+- **Test:** नहीं (Android का video हिस्सा)
+
+## A21 · Export के रंग preview जैसे
+- **समूह:** User का फ़ैसला (27 दिसंबर): export वैसा ही बने जैसा preview में है
+- **कहाँ:** Export
+- **पहले:** चेहरे वाली एक clip, बिना किसी filter के
+- **क़दम:**
+  1. Clip को export करें।
+  2. बना हुआ video और preview साथ-साथ देखें।
+  3. Clip पर Opacity 90% करके फिर export करें।
+- **दिखना चाहिए:** Export के रंग preview जितने ही हों, ज़्यादा गहरे या चटक नहीं। Desktop export में किनारे गहरे न हों और दाने न दिखें।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (20:56 को install, 27 दिसंबर 2026)
+- **Test:** नहीं (export नापकर देखा)
+
+---
+
+## A22 · Overlay वाला video नीचे के video के साथ चले
+- **समूह:** User की शिकायत (27 दिसंबर): overlay अटक-अटक कर चलता है
+- **कहाँ:** Editor का preview
+- **पहले:** Main video, और उसी video का Cutout वाला overlay ठीक ऊपर
+- **क़दम:**
+  1. ▶ दबाकर 10 सेकंड चलाएँ।
+  2. रोकें, playhead बीच में ले जाएँ और फिर चलाएँ।
+  3. Overlay की speed 0.5x करके चलाएँ।
+- **दिखना चाहिए:** आदमी एक ही दिखे, दो-दो नहीं। शुरू में ज़्यादा से ज़्यादा पल भर का फ़र्क़ हो, फिर दोनों साथ चलें।
+- **Export:** नहीं (सिर्फ़ preview की गड़बड़ थी)
+- **हाल:** phone पर जाँच बाक़ी (21:45 को install, 27 दिसंबर 2026)
+- **Test:** `TogetherTest`; emulator पर गिनती वाले video से नापा
+
+---
+
+## A23 · Export में आधी-पारदर्शी परतें गहरी न हों
+- **समूह:** 27 दिसंबर को मिला बग (export preview से अलग)
+- **कहाँ:** Export
+- **पहले:** Main video पर एक सफ़ेद या हल्के रंग का overlay
+- **क़दम:**
+  1. Overlay की Opacity 50% करें।
+  2. दूसरी clip पर Dissolve या Fade white transition लगाएँ।
+  3. एक Cutout वाला overlay भी जोड़ें।
+  4. Export करके preview से मिलाएँ।
+- **दिखना चाहिए:** Overlay उतना ही हल्का जितना preview में, गहरा नहीं। Transition के बीच में अँधेरा न आए, सफ़ेद चमक सफ़ेद रहे। Cutout के किनारे पर काली लकीर न हो।
+- **Export:** हाँ
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: transition की चमक नापी); phone पर जाँच बाक़ी (23:15 को install, 27 दिसंबर 2026)
+- **Test:** नहीं (export नापकर देखा)
+
+## A24 · पूरे frame के overlay पर भी text दिखे
+- **समूह:** आपकी तस्वीर, 28 दिसंबर
+- **कहाँ:** मुख्य पट्टी → Text
+- **पहले:** ऐसा project जिसमें overlay पूरे frame को ढकता हो
+- **क़दम:**
+  1. Text दबाएँ, "Your text" जुड़ेगा।
+  2. ✓ Done करें, ▶ चलाएँ।
+  3. नीचे की पट्टी में **Put behind (पीछे करें)** दबाएँ, फिर **Bring to front (ऊपर लाएँ)**।
+- **दिखना चाहिए:** Text overlay के ऊपर। "पीछे करें" पर वह overlay के नीचे चला जाए (कटे हुए इंसान के पीछे लिखने के लिए), "ऊपर लाएँ" पर वापस।
+- **Export:** तीनों हालत में preview जैसा।
+- **हाल:** phone पर जाँच बाक़ी; emulator export और desktop export में ठीक
+- **Test:** `PhoneTextTest.textOverOverlay`, `PhoneTextTest.splitText`
+
+## A25 · जिस पर काम हो वही track सामने
+- **समूह:** आपकी बात, 28 दिसंबर
+- **कहाँ:** Timeline
+- **पहले:** 3 overlay, एक गाना और एक text वाला project
+- **क़दम:**
+  1. Timeline को नीचे खिसकाकर Text जोड़ें।
+  2. Captions खोलें, फिर Sound खोलें।
+  3. कोई overlay चुनकर उसका popup खोलें।
+- **दिखना चाहिए:** हर बार timeline ख़ुद ऊपर-नीचे खिसके और उसी चीज़ की पट्टी दिखे। Main video की पट्टी हमेशा नीचे रहे।
+- **Export:** असर नहीं
+- **हाल:** phone पर जाँच बाक़ी
+- **Test:** `PhoneTextTest.textOverOverlay` (तस्वीर `v11-text-over`)
+
+## A26 · Popup खुलने पर preview और timeline न हिलें
+- **समूह:** Video "WhatsApp 10.29.37" और आपकी बात, 28 दिसंबर
+- **कहाँ:** Editor के सारे popup
+- **पहले:** 2 clips, एक overlay, एक text और एक गाने वाला project
+- **क़दम:**
+  1. Clip चुनकर Speed, Filters, Mask, Animation खोलें।
+  2. Preview के नीचे वाली छोटी लाइन ऊपर खींचकर timeline को जगह दें, फिर वही popup खोलें।
+  3. कुछ न चुना हो तब Overlay, Effects, Captions, Voiceover, BG, Ratio, Beats और More खोलें।
+  4. Sticker खोलकर कोई sticker दबाएँ।
+- **दिखना चाहिए:** Preview और ▶ की पट्टी ज़रा न हिलें। क़दम 1 में चुनी हुई track popup के ऊपर दिखे। क़दम 2 में timeline बिल्कुल न हिले। क़दम 3 में popup पूरी timeline के ऊपर आए। Stickers पूरी screen पर खुलें और दबाते ही sticker preview में चुना हुआ दिखे। हर popup में ✕, नाम और ✓ Done सबसे नीचे।
+- **Export:** असर नहीं
+- **हाल:** phone पर है (28 दिसंबर 14:24), आपकी जाँच बाक़ी
+- **Test:** `PhoneMiniTest.popupLeavesTheTimelineAlone`, `PhoneMiniTest.choosersCoverTheTimeline`, `PhoneLayerTest.stickerWorks`
 
 ---
 
@@ -260,7 +381,7 @@
   4. Project save करके दोबारा खोलें।
 - **दिखना चाहिए:** Clip की पट्टी पर ◆ दिखें और mask धीरे-धीरे खुले। दोबारा खोलने पर ◆ बने रहें।
 - **Export:** ज़रूर देखें; Android पर यह अभी नहीं देखा गया।
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: export नापा: mask तय चाल से खुला); phone पर जाँच बाक़ी
 - **Test:** `MaskKeysTest`, `PhonePictureTest.maskOpens`
 
 ## B4 · Overlay ⇄ Main
@@ -274,7 +395,7 @@
   4. अकेली clip वाले project में To overlay दबाएँ।
 - **दिखना चाहिए:** तस्वीर अपनी जगह से न हिले। एक Undo में एक क़दम वापस। अकेली clip पर message आए।
 - **Export:** एक बार देखें।
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: आना-जाना दोनों); phone पर जाँच बाक़ी
 - **Test:** `LayersTest`, `PhoneLayersTest`
 
 ## B5 · Arrange layers
@@ -301,7 +422,7 @@
   5. ✂ से effect की पट्टी काटें, फिर Undo करें।
 - **दिखना चाहिए:** Effect सिर्फ़ अपनी पट्टी के समय पर लगे। Main में overlay न बदले, All में दोनों बदलें। दो effect साथ चलें।
 - **Export:** ज़रूर देखें। Preview में पट्टी का असर Android 13 या नए पर ही दिखता है, export में सब पर।
-- **हाल:** जाँच बाक़ी
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: 34 effects का export); phone पर जाँच बाक़ी
 - **Test:** `FxTrackTest`, `PhoneFxTest`
 
 ## B7 · Flash और beat वाले effects
@@ -313,7 +434,7 @@
   2. Speed / Intensity को 50% करके देखें।
 - **दिखना चाहिए:** हर effect अपने नाम जैसा; किनारों पर काली पट्टी नहीं; 50% पर हल्का।
 - **Export:** दो-तीन effects का देखें।
-- **हाल:** जाँच बाक़ी (26 दिसंबर 2026, 23:56 को install)
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: 12 effects का export); phone पर जाँच बाक़ी
 - **Test:** `FxShaderTest`, `PhoneFxTest.beatEffects`
 - **ध्यान:** Strobe और Flash beat तेज़ चमकते हैं; रोशनी से परेशानी वाले लोगों को सावधान करें।
 
@@ -328,7 +449,7 @@
   4. Popup खुला रखकर clip का किनारा थोड़ा काटें, फिर mask बदलें।
 - **दिखना चाहिए:** Preview बड़ा रहे, असली timeline popup के ऊपर दिखती और खिसकती रहे। काटा हुआ किनारा mask बदलने पर वापस न आए।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी (26 दिसंबर 2026, 23:56 को install)
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026); phone पर जाँच बाक़ी
 - **Test:** `PhoneSheetTest.mask`, `PhonePictureTest.maskAmounts`
 
 ---
@@ -347,7 +468,7 @@
   7. Opacity या Volume खुला रखकर clip का किनारा काटें, फिर मान बदलें।
 - **दिखना चाहिए:** Timeline कभी न ढके। Tab और Reset सबसे नीचे रहें। Volume tab में timeline पर आवाज़ के ◆ दिखें। काटा हुआ किनारा मान बदलने पर वापस न आए। ✕ से सब पहले जैसा।
 - **Export:** हाँ, क़दम 5 और 6 के बाद
-- **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:10 को install)
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026); phone पर जाँच बाक़ी
 - **Test:** `PhoneSoundTest.trimWhileOpen`, `PhoneSoundTest.volume`, `PhoneSoundTest.speed`, `PhoneSheetTest.adjustAndOpacity`, `PhoneProTest.keyWorks`, `PhoneMiniTest`
 
 ---
@@ -366,7 +487,7 @@
   7. Animation खुला रखकर clip का किनारा काटें, फिर दूसरी animation चुनें।
 - **दिखना चाहिए:** Timeline न ढके। हर animation का नाम दिखे। Intensity और Duration का tab कुछ चुनने पर ही आए। क़दम 6 में popup बंद हो और पहली clip का filter बना रहे। क़दम 7 में कटा किनारा वापस न आए।
 - **Export:** नहीं (रूप वही, सिर्फ़ popup बदला)
-- **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:22 को install)
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: नाम कट रहे थे, ठीक किए); phone पर जाँच बाक़ी; नया app (20:56 को install, 27 दिसंबर 2026)
 - **Test:** `PhoneSheetTest.filters`, `effects`, `animation`, `transitions`, `switchClipWhileOpen`; `PhoneFxTest`
 
 ---
@@ -386,7 +507,7 @@
   8. कोई भी popup खुला रखकर timeline का Add दबाएँ और clip जोड़ें।
 - **दिखना चाहिए:** Timeline हर popup के ऊपर दिखे। लंबा popup अपने अंदर ऊपर-नीचे खिसके। क़दम 6, 7 और 8 में popup का काम बचा रहे और popup बंद हो; काटा किनारा और नई clip बनी रहे।
 - **Export:** नहीं
-- **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:50 को install)
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: keyboard खुला रहते भी); phone पर जाँच बाक़ी
 - **Test:** `PhoneMiniTest.timelineStaysOpen`, `PhoneLayerTest`, `PhoneAudioTest`, `PhoneTextTest`, `PhoneProTest`
 
 ---
@@ -402,8 +523,570 @@
   4. Remove background → Chroma key में Intensity, Sensitivity और बाक़ी मान बारी-बारी बदलें।
 - **दिखना चाहिए:** पट्टी के साथ preview चले। Popup छोटा रहे और तस्वीर बड़ी। Reset सबसे नीचे।
 - **Export:** हाँ, Crop और Rotate के बाद एक बार
-- **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:50 को install)
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026); phone पर जाँच बाक़ी
 - **Test:** `PhoneSheetTest.crop`, `rotate`, `background`
+
+---
+
+## B13 · Film और noise के 12 effects
+- **समूह:** नए effects (demo video सूची 5.1, 5.2)
+- **कहाँ:** मुख्य पट्टी → Effects → Film & noise; या clip चुनकर Effects
+- **पहले:** एक video clip जिसमें चेहरा और रोशनी साफ़ हो
+- **क़दम:**
+  1. बारी-बारी चुनें: Old footage, Fuzzy memory, Retro flicker, Vintage film, Noir noise, BW noise pulse, VHS noise, Video noise, Retro noise, Noise leak, Black noise, Jumpy film। हर एक पर ▶ चलाएँ।
+  2. किसी एक पर Speed / Intensity 50% करें।
+  3. एक effect clip के बीच में रखें और export करें।
+- **दिखना चाहिए:** दाने और खरोंच चलते रहें, एक जगह जमे न रहें। VHS में पट्टी ऊपर से नीचे जाए। Jumpy film में तस्वीर ऊपर-नीचे कूदे। Export preview जैसा हो और effect सिर्फ़ अपने समय पर लगे।
+- **Export:** हाँ
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: 12 effects का export); phone पर जाँच बाक़ी; नया app (20:56 को install, 27 दिसंबर 2026)
+- **Test:** `PhoneFxTest.filmEffects`, `FxShaderTest`, `scripts/fx_compare.py`
+
+---
+
+## B14 · Black & white के 10 effects
+- **समूह:** नए effects (demo video सूची 5.3)
+- **कहाँ:** मुख्य पट्टी → Effects → B&W; या clip चुनकर Effects
+- **पहले:** B13 वाली clip
+- **क़दम:**
+  1. बारी-बारी चुनें: B&W classic, comic, sketch, electric, flash, VHS, error, brush, Trippy shadow, Retro cinema। हर एक पर ▶ चलाएँ।
+  2. B&W error और Trippy shadow में तस्वीर के किनारे देखें।
+  3. कोई एक लगाकर export करें।
+- **दिखना चाहिए:** Comic में बिंदु, sketch में रेखाएँ, electric में काले पर चमकती रेखाएँ। किनारे पर काले टुकड़े न आएँ।
+- **Export:** हाँ
+- **हाल:** emulator पर ठीक (27 दिसंबर 2026: 10 effects का export); phone पर जाँच बाक़ी; नया app (20:56 को install, 27 दिसंबर 2026)
+- **Test:** `PhoneFxTest.monoEffects`, `FxShaderTest`, `scripts/fx_compare.py`
+
+---
+
+## B15 · Blur के 7 नए effects
+- **समूह:** नए effects (demo video सूची 5.4)
+- **कहाँ:** मुख्य पट्टी → Effects → Blur; या clip चुनकर Effects
+- **पहले:** चेहरे वाली एक clip
+- **क़दम:**
+  1. बारी-बारी चुनें: Chrome blur, Halo blur, Radial blur, Motion blur, Galaxy blur, Dynamic blur, Smoky focus। हर एक पर ▶ चलाएँ।
+  2. कोई एक लगाकर export करें।
+- **दिखना चाहिए:** Halo और Smoky focus में बीच साफ़, किनारे धुंधले। Dynamic blur हर आधे सेकंड पर धड़के। Preview अटके नहीं।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (20:56 को install, 27 दिसंबर 2026)
+- **Test:** `PhoneFxTest.softAndLightEffects`, `FxShaderTest`, `scripts/fx_compare.py`
+
+---
+
+## B16 · रोशनी और धुंध के 14 नए effects
+- **समूह:** नए effects (demo video सूची 5.7, 5.8)
+- **कहाँ:** मुख्य पट्टी → Effects → Light; या clip चुनकर Effects
+- **पहले:** B15 वाली clip
+- **क़दम:**
+  1. बारी-बारी चुनें: Orange leak, God rays, Delicate rays, Passing light, Light swipe, Light pulse, Backlight, Sun flare, Dreamy light, Light bokeh, Edge glow, Hazy noir, Dreamy clouds, Whiteout। हर एक पर ▶ चलाएँ।
+  2. किसी एक पर Speed / Intensity 50% करें।
+  3. कोई एक लगाकर export करें।
+- **दिखना चाहिए:** किरणें और रोशनी धीरे-धीरे हिलें। Passing light और Light swipe बाएँ से दाएँ जाएँ। रोशनी में धारियाँ या खाने न दिखें।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (20:56 को install, 27 दिसंबर 2026)
+- **Test:** `PhoneFxTest.softAndLightEffects`, `FxShaderTest`, `scripts/fx_compare.py`
+
+---
+
+## B17 · Custom: brush से background हटाना
+- **समूह:** नया demo video (train); सूची 9; user की 27 दिसंबर की शिकायतें
+- **कहाँ:** Clip या overlay चुनें → Remove background → Custom
+- **पहले:** बच्चे वाली clip, और गाड़ी या train वाली एक clip
+- **क़दम:**
+  1. **Quick brush** से पूरे बच्चे पर मोटा-मोटा रंगें, किनारे से थोड़ा बाहर भी निकलने दें।
+  2. उँगली तस्वीर के ऊपरी आधे में रखें, फिर निचले आधे में।
+  3. **Object** चुनकर गाड़ी पर एक बार brush फेरें।
+  4. **Quick erase** और **Erase** से थोड़ा हटाएँ, **Size** बदलें, ↶ दबाएँ।
+  5. **🔍** से 2× और 4× करें, या दो उँगलियों से; किनारे पर बारीक brush करें।
+  6. Brush रोककर 5 सेकंड रुकें, फिर **Done** दबाएँ और गिनें कितनी देर लगी।
+  7. दोबारा खोलकर ▶ से पूरी clip देखें, फिर export।
+- **दिखना चाहिए:** Quick brush में उँगली उठाते ही बाहर निकला रंग हट जाए और चुनाव चीज़ के असली किनारे पर बैठे; जो रंगा नहीं वह न चुने। इंसान के हाथ-पैर भी आएँ (AI Cutout एक बार चल चुका हो तो)। Object पूरी चीज़ ले। बड़ा preview हमेशा बाएँ: उँगली ऊपर हो तो नीचे, उँगली नीचे हो तो ऊपर; उसमें रंगा हिस्सा दिखे। Done पर कुछ ही सेकंड लगें।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (00:13 को install, 28 दिसंबर 2026) (28 दिसंबर: Quick brush नया)
+- **Test:** `ObjectCutTest`, `PhoneBrushTest`
+
+---
+
+## B18 · खुलने वाली 16 animations और समय का ruler
+- **समूह:** नए animations (नया demo video "step by step", सूची 6.4)
+- **कहाँ:** Clip या overlay चुनें → Animation
+- **पहले:** कोई भी clip
+- **क़दम:**
+  1. In में पहली छह (Fade, Zoom, चार दिशाएँ) के बाद की 16 चुनकर देखें: Step by step, Typing, Wave in, Zip strips, Rise strips, From the middle, Mixed strips, Blinds, Cross open, Eye open, Beam open, Soft circle, Triple wipe, Scrub, Diamond open, Door open।
+  2. नीचे **Duration** दबाकर समय 3 सेकंड करें।
+  3. Out में भी एक चुनें।
+  4. Overlay पर भी यही करें, फिर export।
+- **दिखना चाहिए:** तस्वीर हिले नहीं, हिस्सों में खुले। पहली बार चुनने पर समय 1.5 सेकंड हो।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (21:45 को install, 27 दिसंबर 2026)
+- **Test:** `PhoneRevealTest`
+
+---
+
+## B19 · Template: Step by step reveal
+- **समूह:** नया demo video "step by step"
+- **कहाँ:** Home → Step by step reveal
+- **पहले:** 2–3 फ़ोटो
+- **क़दम:**
+  1. Home पर template दबाएँ और फ़ोटो चुनें।
+  2. Editor खुलने पर ▶ दबाएँ।
+- **दिखना चाहिए:** हर फ़ोटो 5 सेकंड की हो और पट्टियों में खुले; तीन फ़ोटो पर तीन अलग चाल।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (21:45 को install, 27 दिसंबर 2026)
+- **Test:** `ReelAdapterTest.stepByStepSurvivesRoundTrip`
+
+---
+
+## B20 · धुआँ, Unfold और रोशनी वाली 21 animations
+- **समूह:** नए animations (सूची 6.3, 6.5, 6.6)
+- **कहाँ:** Clip चुनें → Animation → In या Out
+- **पहले:** कोई भी clip
+- **क़दम:**
+  1. धुआँ: Smoke, Inky smoke, Ink drop, Mist spread, Through clouds।
+  2. Unfold: Unfold, Unfold down, Corner peel, Hankie, Prism, Cube open, Floppy, Paper।
+  3. रोशनी: Flash shake, Electric sweep, Blurry flicker, Retro fade, Radiant flash, Sunset flare, Lens focus, Fragment।
+  4. Duration बदलें और एक export करें।
+  5. Overlay चुनकर Animation खोलें।
+- **दिखना चाहिए:** हर एक अंत में असली तस्वीर पर रुके। Overlay पर धुआँ वाली 5 मिलें; Unfold और रोशनी वाली 16 सिर्फ़ main video पर।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (22:16 को install, 27 दिसंबर 2026)
+- **Test:** `PhoneRevealTest`, `FxShaderTest.openingEndsAtThePlainPicture`, `scripts/fx_compare.py opening`
+
+---
+
+## B21 · Slice और Flash के 21 transitions
+- **समूह:** नए transitions (सूची 7.2, 7.3)
+- **कहाँ:** दूसरी clip चुनें → Transitions → Slice या Flash
+- **पहले:** दो clip, रंग अलग-अलग
+- **क़दम:**
+  1. **Slice** tab: Slice zoom, Three slices, Triplet, Slice by slice, Slanted split, Beam, Split flow, Slice flash, Flash slice, Photo frame।
+  2. **Flash** tab: White strobe, Shake & flash, Jitter, Vibration, Snap back, Quick dazzle, Pull down, Clap, Glass cutting, Twist & flash, Pinwheel।
+  3. Duration 1 सेकंड करके दो-तीन दोबारा देखें, फिर export।
+- **दिखना चाहिए:** पहली clip शुरू में पूरी हो और अंत में पूरी तरह हट जाए।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (23:15 को install, 27 दिसंबर 2026)
+- **Test:** `TransitionsTest`, `PhoneRevealTest.joinFrames`, `scripts/fx_compare.py joins`
+
+---
+
+## B22 · AI Cutout पहले से तेज़
+- **समूह:** रफ़्तार
+- **कहाँ:** Clip चुनें → Remove background → Cutout
+- **पहले:** 10 सेकंड की clip जिस पर पहले Cutout न लगाया हो
+- **क़दम:**
+  1. Cutout दबाएँ और पूरा होने तक का समय देखें।
+- **दिखना चाहिए:** इंसान पहले जैसा कटे; समय पहले से कम लगे।
+- **Export:** नहीं
+- **हाल:** phone पर जाँच बाक़ी (23:15 को install, 27 दिसंबर 2026)
+- **Test:** नहीं (AI Cutout emulator पर नहीं चलता)
+
+---
+
+## B23 · Stroke: कटी चीज़ के चारों ओर outline
+- **समूह:** नया option (सूची 9.2)
+- **कहाँ:** Clip या overlay चुनें → Remove background → Cutout; या Custom → नीचे **Stroke**
+- **पहले:** इंसान वाली एक clip, और Custom के लिए कोई चीज़
+- **क़दम:**
+  1. Cutout लगाएँ। नीचे Straight, Solid, Offset, Dotted बारी-बारी चुनें।
+  2. रंग बदलें; रंगों की क़तार के अंत में #hex भी लिखकर देखें।
+  3. **Size** और **Opacity** के ruler खिसकाएँ।
+  4. ▶ दबाकर देखें, फिर Done और export।
+  5. Custom में brush करके **Stroke** दबाएँ और यही दोहराएँ।
+  6. दोबारा खोलकर Stroke में None चुनें।
+- **दिखना चाहिए:** लकीर चीज़ के साथ चले। Solid और Straight सटकर, Offset थोड़ी दूर, Dotted बिंदुओं में। तस्वीर के कटे किनारे पर लकीर न बने। None पर सिर्फ़ outline हटे, cutout रहे।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (23:55 को install, 27 दिसंबर 2026)
+- **Test:** `PhoneStrokeTest`, `scripts/fx_compare.py stroke`
+
+---
+
+## B24 · 16 नए filters
+- **समूह:** नए filters (सूची 8.3)
+- **कहाँ:** Clip या overlay चुनें → Filters
+- **पहले:** चेहरे वाली एक clip
+- **क़दम:**
+  1. All, Red, Warm, Cool, B&W, Vintage, Vivid, Cinematic tab देखें।
+  2. नए लगाएँ: Red, Dark crimson, Cyan red, Red lips, Golden, Sunset, Backlight, Film, Retro print, Matte, Soft olive, Lavender, Teal orange, Moonlight, Noir, Candy।
+  3. Intensity 50% करें।
+  4. Overlay पर भी एक लगाएँ और export करें।
+- **दिखना चाहिए:** हर filter का रंग अलग हो, चेहरा पहचान में रहे। Intensity 0% पर असली तस्वीर दिखे।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (09:27 को install, 28 दिसंबर 2026)
+- **Test:** `PhoneColorTest`, `scripts/fx_compare.py color`
+
+---
+
+## B25 · Adjust में Brilliance, Clarity और HSL
+- **समूह:** नए options (सूची 8.2)
+- **कहाँ:** Clip चुनें → Adjust
+- **पहले:** रंग-बिरंगी एक clip
+- **क़दम:**
+  1. **Brilliance** और **Clarity** को 50 और -50 करके देखें।
+  2. नीचे **HSL** दबाएँ। लाल चुनकर Hue, Saturation और Lightness बदलें।
+  3. नीला चुनकर Saturation -100 करें।
+  4. **Reset** दबाएँ, फिर Adjust tab पर लौटें।
+  5. कुछ बदलाव रखकर export करें।
+- **दिखना चाहिए:** HSL में सिर्फ़ चुना रंग बदले, सफ़ेद-काला-slaty वैसे ही रहें। बदले हुए रंग के नीचे बिंदु दिखे। HSL का Reset Clarity को न छुए। ruler पूरा दिखे।
+- **Export:** हाँ
+- **हाल:** phone पर जाँच बाक़ी (09:27 को install, 28 दिसंबर 2026)
+- **Test:** `PhoneColorTest`, `scripts/fx_compare.py color`
+
+## B26 · हाथ से beat जोड़ना और हटाना
+- **समूह:** Demo video 4, 6, 16, 24, 29
+- **कहाँ:** मुख्य पट्टी → Beats, या गाने की पट्टी चुनकर → Beats
+- **पहले:** एक गाना जुड़ा हो
+- **क़दम:**
+  1. ▶ चलाकर ताल पर **＋ Add beat** दबाते जाएँ।
+  2. Playhead किसी पीले बिंदु पर लाएँ: बटन **− Delete beat** बने, दबाएँ।
+  3. **Auto-generate** बंद-चालू करें, Light → Intense का ruler खिसकाएँ।
+  4. ↺ दबाएँ।
+  5. ✓ करके गाने को खिसकाएँ और बीच से काटें (✂)।
+- **दिखना चाहिए:** जोड़े beat बिंदु बनकर दिखें। Auto बंद हो तो सिर्फ़ हाथ वाले बचें। गाना खिसकाने और काटने पर beat साथ चलें। ↺ से सब पहले जैसा। Project बंद करके खोलने पर भी वही रहें।
+- **Export:** असर नहीं (beat सिर्फ़ काटने में मदद करते हैं)
+- **हाल:** phone पर जाँच बाक़ी
+- **Test:** `HandBeatsTest`, `PhoneProTest.handBeats`
+
+## B27 · Motion blur: Blend, Direction, Times
+- **समूह:** Demo video 21
+- **कहाँ:** Clip चुनें → Motion blur
+- **पहले:** ऐसा video जिसमें कुछ तेज़ चल रहा हो; दो clips हों
+- **क़दम:**
+  1. Blur 50 करें और ▶ चलाएँ (रुके video पर असर अक्सर नहीं दिखता)।
+  2. Blend बढ़ाएँ।
+  3. **More** में Direction: Both, Forward, Back और Times: 1×, 2×, 4×, 6× बदलकर देखें।
+  4. दोनों clips पर अलग मान रखकर पूरा project चलाएँ।
+- **दिखना चाहिए:** हिलती चीज़ अपनी चाल की दिशा में लहराए, पीछे की रुकी चीज़ साफ़ रहे। Blend से असली तस्वीर मिले। Clip बदलने पर screen काली न हो और video न अटके।
+- **Export:** preview जैसा
+- **हाल:** phone पर जाँच बाक़ी; emulator पर preview और export ठीक। **Phone पर clip बदलते समय ज़रूर देखें** (emulator पर वहाँ उसके अपने decoder की दिक़्क़त थी)
+- **Test:** `PhoneColorTest.motionBlur`
+
+## B28 · Text के सारे option नीचे की bar में
+- **समूह:** आपकी बात, 28 दिसंबर
+- **कहाँ:** Timeline पर text की पट्टी दबाएँ
+- **पहले:** कोई text जुड़ा हो
+- **क़दम:**
+  1. Text की पट्टी दबाएँ।
+  2. Font, Style, Color, Animation, Bubble, Effects, Shadow एक-एक करके खोलें और ✓ करें।
+  3. Preview पर text को खींचें, कोने से बड़ा करें।
+  4. Playhead बीच में लाकर ऊपर वाला ✂ दबाएँ।
+  5. Duplicate, फिर Delete दबाएँ।
+- **दिखना चाहिए:** Popup अपने आप न खुले और main clip select न हो; text पर पीला border आए। हर बटन अपना छोटा popup खोले और timeline दिखती रहे। ✂ से text दो टुकड़ों में बँटे। एक clip में कई text हों तो पट्टी दोबारा दबाने पर अगला चुना जाए।
+- **Export:** बदला रूप वही
+- **हाल:** phone पर जाँच बाक़ी
+- **Test:** `PhoneTextTest.textOverOverlay`, `PhoneTextTest.splitText`
+
+## B29 · Collage
+- **समूह:** Demo video 15
+- **कहाँ:** Home → Collage, या मुख्य पट्टी → Collage
+- **पहले:** gallery में 4 video या photo
+- **क़दम:**
+  1. Collage दबाकर 4 चीज़ें चुनें।
+  2. Layout में हर खाँचा देखें।
+  3. Shape में 1:1 और 16:9 चुनें।
+  4. Spacing घटाएँ-बढ़ाएँ, **⇄ Swap** दबाएँ।
+  5. ✓ करके ▶ चलाएँ।
+- **दिखना चाहिए:** सब चीज़ें एक साथ चलें और अपने खाँचे में रहें। सब उतनी देर चलें जितनी सबसे छोटी है। आवाज़ सिर्फ़ पहली की आए। Grid के बाहर की जगह का रंग BG से बदले। ✕ पर project पहले जैसा।
+- **Export:** preview जैसा
+- **हाल:** phone पर जाँच बाक़ी; emulator पर preview और export ठीक
+- **Test:** `PhoneCollageTest`
+
+## B30 · Sound: phone के अपने गाने
+- **समूह:** आपकी भेजी तस्वीर, 28 दिसंबर
+- **कहाँ:** मुख्य पट्टी → Sound
+- **पहले:** phone में कुछ गाने हों
+- **क़दम:**
+  1. Sound खोलें, **मेरे गाने दिखाएँ** दबाकर अनुमति दें।
+  2. खोज में किसी गाने का नाम लिखें।
+  3. गाने पर दबाएँ (सुनें), फिर **Add** दबाएँ।
+  4. Sound effects, Video से और Record tab देखें।
+- **दिखना चाहिए:** लगभग पूरी screen की सूची: ऊपर खोज, फिर tabs, फिर हर गाना अपने समय के साथ, नए सबसे ऊपर। Add करते ही popup बंद हो और गाना timeline पर चुना हुआ मिले। अनुमति न दें तो "Files और Downloads" से चुनना चलता रहे।
+- **Export:** गाना सुनाई दे
+- **हाल:** phone पर है (28 दिसंबर 14:24), आपकी जाँच बाक़ी; emulator पर अनुमति, सूची, सुनना और जोड़ना ठीक
+- **Test:** `PhoneAudioTest.yourMusic`, `PhoneAudioTest.addEffect`
+
+## B31 · Draw: हाथ से बनाना
+- **समूह:** Video "WhatsApp 10.29.37"
+- **कहाँ:** मुख्य पट्टी → Draw
+- **पहले:** कोई भी project
+- **क़दम:**
+  1. Draw खोलकर preview पर उँगली से अपना नाम लिखें।
+  2. हर brush, Pattern और Shapes आज़माएँ; रंग, dropper, color wheel, Size, Opacity बदलें।
+  3. Eraser, ↶, ↷ और 🗑 दबाएँ।
+  4. ✓ Done करके ▶ चलाएँ।
+  5. Drawing चुनकर Animation में Draw on, Draw back, Wipe, Blur wipe, Combo में Draw loop और Duration बदलें।
+  6. **Edit drawing** से कुछ और जोड़ें। Drawing को खिसकाएँ, बड़ा करें, ✂ से काटें, Duplicate करें।
+- **दिखना चाहिए:** उँगली के पास बड़ा दिखाने वाला चौकोर आए और उँगली से दूर रहे। Done के बाद लिखाई उसी क्रम में बनती हुई चले जिसमें लिखी थी। Edit के बाद drawing अपनी जगह और size पर रहे।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (28 दिसंबर 14:24), आपकी जाँच बाक़ी; emulator पर बनाना ठीक, phone और desktop export एक जैसे
+- **Test:** `PhoneDrawTest`
+
+## B32 · Draw: लिखाई के अंदर से video
+- **समूह:** Video "WhatsApp 10.29.37"
+- **कहाँ:** Draw → Video inside
+- **पहले:** कोई भी project
+- **क़दम:**
+  1. Draw में मोटा brush लेकर कुछ लिखें और पूरा frame रंग दें।
+  2. **Video inside** दबाएँ, ✓ करके ▶ चलाएँ।
+- **दिखना चाहिए:** Screen काली हो और सिर्फ़ लिखाई के अंदर video दिखे। लिखाई बनती जाए, video खुलता जाए, आख़िर में पूरा video आ जाए।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (28 दिसंबर 14:24), आपकी जाँच बाक़ी; phone और desktop export एक जैसे
+- **Test:** `PhoneDrawTest.insideAndCancel`
+
+## B33 · Text अपनी पट्टी पर
+- **समूह:** Demo video 8, 15, 17, 19
+- **कहाँ:** Timeline की text वाली पट्टी
+- **पहले:** दो clips वाला project
+- **क़दम:**
+  1. Text जोड़ें, ✓ करें।
+  2. Text का टुकड़ा दबाकर रखें और दूसरी clip तक खिसकाएँ।
+  3. उसके दाएँ और बाएँ किनारे खींचकर लंबाई बदलें।
+  4. Playhead बीच में लाकर ✂ दबाएँ।
+  5. उसी समय पर एक और text जोड़ें, फिर एक को ऊपर या नीचे वाली पट्टी पर खींचें।
+  6. कोई पुराना project खोलें और उसके text पर दबाएँ।
+- **दिखना चाहिए:** Text दो clips के जोड़ पर टूटे बिना चले। एक साथ दो text हों तो अलग-अलग पट्टी पर दिखें। पुराने project के text दबाते ही अलग टुकड़े बनें, दिखना और समय वही रहे।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (28 दिसंबर 14:24), आपकी जाँच बाक़ी
+- **Test:** `PhoneTextTest.ownTrack`, `PhoneTextTest.oldTextMoves`, `PhoneTextTest.wordsAndEnding`
+
+## B34 · Overlay और text का video के अंत से आगे जाना
+- **समूह:** Demo video 7, 14, 17
+- **कहाँ:** Timeline पर overlay या text का दायाँ किनारा
+- **पहले:** main video 5 सेकंड का, एक overlay उससे लंबा
+- **क़दम:**
+  1. Overlay का दायाँ किनारा main video के अंत से आगे तक खींचें।
+  2. ▶ चलाकर अंत तक देखें।
+  3. Overlay को वापस छोटा करें।
+- **दिखना चाहिए:** Main video के पीछे अपने आप काला हिस्सा जुड़े और पूरा video उतना लंबा हो। छोटा करते ही वह हिस्सा हट जाए।
+- **Export:** अंत तक वही
+- **हाल:** phone पर है (28 दिसंबर 14:24), आपकी जाँच बाक़ी
+- **Test:** `PhoneTextTest.overlayPastTheEnd`, `PhoneTextTest.wordsAndEnding`, `ReelAdapterTest.wordsSurviveTheFile`
+
+## B35 · खुलने वाली animation के पीछे background
+- **समूह:** दोबारा जाँच, 28 दिसंबर
+- **कहाँ:** BG, फिर Clip → Animation
+- **पहले:** एक clip
+- **क़दम:**
+  1. BG में कोई रंग चुनें।
+  2. Clip पर Animation में Step by step या Wipe right लगाएँ।
+  3. Export करें। फिर BG में blur और तस्वीर के साथ दोहराएँ।
+- **दिखना चाहिए:** जहाँ clip अभी नहीं खुली वहाँ चुना हुआ background, काला नहीं।
+- **Export:** preview जैसा।
+- **हाल:** phone पर है (28 दिसंबर 14:24), आपकी जाँच बाक़ी
+- **Test:** emulator और desktop export का मिलान
+
+## B36 · रंग या blur वाले background पर export का रुकना
+- **समूह:** दोबारा जाँच, 28 दिसंबर
+- **कहाँ:** BG, फिर Export
+- **पहले:** एक clip
+- **क़दम:**
+  1. BG में कोई रंग चुनें।
+  2. Clip को Transform से छोटा करके एक तरफ़ खिसकाएँ (या Crop करें)।
+  3. Export करें।
+  4. BG में blur चुनकर दोहराएँ।
+- **दिखना चाहिए:** Export पूरा हो, "Video frame processing error" न आए।
+- **Export:** clip के चारों ओर चुना हुआ रंग या blur, preview जैसा
+- **हाल:** phone पर है (28 दिसंबर 14:24), आपकी जाँच बाक़ी
+- **Test:** emulator और desktop export का मिलान
+
+## B37 · Effects, Animation और Transitions में खोज
+- **समूह:** Demo video 11, 14, 19, 23, 25, 27, 29
+- **कहाँ:** तीनों popup में सबसे बाएँ 🔍
+- **पहले:** दो clips वाला project
+- **क़दम:**
+  1. Clip चुनें, Effects खोलें, 🔍 दबाएँ और `quake` लिखें।
+  2. नतीजे पर दबाएँ।
+  3. ✕ से खोज बंद करें।
+  4. Animation में `smoke` और clips के जोड़ पर Transitions में `flash` लिखकर यही दोहराएँ।
+  5. कुछ ऐसा लिखें जो है ही नहीं, जैसे `zzz`।
+- **दिखना चाहिए:** Keyboard खुला रहने पर भी नतीजों की तस्वीर और नाम दिखें। चुनते ही keyboard बंद हो और असर दिखे। अपनी भाषा, English नाम और समूह के नाम, तीनों से मिले। न मिले तो "Nothing found"।
+- **Export:** चुना हुआ असर, preview जैसा
+- **हाल:** phone पर है (28 दिसंबर 15:12), आपकी जाँच बाक़ी
+- **Test:** `PhoneFindTest.findEffect`, `findAnimation`, `findTransition`, `matching`
+
+## B38 · Animation के समूह
+- **समूह:** Demo video 11, 23, 29
+- **कहाँ:** Clip → Animation
+- **पहले:** एक clip
+- **क़दम:**
+  1. ऊपर की पट्टी में Trending, Basic, Spin & shake, Strips, Mask, Smoke, Unfold, Light & glitch पर बारी-बारी दबाएँ।
+  2. किसी एक को लगाकर ✓ करें और Animation दोबारा खोलें।
+  3. यही overlay पर करें।
+- **दिखना चाहिए:** हर समूह में उसी तरह की animations हों, और दोबारा खोलने पर चुनी हुई सामने रहे। Overlay पर भी सारे समूह हों।
+- **Export:** चुनी हुई animation
+- **हाल:** phone पर है (28 दिसंबर 15:12), आपकी जाँच बाक़ी
+- **Test:** `PhoneFindTest.animationGroups`
+
+## B39 · Velocity
+- **समूह:** Demo video 3, 4, 21
+- **कहाँ:** Clip → Speed → Velocity
+- **पहले:** 3 सेकंड से लंबी video clip
+- **क़दम:**
+  1. Flash hit दबाएँ और ▶ चलाएँ।
+  2. दूसरे रूप भी दबाकर देखें।
+  3. ✓ करें और timeline पर बैंगनी टुकड़े देखें।
+  4. एक टुकड़े को खिसकाएँ या हटाएँ।
+  5. Speed दोबारा खोलकर Reset दबाएँ।
+- **दिखना चाहिए:** Video तेज़ होकर अचानक धीमा हो, और उसी पल चमक या zoom का झटका आए। Popup में पीली रेखाएँ झटकों की जगह दिखाएँ। Reset पर speed और झटके दोनों हटें; जो टुकड़ा आपने ख़ुद खिसकाया वह रहे।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (28 दिसंबर 15:12), आपकी जाँच बाक़ी
+- **Test:** `PhoneFindTest.velocityModel`, `velocityPopup`; emulator और desktop export का मिलान
+
+## B40 · Speed का बड़ा Curve ग्राफ़
+- **समूह:** आपकी 28 दिसंबर की तस्वीर, demo video 4
+- **कहाँ:** Clip → Speed → Curve
+- **पहले:** एक video clip
+- **क़दम:**
+  1. कोई बिंदु पकड़कर ऊपर और नीचे खींचें।
+  2. बीच की ख़ाली जगह दबाएँ।
+  3. बीच का बिंदु चुनकर Remove दबाएँ।
+  4. ＋ Add point दबाएँ।
+  5. Normal पर लौटें।
+- **दिखना चाहिए:** ग्राफ़ पर 10x, 1x, 0.1x की रेखाएँ, पकड़े बिंदु की खड़ी सफ़ेद रेखा, ऊपर उसकी speed और "पहले → अब" की लंबाई। Add point नीली रेखा (playhead) पर बिंदु जोड़े। Normal पर popup फिर छोटा हो।
+- **Export:** वही speed
+- **हाल:** phone पर है (28 दिसंबर 15:12), आपकी जाँच बाक़ी
+- **Test:** `PhoneFindTest.curveGraph`
+
+## B41 · Smooth: Off / Faster / Better quality
+- **समूह:** आपकी 28 दिसंबर की तस्वीर, demo video 4, 21
+- **कहाँ:** Clip → Speed
+- **पहले:** चलती चीज़ वाली video clip
+- **क़दम:**
+  1. Speed 0.5x करें।
+  2. Faster दबाएँ, बनने दें और चलाकर देखें।
+  3. Better quality दबाएँ और फ़र्क़ देखें।
+  4. Off दबाएँ।
+- **दिखना चाहिए:** Faster जल्दी बने, पर तेज़ हरकत पर हल्की परछाईं आ सकती है। Better quality में ज़्यादा समय लगे और हरकत साफ़ रहे। Off पर असली clip लौटे। 1x या उससे तेज़ clip पर पहले धीमी करने का संदेश आए।
+- **Export:** चुनी हुई quality
+- **हाल:** phone पर है (28 दिसंबर 15:12), आपकी जाँच बाक़ी
+- **Test:** `PhoneSoundTest.speed`; emulator पर दोनों से file बनाकर देखी
+
+## B42 · ✕ और Done की पक्की जगह
+- **समूह:** पूरे app का नियम, 28 दिसंबर
+- **कहाँ:** हर popup, पूरा परदा और dialog
+- **पहले:** दो clips, एक overlay, एक text
+- **क़दम:**
+  1. Timeline से Speed, Filters, Effects, Animation, Text, Captions, BG, Beats जैसे popup खोलें।
+  2. Sound, Sticker, Crop और Remove background खोलें।
+  3. Project हटाने, नाम बदलने या "बदलाव सहेजें?" वाला dialog खोलें।
+  4. Reverse या Smooth लगाकर चलते काम की screen देखें।
+- **दिखना चाहिए:** क़दम 1: ✕ ऊपर बाएँ, Done ऊपर दाएँ। क़दम 2: दोनों सबसे नीचे। क़दम 3 और 4: ✕ का icon नहीं, नाम वाले बटन (Cancel आदि) नीचे दाएँ।
+- **Export:** असर नहीं
+- **हाल:** phone पर है (28 दिसंबर 16:13), आपकी जाँच बाक़ी
+- **Test:** `PhoneMiniTest.closeAndDoneStayPut`, `DialogRuleTest`
+
+## B43 · 35 नए effects
+- **समूह:** Demo video 5, 8, 14, 19, 25, 29
+- **कहाँ:** Effects → Cut & zoom, Decor, Frames & 3D
+- **पहले:** एक video clip
+- **क़दम:**
+  1. नीचे की पट्टी से Effects खोलें और तीनों नए समूह देखें।
+  2. Butterflies लगाएँ और ▶ चलाएँ। फिर popup में दूसरे effects दबाकर देखें।
+  3. Music player, CD playback, 3D wall और Water reflection देखें।
+  4. Cinematic में Heat imprint, Astral, Technicolor, Sunset; Light में Reflected light, Figure glare; Film & noise में Silent film; B&W में Chalky sketch देखें।
+  5. Speed / Intensity कम करके देखें।
+  6. दो effects एक साथ लगाकर export करें।
+- **दिखना चाहिए:** बड़े popup में tiles grid में दिखें। चुनते ही popup छोटा हो और timeline पर बैंगनी टुकड़ा बने। हर effect चलता हुआ दिखे।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (28 दिसंबर 16:13), आपकी जाँच बाक़ी
+- **Test:** `PhoneFxTest.extraShelves`, `FxShaderTest`, `scripts/fx_extra_compare.py`
+
+## B44 · 21 नई animations
+- **समूह:** Demo video 11, 19, 21, 23, 29
+- **कहाँ:** Clip → Animation → Mask, Smoke, Unfold, Light & glitch
+- **पहले:** एक clip
+- **क़दम:**
+  1. In में Heart petals लगाएँ और ▶ चलाएँ।
+  2. Smoke में Curse lifted, Smoke develop, Smoke diffuse, Sakura memory देखें।
+  3. Unfold में Zoom flip, Fold, Dimension, Bouncy unfold देखें।
+  4. Out में Light & glitch से Pale out या Lights dim लगाएँ, In वाली भी रहने दें।
+  5. Duration बदलें और export करें।
+- **दिखना चाहिए:** हर animation अंत में बिल्कुल असली तस्वीर पर रुके। In और Out दोनों साथ चलें।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (28 दिसंबर 17:08), आपकी जाँच बाक़ी
+- **Test:** `PhoneFindTest.newLooks`, `FxShaderTest.openingEndsAtThePlainPicture`, `scripts/fx_extra_compare.py`
+
+## B45 · 6 नए transitions
+- **समूह:** Demo video 27
+- **कहाँ:** दो clips के बीच का निशान → Transitions → Slice, Flash
+- **पहले:** दो clips
+- **क़दम:**
+  1. Slice में Shot लगाएँ और चलाएँ।
+  2. Flash में Heatwave flash, Blurry shock, Dazzle blur, Blur focus, Matte snapshot देखें।
+  3. Duration बदलें और export करें।
+- **दिखना चाहिए:** कट से पहले और बाद में असर एक ही लहर की तरह चले, बीच में झटका न लगे।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (28 दिसंबर 17:08), आपकी जाँच बाक़ी
+- **Test:** `FxShaderTest.blurJoins`, `PhoneFindTest.newLooks`
+
+## B46 · 9 नए filters और Filters में खोज
+- **समूह:** Demo video 25
+- **कहाँ:** Clip → Filters
+- **पहले:** एक clip
+- **क़दम:**
+  1. 🔍 दबाकर `ren` लिखें और Renoir लगाएँ।
+  2. Warm में Golden night, Cool में Blue sky और Night light, Vintage में Burnt coffee, Vivid में Neon fire, Glam, Light boost देखें।
+  3. Intensity कम करके देखें और export करें।
+- **दिखना चाहिए:** नाम से filter मिले और तुरंत लगे।
+- **Export:** phone और desktop दोनों preview जैसे
+- **हाल:** phone पर है (28 दिसंबर 17:08), आपकी जाँच बाक़ी
+- **Test:** `PhoneColorTest`, `PhoneFindTest.newLooks`
+
+## B47 · Desktop export के सही रंग
+- **समूह:** दोबारा जाँच, 28 दिसंबर
+- **कहाँ:** Desktop app का export
+- **पहले:** एक JPEG photo और एक phone से बना video, दोनों project में
+- **क़दम:**
+  1. बिना कुछ बदले export करें और असली photo से मिलाएँ।
+  2. गाढ़ा filter (Neon fire या Crimson) लगाकर export करें और preview से मिलाएँ।
+  3. BG में तस्वीर लगाकर export करें और किसी दूसरे player में खोलें।
+- **दिखना चाहिए:** Export न गहरा हो, न रंग खिसके। Background में तस्वीर हो तब भी हर player में रंग सही रहें।
+- **Export:** preview जैसा
+- **हाल:** तैयार (phone पर install की ज़रूरत नहीं)
+- **Test:** `scripts/colour_check.py`
+
+## B48 · Overlay पर सारी animations और पीछे background
+- **समूह:** Templates की तैयारी, 28 दिसंबर
+- **कहाँ:** Overlay → Animation; BG
+- **पहले:** एक clip, उस पर photo, video और sticker के overlay
+- **क़दम:**
+  1. Photo overlay पर Unfold → Fold, video overlay पर Mask → Heart petals, sticker पर Unfold → Floppy लगाएँ।
+  2. किसी एक की Background remove करके भी animation देखें।
+  3. BG में रंग चुनें और main clip पर Unfold → Cube open लगाएँ।
+  4. ▶ चलाएँ, फिर export करें।
+- **दिखना चाहिए:** Animation overlay के अपने आकार में चले, आसपास ख़ाली जगह साफ़ रहे। Main clip के पीछे चुना हुआ रंग दिखे, काला नहीं।
+- **Export:** preview जैसा
+- **हाल:** phone में है, जाँच बाक़ी
+- **Test:** `PhoneFindTest.overlayAnimations`, `FxShaderTest.openingEndsAtThePlainPicture`, `scripts/fx_extra_compare.py`
+
+## B49 · Trending edits (12 तैयार रूप)
+- **समूह:** Templates, 28 दिसंबर
+- **कहाँ:** Home → 🔥 Trending edits
+- **पहले:** Phone में 3–4 फ़ोटो (एक चौड़ी, बाक़ी खड़ी) और 2 वीडियो
+- **क़दम:**
+  1. Trending edits खोलें। हर card चलता हुआ दिखे।
+  2. Shards दबाएँ, 3 फ़ोटो चुनें। Editor खुलने दें, ▶ चलाएँ।
+  3. यही Diagonal split, Cinematic bars, Photo strips, Sky bands, Blocks, Double exposure और Bride beat पर करें।
+  4. Beat flash, Velocity, Golden glow और Black bars में एक वीडियो भी चुनें।
+  5. Editor में Undo दबाएँ, फिर Redo।
+  6. Cinematic bars में लिखे शब्द को दबाकर अपना नाम लिखें। एक टुकड़े (overlay) को चुनकर हटाएँ।
+  7. दो रूप export करें।
+  8. एक साधारण project में सिर्फ़ फ़ोटो डालकर ▶ चलाएँ।
+- **दिखना चाहिए:** अगली तस्वीर टुकड़ों में आए और कट पर ज़रा भी न कूदे, चौड़ी फ़ोटो में भी। Undo पर सादी तस्वीरें, Redo पर सजा रूप। शब्द टुकड़ों के ऊपर दिखे। फ़ोटो बदलते पल काली झलक या 🎬 न आए।
+- **Export:** preview जैसा
+- **हाल:** phone में है, जाँच बाक़ी
+- **Test:** `PhoneLooksTest`, `ReelAdapterTest.looksSurviveRoundTrip`
+
+## B50 · Desktop export में समय न खिसके
+- **समूह:** Export, 28 दिसंबर
+- **कहाँ:** Desktop app → Export
+- **पहले:** 15 या ज़्यादा छोटी clips, साथ में गाना या voiceover
+- **क़दम:**
+  1. Export करें।
+  2. Video के आख़िरी हिस्से में कट, effect और आवाज़ का मेल देखें।
+  3. Overlay पर Mask और Animation → Unfold साथ लगाकर भी export करें।
+- **दिखना चाहिए:** आख़िर तक कट और आवाज़ उसी पल पर हों जहाँ preview में हैं। Mask + animation वाला export बिना रुके बने।
+- **Export:** यही जाँच है
+- **हाल:** चालू है (desktop का exporter सीधे बदला है)
+- **Test:** हाथ से: phone और desktop export के 52 पल मिलाए
 
 ---
 

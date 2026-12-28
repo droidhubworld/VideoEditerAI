@@ -11,7 +11,7 @@ object Compound {
         val s = ExportSettings.parse(t.export)
         return t.copy(clips = range.map { t.clips[it] }.mapIndexed { i, c -> if (i == 0) c.copy(transition = "") else c },
             overlays = t.overlays.filter { within(it, from, seconds) }.map { it.copy(start = it.start - from) },
-            captions = emptyList(), voices = emptyList(), music = null, markers = emptyList(), markerNames = emptyMap(), hiddenRows = "",
+            captions = emptyList(), words = emptyList(), voices = emptyList(), music = null, markers = emptyList(), markerNames = emptyMap(), hiddenRows = "",
             export = s.copy(watermark = false, kind = "mp4", codec = "h264", audio = true, gpu = false).encode())
     }
     private fun within(o: Overlay, from: Double, seconds: Double) = o.start >= from - .05 && o.start + o.duration <= from + seconds + .05

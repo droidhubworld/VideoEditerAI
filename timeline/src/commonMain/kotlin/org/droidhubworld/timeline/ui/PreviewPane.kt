@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.RenderEffect
 import org.droidhubworld.timeline.preview.bodyEffect
 import org.droidhubworld.timeline.preview.fxEffect
+import org.droidhubworld.timeline.preview.passEffect
 import org.droidhubworld.timeline.model.Cutout
 import org.droidhubworld.timeline.model.ExportSettings
 import org.droidhubworld.timeline.preview.keyedCopy
@@ -63,14 +64,14 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
     LaunchedEffect(i, playing, sc) { if (sc != null) org.droidhubworld.timeline.debug.EditorLog.clipShown(i, sc, time, playing) }
     // Tasveer wali clip: har pal wahi tasveer. Samay badalne se har 0.1s par dobara decode hota tha (bada PNG) aur chalte waqt kabhi dikhta hi nahi tha.
     val photo = sc?.source?.substringAfterLast('.')?.lowercase() in PHOTO_TYPES
-    val playClips = if (hasNativePlayer) timeline.clips.map { PlayClip(host.resolve(timeline, it.source), it.start, it.speed, it.duration, if (muted) 0.0 else it.volume, it.fadeIn, it.fadeOut, it.sound, it.curve) } else emptyList()
+    val playClips = if (hasNativePlayer) timeline.clips.map { PlayClip(host.resolve(timeline, it.source), it.start, it.speed, it.duration, if (muted) 0.0 else it.volume, it.fadeIn, it.fadeOut, it.sound, it.curve, it.chroma.isNotEmpty() || MotionBlur.of(it.adjust) != null) } else emptyList()
     val native = playClips.getOrNull(i)?.isVideo() == true
     // chalte waqt (`live`) har pal ka thumbnail na mangao: scene ki shuruaat wala kaafi hai
     val still = rememberFrame(host, sc?.takeIf { !native }?.let { host.resolve(timeline, it.source) }, sc?.let { TimelineModel.sourceTime(it, if (live != null || photo) 0.0 else local) } ?: 0.0, full = true)
     val frame = live ?: still
-    val cut = sc?.chroma == Cutout.MODE
+    val cut = Cutout.on(sc?.chroma)
     val body = Effects.body(sc?.motion.orEmpty())
-    val clipPath = sc?.takeIf { cut || body > 0 }?.let { host.resolve(timeline, it.source) }
+    val clipPath = sc?.takeIf { cut || body > 0 }?.let { c -> host.resolve(timeline, c.source)?.let { Cutout.source(it, c.chroma) } }
     val person = rememberMatte(host, clipPath, sc?.let { TimelineModel.sourceTime(it, if (live != null) 0.0 else local) } ?: 0.0, cut || body > 0)
     val cutMatte = person.takeIf { cut }
     // transition ke liye pichhli aur abhi wali clip ka aakhri frame (cut se pehle hi taiyar)
@@ -83,6 +84,11 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
     }
     // aur agli clip ka pehla frame: transition uske shuru hone se pehle chalta hai
     val after = timeline.clips.getOrNull(i + 1)
+    // agli clip photo ho to uski tasveer (aur mask ki naap wali chhoti) abhi se taiyar: warna kataav par ek jhalak kaali aati thi
+    LaunchedEffect(after?.source, after?.start, PreviewQuality.width) {
+        val path = after?.takeIf { it.source.substringAfterLast('.').lowercase() in PHOTO_TYPES }?.let { host.resolve(timeline, it.source) } ?: return@LaunchedEffect
+        for (full in listOf(true, false)) preloadFrame(host, path, TimelineModel.sourceTime(after, 0.0), full)
+    }
     val leave = Transitions.seconds(timeline.clips, i + 1); val lead = Transitions.sides(timeline.clips, i + 1).first
     val coming = key(i + 1) { after?.takeIf { lead > 0 }?.let { c -> rememberFrame(host, host.resolve(timeline, c.source), TimelineModel.sourceTime(c, 0.0), exact = true) } }
     // is clip ka aakhri hissa: yahi clip upar se hat rahi hai
@@ -109,7 +115,9 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
         BoxWithConstraints(Modifier.aspectRatio(ratio).then(if (shot == null) Modifier else Modifier.drawWithContent { shot.record { this@drawWithContent.drawContent() }; drawLayer(shot) }).clipToBounds().background(back?.color?.let { Color(0xFF000000 or it.drop(1).toLong(16)) } ?: Color.Black), contentAlignment = Alignment.Center) {
             // Effects ki patti: bahar sab par (`all`), andar sirf main video par
             FxStack(FxTrack.live(timeline.fx, time, true), time) {
-            FxStack(FxTrack.live(timeline.fx, time, false), time) {
+            // dhundhla transition: jaati clip ke ant me aur aati clip ke shuru me, poori main tasveer par
+            val joining = if (leaving != null) Transitions.fx(after!!.transition, ((lead - (sc!!.duration - local)) / leave).toFloat(), after.ease) else if (sc != null && changing && length > 0) Transitions.fx(sc.transition, ((done + local) / length).toFloat(), sc.ease) else null
+            FxStack(FxTrack.live(timeline.fx, time, false), time, joining) {
             back?.let { BackgroundLayer(host, timeline, it) }
             if (back?.blur != null) {
                 // peechhe wahi clip dhundhla: video ho to chalta hua (native player), warna ek frame
@@ -130,14 +138,16 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
             // ruke hue clip ke bilkul shuru par harkat na lagayein (warna parda khali dikhe)
             Framed(sc?.let { Follow.panned(it, local, shape, ratio, 1f) }, sc?.let { Keys.pose(it.animIn, it.animOut, it.keys, local, it.duration, moving = playing || local > 0.001, animSeconds = it.animSeconds) } ?: AnimPose(), shape, rememberLut(host, sc?.lut.orEmpty()), time,
                 sc?.let { Effects.camera(it.motion, local / it.duration, local, punch = playing, strength = it.strength) } ?: Triple(1.0, .5, .5),
+                sc?.takeIf { playing || local > 0.001 }?.let { Reveal.at(it.animIn, it.animOut, local, it.duration, it.animSeconds) } ?: emptyList(),
+                sc?.takeIf { playing || local > 0.001 }?.let { ShaderAnim.at(it.animIn, it.animOut, (local * 30).toInt() / 30.0, it.duration, it.animSeconds) },
                 Effects.kind(sc?.motion.orEmpty()).takeIf { it > 0 }?.let { kind -> val tick = (local * 15).toInt() / 15f; { w: Float, h: Float -> fxEffect(kind, tick, w, h, sc!!.strength.toFloat()) } }) {
             // parat hamesha rahe (effect ho ya na ho), warna native player naya ban jata hai
             Box(Modifier.fillMaxSize().graphicsLayer {
                 renderEffect = if (body > 0 && person != null) bodyEffect(body, (local * 15).toInt() / 15f, size.width, size.height, sc!!.strength.toFloat(), person) else null
             }, contentAlignment = Alignment.Center) {
             if (hasNativePlayer) NativePlayer(playClips, timeline.music.takeIf { !muted }, time, playing, onTime, onEnd, Modifier.fillMaxSize(), sc?.let { Effects.color(Filters.look(it), it.motion, local, it.strength) },
-                if (muted) emptyList() else timeline.voices.filter { !it.muted }.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }, sc?.let { ChromaKey.parse(it.chroma) }, matte)
-            if (!native) frame?.let { keyedImage(it, sc?.chroma) }?.let { image -> matte?.let { m -> remember(image, m) { cutImage(image, m) } } ?: image }?.let { Image(it, null, Modifier.fillMaxSize().keyed(sc?.chroma), contentScale = ContentScale.Crop, colorFilter = sc?.let { colorOf(Effects.color(Filters.look(it), it.motion, local, it.strength)) }) } ?: run { if (timeline.clips.isNotEmpty()) Text("🎬", fontSize = 34.sp) }   // khali project me editor apna sandesh dikhata hai
+                if (muted) emptyList() else timeline.voices.filter { !it.muted }.mapNotNull { v -> host.resolve(timeline, v.source)?.let { v.copy(source = it) } }, sc?.let { ChromaKey.parse(it.chroma) }, matte, Cutout.stroke(sc?.chroma)?.rgb ?: 0, sc?.takeIf { !Cutout.isPhoto(it.source) }?.let { MotionBlur.of(it.adjust) })
+            if (!native) frame?.let { keyedImage(it, sc?.chroma) }?.let { image -> matte?.let { m -> remember(image, m) { cutImage(image, m, Cutout.stroke(sc?.chroma)?.rgb) } } ?: image }?.let { Image(it, null, Modifier.fillMaxSize().keyed(sc?.chroma), contentScale = ContentScale.Crop, colorFilter = sc?.let { colorOf(Effects.color(Filters.look(it), it.motion, local, it.strength)) }) } ?: run { if (timeline.clips.isNotEmpty()) Text("🎬", fontSize = 34.sp) }   // khali project me editor apna sandesh dikhata hai
             }
             }
             }
@@ -152,10 +162,15 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
                 Shade(pose)
             }
             }
-            sc?.let { TextCard(it.texts, timeline.format, local, it.duration, animate = playing, modifier = Modifier.fillMaxSize()) }
-            OverlayLayer(host, timeline, time, if (playing) -1 else selectedOverlay, onPickOverlay,
+            /** Text overlay ke upar (`TextRich.onTop`) ya neeche. */
+            val written: @Composable (Boolean) -> Unit = { top -> sc?.let { c -> TextCard(c.texts.filter { TextRich.onTop(it.look) == top }, timeline.format, local, c.duration, animate = playing, modifier = Modifier.fillMaxSize()) }
+                timeline.words.forEachIndexed { k, w -> if (w.shows(time) && TextRich.onTop(w.item.look) == top) key("word$k") { TextCard(listOf(w.item), timeline.format, time - w.start, w.duration, animate = playing, modifier = Modifier.fillMaxSize()) } } }
+            written(false)
+            // bilkul ant par bhi aakhri frame wale overlay dikhein (main clip ka bhi aakhri frame hi dikhta hai)
+            OverlayLayer(host, timeline, minOf(time, maxOf(0.0, timeline.totalSeconds - .02)), if (playing) -1 else selectedOverlay, onPickOverlay,
                 // OFF wali tasveer khiskao to uske chhupe badlav na khoyen
                 onChangeOverlay?.let { change -> { k, o -> change(k, if (o.off) project.overlays[k].copy(x = o.x, y = o.y, width = o.width, place = o.place) else o) } }, Modifier.fillMaxSize(), playing)
+            written(true)
             }
             if (timeline.captionStyle.isNotEmpty()) Captions.style(timeline.captionStyle).let { CaptionLayer(Captions.frame(timeline.captions, it, time), it, Modifier.fillMaxSize()) }
         }
@@ -190,7 +205,7 @@ private fun Shade(pose: TransitionPose) {
  * kaat dete hain, isliye harkat ke saath hon to zoom ka bahar wala hissa kho jata hai (kaali patti).
  */
 @Composable
-private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = null, lut: org.droidhubworld.timeline.model.Lut? = null, time: Double = 0.0, camera: Triple<Double, Double, Double> = Triple(1.0, .5, .5), fx: ((Float, Float) -> RenderEffect?)? = null, content: @Composable BoxScope.() -> Unit) {
+private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = null, lut: org.droidhubworld.timeline.model.Lut? = null, time: Double = 0.0, camera: Triple<Double, Double, Double> = Triple(1.0, .5, .5), reveal: List<Pair<String, Float>> = emptyList(), opening: FxPass? = null, fx: ((Float, Float) -> RenderEffect?)? = null, content: @Composable BoxScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         val rotate = clip?.rotate ?: 0
         val place = remember(clip?.place) { Place.parse(clip?.place.orEmpty()) }
@@ -202,22 +217,23 @@ private fun Framed(clip: Clip?, pose: AnimPose = AnimPose(), shape: Float? = nul
         val (spareX, spareY) = Framing.spare(w.value, h.value, bw, bh, rotate + place.turn, zoom)
         val moveX = (0.5f - (clip?.panX ?: 0.5).toFloat()) * spareX + place.x.toFloat() * w.value
         val moveY = (0.5f - (clip?.panY ?: 0.5).toFloat()) * spareY + place.y.toFloat() * h.value
-        fun v(id: String) = (clip?.adjust?.get(id) ?: 0.0).toFloat()
+        val lit = remember(clip?.adjust) { Adjust.lit(clip?.adjust.orEmpty()) }; val hsl = remember(clip?.adjust) { clip?.adjust?.let(Hsl::lut) }
+        fun v(id: String) = (lit[id] ?: 0.0).toFloat()
         // daane har frame naye (12 baar second me), par ruke hue video me sthir
         val extra = Detail.of(::v)
         val seed = if (extra.grain > 0f) (time * 12).toInt() % 997 / 1f else 0f
         val table = remember(clip?.grade) { clip?.grade?.takeIf { it.isNotEmpty() }?.let { Grade.parse(it).table(256) } }
         val unit = with(LocalDensity.current) { minOf(w, h).toPx() } / 1080f
-        val colors = remember(table, lut) { val base = table?.let { gradeEffect(it, null) }; lut?.let { lutEffect(it, base) } ?: base }
+        val colors = remember(table, lut, hsl) { val base = table?.let { gradeEffect(it, null) }.let { b -> hsl?.let { lutEffect(it, b) } ?: b }; lut?.let { lutEffect(it, base) } ?: base }
         val detail = remember(extra, seed, unit, colors) { detailEffect(extra, unit, seed, colors) ?: colors }
         val set = Modifier.graphicsLayer {
             scaleX = if (place.flipX) -zoom else zoom; scaleY = if (place.flipY) -zoom else zoom
             translationX = moveX.dp.toPx(); translationY = moveY.dp.toPx()
             rotationZ = place.spin(rotate).toFloat()
         }
-        Box(Modifier.fillMaxSize().graphicsLayer {
+        Box(Modifier.fillMaxSize().then(if (reveal.isEmpty()) Modifier else Modifier.reveal { reveal }).graphicsLayer { renderEffect = opening?.let { passEffect(it, size.width, size.height) } }.graphicsLayer {
             val pixels = fx?.invoke(size.width, size.height)   // pixel effect chuna ho to wahi (detail uske saath nahi)
-            renderEffect = if (pixels == null) detail else { val base = table?.let { gradeEffect(it, pixels) } ?: pixels; lut?.let { lutEffect(it, base) } ?: base }
+            renderEffect = if (pixels == null) detail else { val base = (table?.let { gradeEffect(it, pixels) } ?: pixels).let { b -> hsl?.let { lutEffect(it, b) } ?: b }; lut?.let { lutEffect(it, base) } ?: base }
             alpha = (clip?.opacity ?: 1.0).toFloat() * pose.alpha
         }.graphicsLayer {
             // pehle camera (Effects), phir uske upar animation / keyframe
