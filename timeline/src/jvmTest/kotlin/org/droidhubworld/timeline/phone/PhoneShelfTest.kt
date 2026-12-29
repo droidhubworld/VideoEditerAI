@@ -31,7 +31,7 @@ class PhoneShelfTest {
     /** Popup se laut kar patti wahin; usi clip par kaam karte hue bhi. */
     @Test fun staysPut() = desk(t, w = 390, h = 844) {
         click(320f, mainY); tool("Duplicate"); check("copy bani", now.clips.size == 3, now.clips.size); check("patti wahin", !first())
-        wheel(200f, 808f, -60f); val at = place("Opacity", last = true)!!.center.x; tool("Opacity"); wait(300); check("popup khula", shows("Apply to all")); click(26f, near("Apply to all", -1f)); wait(500)
+        wheel(200f, 808f, -60f); val at = place("Opacity", last = true)!!.center.x; tool("Opacity"); wait(300); check("popup khula", shows("25%")); click(26f, near("Done")); wait(500)
         check("popup ke baad wahin", place("Opacity", last = true)?.center?.x?.let { kotlin.math.abs(it - at) < 2 } == true, "$at ${place("Opacity", last = true)?.center?.x}")
     }
     @Test fun photo() = desk(Timeline(clips = listOf(Clip("/v/pic.jpg", duration = 5.0))), w = 390, h = 844) {

@@ -67,6 +67,9 @@ internal class FakeHost : TimelineHost {
         for (i in 0..5) c.drawRect(org.jetbrains.skia.Rect.makeXYWH(i * 58f, 60f + i % 3 * 18, 40f, 90f), Paint().apply { color = listOf(0xAAB03A3A, 0xAA3A6FB0, 0xAAB0963A)[i % 3].toInt() })
         s.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG)!!.bytes
     }
+    /** "Phone se" dabane par milne wali clips; null = ye host picker nahi deta. */
+    var fromPhone: List<Clip>? = null
+    override suspend fun pickClips(timeline: Timeline) = fromPhone
     /** Preview ke liye maange gaye poore frame. */
     val asked = mutableListOf<String>()
     override suspend fun previewFrame(path: String, seconds: Double): ByteArray { asked += path; return frame(path, seconds) }
@@ -79,6 +82,7 @@ internal class FakeHost : TimelineHost {
     override suspend fun readText(path: String) = drawings[path]?.decodeToString() ?: "1\n00:00:00,500 --> 00:00:02,000\nनमस्ते दोस्तों, स्वागत है\n\n2\n00:00:02,200 --> 00:00:04,000\nआज हम चलेंगे बिहार\n\n3\n00:59:00,000 --> 00:59:10,000\nbahut door\n"
     override suspend fun recordings() = folder
     override fun blankPicture() = "/p/input/draw/${Ending.FILE}"
+    override fun colorPicture(hex: String, format: String) = "/p/input/draw/" + ColorClip.file(hex, format)
     /** Draw tool ki files. */
     val drawings = mutableMapOf<String, ByteArray>()
     override suspend fun saveDrawing(name: String, picture: ByteArray, map: ByteArray, notes: String): String { val path = "/p/input/draw/$name"; drawings[path] = picture; drawings[Drawing.map(path)] = map; drawings[Drawing.notes(path)] = notes.encodeToByteArray(); return path }
@@ -120,6 +124,8 @@ internal class FakeHost : TimelineHost {
 internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     val host = FakeHost(); val did = mutableListOf<String>()
     var history by mutableStateOf(History(t))
+    /** Editor ne kitni baar badlav bheja (khali badlav bhi). */
+    var edits = 0; private set
     val now get() = history.present
     private val fails = mutableListOf<String>()
     init { with(DeskLayout) { reset(); safe = false; frames = true }; DeskSystem.os = os; DeskSystem.version = "1.0.0" }
@@ -130,7 +136,7 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         history.dirty
         CompositionLocalProvider(LocalEditorLabels provides EditorLabels()) {
             // tang naap = phone: wahan desktop ka project nahi, upar ke button seedhe editor ko milte hain
-            if (w < 600) TimelineEditor(history, { history = it }, host, { did += "export" }, onBack = note("back"), onSave = note("save"), onNew = note("new"), autoSave = true, onAutoSave = {})
+            if (w < 600) TimelineEditor(history, { edits++; history = it }, host, { did += "export" }, onBack = note("back"), onSave = note("save"), onNew = note("new"), autoSave = true, onAutoSave = {})
             else TimelineEditor(history, { history = it }, host, { did += "export" }, project = DesktopProject("Diwali", note("save"), note("back"), note("new"), true, {}, note("open"), note("saveAs"), note("quit"),
                 listOf("Holi" to note("recent Holi"), "Chhath Puja" to note("recent Chhath")), note("autocut"), note("best")))
         }
@@ -148,6 +154,8 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     }
     fun move(x: Float, y: Float) { event(PointerEventType.Move, x, y); settle(4) }
     fun click(x: Float, y: Float, right: Boolean = false, ctrl: Boolean = false) { move(x, y); event(PointerEventType.Press, x, y, true, right, ctrl); event(PointerEventType.Release, x, y, false, right, ctrl); settle() }
+    /** Der tak dabana. */
+    fun hold(x: Float, y: Float) { move(x, y); event(PointerEventType.Press, x, y, true); wait(900); event(PointerEventType.Release, x, y); settle() }
     fun twice(x: Float, y: Float) { move(x, y); repeat(2) { event(PointerEventType.Press, x, y, true); event(PointerEventType.Release, x, y) }; settle() }
     /** (x, y) se (toX, toY) tak; `shot` = beech raaste ki tasveer. */
     fun drag(x: Float, y: Float, toX: Float, toY: Float, shot: String? = null) {
@@ -171,11 +179,15 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     }
     /** Popup ki khisakti qataar se dabba: na dikhe to qataar aage khiskao. */
     fun tile(name: String) {
-        fun at() = place(name, last = true)?.takeIf { it.center.x in 12f..scene.constraints.maxWidth - 12f }
-        for (k in 0..14) { if (at() != null) break; wheel(200f, near("Done", 115f), 16f) }
+        fun at() = place(name, last = true)?.takeIf { it.center.x in 12f..scene.constraints.maxWidth - 12f && it.center.y < scene.constraints.maxHeight - 38f && it.height > 6f }
+        // qataar (baayen-daayen) lambe kadam se, khadi grid chhote kadam se
+        val grid = popupTop()?.let { scene.constraints.maxHeight - it > 300f } == true
+        for (k in 0..14) { if (at() != null) break; if (grid) wheel(200f, near("Done", 115f), 0f, 2f) else wheel(200f, near("Done", 115f), 16f) }
         val r = at() ?: error("'$name' qataar me nahi"); click(r.center.x, r.center.y - 30)
     }
     /** Chhote popup ka ruler `by` ank aage: dabane par utna hi khiskata hai (7 dp = 1). `one` = popup me ek hi maan (upar naam ki qataar nahi). */
+    /** Adjust ka slider: `name` wale icon / chip ke neeche `v` par chhuo. */
+    fun slide(name: String, v: Int, low: Int = -100, top: Int = 100) { val r = place(name)!!; click(25f + (scene.constraints.maxWidth - 50f) * (v - low) / (top - low), r.bottom + if (r.height < 14f) 36f else 40f) }
     fun ruler(by: Int, one: Boolean = false) {
         var left = by; val y = near("Done", if (one) 68f else 90f)
         while (left != 0) { val k = left.coerceIn(-25, 25); click(195f + k * 7f, y); left -= k }
@@ -215,6 +227,9 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         return scene.semanticsOwners.toList().firstNotNullOf { walk(it.unmergedRootSemanticsNode) }.positionInRoot.y + 25f
     }
     fun shows(text: String) = place(text) != null
+    /** Yahi likha kitni jagah hai. */
+    fun count(text: String): Int { fun walk(n: SemanticsNode): Int = n.children.sumOf(::walk) + if (n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true) 1 else 0
+        return scene.semanticsOwners.toList().sumOf { walk(it.unmergedRootSemanticsNode) } }
     /** Likhe hue naam par dabao; aadi patti me chhupa ho to pehle khiskao. */
     fun tap(text: String, last: Boolean = false) {
         var at = place(text, last) ?: error("'$text' screen par nahi")
@@ -246,7 +261,7 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
 }
 
 /** Editor kholo, kaam karo, band karke galtiyan batao. */
-internal fun desk(t: Timeline, os: DeskOs = DeskOs.WINDOWS, w: Int = 1280, h: Int = 800, body: Desk.() -> Unit) = onUi { Desk(t, os, w, h).run { settle(20); body(); close() } }
+internal fun desk(t: Timeline, os: DeskOs = DeskOs.WINDOWS, w: Int = 1280, h: Int = 800, body: Desk.() -> Unit) = onUi { Desk(t, os, w, h).run { settle(20); try { body() } catch (e: Throwable) { runCatching { scene.close() }; throw e }; close() } }
 
 /** Aisi bass patti jisme `Beats.find` ko theek isi samay beat milein. */
 internal fun levelsOf(beats: List<Double>): List<Float> =

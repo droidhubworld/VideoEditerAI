@@ -84,7 +84,7 @@ internal fun EffectThumb(picture: ImageBitmap, id: String, seconds: Float, soon:
     }
     val kind = Effects.kind(id); val body = Effects.body(id)
     Image(picture, null, Modifier.fillMaxSize().clipToBounds().graphicsLayer {
-        if (kind > 0) renderEffect = fxEffect(kind, (seconds * 15).toInt() / 15f, size.width, size.height)   // pixel effect usi tile par
+        if (kind > 0) renderEffect = ((seconds * 15).toInt() / 15f).let { fxEffect(kind, it, size.width, size.height, left = 2f - it) }   // pixel effect usi tile par
         if (body > 0) renderEffect = bodyEffect(body, (seconds * 15).toInt() / 15f, size.width, size.height, 1f, SOMEONE)
         if (id in Effects.MOTION) {
             val (z, x, y) = Effects.camera(id, seconds / 2.0, seconds.toDouble(), punch = false)

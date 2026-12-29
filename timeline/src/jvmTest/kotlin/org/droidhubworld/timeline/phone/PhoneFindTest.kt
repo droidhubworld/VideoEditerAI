@@ -71,7 +71,7 @@ class PhoneFindTest {
         tap("Zoom hit"); check("doosra: purane gaye", now.fx.size == 2 && now.fx.all { it.id == "zoombeat" }, now.fx)
         tap("Preset"); wait(200); tap("Hero"); check("saada curve: jhatke gaye", now.fx.isEmpty(), now.fx); tap("Velocity"); wait(200); tap("Beat pulse"); tap("Done"); wait(400); save("v11-velo-done")
         check("ek hi undo", history.past.size == 1 && now.fx.size == 6, "${history.past.size} ${now.fx.size}")
-        tool("Speed"); wait(400); check("Velocity khula", shows("Beat pulse")); save("v11-velo-again"); tap("↺  Reset"); check("sab saaf", now.fx.isEmpty() && now.clips[0].curve.isEmpty() && abs(now.clips[0].duration - 4.0) < .02, now.clips[0])
+        tool("Speed"); wait(400); check("Velocity khula", shows("Beat pulse")); save("v11-velo-again"); tap("↺"); check("sab saaf", now.fx.isEmpty() && now.clips[0].curve.isEmpty() && abs(now.clips[0].duration - 4.0) < .02, now.clips[0])
     }
 
     @Test fun curveGraph() = desk(two, w = 390, h = 844) {

@@ -36,11 +36,12 @@ internal fun PhoneMoreSheet(desk: ProDesk, link: ProLink) {
     val edits = remember(desk.base) { Edits({ now.history }, { now.commit(desk, it.present) }) }
     val timeline = link.history.present
     val clip = link.aim?.takeIf { it.first == 0 }?.second ?: -1
-    ToolSheet(s.prop(Prop.MO_TITLE), { now.cancel(desk) }, { desk.close() }) {
+    val head = LocalLookHead.current   // Filters ke saath ek popup: sirf Presets
+    ToolSheet(s.prop(Prop.MO_TITLE), { if (head != null) now.lookOut(false) else now.cancel(desk) }, { if (head != null) now.lookOut(true) else desk.close() }, head = head) {
         // Video scopes Pro samooh ka tool hai: is aam soochi me sirf tab jab wahin se khola ho
         val names = s.prop(Prop.MO_TABS).split(',')
         val shown = remember { names.indices.filter { it != MORE_SCOPES || desk.tab == MORE_SCOPES } }
-        SheetChips(shown.map { names[it] }, shown.indexOf(desk.tab)) { desk.tab = shown[it] }
+        if (head == null) SheetChips(shown.map { names[it] }, shown.indexOf(desk.tab)) { desk.tab = shown[it] }
         if (desk.tab == MORE_PRESETS) PresetPane(desk, link)
         else CompositionLocalProvider(LocalDensity provides LocalDensity.current.let { Density(it.density * FINGER, it.fontScale) }) {
             key(desk.tab) {

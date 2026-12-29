@@ -96,10 +96,10 @@ internal fun Ruler(value: Int, low: Int, top: Int, spacing: Float, name: (Int) -
         detectHorizontalDragGestures(onDragStart = { at = current.toFloat() }) { touch, dx ->
             touch.consume()
             at = (at - dx / STEP.toPx()).coerceIn(low.toFloat(), top.toFloat())
-            change(at.roundToInt())
+            at.roundToInt().let { if (it != current) change(it) }   // har pixel par nahi: khali edit preview ko dobara banate the
         }
     }.pointerInput(Unit) {
-        detectTapGestures { change((current + (it.x - size.width / 2) / STEP.toPx()).roundToInt().coerceIn(low, top)) }
+        detectTapGestures { (current + (it.x - size.width / 2) / STEP.toPx()).roundToInt().coerceIn(low, top).let { v -> if (v != current) change(v) } }
     }) {
         val step = STEP.toPx()
         val middle = size.width / 2

@@ -59,15 +59,17 @@ object Track {
     }
 
     /** `path` = (clip ke andar ka second, frame me jagah x, y, kitna bada). Overlay ke `t` se aage ke keyframe inhi se; pehle wale waise hi. */
-    fun keys(o: Overlay, path: List<Spot>, resize: Boolean): Overlay {
-        val first = path.firstOrNull() ?: return o
-        val old = Keys.parse(o.keys); val base = Keys.value(old, first.t)
+    fun keys(o: Overlay, path: List<Spot>, resize: Boolean) = if (path.isEmpty()) o else o.copy(keys = keys(o.keys, path, resize), animIn = "", animOut = "")
+    /** Wahi, sirf keyframe ki likhavat par (text ke liye bhi). */
+    fun keys(was: String, path: List<Spot>, resize: Boolean): String {
+        val first = path.firstOrNull() ?: return was
+        val old = Keys.parse(was); val base = Keys.value(old, first.t)
         val list = path.map { p -> base.copy(t = p.t, x = base.x + p.x - first.x, y = base.y + p.y - first.y, scale = base.scale * (if (resize) p.scale / first.scale else 1.0), ease = "") }
         // seedhi rekha par pade keyframe hatao: timeline saaf, chaal wahi
         val slim = list.filterIndexed { i, k -> i == 0 || i == list.lastIndex || run {
             val a = list[i - 1]; val b = list[i + 1]; val p = (k.t - a.t) / (b.t - a.t)
             hypot(a.x + (b.x - a.x) * p - k.x, a.y + (b.y - a.y) * p - k.y) > .0015 || abs(a.scale + (b.scale - a.scale) * p - k.scale) > .004 } }
-        return o.copy(keys = Keys.write(old.filter { it.t < first.t - 1e-6 } + slim), animIn = "", animOut = "")
+        return Keys.write(old.filter { it.t < first.t - 1e-6 } + slim)
     }
     class Spot(val t: Double, val x: Double, val y: Double, val scale: Double = 1.0)
 }

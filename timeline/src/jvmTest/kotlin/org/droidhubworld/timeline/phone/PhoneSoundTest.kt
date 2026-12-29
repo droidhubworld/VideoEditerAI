@@ -47,9 +47,10 @@ class PhoneSoundTest {
         check("khulte hi saaf", second.effects == "clean" && second.original == "b.mp4", "${second.source} ${second.effects}")
         click(195f - 25 * 7, near("Strength", 48f)); check("ank turant nahi", second.effects == "clean", second.effects); wait(1400); check("taaqat badli", second.effects.startsWith("clean:"), second.effects)
         tap("Voice clarity"); wait(400); check("saaf boli", "enhance" in second.effects, second.effects)
+        tap("Voice isolation"); wait(400); save("m4-isolate"); check("sirf bolne ki aawaz", "isolate" in second.effects && "enhance" in second.effects, second.effects); tap("Voice isolation"); wait(400); check("isolation hati", "isolate" !in second.effects, second.effects)
         click(306f, near("Compare", -1f)); check("asli sunaya", second.source == "b.mp4" && second.effects.isEmpty(), second.source)
         click(306f, near("Compare", -1f)); check("wapas saaf", "enhance" in second.effects, second.effects)
-        tap("↺  Reset"); wait(400); check("reset = asli", second.source == "b.mp4" && second.effects.isEmpty(), second.effects)
+        tap("↺"); wait(400); check("reset = asli", second.source == "b.mp4" && second.effects.isEmpty(), second.effects)
         click(26f, near("Apply to all", -1f)); check("cross", now == two, second)
     }
 

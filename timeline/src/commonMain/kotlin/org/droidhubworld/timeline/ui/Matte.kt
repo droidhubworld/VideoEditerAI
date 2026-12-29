@@ -110,14 +110,15 @@ private val shapes = LinkedHashMap<String, ImageBitmap>()
 
 /** Mask ka aakar (`Mask.alphas`), cut out ka mask ho to usme se. `ratio` = tasveer chaudai / unchai. */
 @Composable
-internal fun rememberMasked(mask: String, ratio: Float?, cut: ImageBitmap?): ImageBitmap? {
+internal fun rememberMasked(mask: String, ratio: Float?, cut: ImageBitmap?, /** Sticker ki sheet: har khaane par wahi mask (`Stickers.COLUMNS`). */ tiles: Int = 1): ImageBitmap? {
     if (mask.isEmpty() || ratio == null) return cut
-    return remember(mask, ratio, cut) {
-        val shape = shapes[mask + ratio] ?: Mask.parse(mask)?.let { m ->
+    return remember(mask, ratio, cut, tiles) {
+        val shape = shapes[mask + ratio + "x$tiles"] ?: Mask.parse(mask)?.let { m ->
             val w = if (ratio >= 1f) 256 else (256 * ratio).toInt().coerceAtLeast(16)
             val h = if (ratio >= 1f) (256 / ratio).toInt().coerceAtLeast(16) else 256
-            alphaBitmap(w, h, m.alphas(w, h))
-        }?.also { shapes[mask + ratio] = it; while (shapes.size > 40) shapes.remove(shapes.keys.first()) }
+            if (tiles == 1) alphaBitmap(w, h, m.alphas(w, h))
+            else { val a = w / 2; val b = h / 2; val one = m.alphas(a, b); alphaBitmap(a * tiles, b * tiles, IntArray(a * tiles * b * tiles) { one[(it / (a * tiles)) % b * a + it % (a * tiles) % a] }) }
+        }?.also { shapes[mask + ratio + "x$tiles"] = it; while (shapes.size > 40) shapes.remove(shapes.keys.first()) }
         when {
             shape == null -> cut
             cut == null -> shape

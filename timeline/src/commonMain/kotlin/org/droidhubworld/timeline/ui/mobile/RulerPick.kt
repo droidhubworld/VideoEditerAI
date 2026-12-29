@@ -36,12 +36,12 @@ internal fun RulerPick(list: List<RulerValue>, start: String = "") {
 
 /** Popup ki sabse neeche wali qataar: tab baayen, Reset daayen. Yahan sirf dabane wali cheezein (kinare par khinchne se Android app badal deta hai). */
 @Composable
-internal fun PopupTabs(names: List<String>, picked: Int, onPick: (Int) -> Unit, reset: String?, onReset: () -> Unit, more: @Composable RowScope.() -> Unit = {}) =
+internal fun PopupTabs(names: List<String>, picked: Int, onPick: (Int) -> Unit, reset: String?, onReset: () -> Unit, /** Reset ka sirf nishaan. */ short: Boolean = names.size > 3, more: @Composable RowScope.() -> Unit = {}) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // naam lambe hon to chips khisakte hain, Reset hamesha dikhta hai
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             names.forEachIndexed { i, name -> PaneChip(name, i == picked) { onPick(i) } }
             more()
         }
-        if (reset != null) SheetPill("↺  $reset", onReset)
+        if (reset != null) SheetPill(if (short) "↺" else "↺  $reset", onReset)   // tab zyada hon to sirf nishaan: naam na katein
     }

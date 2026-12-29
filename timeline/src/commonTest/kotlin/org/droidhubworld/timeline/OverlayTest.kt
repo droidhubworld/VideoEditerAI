@@ -54,7 +54,8 @@ class OverlayTest {
         val one = TimelineModel.addOverlay(t, "logo.png", 1.0)
         val two = TimelineModel.splitOverlay(one, 0, 2.0)
         assertEquals(listOf(1.0 to 1.0, 2.0 to 2.0), two.overlays.map { it.start to it.duration })
-        assertEquals(3, TimelineModel.duplicateOverlay(two, 0).overlays.size)
+        val moved = two.copy(overlays = two.overlays.mapIndexed { i, o -> if (i == 0) o.copy(x = .3, y = .7, keys = "0.0,0.1,0.2,1.0,0.0,1.0,") else o })
+        TimelineModel.duplicateOverlay(moved, 0).overlays.let { l -> assertEquals(3, l.size); assertEquals(l[0].copy(lane = 0), l[2].copy(lane = 0)); assertTrue(l[2].lane != l[0].lane) }   // usi jagah, apni patti
         assertEquals(1, TimelineModel.deleteOverlay(two, 0).overlays.size)
     }
 }

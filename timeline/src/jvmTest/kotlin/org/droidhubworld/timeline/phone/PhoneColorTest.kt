@@ -49,9 +49,9 @@ class PhoneColorTest {
     }
     @Test fun sheets() = desk(Timeline(clips = listOf(Clip("a.mp4", duration = 6.0))), w = 390, h = 844) {
         click(320f, mainY); wait(200); tool("Filters"); wait(300); tap("Red"); wait(200); save("color-filters"); tap("Dark crimson"); wait(200); check("filter", now.clips[0].filter == "crimson", now.clips[0].filter); tap("Done"); wait(300)
-        tool("Adjust"); wait(300); check("naye", shows("Brilliance") && shows("Clarity")); tap("Clarity"); ruler(20); check("clarity", now.clips[0].adjust["clarity"] == .2, now.clips[0].adjust); save("color-adjust")
-        tap("HSL"); wait(300); tap("Saturation"); wait(100); repeat(2) { click(195f - 25 * 7, near("Done", 140f)) }; save("color-hsl"); check("hsl", now.clips[0].adjust["hsl0s"] == -.5, now.clips[0].adjust)
-        tap("↺  Reset"); wait(200); check("sirf hsl gaya", now.clips[0].adjust.keys == setOf("clarity"), now.clips[0].adjust); tap("Done")
+        tool("Adjust"); wait(300); check("naye", shows("Brilliance") && shows("Clarity")); tap("Clarity"); wait(100); slide("Clarity", 20); check("clarity", now.clips[0].adjust["clarity"] == .2, now.clips[0].adjust); save("color-adjust")
+        tap("HSL"); wait(300); tap("Saturation"); wait(100); slide("Saturation", -50); save("color-hsl"); check("hsl", now.clips[0].adjust["hsl0s"] == -.5, now.clips[0].adjust)
+        tap("↺"); wait(200); check("sirf hsl gaya", now.clips[0].adjust.keys == setOf("clarity"), now.clips[0].adjust); tap("Done")
     }
 
     private val one = Timeline(clips = listOf(Clip("a.mp4", duration = 6.0, motion = "none")))

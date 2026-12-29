@@ -20,4 +20,8 @@ expect fun OverlayVideo(
     mattes: String? = null,
     /** Kati cheez ki lakeer ka rang (`strokedMatte`). */
     ink: Int = 0,
+    /** Motion blur, asli tasveer par (kaat aur mask se pehle). */
+    smear: org.droidhubworld.timeline.model.MotionBlur? = null,
+    /** Graphs / pahiye (`Grade.table(256)`), rang wale matrix (`look`) ke baad. */
+    table: List<FloatArray>? = null,
 )

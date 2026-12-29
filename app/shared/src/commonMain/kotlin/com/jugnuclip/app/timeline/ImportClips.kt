@@ -19,6 +19,8 @@ object MultiPick {
     var hear: ((path: String, onEnd: () -> Unit) -> (() -> Unit)?)? = null
     /** `TimelineHost.blankPicture`: is path par kaali tasveer (na ho to banao). */
     var blank: ((path: String) -> Boolean)? = null
+    /** `TimelineHost.colorPicture`: is path par poori ek rang (0xRRGGBB) ki tasveer, `w` x `h` (na ho to banao). */
+    var paint: ((path: String, rgb: Int, w: Int, h: Int) -> Boolean)? = null
     /** Editor ki bani tasveerein (Draw tool) likhna: path aur bytes. */
     var write: (suspend (path: String, bytes: ByteArray) -> Boolean)? = null
     var files: (suspend (types: Set<String>) -> List<String>?)? = null

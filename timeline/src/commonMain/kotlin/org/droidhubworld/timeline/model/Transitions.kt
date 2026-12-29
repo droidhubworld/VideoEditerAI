@@ -21,6 +21,8 @@ data class TransitionPose(
     val cover: Float = 0f, val white: Boolean = false,
     /** `CUTS` ka kaunsa kataav (`Transitions.MORE` ki id). */
     val kind: String = "",
+    /** Naye transitions (`JoinPro`): jaati clip ki parat par ye shader. */
+    val veil: FxPass? = null,
 )
 
 /**
@@ -40,9 +42,10 @@ object Transitions {
     val BLUR = listOf("shot", "heatwave", "blurshock", "dazzleblur", "blurfocus", "mattesnap")
     val MORE = SLICE + FLASH + BLUR
     /** `p` (0..1) par poori main tasveer par lagne wala asar; null = is transition me nahi. */
-    fun fx(id: String, p: Float, ease: String = ""): FxPass? = BLUR.indexOf(id).takeIf { it >= 0 && p > 0f && p < 1f }
+    fun fx(id: String, p: Float, ease: String = ""): FxPass? = if (id.startsWith("j_")) JoinPro.fx(id, if (ease.isEmpty()) p else Ease.at(ease, p.coerceIn(0f, 1f).toDouble()).toFloat()) else BLUR.indexOf(id).takeIf { it >= 0 && p > 0f && p < 1f }
         ?.let { FxPass(org.droidhubworld.timeline.preview.JOIN_FIRST + it, if (ease.isEmpty()) p else Ease.at(ease, p.toDouble()).toFloat(), 1f) }
-    val ALL = IDS + MORE
+    val ALL by lazy { IDS + MORE + JoinPro.IDS }
+    private val KNOWN by lazy { ALL.toHashSet() }
     const val SECONDS = 0.5
     const val MIN_SECONDS = 0.1
     const val MAX_SECONDS = 3.0
@@ -61,7 +64,7 @@ object Transitions {
     fun sides(clips: List<Clip>, i: Int) = sides(clips.getOrNull(i)?.transitionAt.orEmpty(), seconds(clips, i))
     /** `shortest` = dono me se chhoti clip: har taraf uska aadha hi ja sakta hai (doosre kinare par bhi transition ho sakta hai). */
     fun seconds(id: String, wanted: Double, shortest: Double, at: String = "") =
-        if (id in ALL && id.isNotEmpty()) minOf(wanted.coerceIn(MIN_SECONDS, MAX_SECONDS), if (at.isEmpty()) shortest else shortest / 2) else 0.0
+        if (id.isNotEmpty() && id in KNOWN) minOf(wanted.coerceIn(MIN_SECONDS, MAX_SECONDS), if (at.isEmpty()) shortest else shortest / 2) else 0.0
 
     /** Dikhane ke liye chalane ka hissa: transition aur dono taraf thoda. */
     fun window(t: Timeline, i: Int, around: Double = 0.0): Pair<Double, Double> {
@@ -73,7 +76,8 @@ object Transitions {
     fun pose(id: String, p: Float, ease: String) = pose(id, if (ease.isEmpty()) p else Ease.at(ease, p.coerceIn(0f, 1f).toDouble()).toFloat())
 
     /** `p` = 0 (shuru) .. 1 (khatam). */
-    fun pose(id: String, p: Float): TransitionPose = when (id) {
+    fun pose(id: String, p: Float): TransitionPose = JoinPro.pose(id, p) ?: old(id, p)
+    private fun old(id: String, p: Float): TransitionPose = when (id) {
         "dissolve" -> TransitionPose(alpha = 1 - p)
         "fade", "fadewhite" -> (id == "fadewhite").let { white ->
             if (p < .5f) TransitionPose(cover = 2 * p, white = white) else TransitionPose(alpha = 0f, cover = 2 - 2 * p, white = white)

@@ -17,7 +17,7 @@ import org.droidhubworld.timeline.preview.passEffect
  * ginti badalne se andar ka native video player naya ban jata.
  */
 @Composable
-internal fun FxStack(list: List<Fx>, time: Double, first: FxPass? = null, content: @Composable BoxScope.() -> Unit) = Layer(listOfNotNull(first) + list.mapNotNull { FxPass.of(it, (time * 30).toInt() / 30.0) }, FxTrack.DEPTH, content)
+internal fun FxStack(list: List<Fx>, time: Double, first: FxPass? = null, playing: Boolean = true, content: @Composable BoxScope.() -> Unit) = Layer(listOfNotNull(first) + list.filter { playing || time - it.start > .001 || !org.droidhubworld.timeline.model.Pro.opens(it.id) }.mapNotNull { FxPass.of(it, (time * 30).toInt() / 30.0) }, FxTrack.DEPTH, content)
 
 @Composable
 private fun Layer(passes: List<FxPass>, at: Int, content: @Composable BoxScope.() -> Unit) {

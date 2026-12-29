@@ -1,5 +1,10 @@
 package org.droidhubworld.timeline.ui
 
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import org.droidhubworld.timeline.ui.editor.PICK_LINE
+import org.droidhubworld.timeline.ui.editor.snapGuides
 import org.droidhubworld.timeline.model.SpeedCurve
 import org.droidhubworld.timeline.model.Loudness
 import org.droidhubworld.timeline.model.Cutout
@@ -10,7 +15,11 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import org.droidhubworld.timeline.preview.keyEffect
 import org.droidhubworld.timeline.model.ChromaKey
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
+import org.droidhubworld.timeline.preview.part
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.Canvas
 import org.droidhubworld.timeline.preview.hasNativePlayer
@@ -53,10 +62,10 @@ private fun place(o: Overlay, picture: ImageBitmap, frame: Size): Rect {
 }
 
 /** Animation lagne ke baad tasveer kahan aur kitni saaf. Bilkul shuru par ruki ho to animation nahi (gayab na dikhe). */
-private fun posed(o: Overlay, picture: ImageBitmap, frame: Size, time: Double): Triple<Rect, Float, Float> {
+private fun posed(o: Overlay, picture: ImageBitmap, frame: Size, time: Double, playing: Boolean = false): Triple<Rect, Float, Float> {
     val r = place(o, picture, frame)
     val local = time - o.start
-    val pose = Keys.pose(o.animIn, o.animOut, o.keys, local, o.duration, moving = local > 0.001, animSeconds = o.animSeconds)
+    val pose = Keys.pose(o.animIn, o.animOut, o.keys, local, o.duration, moving = playing || local > 0.001, animSeconds = o.animSeconds)
     val w = r.width * pose.scale; val h = r.height * pose.scale
     val left = r.center.x - w / 2 + pose.dx * frame.width; val top = r.center.y - h / 2 + pose.dy * frame.height
     return Triple(Rect(left, top, left + w, top + h), o.opacity.toFloat() * pose.alpha, pose.turn + Place.parse(o.place).turn.toFloat())
@@ -79,59 +88,89 @@ private fun guides(o: Overlay, box: Rect?, frame: Size): Int {
 }
 
 /** Shader wali animation ka pal (30 fps ke kadam me). */
-private fun shaded(o: Overlay, time: Double) = (time - o.start).let { if (it > 0.001) org.droidhubworld.timeline.model.ShaderAnim.at(o.animIn, o.animOut, (it * 30).toInt() / 30.0, o.duration, o.animSeconds) else null }
-private fun opened(o: Overlay, time: Double) = (time - o.start).let { if (it > 0.001) Reveal.at(o.animIn, o.animOut, it, o.duration, o.animSeconds) else emptyList() }
+/** Body effect (`Effects.BODY`) overlay ke dabbe par; `person` = usi dabbe jitna mask. */
+private fun bodied(o: Overlay, person: ImageBitmap, time: Double, w: Float, h: Float) =
+    org.droidhubworld.timeline.preview.bodyEffect(Effects.body(o.motion), ((time - o.start).coerceAtLeast(0.0) * 15).toInt() / 15f, w, h, o.strength.toFloat(), person)
+
+/** Overlay ke apne effect ka shader (body ya pixel wala, `Effects.kind`) uske dabbe par; na ho to null. */
+private fun lit(o: Overlay, person: ImageBitmap?, time: Double, playing: Boolean, w: Float, h: Float) = if (person != null) bodied(o, person, time, w, h)
+    else FxPass.on(o.motion, ((time - o.start) * 30).toInt() / 30.0, o.duration, o.strength, clear = true, playing = playing)?.let { org.droidhubworld.timeline.preview.passEffect(it, w, h) }
+
+/** Ruke hue bilkul shuru par animation nahi (warna cheez dikhti hi nahi); chalte waqt pehle frame se. */
+private fun shaded(o: Overlay, time: Double, playing: Boolean) = (time - o.start).let { if (playing && it >= 0 || it > 0.001) org.droidhubworld.timeline.model.ShaderAnim.at(o.animIn, o.animOut, (it * 30).toInt() / 30.0, o.duration, o.animSeconds) else null }
+private fun opened(o: Overlay, time: Double, playing: Boolean) = (time - o.start).let { if (playing && it >= 0 || it > 0.001) Reveal.at(o.animIn, o.animOut, it, o.duration, o.animSeconds) else emptyList() }
 
 /** Native player par chalta video overlay. */
 @Composable
-private fun MovingOverlay(o: Overlay, path: String, picture: ImageBitmap, frame: Size, time: Double, playing: Boolean, matte: ImageBitmap?) {
-    val (r, alpha, turn) = posed(o, picture, frame, time)
-    val open = opened(o, time); val shader = shaded(o, time)
+private fun MovingOverlay(o: Overlay, path: String, picture: ImageBitmap, frame: Size, time: Double, playing: Boolean, matte: ImageBitmap?, person: ImageBitmap? = null) {
+    val (r, alpha, turn) = posed(o, picture, frame, time, playing)
+    val open = opened(o, time, playing); val shader = shaded(o, time, playing)
     with(LocalDensity.current) {
         OverlayVideo(path, o.sourceAt(time), playing,
             // curve ho to is pal ki speed (thode-thode kadam me)
             if (o.curve.isEmpty()) o.speed else (SpeedCurve.speedAt(o.curve, (time - o.start) / o.duration) * 10).roundToInt() / 10.0, Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration) * SoundTune.parse(o.sound).level(time - o.start), o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength),
-            Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn; val set = Place.parse(o.place); if (set.flipX) scaleX = -1f; if (set.flipY) scaleY = -1f }.graphicsLayer { renderEffect = shader?.let { org.droidhubworld.timeline.preview.passEffect(it, size.width, size.height) } }.then(if (open.isEmpty()) Modifier else Modifier.reveal { open }), ChromaKey.parse(o.chroma), matte, blend = o.blend, mattes = Cutout.source(path, o.chroma).takeIf { Cutout.on(o.chroma) && o.mask.isEmpty() }, ink = Cutout.stroke(o.chroma)?.rgb ?: 0)
+            Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn; val set = Place.parse(o.place); if (set.flipX) scaleX = -1f; if (set.flipY) scaleY = -1f }.graphicsLayer { renderEffect = shader?.let { org.droidhubworld.timeline.preview.passEffect(it, size.width, size.height) } }.then(if (person == null && Effects.kind(o.motion) == 0) Modifier else Modifier.clipToBounds().graphicsLayer { renderEffect = lit(o, person, time, playing, size.width, size.height) }).then(if (open.isEmpty()) Modifier else Modifier.reveal { open }), ChromaKey.parse(o.chroma), matte, blend = o.blend, mattes = Cutout.source(path, o.chroma).takeIf { Cutout.on(o.chroma) && o.mask.isEmpty() }, ink = Cutout.stroke(o.chroma)?.rgb ?: 0, smear = MotionBlur.of(o.adjust), table = remember(o.grade) { o.grade.takeIf { it.isNotEmpty() }?.let { Grade.parse(it).table(256) } })
     }
 }
 
 /** Tasveer, sticker, ya (jahan native player nahi) video ka is pal ka frame. Apni Canvas me, taaki neeche-upar ka kram patti jaisa rahe. */
 @Composable
-private fun StillOverlay(o: Overlay, picture: ImageBitmap, time: Double, map: ImageBitmap? = null) {
+private fun StillOverlay(o: Overlay, picture: ImageBitmap, time: Double, map: ImageBitmap? = null, playing: Boolean = false, person: ImageBitmap? = null) {
     val effect = remember(o.chroma) { ChromaKey.parse(o.chroma)?.let(::keyEffect) }
     val layer = if (effect == null) null else rememberGraphicsLayer()
     val shaken = if (o.animIn in org.droidhubworld.timeline.model.ShaderAnim.IDS || o.animOut in org.droidhubworld.timeline.model.ShaderAnim.IDS) rememberGraphicsLayer() else null
+    val glowing = if (person != null || Effects.kind(o.motion) > 0) rememberGraphicsLayer() else null
+    // Graphs / pahiye: tasveer apni parat me (rang ka matrix lag chuka), us par table; baaki sab uske upar
+    val tone = remember(o.grade) { o.grade.takeIf { it.isNotEmpty() }?.let { org.droidhubworld.timeline.preview.gradeEffect(Grade.parse(it).table(256), null) } }
+    val toned = if (tone != null) rememberGraphicsLayer() else null
+    fun DrawScope.art(sticker: Boolean, n: Int, x: Int, y: Int, w: Int, h: Int, alpha: Float, window: CropRect, color: ColorFilter?, blend: BlendMode = BlendMode.SrcOver) {
+        if (toned == null || w <= 0 || h <= 0) return drawPicture(picture, sticker, n, x, y, w, h, alpha, window, color, blend)
+        toned.record(IntSize(w, h)) { drawPicture(picture, sticker, n, 0, 0, w, h, 1f, window, color) }
+        toned.renderEffect = tone; toned.topLeft = IntOffset(x, y); toned.alpha = alpha; toned.blendMode = blend; drawLayer(toned)
+    }
     Canvas(Modifier.fillMaxSize()) {
-        val (box, alpha, turn) = posed(o, picture, size, time)
+        val (box, alpha, turn) = posed(o, picture, size, time, playing)
         val set = Place.parse(o.place)
         val sticker = Stickers.isSticker(o.source); val n = Stickers.frameAt(time - o.start)
         val color = colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength))
         val x = box.left.roundToInt(); val y = box.top.roundToInt(); val w = box.width.roundToInt(); val h = box.height.roundToInt()
         withTransform({ rotate(turn, box.center); if (set.flipX || set.flipY) scale(if (set.flipX) -1f else 1f, if (set.flipY) -1f else 1f, box.center) }) {
-            val open = opened(o, time)
-            val steps = if (map == null || time - o.start <= 0.001) emptyList() else Drawing.at(o.animIn, o.animOut, time - o.start, o.duration, o.animSeconds)
+            val open = opened(o, time, playing)
+            val steps = if (map == null || !playing && time - o.start <= 0.001) emptyList() else Drawing.at(o.animIn, o.animOut, time - o.start, o.duration, o.animSeconds)
             if (steps.isNotEmpty()) {
                 // haath se bani cheez: jis kram me bani usi me
                 drawContext.canvas.saveLayer(box, androidx.compose.ui.graphics.Paint().apply { blendMode = blendOf(o.blend); this.alpha = alpha })
-                drawPicture(picture, false, 0, x, y, w, h, 1f, o.window(time), color)
+                art(false, 0, x, y, w, h, 1f, o.window(time), color)
                 orderMask(map!!, steps, Drawing.isInside(o.source), x, y, w, h)
                 drawContext.canvas.restore()
-            } else if (shaken != null && w > 0 && h > 0 && shaded(o, time) != null) {
+            } else if (glowing != null && w > 0 && h > 0) {
+                // effect: tasveer apne dabbe jitni parat me, us par shader (body = insaan ke mask wala); khulne / shader wali animation uske upar
+                glowing.record(IntSize(w, h)) { art(sticker, n, 0, 0, w, h, 1f, o.window(time), color) }
+                glowing.renderEffect = lit(o, person, time, playing, w.toFloat(), h.toFloat())
+                drawContext.canvas.saveLayer(box, androidx.compose.ui.graphics.Paint().apply { blendMode = blendOf(o.blend); this.alpha = alpha })
+                val anim = if (shaken == null) null else shaded(o, time, playing)
+                clipRect(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()) { translate(x.toFloat(), y.toFloat()) {
+                    if (anim == null) drawLayer(glowing) else {
+                        shaken!!.record(IntSize(w, h)) { clipRect { drawLayer(glowing) } }; shaken.topLeft = IntOffset.Zero; shaken.alpha = 1f; shaken.blendMode = androidx.compose.ui.graphics.BlendMode.SrcOver
+                        shaken.renderEffect = org.droidhubworld.timeline.preview.passEffect(anim, w.toFloat(), h.toFloat()); drawLayer(shaken) } } }
+                if (open.isNotEmpty()) drawImage(revealMask(open), dstOffset = IntOffset(x, y), dstSize = IntSize(w, h), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                drawContext.canvas.restore()
+            } else if (shaken != null && w > 0 && h > 0 && shaded(o, time, playing) != null) {
                 // apni parat me theek apne naap par: shader ko 0..1 tasveer ka hi mile (rang kaat `picture` me pehle se)
-                shaken.record(IntSize(w, h)) { drawPicture(picture, sticker, n, 0, 0, w, h, 1f, o.window(time), color) }
+                shaken.record(IntSize(w, h)) { art(sticker, n, 0, 0, w, h, 1f, o.window(time), color) }
                 shaken.topLeft = IntOffset(x, y); shaken.alpha = alpha; shaken.blendMode = blendOf(o.blend)
-                shaken.renderEffect = org.droidhubworld.timeline.preview.passEffect(shaded(o, time)!!, w.toFloat(), h.toFloat())
-                drawLayer(shaken)
+                shaken.renderEffect = org.droidhubworld.timeline.preview.passEffect(shaded(o, time, playing)!!, w.toFloat(), h.toFloat())
+                clipRect(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()) { drawLayer(shaken) }
             } else if (open.isNotEmpty()) {
                 // khulne wali animation: tasveer apni parat me, phir utna hi hissa jitna khula hai
                 drawContext.canvas.saveLayer(box, androidx.compose.ui.graphics.Paint().apply { blendMode = blendOf(o.blend) })
-                if (layer == null) drawPicture(picture, sticker, n, x, y, w, h, alpha, o.window(time), color)
-                else { layer.record(IntSize(size.width.toInt(), size.height.toInt())) { drawPicture(picture, sticker, n, x, y, w, h, alpha, o.window(time), color) }; layer.renderEffect = effect; layer.blendMode = androidx.compose.ui.graphics.BlendMode.SrcOver; drawLayer(layer) }
+                if (layer == null) art(sticker, n, x, y, w, h, alpha, o.window(time), color)
+                else { layer.record(IntSize(size.width.toInt(), size.height.toInt())) { art(sticker, n, x, y, w, h, alpha, o.window(time), color) }; layer.renderEffect = effect; layer.blendMode = androidx.compose.ui.graphics.BlendMode.SrcOver; drawLayer(layer) }
                 drawImage(revealMask(open), dstOffset = IntOffset(x, y), dstSize = IntSize(w, h), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                 drawContext.canvas.restore()
-            } else if (layer == null) drawPicture(picture, sticker, n, x, y, w, h, alpha, o.window(time), color, blendOf(o.blend))
+            } else if (layer == null) art(sticker, n, x, y, w, h, alpha, o.window(time), color, blendOf(o.blend))
             else {
-                layer.record(IntSize(size.width.toInt(), size.height.toInt())) { drawPicture(picture, sticker, n, x, y, w, h, alpha, o.window(time), color) }
+                layer.record(IntSize(size.width.toInt(), size.height.toInt())) { art(sticker, n, x, y, w, h, alpha, o.window(time), color) }
                 layer.renderEffect = effect
                 layer.blendMode = blendOf(o.blend)
                 drawLayer(layer)
@@ -149,8 +188,9 @@ internal fun OverlayLayer(
     host: TimelineHost, timeline: Timeline, time: Double, selected: Int,
     onPick: ((Int) -> Unit)?, onChange: ((Int, Overlay) -> Unit)?, modifier: Modifier = Modifier, playing: Boolean = false,
 ) {
+    val phone = LocalPhoneLook.current; var snapped by remember { mutableStateOf(0) }   // abhi kahan chipka (`Snap`)
     var moving by remember { mutableStateOf<Overlay?>(null) }   // ungli chalte waqt wala roop
-    val mattes = remember { mutableMapOf<Int, ImageBitmap>() }
+    val mattes = remember { mutableMapOf<Int, ImageBitmap>() }; val people = remember { mutableMapOf<Int, ImageBitmap>() }   // body effect ke mask, dikhne wale hisse jitne
     val shown = timeline.overlays.mapIndexed { i, o ->
         val now = if (i == selected) moving ?: o else o
         // video: native player ho to yahan sirf naap (pehla frame); warna is pal ka frame
@@ -160,9 +200,14 @@ internal fun OverlayLayer(
         // video native player par chalta hai to mask wahan lagta hai, yahan sirf naap
         val matte = key(i) {
             val cutMatte = rememberMatte(host, path, if (now.isVideo) now.sourceAt(time) else 0.0, cut)
-            rememberMasked(MaskKeys.now(now.mask, ((time - now.start) * 30).toInt() / 30.0), raw?.let { it.width.toFloat() / it.height }, cutMatte)
+            rememberMasked(org.droidhubworld.timeline.ui.mobile.Pen.shown(MaskKeys.now(now.mask, ((time - now.start) * 30).toInt() / 30.0)), raw?.let { it.width.toFloat() / it.height }, cutMatte, if (Stickers.isSticker(now.source)) Stickers.COLUMNS else 1)
         }
         if (matte != null) mattes[i] = matte else mattes.remove(i)
+        val person = key("body", i) {
+            val whole = rememberMatte(host, if (Effects.body(now.motion) == 0) null else host.resolve(timeline, o.source)?.let { Cutout.source(it, if (cut) Cutout.base(now.chroma) else Cutout.MODE) }, if (now.isVideo) now.sourceAt(time) else 0.0, Effects.body(now.motion) > 0)
+            val seen = now.window(now.start); remember(whole, seen) { whole?.part(seen) }
+        }
+        if (person != null) people[i] = person else people.remove(i)
         Triple(i, now, remember(raw, now.chroma, matte) { raw?.let { image ->
             val cutOut = if (matte != null && !(hasNativePlayer && now.isVideo)) cutImage(image, matte, Cutout.stroke(now.chroma)?.rgb) else image
             ChromaKey.parse(now.chroma)?.let { keyedCopy(cutOut, it) } ?: cutOut
@@ -179,8 +224,8 @@ internal fun OverlayLayer(
     // patti ke kram me ek ke upar ek: native player wale video bhi, tasveerein bhi
     shown.forEach { (i, o, picture) ->
         key(i) {
-            if (hasNativePlayer && o.isVideo) host.resolve(timeline, o.source)?.let { path -> key(path) { MovingOverlay(o, path, picture!!, full, time, playing, mattes[i]) } }
-            else StillOverlay(o, picture!!, time, if (Drawing.isDrawing(o.source)) rememberOverlayPicture(host, timeline, Drawing.map(o.source)) else null)
+            if (hasNativePlayer && o.isVideo) host.resolve(timeline, o.source)?.let { path -> key(path) { MovingOverlay(o, path, picture!!, full, time, playing, mattes[i], people[i]) } }
+            else StillOverlay(o, picture!!, time, if (Drawing.isDrawing(o.source)) rememberOverlayPicture(host, timeline, Drawing.map(o.source)) else null, playing, people[i])
         }
     }
     Canvas(if (onChange == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().pointerInput(Unit) {
@@ -213,13 +258,17 @@ internal fun OverlayLayer(
                     val next = sized.copy(x = (o.x + pan.x / frame.width).coerceIn(roomX), y = (o.y + pan.y / frame.height).coerceIn(roomY))
                     raw = next
                     if (twisting) angle += turn
-                    val held = next.copy(x = if (kotlin.math.abs(next.x - 0.5) < 0.015) 0.5 else next.x, y = if (kotlin.math.abs(next.y - 0.5) < 0.015) 0.5 else next.y,
-                        width = if (next.width in 0.97..1.03) 1.0 else next.width,
+                    val fixed = next.copy(width = if (next.width in 0.97..1.03) 1.0 else next.width,
                         place = if (!twisting) next.place else Place.parse(next.place).copy(turn = Place.wrap(kotlin.math.round(Snap.turn(angle).first))).write())
+                    // beech, ya frame ke kinare se kinara
+                    val (by, marks) = if (!phone) Offset.Zero to ((if (kotlin.math.abs(fixed.x - .5) < .015) Snap.X else 0) or (if (kotlin.math.abs(fixed.y - .5) < .015) Snap.Y else 0))   // desktop: sirf beech
+                        else picture?.let { place(fixed, it, frame) }?.let { b -> Snap.box(b.center.x, b.center.y, b.width, b.height, Place.parse(fixed.place).turn.toDouble(), frame) } ?: (Offset.Zero to 0)
+                    val held = fixed.copy(x = if (marks and Snap.X != 0) .5 else fixed.x + by.x / frame.width, y = if (marks and Snap.Y != 0) .5 else fixed.y + by.y / frame.height)
+                    snapped = marks
                     overlay = held
                     moving = held
                     // beech / poori chaudai par tika, ya kinara preview se bahar gaya: halka vibration
-                    val on = flags(held)
+                    val on = flags(held) or (marks shl 8)
                     if (on and felt.inv() != 0) org.droidhubworld.timeline.ui.mobile.PhoneFeel.buzz(host)
                     felt = on
                     event.changes.forEach { it.consume() }
@@ -229,12 +278,12 @@ internal fun OverlayLayer(
             else if (travelled <= viewConfiguration.touchSlop) {
                 pick?.invoke(latest.lastOrNull { posed(it.second, it.third!!, frame, now).first.contains(down.position) }?.first ?: -1)
             }
-            moving = null
+            moving = null; snapped = 0
         }
     }) {
         shown.forEach { (i, o, picture) ->
-            if (i == selected) posed(o, picture!!, size, time).let { (b, _, turn) -> rotate(turn, b.center) { drawRect(Color(0xFFFBC02D), Offset(b.left, b.top), Size(b.width, b.height), style = Stroke(2.dp.toPx())) } }
-            if (i == selected && moving != null) snapLines((if (o.x == 0.5) Snap.X else 0) or (if (o.y == 0.5) Snap.Y else 0), Color(0xFFFBC02D), 1.5.dp.toPx())
+            if (i == selected) posed(o, picture!!, size, time).let { (b, _, turn) -> rotate(turn, b.center) { drawRect(Color(0xFFFBC02D), Offset(b.left, b.top), Size(b.width, b.height), style = Stroke((if (phone) PICK_LINE else 2.dp).toPx())) } }
+            if (i == selected && moving != null) { if (phone) snapGuides(snapped) else snapLines(snapped, Color(0xFFFBC02D), 1.5.dp.toPx()) }
         }
     }
     }

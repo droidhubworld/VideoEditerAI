@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
 
 private val ITEM = 72.dp
 private val GREY = Color(0xFF5F5F5F)
-private val TRACKS = mapOf(
+internal val TRACKS = mapOf(
     "warmth" to listOf(Color(0xFF4A7BF0), Color.White, Color(0xFFE5B52E)),
     "tint" to listOf(Color(0xFF4FC83C), Color.White, Color(0xFFC333D6)),
     "blueTone" to listOf(Color.White, Color(0xFF9DB7F5), Color(0xFF4A7BF0)),
@@ -43,7 +43,7 @@ private val TRACKS = mapOf(
 )
 
 /** Adjust khulte hi kaun si cheez beech me ho; lagte hi khali. */
-internal object AdjustAt { var id by mutableStateOf("") }
+internal object AdjustAt { var id by mutableStateOf(""); /** Graphs / Color wheel khula: bada popup. */ var tall by mutableStateOf(false) }
 
 /** Upar chizon ki sarakne wali qataar, neeche chuni hui ka slider (-100..100). */
 @Composable
@@ -141,10 +141,9 @@ private fun Track(value: Int, oneSided: Boolean, colors: List<Color>, onChange: 
 }
 
 /** 24x24 ke khaane me bane line-icons. */
-private fun DrawScope.adjustIcon(id: String) {
+internal fun DrawScope.adjustIcon(id: String, c: Color = Color.White) {
     val u = size.width / 24f
     val w = Stroke(2f * u, cap = StrokeCap.Round)
-    val c = Color.White
     fun p(x: Float, y: Float) = Offset(x * u, y * u)
     fun l(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(c, p(x1, y1), p(x2, y2), w.width, StrokeCap.Round)
     fun ring(r: Float, fill: Boolean = false, x: Float = 12f, y: Float = 12f) = if (fill) drawCircle(c, r * u, p(x, y)) else drawCircle(c, r * u, p(x, y), style = w)
@@ -165,6 +164,14 @@ private fun DrawScope.adjustIcon(id: String) {
         "skinTone" -> { ring(9f); ring(1.2f, true, 9f, 10f); ring(1.2f, true, 15f, 10f); drawArc(c, 20f, 140f, false, p(8f, 9f), Size(8f * u, 8f * u), style = w) }
         "blueTone" -> path(7f, 18f, 4f, 16f, 4f, 13f, 7f, 11f, 9f, 7f, 13f, 6f, 16f, 9f, 16.5f, 11f, 20f, 13f, 20f, 16f, 17f, 18f, close = true)
         "sharpen" -> { path(12f, 4f, 21f, 20f, 3f, 20f, close = true); l(12f, 4f, 12f, 20f) }
+        "brilliance" -> { ring(9f); path(12f, 6.5f, 13.6f, 10.4f, 17.5f, 12f, 13.6f, 13.6f, 12f, 17.5f, 10.4f, 13.6f, 6.5f, 12f, 10.4f, 10.4f, close = true) }
+        "clarity" -> { path(12f, 3f, 20f, 12f, 12f, 21f, 4f, 12f, close = true); l(12f, 3f, 12f, 21f); l(12f, 9f, 17.3f, 9f); l(12f, 15f, 17.3f, 15f) }
+        "hue" -> { ring(5.2f, x = 12f, y = 8.6f); ring(5.2f, x = 8.6f, y = 14.6f); ring(5.2f, x = 15.4f, y = 14.6f) }
+        "fade" -> { ring(9f); listOf(7.5f, 10.5f, 13.5f, 16.5f).forEachIndexed { i, y -> for (k in 0..3 - i) ring(.9f, true, 7.5f + k * 3f, y) } }
+        "grain" -> { ring(9f); listOf(8f to 9f, 12f to 7.5f, 16f to 9.5f, 9.5f to 13f, 14f to 12.5f, 8.5f to 16f, 12.5f to 16.5f, 16.3f to 15f).forEach { (x, y) -> ring(1f, true, x, y) } }
+        "softness" -> { ring(9f); ring(5.5f); ring(2f, true) }
+        "glow" -> { ring(3.2f, true); listOf(12f to 3.5f, 12f to 20.5f, 3.5f to 12f, 20.5f to 12f).forEach { (x, y) -> l(x, y, 12f + (x - 12f) * .68f, 12f + (y - 12f) * .68f) } }
+        "retouch" -> { ring(9f); ring(1.1f, true, 9f, 10f); ring(1.1f, true, 15f, 10f); drawArc(c, 20f, 140f, false, p(8f, 9f), Size(8f * u, 8f * u), style = w); path(18f, 2.5f, 21.5f, 6f) }
         else -> { drawRoundRect(c, p(3f, 3f), Size(18f * u, 18f * u), CornerRadius(2f * u)); drawCircle(Mo.Surface, 6.5f * u, p(12f, 12f)) }
     }
 }

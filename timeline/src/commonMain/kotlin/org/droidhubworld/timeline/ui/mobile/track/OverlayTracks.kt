@@ -59,6 +59,8 @@ internal fun OverlayTracks(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, live
         val part = geo.strip(geo.x(o.start), geo.wide(o.duration))
         Box(Modifier.offset(part.x.dp, rows.yOf(rows.laneTop(liveLanes[d.index])).dp).wide(part.w.dp).height((ROW - 2f).dp).clip(RoundedCornerShape(6.dp)).background(Color(0x55FBC02D)))
     } }
+    // layer ka number "Arrange layers" wala hi: 1 = sabse aage
+    val rank = remember(live.overlays) { if (live.overlays.size < 2) emptyMap() else org.droidhubworld.timeline.model.Layers.all(live).withIndex().associate { it.value to it.index + 1 } }
     // chuni wali sabse upar rahe
     live.overlays.indices.sortedBy { if (it == overlay) 1 else 0 }.forEach { i -> key("overlay$i") {
         val d = desk.bar?.takeIf { it.index == i && it.mode == MOVE }
@@ -67,17 +69,17 @@ internal fun OverlayTracks(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, live
         val goal = if (d != null) rows.laneTop(rows.lanes.getOrNull(i) ?: 0) - (d.py / desk.density - (desk.scrolled - d.scroll))
             else if (up) lift.top(rows, lift.moving!!) else rows.laneTop(lift.slot(liveLanes[i]))
         val from by animateFloatAsState(goal, if (d != null || up) snap() else tween(180))
-        OverlayBlock(desk, geo, rows.shown, live.overlays[i], i, i == overlay, rows.yOf(from), up || d != null, time)
+        OverlayBlock(desk, geo, rows.shown, live.overlays[i], i, i == overlay, rows.yOf(from), up || d != null, time, rank[i])
     } }
 }
 
 @Composable
-private fun OverlayBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, o: Overlay, i: Int, on: Boolean, top: Float, lifted: Boolean, time: () -> Double) {
+private fun OverlayBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, o: Overlay, i: Int, on: Boolean, top: Float, lifted: Boolean, time: () -> Double, number: Int? = null) {
     val left = geo.x(o.start)
     val w = geo.wide(o.duration)
     val z = if (lifted) 2f else 0f
     val tall = (ROW - 2f).dp
-    val picture = rememberOverlayPicture(desk.host, shown, o.source, o.from)
+    val picture = faced(rememberOverlayPicture(desk.host, shown, o.source, o.from), o)
     val part = geo.strip(left, w)
     val shape = if (on) RectangleShape else RoundedCornerShape(7.dp)
     val sticker = Stickers.isSticker(o.source)
@@ -89,13 +91,14 @@ private fun OverlayBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, o: Ove
         // shuru me ek chhoti tasveer, phir naam
         Row(Modifier.fillMaxSize().padding(start = if (on) 5.dp else 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             val thumb = Modifier.size((ROW - 7f).dp).clip(RoundedCornerShape(5.dp))
+            if (number != null) Text("$number", Modifier.clip(RoundedCornerShape(4.dp)).background(if (on) Mo.Pick else Color(0x66000000)).padding(horizontal = 4.dp), color = if (on) Color.Black else Color.White, fontSize = 10.sp, lineHeight = 14.sp, maxLines = 1)
             if (picture != null) {
                 if (sticker) StickerImage(picture, 0, thumb) else Image(picture, null, thumb, contentScale = ContentScale.Crop)
             }
             Text((if (sticker) LocalEditorLabels.current.sticker else if (Drawing.isDrawing(o.source)) LocalEditorLabels.current.prop(Prop.DRAW_NAMES).substringBefore(',') else o.source.substringAfterLast('/').substringBeforeLast('.')) + if (on) " · ${TimelineModel.round1(o.duration)}s" else "",
                 color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
+        if (on) Box(Modifier.matchParentSize().border(PICK_EDGE, Mo.Pick))
         VolumeLine(o.sound, geo.pps, o.duration, part.cut)
         if (on) KeyMarks(marksOf(o.keys, o.mask, o.sound), geo.pps, o.start, time, part.cut)
     }

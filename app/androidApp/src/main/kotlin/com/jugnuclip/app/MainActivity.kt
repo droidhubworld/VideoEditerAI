@@ -217,13 +217,15 @@ class MainActivity : ComponentActivity() {
                 { close() }
             }.onFailure { android.util.Log.w("Hear", path, it) }.getOrNull()
         }
-        com.jugnuclip.app.timeline.MultiPick.blank = blank@{ path ->
-            val f = paths.safe(path) ?: return@blank false
-            f.length() > 0 || runCatching {
-                f.parentFile?.mkdirs(); val b = android.graphics.Bitmap.createBitmap(108, 192, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(android.graphics.Color.BLACK)
+        fun plain(path: String, rgb: Int, w: Int, h: Int): Boolean {   // ek rang ki tasveer; pehle se ho to wahi
+            val f = paths.safe(path) ?: return false
+            return f.length() > 0 || runCatching {
+                f.parentFile?.mkdirs(); val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(rgb or 0xFF000000.toInt())
                 f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }; b.recycle(); true
-            }.getOrDefault(false)
+            }.getOrElse { f.delete(); false }
         }
+        com.jugnuclip.app.timeline.MultiPick.blank = { path -> plain(path, 0, 108, 192) }
+        com.jugnuclip.app.timeline.MultiPick.paint = ::plain
         com.jugnuclip.app.timeline.MultiPick.write = { path, bytes ->
             withContext(Dispatchers.IO) { runCatching { val f = paths.safe(path) ?: return@runCatching false; f.parentFile?.mkdirs(); f.writeBytes(bytes); true }.getOrDefault(false) }
         }

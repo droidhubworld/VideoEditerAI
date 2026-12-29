@@ -55,6 +55,8 @@ class FxShaderTest {
     @Test fun openingEndsAtThePlainPicture() {
         val dir = File("build/shots/opening").apply { mkdirs() }; val plain = Image.makeFromEncoded(File("build/shots/fxcmp/plain.png").takeIf { it.isFile }?.readBytes() ?: return framesForTheExportComparison().also { openingEndsAtThePlainPicture() })
         val a = Bitmap.makeFromImage(plain)
+        assertEquals(ANIM_PARTS, org.droidhubworld.timeline.model.AnimPro.LIST.map { it.shader }.toSet())
+        for (r in org.droidhubworld.timeline.model.AnimPro.LIST) runCatching { RuntimeEffect.makeForShader(fxSksl(fxGroup(org.droidhubworld.timeline.model.ShaderAnim.kind(r.id)))) }.exceptionOrNull()?.let { println("SHADER ${r.shader}: ${it.message?.take(400)}"); throw it }
         for (id in org.droidhubworld.timeline.model.ShaderAnim.IDS) for (p in listOf(0f, .25f, .5f, .75f, 1f)) {
             val out = Surface.makeRasterN32Premul(270, 480); out.canvas.clear(0xFF000000.toInt())
             val filter = passEffect(FxPass(org.droidhubworld.timeline.model.ShaderAnim.kind(id), p * 1.2f, p), 270f, 480f)!!.skiaImageFilter
@@ -68,7 +70,7 @@ class FxShaderTest {
                 on.canvas.saveLayer(null, Paint().apply { imageFilter = filter }); on.canvas.drawImage(round.makeImageSnapshot(), 0f, 0f); on.canvas.restore()
                 File("build/shots/openingcut").apply { mkdirs() }.let { File(it, "$id-$p.png") }.writeBytes(on.makeImageSnapshot().encodeToData()!!.bytes)
                 val lone = Surface.makeRasterN32Premul(270, 480); lone.canvas.clear(0xFF00FF00.toInt()); lone.canvas.saveLayer(null, Paint().apply { imageFilter = filter }); lone.canvas.drawImage(round.makeImageSnapshot(), 0f, 0f); lone.canvas.restore()
-                assertEquals(0xFF00FF00.toInt(), Bitmap.makeFromImage(lone.makeImageSnapshot()).getColor(3, 3), "$id: khaali kona khaali hi")
+                if (id !in org.droidhubworld.timeline.model.AnimPro.run { tab("cards") + tab("motion") }) assertEquals(0xFF00FF00.toInt(), Bitmap.makeFromImage(lone.makeImageSnapshot()).getColor(3, 3), "$id: khaali kona khaali hi")
             }
             if (p == 1f) assertTrue(gap() < 2, "$id ${gap()}") else if (p == .25f) assertTrue(gap() > 6, "$id ${gap()}")
         }

@@ -57,6 +57,19 @@ class PhonePictureTest {
     }
 
     /** Popup khula rakhkar: player patti ka ◆, timeline khiskao, naap badlo = doosra ◆; beech me Graphs. Trim bhi bacha rahe. */
+    /** Pen: preview par dabakar bindu, pehle bindu par band, bindu khiskana, rekha par naya, hatana. */
+    @Test fun penMask() = desk(Timeline(clips = listOf(Clip("a.mp4", duration = 4.0, motion = "none"))), w = 390, h = 844) {
+        fun m() = Mask.parse(now.clips[0].mask)
+        openMask(false); wait(400); tap("Pen"); wait(300); check("khaali", m()?.pen == true && m()!!.nodes.isEmpty(), now.clips[0].mask); save("pen-0")
+        val dots = listOf(130f to 90f, 250f to 80f, 260f to 230f, 140f to 240f)
+        for ((x, y) in dots) { click(x, y); wait(120) }
+        check("4 bindu", m()!!.nodes.size == 4, now.clips[0].mask); save("pen-4")
+        click(dots[0].first, dots[0].second); wait(250); check("band hua, bindu utne hi", m()!!.nodes.size == 4 && shows("Drag a point to move it. Tap the line to add one."), m()!!.nodes.size); save("pen-closed")
+        val before = m()!!; drag(260f, 230f, 290f, 260f); wait(250); check("bindu khiska", m()!!.nodes.size == 4 && m()!!.w > before.w && m()!!.h > before.h, m()); save("pen-moved")
+        click(190f, 85f); wait(250); check("rekha par naya", m()!!.nodes.size == 5, m()!!.nodes); tap("Delete point"); wait(250); check("hata", m()!!.nodes.size == 4, m()!!.nodes.size)
+        tap("Adjust"); wait(250); check("Corners bhi", shows("Size")); tap("Done"); wait(200); check("mask raha", m()!!.nodes.size == 4)
+    }
+
     @Test fun maskOpens() {
         for (over in listOf(false, true)) desk(two, w = 390, h = 844) {
             fun mask() = if (over) now.overlays[0].mask else now.clips[0].mask

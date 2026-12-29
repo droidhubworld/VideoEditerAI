@@ -30,7 +30,18 @@ internal class ProJobs(private val host: TimelineHost, private val scope: Corout
 
     /** Overlay `i` jis cheez ke upar rakhi hai, `time` se uske saath chale. */
     fun track(i: Int, time: Double, resize: Boolean = true) {
-        val t = now(); val o = t.overlays.getOrNull(i) ?: return host.message(s.prop(Prop.TRACK_PICK))
+        val o = now().overlays.getOrNull(i) ?: return host.message(s.prop(Prop.TRACK_PICK))
+        pursue(o.start, o.duration, o.x, o.y, o.keys, time) { new, found -> if (new.overlays.getOrNull(i)?.source != o.source) null else new.copy(overlays = new.overlays.mapIndexed { k, x -> if (k == i) Track.keys(x, found, resize) else x }) }
+    }
+    /** Text `i` (poora samooh) apne neeche ki cheez ke saath chale. */
+    fun trackWord(i: Int, time: Double) {
+        val t = now(); val w = t.words.getOrNull(i) ?: return; val (x, y) = Words.pivot(t, i)
+        pursue(w.start, w.duration, x, y, w.keys, time) { new, found -> if (new.words.getOrNull(i)?.item?.text != w.item.text) null else Words.keyed(new, i) { Track.keys(it, found, true) } }
+    }
+    private class Held(val start: Double, val duration: Double, val x: Double, val y: Double, val keys: String)
+    /** (`x`, `y`) ke neeche ki cheez ko `time` se us clip ke ant tak dhoondho; `put` = mile raaste se nayi timeline (null = is beech cheez badal gayi). */
+    private fun pursue(start: Double, duration: Double, x: Double, y: Double, was: String, time: Double, put: (Timeline, List<Track.Spot>) -> Timeline?) {
+        val t = now(); val o = Held(start, duration, x, y, was)
         val at = maxOf(time, o.start).takeIf { it < o.start + o.duration - .2 } ?: o.start
         val n = TimelineModel.sceneAt(t, at); val c = t.clips.getOrNull(n) ?: return
         val began = TimelineModel.starts(t)[n]; val end = minOf(o.start + o.duration, began + c.duration)
@@ -54,8 +65,7 @@ internal class ProJobs(private val host: TimelineHost, private val scope: Corout
                 add(next); percent = ((next - at) / (end - at) * 100).toInt().coerceIn(0, 99); next += STEP
             }
             if (found.size < 3) error("kho gaya")
-            val new = now(); if (new.overlays.getOrNull(i)?.source != o.source) return@work
-            edit(new.copy(overlays = new.overlays.mapIndexed { k, x -> if (k == i) Track.keys(x, found, resize) else x }))
+            edit(put(now(), found) ?: return@work)
             host.message(s.prop(if (lost) Prop.TRACK_PART else Prop.TRACK_DONE))
         }
     }
@@ -91,6 +101,9 @@ internal class ProJobs(private val host: TimelineHost, private val scope: Corout
             if (made == false) host.message(s.prop(Prop.CUT_FAILED_ANY)) else { then(); if (made == null) host.message(s.cutOnExport) }
         }
     }
+
+    /** Overlay ko clip jaisa (sirf mask banane ke liye); sticker / drawing me insaan nahi. */
+    fun asClips(list: List<Overlay>) = list.filter { !Stickers.isSticker(it.source) && !Drawing.isDrawing(it.source) }.map { Clip(it.source, start = it.from, speed = it.speed, duration = it.duration) }
 
     /** `Looks` ka saja project: pehle usme kati hui cheezon ke mask, phir `then`. Na ban sake to saadi clips hi rehti hain. */
     fun look(built: Timeline, then: () -> Unit) {

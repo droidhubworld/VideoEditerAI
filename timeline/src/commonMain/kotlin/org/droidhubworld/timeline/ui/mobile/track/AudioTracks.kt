@@ -57,7 +57,7 @@ private fun VoiceBlock(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, i: Int, 
     val take = isTake(v.source)
     val shape = RoundedCornerShape(7.dp)
     Box(Modifier.offset(part.x.dp, y).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).alpha(if (v.muted) .45f else 1f).lifted(desk.voiceMove?.first == i).clip(shape).background(if (take) Mo.VoiceFill else Mo.SoundFill)
-        .border(if (picked) 2.dp else 1.dp, if (picked) Mo.Pick else if (take) Mo.VoiceLine else Mo.SoundLine, shape)
+        .border(if (picked) PICK_EDGE else 1.dp, if (picked) Mo.Pick else if (take) Mo.VoiceLine else Mo.SoundLine, shape)
         .clickable { desk.calls.voice(i) }
         .holdMove(i, saved, geo.pps, lift = { PhoneFeel.buzz(host); if (!picked) desk.calls.voice(i); desk.voiceMove = i to 0f }, move = { by -> desk.voiceMove = i to by.x },
             drop = {

@@ -78,12 +78,13 @@ object Voices {
         return v.copy(start = v.start + d, from = v.from + d, duration = v.duration - d, total = v.length, sound = SoundTune.shift(v.sound, d))
     }
 
-    /** Daayan kinara `by` second (+ = lamba): recording, video aur agle record se aage nahi. */
-    fun trimEnd(t: Timeline, i: Int, by: Double): Voice? {
+    /** Daayan kinara `by` second (+ = lamba): recording, video aur agle record se aage nahi. `whole` = file asal me kitni lambi (0 = pata nahi, tab `total`): pehle se zyada lambi patti bhi yahin aa jati hai. */
+    fun trimEnd(t: Timeline, i: Int, by: Double, whole: Double = 0.0): Voice? {
         val v = t.voices.getOrNull(i) ?: return null
         val next = t.voices.filterIndexed { k, o -> k != i && o.lane == v.lane && o.start > v.start }.minOfOrNull { it.start } ?: t.totalSeconds
-        val high = maxOf(0.0, minOf(v.length - v.from - v.duration, next - v.start - v.duration, t.totalSeconds - v.start - v.duration))
+        val file = if (whole > v.from + SHORTEST) whole else v.length
+        val high = maxOf(minOf(0.0, file - v.from - v.duration), minOf(file - v.from - v.duration, next - v.start - v.duration, t.totalSeconds - v.start - v.duration))
         val d = by.coerceIn(minOf(SHORTEST - v.duration, 0.0), high)
-        return v.copy(duration = v.duration + d, total = v.length)
+        return v.copy(duration = v.duration + d, total = file)
     }
 }

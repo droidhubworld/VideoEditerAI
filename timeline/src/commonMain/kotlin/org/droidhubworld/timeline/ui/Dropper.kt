@@ -34,6 +34,13 @@ internal fun ImageBitmap.colorAt(x: Int, y: Int): Color {
     return Color(one[0] or 0xFF000000.toInt())
 }
 
+/** Rang ek 3x3 + 3 matrix (`Filters.look`) se guzra hua; null = wahi. */
+internal fun Color.through(m: FloatArray?): Color {
+    if (m == null) return this
+    val out = FloatArray(3) { i -> (m[i * 3] * red + m[i * 3 + 1] * green + m[i * 3 + 2] * blue + m[9 + i]).coerceIn(0f, 1f) }
+    return Color(out[0], out[1], out[2])
+}
+
 /**
  * Poore app ka ek hi dropper nishaan: peela gola, safed gola aur nishaana. Andar se aar-paar dikhta hai;
  * dono golon ke beech, chaar lakeer aur beech ka bindu = chuna hua rang.
@@ -55,7 +62,9 @@ internal fun DrawScope.dropperMark(color: Color, at: Offset) {
  * Phone = ungli kahin bhi rakhkar khincho, nishaan apni jagah se sarakta hai aur har kadam par `onPick`.
  */
 @Composable
-internal fun Dropper(frame: ImageBitmap?, hint: String, hover: Boolean, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun Dropper(frame: ImageBitmap?, hint: String, hover: Boolean, onPick: (String) -> Unit, modifier: Modifier = Modifier,
+    /** Aar-paar: neeche ka preview (text, filter, sab) dikhta rahe, sirf nishaan upar. Nishaan ungli ke neeche, chhune par hi. */ clear: Boolean = false,
+    /** Preview ki jagah -> tasveer ka pixel, jab clip poore frame me seedhi na baithi ho. */ where: ((Offset, IntSize) -> Offset?)? = null, /** Parde par dikhta rang (filter ke baad). */ shown: (Color) -> Color = { it }) {
     var box by remember { mutableStateOf(IntSize(1, 1)) }
     var at by remember { mutableStateOf<Offset?>(null) }
     val image by rememberUpdatedState(frame)
@@ -64,13 +73,14 @@ internal fun Dropper(frame: ImageBitmap?, hint: String, hover: Boolean, onPick: 
     /** Screen ki jagah -> tasveer ka pixel (Fit: beech me); tasveer ke bahar = null. */
     fun pixel(p: Offset): Offset? {
         val b = image ?: return null
+        if (where != null) return where(p, box)?.takeIf { it.x >= 0 && it.x < b.width && it.y >= 0 && it.y < b.height }
         val x = (p.x - (box.width - b.width * fit()) / 2) / fit(); val y = (p.y - (box.height - b.height * fit()) / 2) / fit()
         return Offset(x, y).takeIf { x >= 0 && x < b.width && y >= 0 && y < b.height }
     }
-    fun pick(p: Offset) { pixel(p)?.let { done(hexOf(image!!.colorAt(it.x.toInt(), it.y.toInt()))) } }
+    fun pick(p: Offset) { pixel(p)?.let { done(hexOf(shown(image!!.colorAt(it.x.toInt(), it.y.toInt())))) } }
     // phone: shuru me nishaan beech me, us jagah ka rang pehle hi chun lo
-    if (!hover) LaunchedEffect(frame != null, box) { if (at == null && frame != null && box.width > 1) Offset(box.width / 2f, box.height / 2f).let { at = it; pick(it) } }
-    Box(modifier.background(Color(0xFF0E0F11)).clipToBounds().onSizeChanged { box = it }.pointerInput(hover) {
+    if (!hover && !clear) LaunchedEffect(frame != null, box) { if (at == null && frame != null && box.width > 1) Offset(box.width / 2f, box.height / 2f).let { at = it; pick(it) } }
+    Box(modifier.background(if (clear) Color.Transparent else Color(0xFF0E0F11)).clipToBounds().onSizeChanged { box = it }.pointerInput(hover) {
         if (hover) awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent()
@@ -79,7 +89,7 @@ internal fun Dropper(frame: ImageBitmap?, hint: String, hover: Boolean, onPick: 
                 if (event.type == PointerEventType.Press) { event.changes.forEach { it.consume() }; pick(p) }
             }
         } else awaitEachGesture {
-            awaitFirstDown()
+            val down = awaitFirstDown(); if (clear) { down.consume(); at = down.position; pick(down.position) }
             do {
                 val event = awaitPointerEvent()
                 val pressed = event.changes.filter { it.pressed }
@@ -91,9 +101,9 @@ internal fun Dropper(frame: ImageBitmap?, hint: String, hover: Boolean, onPick: 
             } while (event.changes.any { it.pressed })
         }
     }, contentAlignment = Alignment.Center) {
-        if (frame != null) Image(frame, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        if (frame != null && !clear) Image(frame, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         val p = at; val px = p?.let(::pixel)
-        if (p != null && px != null && frame != null) Canvas(Modifier.fillMaxSize()) { dropperMark(frame.colorAt(px.x.toInt(), px.y.toInt()), p) }
+        if (p != null && px != null && frame != null) Canvas(Modifier.fillMaxSize()) { dropperMark(shown(frame.colorAt(px.x.toInt(), px.y.toInt())), p) }
         if (hint.isNotEmpty()) Text(hint, Modifier.align(Alignment.TopCenter).padding(top = 10.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xCC1B1D20)).padding(horizontal = 12.dp, vertical = 6.dp), color = Ed.Text, fontSize = 11.sp)
     }
 }

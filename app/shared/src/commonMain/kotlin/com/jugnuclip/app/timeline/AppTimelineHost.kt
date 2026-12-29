@@ -32,6 +32,11 @@ class AppTimelineHost(private val engine: Engine, private val folder: String, pr
     override suspend fun takeSong(song: org.droidhubworld.timeline.host.PhoneSong, keep: Boolean) =
         MultiPick.takeSong?.invoke(song, if (keep) folder.takeIf { it.isNotBlank() }?.let { it.trimEnd('/') + "/input/music" } else null)?.also { p -> runCatching { engine.allowFolder(p.substringBeforeLast('/')) } }
     override fun blankPicture() = folder.takeIf { it.isNotBlank() }?.let { it.trimEnd('/') + "/input/draw/" + org.droidhubworld.timeline.model.Ending.FILE }?.takeIf { MultiPick.blank?.invoke(it) == true }
+    override fun colorPicture(hex: String, format: String): String? {
+        val rgb = hex.removePrefix("#").toIntOrNull(16) ?: return null; val wide = format == "16:9"
+        return folder.takeIf { it.isNotBlank() }?.let { it.trimEnd('/') + "/input/draw/" + org.droidhubworld.timeline.model.ColorClip.file(hex, format) }
+            ?.takeIf { MultiPick.paint?.invoke(it, rgb, if (wide) 1920 else 1080, if (wide) 1080 else 1920) == true }
+    }
     override fun hear(path: String, onEnd: () -> Unit) = MultiPick.hear?.invoke(path, onEnd)
     override suspend fun saveDrawing(name: String, picture: ByteArray, map: ByteArray, notes: String): String? {
         val write = MultiPick.write ?: return null; val path = (folder.takeIf { it.isNotBlank() } ?: return null).trimEnd('/') + "/input/draw/" + name
@@ -68,6 +73,8 @@ class AppTimelineHost(private val engine: Engine, private val folder: String, pr
             if (p.lowercase().endsWith(".gif")) mediaFolder(folder)?.let { d -> runCatching { engine.gifToVideo(d, p) }.getOrNull() } ?: p else p
         })
     }
+
+    override suspend fun clipsOf(timeline: Timeline, sources: List<String>) = sources.map { s -> clipFor(s, resolve(timeline, s)?.let { runCatching { engine.mediaDuration(it) }.getOrNull() }) }
 
     override suspend fun remake(path: String, start: Double, seconds: Double, how: String, onProgress: (Int) -> Unit): String? {
         val dest = mediaFolder(folder) ?: return null

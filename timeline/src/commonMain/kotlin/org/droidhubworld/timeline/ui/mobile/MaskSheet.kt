@@ -56,7 +56,7 @@ private fun pathOf(points: List<Offset>) = Path().apply {
  * `media` = tasveer frame par kahan aur kaise ghumi hui hai (frame ka chaudai, unchai dekar). `onStart` = khinchna shuru.
  */
 @Composable
-internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Framing.Spot, onMask: (String) -> Unit, modifier: Modifier = Modifier, onStart: () -> Unit = {}, phone: Boolean = false, buzz: () -> Unit = {}) {
+internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Framing.Spot, onMask: (String) -> Unit, modifier: Modifier = Modifier, onStart: () -> Unit = {}, phone: Boolean = false, keyed: Boolean = false, buzz: () -> Unit = {}) {
     val now = Mask.parse(mask) ?: return
     val latest by rememberUpdatedState(now)
     val change by rememberUpdatedState(onMask)
@@ -76,9 +76,38 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
             if (!phone && (touch.x < 0 || touch.y < 0 || touch.x > wide || touch.y > tall)) return@awaitEachGesture
             val spot = place(wide, tall)
             var m = latest
+            if (phone && m.pen) {
+                // ungli -> tasveer ka pixel; bindu ungli ke saath
+                fun dot(p: Offset) = spot.inverse(p.x, p.y).let { (u, v) -> (u * spot.w).toDouble() to (v * spot.h).toDouble() }
+                val pw = spot.w.toDouble(); val ph = spot.h.toDouble()
+                fun shown(q: Pair<Double, Double>) = spot.point(q.first / spot.w, q.second / spot.h).let { Offset(it.first, it.second) }
+                val all = m.nodesAt(pw, ph).map(::shown); val near = 24.dp.toPx()
+                var k = all.indices.minByOrNull { (all[it] - touch).getDistance() }?.takeIf { (all[it] - touch).getDistance() < near } ?: -1
+                fun unitOf(p: Offset) = dot(p).let { m.nodeOf(it.first, it.second, pw, ph) }
+                var fresh = false
+                if (Pen.drawing && k == 0 && all.size > 2) { Pen.drawing = false; Pen.pick = -1; felt(); start(); while (true) { val e = awaitPointerEvent(); e.changes.forEach { it.consume() }; if (e.changes.none { it.pressed }) break }; return@awaitEachGesture }
+                if (k < 0 && Pen.drawing && all.size < MOST_DOTS) { start(); m = m.with(m.nodes + unitOf(touch), pw, ph, !keyed); k = m.nodes.lastIndex; fresh = true; change(m.write()) }
+                else if (k < 0 && !Pen.drawing && all.size in 3 until MOST_DOTS) {
+                    // rekha par dabaya: wahin naya bindu
+                    val side = all.indices.minByOrNull { away(touch, all[it], all[(it + 1) % all.size]) }!!
+                    if (away(touch, all[side], all[(side + 1) % all.size]) < 14.dp.toPx() && listOf(turnAt(m, spot, Size(wide, tall)), handleAt(m, spot)).all { (it - touch).getDistance() > 26.dp.toPx() }) {
+                        start(); m = m.with(m.nodes.toMutableList().also { it.add(side + 1, unitOf(touch)) }, pw, ph, !keyed); k = side + 1; fresh = true; change(m.write()) }
+                }
+                if (k >= 0) {
+                    if (fresh) felt()
+                    Pen.pick = k; var held = fresh; Pen.holding = held
+                    try { while (true) {
+                        val event = awaitPointerEvent(); val on = event.changes.firstOrNull { it.pressed } ?: break
+                        if (!held && (on.position - down.position).getDistance() > viewConfiguration.touchSlop) { held = true; Pen.holding = true; start() }
+                        if (held) { m = m.with(m.nodes.toMutableList().also { it[k] = unitOf(on.position - corner) }, pw, ph, !keyed); change(m.write()) }
+                        event.changes.forEach { it.consume() }
+                    } } finally { Pen.holding = false }
+                    return@awaitEachGesture
+                }
+            }
             fun angle(p: Offset) = spot.inverse(p.x, p.y).let { (u, v) -> atan2((v - m.y) * spot.h, (u - m.x) * spot.w) * 180 / PI }
             // sabse paas wala button: ghumav, naram kinara, ya (phone) chaudai / unchai ke bindu
-            val grab = (listOf(TURN to turnAt(m, spot, Size(wide, tall)), SOFT to handleAt(m, spot)) + if (phone) dots(m, spot).map { (if (it.second) WIDTH else HEIGHT) to it.first } else emptyList())
+            val grab = (listOf(TURN to turnAt(m, spot, Size(wide, tall)), SOFT to handleAt(m, spot)) + if (phone && !m.pen) dots(m, spot).map { (if (it.second) WIDTH else HEIGHT) to it.first } else emptyList())
                 .map { it.first to (touch - it.second).getDistance() }.filter { it.second < 26.dp.toPx() }.minByOrNull { it.second }?.first
             val (u0, v0) = spot.inverse(0f, 0f)
             var moved = false
@@ -129,9 +158,16 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
             val spot = media(size.width, size.height)
             fun at(x: Double, y: Double) = spot.point(x / spot.w, y / spot.h).let { Offset(it.first, it.second) }
             val ink = if (phone) Mo.Pick else GUIDE
-            drawPath(pathOf(now.points(spot.w.toDouble(), spot.h.toDouble()).map { at(it.first, it.second) }), ink, style = Stroke(1.5.dp.toPx()))
+            if (now.pen && phone) {
+                val raw = now.nodesAt(spot.w.toDouble(), spot.h.toDouble()).map { at(it.first, it.second) }
+                if (Pen.drawing || raw.size < 3) raw.zipWithNext().forEach { (a, b) -> drawLine(ink, a, b, 1.5.dp.toPx()) }
+                else drawPath(pathOf(now.points(spot.w.toDouble(), spot.h.toDouble()).map { at(it.first, it.second) }), ink, style = Stroke(1.5.dp.toPx()))
+                raw.forEachIndexed { i, c -> val big = i == Pen.pick || Pen.drawing && i == 0 && raw.size > 2
+                    drawCircle(if (i == Pen.pick) Color.White else ink, (if (big) 9 else 6).dp.toPx(), c); drawCircle(Color.Black, (if (big) 4 else 2.5f).toFloat().dp.toPx(), c) }
+                if (Pen.drawing || raw.size < 3) return@Canvas
+            } else drawPath(pathOf(now.points(spot.w.toDouble(), spot.h.toDouble()).map { at(it.first, it.second) }), ink, style = Stroke(1.5.dp.toPx()))
             drawCircle(ink, 8.dp.toPx(), at(now.x * spot.w, now.y * spot.h), style = Stroke(2.dp.toPx()))
-            if (phone) for ((dot, _) in dots(now, spot)) { drawCircle(ink, 7.dp.toPx(), dot); drawCircle(Color.Black, 3.dp.toPx(), dot) }
+            if (phone && !now.pen) for ((dot, _) in dots(now, spot)) { drawCircle(ink, 7.dp.toPx(), dot); drawCircle(Color.Black, 3.dp.toPx(), dot) }
             val handle = handleAt(now, spot)
             drawCircle(Color.White, 12.dp.toPx(), handle)
             val d = 5.dp.toPx()
@@ -150,6 +186,12 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
     }
 }
 
+/** Pen mask: abhi bindu rakhe ja rahe hain (aakar khula) ya band; chuna hua bindu. Popup aur preview dono isi ko dekhte hain. */
+internal class PenState { var drawing by mutableStateOf(false); var pick by mutableStateOf(-1); var holding by mutableStateOf(false)
+    /** Bindu rakhte ya khiskate waqt poori tasveer dikhe, warna bahar kaala rehta aur agla bindu kahan rakhein pata nahi chalta. */
+    fun shown(mask: String) = if ((drawing || holding) && mask.startsWith(Mask.PEN)) "" else mask }
+internal val Pen = PenState()
+
 /** Phone ke khinchne wale bindu: (jagah, chaudai wala?). "line" ka naap nahi hota; "mirror" ki sirf unchai. */
 /** Chutki se naap; 0 par band mask bhi phir khul sake. */
 private fun grown(size: Double, zoom: Float) = (if (zoom > 1f) maxOf(size, .02) else size) * zoom
@@ -163,6 +205,10 @@ private fun dots(m: Mask, spot: Framing.Spot): List<Pair<Offset, Boolean>> {
     val tall = listOf(at(0.0, -half) to false, at(0.0, half) to false)
     return if (m.shape == "mirror") tall else tall + listOf(at(-wide, 0.0) to true, at(wide, 0.0) to true)
 }
+
+private const val MOST_DOTS = 60
+/** Bindu se rekha (a..b) ki doori. */
+private fun away(p: Offset, a: Offset, b: Offset): Float { val d = b - a; val k = (((p - a).x * d.x + (p - a).y * d.y) / maxOf(1f, d.getDistanceSquared())).coerceIn(0f, 1f); return (p - a - d * k).getDistance() }
 
 private const val TURN = 1; private const val SOFT = 2; private const val WIDTH = 3; private const val HEIGHT = 4
 

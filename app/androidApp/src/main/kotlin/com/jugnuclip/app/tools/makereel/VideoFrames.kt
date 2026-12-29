@@ -15,7 +15,8 @@ internal class VideoFrames private constructor(private val file: File, private v
     private var slow: MediaMetadataRetriever? = null
     private var gaveUp = false
     private var last: Bitmap? = null
-    private var at = -1L
+    /** Abhi wale frame ka file me samay (us); badle to hi naya frame. */
+    var at = -1L; private set
     private var count = 0
     private var spentMs = 0L
 

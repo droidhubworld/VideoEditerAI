@@ -207,7 +207,7 @@ internal fun PhoneRearrangeSheet(
                                     else if (pull < -card / 2 && at > 0) { move(at, at - 1); pull += card }
                                 }
                             }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(60.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF34343E))) { rememberFrame(host, paths.getOrNull(i), clip.start)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+                            Box(Modifier.size(60.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF34343E))) { faced(rememberFrame(host, paths.getOrNull(i), clip.start), clip)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
                             Text((if (numbers) "#${i + 1} · " else "") + clockOf(clip.duration), Modifier.padding(top = 4.dp), color = if (on) Mo.Pick else Mo.Text, fontSize = 10.sp, maxLines = 1)
                             Text("≡", color = Mo.Dim, fontSize = 12.sp)
                         }

@@ -33,4 +33,13 @@ class FxTrackTest {
         for (id in FxTrack.IDS) assertNotNull((0..30).firstNotNullOfOrNull { FxPass.of(Fx(id, 1.0, 3.0), 1.0 + it / 10.0) }, id)
         assertNull(FxPass.of(Fx("flash", 0.0, 3.0), .6)); assertEquals(FxPass.CAMERA, FxPass.of(Fx("in"), 1.0)!!.kind)
     }
+
+    /** Rang ki patti: apni qataar, gehrai, aur wahi rang jo clip par lagane se. */
+    @Test fun rangWaliPatti() {
+        val t = Timeline(clips = listOf(Clip("a", duration = 2.0), Clip("b", duration = 7.0))); val a = FxTrack.addLook(t, "golden", 2.5, adjust = mapOf("contrast" to .2))
+        assertEquals(Fx("look:golden", 2.5, 6.5, adjust = mapOf("contrast" to .2)), a.fx.single()); assertTrue(a.fx[0].isLook && FxTrack.known("look:") && FxTrack.known("look:f_clear") && !FxTrack.known("look:kuchh") && !FxTrack.known("kuchh"))
+        assertEquals(listOf(1, 0, 2, 1), FxTrack.rows(listOf(Fx("look:warm", 0.0, 3.0), Fx("vhs", 0.0, 3.0), Fx("look:", 1.0, 3.0), Fx("look:cool", 4.0, 1.0))))
+        val pass = FxPass.of(a.fx[0], 3.0)!!; assertEquals(FxPass.COLOR, pass.kind); assertTrue(pass.more.toList() == Filters.look("golden", mapOf("contrast" to .2, Filters.MIX to 0.0))!!.toList())
+        assertNull(FxPass.of(Fx("look:", 0.0, 3.0), 1.0)); assertEquals(1, FxTrack.live(a.fx, 3.0, false).size)
+    }
 }

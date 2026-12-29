@@ -5,7 +5,48 @@ import kotlin.math.min
 
 /** Ek line ya poore text ka ek pal: opacity, scale, x-khiskav (render px), skew (degree), dhundhlapan (render px); `shown` = kitna likha ja chuka (typewriter). */
 data class TextPose(val alpha: Float, val scale: Float = 1f, val dx: Float = 0f, val skew: Float = 0f, val blur: Float = 0f,
-    val dy: Float = 0f, val turn: Float = 0f, val shown: Float = 1f)
+    val dy: Float = 0f, val turn: Float = 0f, val shown: Float = 1f,
+    /** Sirf chaudai ka guna; `cut` = kitna hissa khula (baayen se, - = daayen se); `mask` = apne dabbe ke bahar na dikhe. */
+    val wide: Float = 1f, val cut: Float = 1f, val mask: Boolean = false)
+
+/** Ek pal ka poora hisaab: `all` = sajavat samet sab, `ink` = sirf likhai, `spell` = akshar-akshar, `since` / `left` = sajavat ka samay. */
+data class TextMove(val all: TextPose, val ink: TextPose = TextPose(1f), val spell: Spell? = null, val since: Float = 1e6f, val left: Float = 1e6f)
+
+/** Akshar-akshar (ya shabd-shabd) ki harkat: aana `p` (0..1), jaana `q` (0..1), baar-baar `loop` ka samay `t`. */
+data class Spell(val come: String, val p: Float, val go: String, val q: Float, val loop: String, val t: Float) {
+    /** Akshar `k` (kul `n`), shabd `w` (kul `m`) ka roop; dx, dy akshar ki unchai ke hisse me. */
+    fun at(k: Int, n: Int, w: Int, m: Int): TextPose {
+        val a = part(come, p, k, n, w, m); val b = part(go, 1 - q, k, n, w, m); val c = beat(k)
+        return TextPose(a.alpha * b.alpha, a.scale * b.scale, a.dx + b.dx, dy = a.dy + b.dy + c, turn = a.turn - b.turn, wide = a.wide * b.wide)
+    }
+    private fun beat(k: Int): Float = when (loop) {
+        "l_wave" -> .1f * kotlin.math.sin(6.2832 * (t * .9 - k * .12)).toFloat()
+        "l_jump" -> -.24f * max(0f, kotlin.math.sin(6.2832 * t * .8 - k * .5).toFloat()).let { it * it }
+        else -> 0f
+    }
+    private fun part(kind: String, p: Float, k: Int, n: Int, w: Int, m: Int): TextPose {
+        if (p >= 1f || !TextRich.spelled(kind)) return TextPose(1f)
+        val long = .45f; val words = kind[0] == 'w'
+        val turn = if (kind == "l_shuffle") TextArt.chance(k, 21) else if (words) w / max(1f, m - 1f) else k / max(1f, n - 1f)
+        val x = if (kind == "l_track") p.coerceIn(0f, 1f) else ((p - (1 - long) * turn) / long).coerceIn(0f, 1f)
+        val rest = (1 - x) * (1 - x) * (1 - x); val soft = 1 - rest; val back = if (x <= 0f) 0f else 1 + 2.7f * (x - 1) * (x - 1) * (x - 1) + 1.7f * (x - 1) * (x - 1)
+        val quick = min(1f, x * 2.2f)
+        return when (kind.drop(2)) {
+            "up" -> TextPose(quick, dy = .7f * rest)
+            "down" -> TextPose(quick, dy = -.7f * rest)
+            "left" -> TextPose(quick, dx = -.9f * rest)
+            "right" -> TextPose(quick, dx = .9f * rest)
+            "pop" -> TextPose(min(1f, x * 8), back)
+            "drop" -> TextPose(min(1f, x * 6), dy = -1.6f * (1 - Ease.at("bounce", x.toDouble()).toFloat()))
+            "spin" -> TextPose(quick, soft, turn = -180 * rest)
+            "flip" -> TextPose(min(1f, x * 6), wide = back)
+            "zoom" -> TextPose(quick, 1 + 1.8f * rest)
+            "swing" -> TextPose(min(1f, x * 5), turn = 60 * (1 - x) * kotlin.math.cos(9f * x))
+            "track" -> TextPose(x, dx = (k - (n - 1) / 2f) * .22f * rest)
+            else -> TextPose(x)   // fade, shuffle
+        }
+    }
+}
 
 /** Text card ka animation (Tools/textanim/card.html wala ganit): preview aur export dono yahi use karte hain. */
 object TextAnim {

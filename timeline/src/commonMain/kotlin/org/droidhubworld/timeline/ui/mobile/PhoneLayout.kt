@@ -29,13 +29,16 @@ internal fun popupHeight(tool: Int, adding: Boolean = true) = when (tool) {
     0 -> 0f
     20 -> TALL
     22 -> if (adding) TALL else 264f
-    19, 23, 24, 25, 27, 28, 29, 35 -> OVER
-    21, 31 -> if (adding) OVER else if (tool == 31) 234f else 264f
-    6, 12, 33 -> 238f
-    7, 8, 9, 26, 30, 34 -> 182f
-    1, 2, 3, 4, 5, 32 -> 234f
+    1, 2, 3, 4, 5, 31, 32 -> OVER   // Filters, Transitions, Effects, Animation: hamesha poori timeline ke upar, chunne ke baad bhi (user, 29 disambar)
+    17, 19, 23, 24, 25, 27, 28, 29, 35 -> OVER
+    21 -> if (adding) OVER else 264f
+    6 -> if (adding) OVER else 256f   // icon, slider aur "sab par" teeno
+    12 -> 238f
+    34 -> if (adding) OVER else 182f   // Collage ke template poori timeline ke upar, preview khula
+    8, 26 -> if (adding) OVER else 182f   // Graphs me apni curve khul gayi
+    30 -> 226f   // Arrange layers: tasveerein, naam aur button poore
+    7, 9, 36 -> 182f
     10 -> if (adding) OVER else 258f   // Curve ka graph bada chahiye
-    17, 18 -> 296f
     else -> 264f
 }
 
@@ -103,7 +106,7 @@ internal fun BoxWithConstraintsScope.PhoneLayout(
         val rise = remember { Animatable(1f) }
         LaunchedEffect(Unit) { rise.animateTo(0f, tween(220)) }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - rise.value }.background(Color.Black.copy(alpha = .5f)).pointerInput(Unit) { detectTapGestures { onOutside() } })
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.94f).graphicsLayer { translationY = rise.value * size.height }) { CompositionLocalProvider(LocalFixedSheet provides true) { toolSheet(tool) } }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.94f).graphicsLayer { translationY = rise.value * size.height }) { CompositionLocalProvider(LocalFixedSheet provides true, LocalBarOnTop provides false) { toolSheet(tool) } }
     }
     sheets()
 }

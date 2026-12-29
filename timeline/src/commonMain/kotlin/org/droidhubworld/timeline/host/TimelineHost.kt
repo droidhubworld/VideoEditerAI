@@ -87,6 +87,8 @@ interface TimelineHost {
 
     /** Sirf tasveerein chunne ka system dialog; null = ye host nahi karta (tab `Picker(IMAGE)` chalega). */
     suspend fun pickImages(timeline: Timeline): List<String>? = null
+    /** Project me pehle se lagi files se nayi clips (video apni poori lambai). `source` jaisa ka taisa rahe. */
+    suspend fun clipsOf(timeline: Timeline, sources: List<String>): List<Clip> = sources.map { Clip(source = it, duration = if (org.droidhubworld.timeline.model.Cutout.isPhoto(it)) 3.0 else 5.0) }
 
     /**
      * Har tukde ki bol (source ke second me), usi kram me. `language` = "auto" / "hi" / "en"…; `translate` = English me.
@@ -107,6 +109,9 @@ interface TimelineHost {
 
     /** Poori kaali tasveer (`Ending.FILE`) ka path, project ke andar; null = nahi bana sakta. */
     fun blankPicture(): String? = null
+
+    /** Poori `hex` rang ki tasveer (`ColorClip.file`) ka path, project ke andar; null = nahi bana sakta (tab rang wale dabbe nahi dikhte). */
+    fun colorPicture(hex: String, format: String): String? = null
 
     /** Draw tool ki files (`Drawing`) project me; tasveer ka path lautata hai. null = nahi likhi. */
     suspend fun saveDrawing(name: String, picture: ByteArray, map: ByteArray, notes: String): String? = null

@@ -6,7 +6,7 @@
 
 **`हाल` के मान:** `जाँच बाक़ी` (app में है, phone पर देखना है) · `install बाक़ी` (बन गया, phone के app में नहीं) · `ठीक` (user ने phone पर देख लिया) · `गड़बड़` (नीचे वजह)।
 
-**Phone पर अभी:** 28 दिसंबर 2026, 20:59 वाला JugnuClip (Trending edits के 12 रूप, overlay पर सारी animations, फ़ोटो बदलते समय काली झलक ठीक, और उससे पहले का सब कुछ)।
+**Phone पर अभी:** 29 दिसंबर 2026, 23:11 पर install किया JugnuClip (Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
 
 ---
 
@@ -309,7 +309,7 @@
 - **कहाँ:** मुख्य पट्टी → Text
 - **पहले:** ऐसा project जिसमें overlay पूरे frame को ढकता हो
 - **क़दम:**
-  1. Text दबाएँ, "Your text" जुड़ेगा।
+  1. Text → Add दबाएँ, "Your text" जुड़ेगा।
   2. ✓ Done करें, ▶ चलाएँ।
   3. नीचे की पट्टी में **Put behind (पीछे करें)** दबाएँ, फिर **Bring to front (ऊपर लाएँ)**।
 - **दिखना चाहिए:** Text overlay के ऊपर। "पीछे करें" पर वह overlay के नीचे चला जाए (कटे हुए इंसान के पीछे लिखने के लिए), "ऊपर लाएँ" पर वापस।
@@ -765,11 +765,11 @@
 - **पहले:** कोई text जुड़ा हो
 - **क़दम:**
   1. Text की पट्टी दबाएँ।
-  2. Font, Style, Color, Animation, Bubble, Effects, Shadow एक-एक करके खोलें और ✓ करें।
+  2. Style, Font, Template, Art, Animation एक-एक करके खोलें और Done करें (पूरी जाँच: B62 से B64)।
   3. Preview पर text को खींचें, कोने से बड़ा करें।
   4. Playhead बीच में लाकर ऊपर वाला ✂ दबाएँ।
-  5. Duplicate, फिर Delete दबाएँ।
-- **दिखना चाहिए:** Popup अपने आप न खुले और main clip select न हो; text पर पीला border आए। हर बटन अपना छोटा popup खोले और timeline दिखती रहे। ✂ से text दो टुकड़ों में बँटे। एक clip में कई text हों तो पट्टी दोबारा दबाने पर अगला चुना जाए।
+  5. तैरती छोटी पट्टी से copy, फिर हटाएँ दबाएँ।
+- **दिखना चाहिए:** Popup अपने आप न खुले और main clip select न हो; text पर पीला border आए। हर बटन एक ही popup को अपने tab पर खोले। ✂ से text दो टुकड़ों में बँटे। एक clip में कई text हों तो पट्टी दोबारा दबाने पर अगला चुना जाए।
 - **Export:** बदला रूप वही
 - **हाल:** phone पर जाँच बाक़ी
 - **Test:** `PhoneTextTest.textOverOverlay`, `PhoneTextTest.splitText`
@@ -1087,6 +1087,712 @@
 - **Export:** यही जाँच है
 - **हाल:** चालू है (desktop का exporter सीधे बदला है)
 - **Test:** हाथ से: phone और desktop export के 52 पल मिलाए
+
+## B51 · Trending edits: इंसान वाले 10, नाम लिखना, Building drop
+- **समूह:** Templates, 28 दिसंबर
+- **कहाँ:** Home → 🔥 Trending edits → Person cut out
+- **पहले:** 3 फ़ोटो जिनमें इंसान साफ़ दिखे, और एक ऐसा video
+- **क़दम:**
+  1. Someone behind चुनें, 3 फ़ोटो लें (पहली आपकी)। Background हटने का इंतज़ार करें, फिर ▶।
+  2. यही Hero title, Song words, Cutout pop, Double me, Photo wall, Red ribbon, Text behind you, Cut-out transition, Only you पर करें।
+  3. Text behind you में एक video चुनें।
+  4. किसी लिखे शब्द को दबाकर अपना लंबा शब्द लिखें।
+  5. Photos → Write your name चुनें, उँगली से नाम लिखें, Done, ▶।
+  6. Photos → Building drop चुनें: पहली फ़ोटो ख़ाली जगह की, दूसरी इमारत की।
+  7. दो रूप export करें।
+- **दिखना चाहिए:** इंसान अपने आप अलग हो, चारों ओर सफ़ेद लकीर। शब्द frame से बाहर न जाए। नाम के अंदर video चले, फिर पूरा खुले। इमारत नीचे से ऊपर जुड़े।
+- **Export:** preview जैसा
+- **हाल:** phone में है, जाँच बाक़ी
+- **Test:** `PhoneLooksTest`, `LooksFileTest` से बना नमूना दोनों export में मिलाया
+
+## B52 · Collage: templates और blocks
+- **समूह:** Collage, 28 दिसंबर
+- **कहाँ:** नीचे की पट्टी → Collage
+- **पहले:** Project में 2–3 फ़ोटो; एक बार ख़ाली project से भी
+- **क़दम:**
+  1. Collage दबाएँ। 5 वाला चिप, फिर कोई template चुनें।
+  2. Preview का कोई block दबाएँ, 2 चीज़ें चुनें, Done।
+  3. तीसरा block दबाएँ: पहली 2 चुनी दिखें। 3 और चुनें, Done।
+  4. भरा हुआ block दबाएँ और दूसरी चीज़ चुनें।
+  5. Shape, Spacing और Swap बदलें। छोटा template चुनें, फिर बड़ा।
+  6. Done, फिर Undo। ख़ाली project में भी यही करें।
+- **दिखना चाहिए:** Template चुनते ही वही ख़ाली grid। चुनी चीज़ें अपने block में। भरा block बदलने पर बाक़ी न हिलें। Undo एक ही बार में सब वापस।
+- **Export:** preview जैसा; ख़ाली छोड़ा block काला
+- **हाल:** phone में है, जाँच बाक़ी
+- **Test:** `PhoneCollageTest`
+
+## B53 · हर picker में "इस project की media"
+- **समूह:** Media, 28 दिसंबर
+- **कहाँ:** Timeline का + Add, Overlay → Add, Replace, Collage का block
+- **पहले:** Project में 2–3 फ़ोटो या video
+- **क़दम:**
+  1. + Add दबाएँ, project की 2 चीज़ें चुनें, Done।
+  2. फिर + Add → Phone से चुनें, नई फ़ोटो लें।
+  3. Clip चुनकर Replace दबाएँ, project की कोई चीज़ चुनें।
+  4. Overlay जोड़ें। हर जगह एक बार Cancel और Back भी दबाएँ।
+- **दिखना चाहिए:** पूरे screen पर project की सारी फ़ोटो/video, चुनने पर नंबर। नया project ख़ाली हो तो सीधे phone का picker खुले।
+- **Export:** लागू नहीं
+- **हाल:** phone में है, जाँच बाक़ी
+- **Test:** `PhoneCollageTest.projectMediaInEveryPicker`
+
+## B54 · Opacity popup और keyframe
+- **समूह:** Editor log से, 28 दिसंबर
+- **कहाँ:** Main clip → Opacity; Overlay → Opacity
+- **पहले:** एक clip और एक overlay
+- **क़दम:**
+  1. दोनों का Opacity popup खोलकर मिलाएँ।
+  2. Main clip पर 0%, 50%, 100% वाले बटन दबाएँ।
+  3. ◆ लगाकर शुरू में 0% और बीच में 100% करें, ▶ चलाएँ। Overlay पर भी यही।
+  4. Overlay को video के अंत से थोड़ा आगे ले जाकर export करें।
+- **दिखना चाहिए:** दोनों popup एक जैसे, ◆ दोनों में। Keyframe पर opacity हमेशा 100% तक जाए। Export की लंबाई timeline जितनी।
+- **Export:** fade और बदलता आकार साथ हों तो desktop export में भी आकार बदले
+- **हाल:** phone में है, जाँच बाक़ी
+- **Test:** `PhoneOpacityTest`, `ReelSpecTest`, `scripts/key_size_check.py`
+
+## B55 · Desktop export: सारे transitions और fade
+- **समूह:** Export, 28 दिसंबर
+- **कहाँ:** Desktop app → Export
+- **पहले:** 5–6 clips, हर कट पर अलग transition: Whip pan, Light burst, Tunnel zoom, Camera, Film burn, Pixels
+- **क़दम:**
+  1. वही project phone और desktop दोनों से export करें।
+  2. हर कट को धीरे चलाकर मिलाएँ, ख़ासकर कट से ठीक पहले वाला पल।
+  3. किसी clip और overlay पर Animation → Fade लगाकर भी मिलाएँ।
+- **दिखना चाहिए:** दोनों में हर transition एक जैसा, कट पर कोई झटका या सादा frame नहीं।
+- **Export:** यही जाँच है
+- **हाल:** चालू है (desktop का exporter सीधे बदला है)
+- **Test:** `JoinFramesTest` + `scripts/join_compare.py`, `scripts/fade_check.py`
+
+## B56 · Collage के box में animation बाहर न फैले
+- **समूह:** Collage, 28 दिसंबर
+- **कहाँ:** Collage का कोई box → Animation
+- **पहले:** 5 box वाला collage
+- **क़दम:**
+  1. किसी box पर Flash shake लगाएँ, ▶ चलाएँ। फिर Lens focus।
+  2. यही पहले box (सबसे नीचे वाली main पट्टी) पर करें।
+  3. Unfold → Fold और Mask → Heart petals भी देखें।
+  4. Export करें।
+- **दिखना चाहिए:** Animation उसी box के अंदर चले। बाक़ी box और काली जगह जैसी की तैसी, किनारे के रंग न खिंचें।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर 00:13), आपकी जाँच बाक़ी
+- **Test:** `PhoneCollageTest.animationStaysInTheBlock`
+
+## B57 · Body effects overlay पर भी
+- **समूह:** Effects, 28 दिसंबर
+- **कहाँ:** Overlay चुनें → Effects → Body Effects
+- **पहले:** एक clip, उस पर इंसान वाली फ़ोटो और इंसान वाला video, दोनों overlay
+- **क़दम:**
+  1. फ़ोटो overlay पर Body Outline Glow लगाएँ। पहली बार इंसान ढूँढने का इंतज़ार करें।
+  2. बाक़ी पाँचों body effects बदलकर देखें।
+  3. किसी की Background हटाकर भी यही करें।
+  4. Video overlay पर लगाएँ, ▶ चलाएँ।
+  5. Body effect वाली main clip को To overlay करें।
+  6. Sticker पर लगाकर देखें। Export करें।
+- **दिखना चाहिए:** Effect इंसान के चारों ओर, overlay के अपने box में। "सिर्फ़ main track पर" वाला संदेश न आए। Sticker पर इंसान वाली फ़ोटो चुनने का संदेश आए।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर 00:13), आपकी जाँच बाक़ी
+- **Test:** `PhoneFxTest.bodyOnOverlay`
+
+## B58 · Premium effects
+- **समूह:** Effects, 29 दिसंबर
+- **कहाँ:** Effects → Add → Open & close, Zoom, Shake, Energy, Sparkles, Glitch, Light, Blur, Retro, Cinematic, Flash & beat, Frames & 3D (अलग "Premium" tab नहीं है)
+- **पहले:** इंसान वाली एक फ़ोटो या video, 4 second
+- **क़दम:**
+  1. Open & close खोलें। नए effects की tile के कोने में सुनहरा ताज दिखे, और tile चलती रहे।
+  2. हर समूह से 3–4 effect लगाएँ, ▶ चलाएँ। Adjust से असर घटाएँ-बढ़ाएँ।
+  3. Open & close: "Circle Open" शुरू में खुले, "Circle Close" clip या effect की पट्टी के अंत में बंद हो।
+  4. खोज में "heart" या "fire" लिखें।
+  5. एक साथ दो effect की पट्टी लगाएँ। Export करें।
+- **दिखना चाहिए:** Effect तुरंत लगे, कोई ताला या भुगतान न माँगे (अभी सब खुले हैं)। पुराने effects पर ताज न हो।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर 09:20), आपकी जाँच बाक़ी
+- **Test:** `ProShaderTest` (हर effect), `PhoneFxTest.premium`, `scripts/pro_compare.py`
+- **पूरी सूची:** [premium-effects.md](premium-effects.md)
+
+## B59 · Pen mask: बिंदु रखकर अपना आकार
+- **समूह:** Mask, 29 दिसंबर
+- **कहाँ:** Clip या overlay चुनें → Mask → Pen
+- **पहले:** एक फ़ोटो जिसमें इमारत या कोई साफ़ चीज़ हो
+- **क़दम:**
+  1. चीज़ के किनारे पर एक-एक करके बिंदु दबाएँ। बिंदु रखते समय पूरी तस्वीर दिखती रहे।
+  2. पहले बिंदु पर दबाएँ (या "Close shape")। आकार बंद हो और बाहर का हिस्सा हट जाए।
+  3. बिंदु खींचें। रेखा पर दबाकर नया बिंदु जोड़ें। बिंदु चुनकर "Delete point"।
+  4. Adjust में Feather, Corner radius, Rotation। ऊपर Invert।
+  5. Player की पट्टी का ◆ दबाएँ, timeline आगे खिसकाएँ, mask खिसकाएँ, ▶ चलाएँ।
+  6. यही overlay पर। Export करें।
+- **दिखना चाहिए:** आकार वहीं रहे जहाँ बिंदु रखे थे। 3 से कम बिंदु पर Done दबाएँ तो mask न लगे।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर 09:20), आपकी जाँच बाक़ी
+- **Test:** `PhonePictureTest.penMask`, `MotionMaskTest.penMask`
+
+## B60 · Effect overlay और Collage के block पर
+- **समूह:** Effects, 29 दिसंबर
+- **कहाँ:** Collage का कोई block या overlay चुनें → Effects
+- **पहले:** 5 block वाला collage: फ़ोटो, video, और एक फ़ोटो जिसकी background हटी हो
+- **क़दम:**
+  1. एक-एक block पर अलग effect लगाएँ: Corner Zoom, Heat Map, Neon Hearts, Circle Open, VHS।
+  2. ▶ चलाएँ। फिर पहले block (main) पर भी लगाएँ।
+  3. Export करें।
+- **दिखना चाहिए:** हर effect play में दिखे और अपने block के अंदर ही रहे। खुलने वाले effect में block के पीछे की चीज़ दिखे।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर 11:45), आपकी जाँच बाक़ी
+- **Test:** `PhoneFxTest.effectOnOverlay`
+
+## B61 · Effects का मोड
+- **समूह:** Effects, 29 दिसंबर (user की recording जैसी चाल)
+- **कहाँ:** कुछ चुना न हो → नीचे के main menu में Effects
+- **पहले:** एक video, एक overlay, एक text
+- **क़दम:**
+  1. Effects दबाएँ। Timeline में सिर्फ़ main video रहे; नीचे ⌄, Add, Replace, Applies to, Adjust।
+  2. Add दबाएँ। Popup पूरी timeline के ऊपर चढ़े, preview और ▶ न हिलें। Tiles ऊपर-नीचे खिसकें।
+  3. कोई effect दबाएँ: अपने आप चलकर दिखे। Done: पट्टी main के नीचे चुनी हुई, playhead वहीं जहाँ से शुरू किया था।
+  4. छोटी पट्टी से बायाँ काटना, दो टुकड़े, दायाँ काटना, copy और हटाना।
+  5. Applies to: छोटा popup, timeline दिखती रहे; All चुनें।
+  6. ⌄ दबाएँ या back करें: पूरी timeline वापस।
+- **दिखना चाहिए:** Main menu पहले जैसा। Popup खुला हो तो ऊपर सिर्फ़ ▶ (और जहाँ काम का हो वहाँ ◆)।
+- **हाल:** phone पर है (29 दिसंबर 11:45), आपकी जाँच बाक़ी
+- **Test:** `PhoneFxTest.effectsMode`
+
+## B62 · Text का मोड और एक popup
+- **समूह:** Text, 29 दिसंबर (user की 12 recordings जैसी चाल)
+- **कहाँ:** कुछ चुना न हो → नीचे के main menu में Text
+- **पहले:** एक video (6 second से लंबा)
+- **क़दम:**
+  1. Text दबाएँ। Timeline में सिर्फ़ main video और text की पट्टियाँ रहें; नीचे ⌄, Add, Captions।
+  2. Add दबाएँ। Popup और keyboard खुले, "Your text" चुना हुआ हो; सीधे लिखें, वही बदले।
+  3. ऊपर के tab दबाएँ: Style, Font, Template, Art, Animation। Keyboard बंद हो, लिखने का खाना हर tab में ऊपर रहे।
+  4. Template में "Title + Line" दबाएँ: चलकर दिखे, दो text बनें। लिखने के खाने के पास ⇅ दबाएँ: दूसरी पंक्ति लिखने को मिले।
+  5. Done दबाएँ: popup बंद, text शुरू से एक बार चले, अंत पर रुके और दिखता रहे; पट्टी चुनी रहे।
+  6. छोटी तैरती पट्टी से क्रम, बायाँ काटना, दो टुकड़े, दायाँ काटना, copy, हटाना।
+  7. नीचे Edit text, Style, Font, Template, Art, Animation एक-एक दबाएँ: हर बार popup उसी tab पर खुले।
+  8. ✕ दबाएँ: popup खुलने से पहले का हाल वापस। Back दो बार: पहले चुनाव हटे, फिर पूरी timeline वापस।
+- **दिखना चाहिए:** Popup में ऊपर ✕ बाएँ, Done दाएँ। पूरे popup का काम एक ही Undo से वापस हो।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर 13:10), आपकी जाँच बाक़ी
+- **Test:** `PhoneTextTest.flow`, `tabs`, `lines`, `cancel`, `manyRows`
+
+## B63 · Text का Style: तैयार रूप, रंग, किनारा, background, छाया
+- **समूह:** Text → Style
+- **कहाँ:** चुना हुआ text → Style
+- **पहले:** एक text
+- **क़दम:**
+  1. ऊपर की "A" वाली क़तार से 25 रूप एक-एक लगाएँ; सबसे पहला सादा करता है।
+  2. Text: रंग, दो रंग वाली पट्टियाँ, Uppercase / Lowercase / Title Case, B, I, U, Font size, Opacity।
+  3. Dropper दबाएँ, preview पर उँगली खिसकाएँ: text वही रंग ले। Dropper दोबारा दबाएँ: बंद।
+  4. रंगीन गोला दबाएँ: रंग का चौकोर खुले। रंग चुनें, "Save color" दबाएँ, Done। वह रंग क़तार में सबसे आगे दिखे, app बंद करके खोलने पर भी। ✕ से पुराना रंग लौटे।
+  5. Border: रंग, Thickness, Opacity; ⊘ से हटे। Opacity आधी करने पर किनारा हर जगह एक जैसा हल्का हो।
+  6. Background: रंग, 5 आकार, Radius, Opacity, Width और Height अलग-अलग।
+  7. Shadow: रंग, Distance, Blur, Angle, Opacity। Glow: रंग, Strength।
+  8. "Apply to all text" चालू करें: सब text का रूप एक जैसा, जगह और शब्द अपने-अपने।
+- **Export:** preview जैसा (रंग, किनारा और छाया मिलाएँ)
+- **हाल:** phone पर है (29 दिसंबर 13:10), आपकी जाँच बाक़ी
+- **Test:** `PhoneTextTest.style`, `colours`, `TextLookTest.taiyarRoop`
+
+## B64 · Text की दूरी, मोड़ और 10 जगह
+- **समूह:** Text → Style → Align, Position
+- **पहले:** दो पंक्ति वाला text, एक हिन्दी और एक English
+- **क़दम:**
+  1. Align: बाएँ, बीच, दाएँ, justify।
+  2. Letter gap बढ़ाएँ और घटाएँ: अक्षर दूर / पास हों, मात्रा अपने अक्षर के साथ रहे।
+  3. Line gap बदलें: पंक्तियाँ दूर / पास हों, background भी साथ बढ़े।
+  4. Curve बदलें, फिर Letter gap: मुड़े हुए text में भी दूरी लगे।
+  5. Position: नौ जगह दबाएँ; text किनारे से थोड़ा अंदर रहे। Free से अपनी पुरानी जगह लौटे।
+- **Export:** दूरी और मोड़ preview जैसे
+- **हाल:** phone पर है (29 दिसंबर 13:10), आपकी जाँच बाक़ी
+- **Test:** `PhoneTextTest.style`, `TextLookTest.nayeHisse`
+
+## B65 · Back दबाने पर पहले popup बंद हो
+- **समूह:** आपकी बात, 29 दिसंबर (Sound और Sticker पर गड़बड़)
+- **कहाँ:** Editor का कोई भी popup
+- **पहले:** एक project जिसमें video, overlay और एक गाना हो
+- **क़दम:**
+  1. Sound खोलें, phone का Back दबाएँ। Popup बंद हो, editor वहीं रहे।
+  2. यही Sticker, Overlay, Collage, Draw, Captions, Voiceover, BG, Ratio, Tracks, Beats, More tools पर करें।
+  3. Clip चुनकर Speed, Filters, Mask, Keyframe जैसे popup पर; overlay और गाना चुनकर भी।
+  4. Text → Add → लिखें → Back: पहले keyboard बंद हो, फिर popup, फिर text का मोड।
+  5. कुछ न खुला हो तब Back: पिछली screen पर जाए।
+- **दिखना चाहिए:** Back = ✕, यानी popup का बदलाव वापस। Tracks, More tools और Overlay बंद होने पर main menu लौटे (पहले अपने आप एक clip चुनी रह जाती थी)।
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 15:15 पर install)
+- **Test:** `PhoneBackTest` (54 popup), emulator पर main menu के 12
+
+## B66 · Text का Art: सजे हुए अक्षर
+- **समूह:** Text, 29 दिसंबर
+- **कहाँ:** Text → Add → Art
+- **पहले:** एक text, एक हिन्दी और एक English
+- **क़दम:**
+  1. Art खोलें। 14 समूह दिखें, हर डब्बे में आपका अपना शब्द और ताज।
+  2. Trending, India, Neon, Horror से दो-दो लगाएँ; ऊपर-नीचे खिसकाएँ।
+  3. Font बदलें: Art बना रहे। Style में रंग बदलें: Art हट जाए और सादा रंग लगे।
+  4. ⊘ दबाएँ: सादा text।
+  5. Style → Align में Letter gap और Curve बदलें: Art के साथ भी चलें।
+  6. Animation में Typewriter लगाकर चलाएँ।
+- **दिखना चाहिए:** ताज वाले सब रूप अभी खुले हैं।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 15:15 पर install)
+- **Test:** `TextLookTest.artSoochi`, `PhoneTextTest.tabs`, `LooksFileTest` का `arts.json` (phone और desktop export में फ़र्क़ 2.7 तक)
+
+## B67 · आवाज़ का Fade बटन
+- **समूह:** दोहराव हटाना, 29 दिसंबर
+- **कहाँ:** गाना चुनें → Fade
+- **क़दम:** Volume दबाएँ, बंद करें, फिर Fade दबाएँ।
+- **दिखना चाहिए:** Volume सीधे Volume पर खुले, Fade सीधे Fade In पर (पहले दोनों Volume पर खुलते थे)।
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 15:15 पर install)
+- **Test:** `PhoneBackTest.fadeOpensOnFade`
+
+## B68 · Text के Template
+- **समूह:** Text, 29 दिसंबर
+- **कहाँ:** Text → Add → Template (या More tools → Titles)
+- **पहले:** एक clip वाला project
+- **क़दम:**
+  1. Template खोलें। 32 समूह दिखें (Trending, Basic, Title, Subtitle, Lower thirds, Social media, India, Festival…), हर डब्बे में template चलता हुआ।
+  2. Trending में "TODAY'S / HEADLINES" चुनें: preview पर दोनों पंक्तियाँ और पट्टियाँ आएँ, एक बार चलकर text दिखते हुए रुके।
+  3. ऊपर लिखें; ⇅ दबाकर दूसरी पंक्ति पर जाएँ (या preview पर वह पंक्ति दबाएँ) और उसे भी बदलें। लंबा नाम लिखने पर पट्टी ख़ुद लंबी हो।
+  4. दूसरा template चुनें: आपके लिखे शब्द बने रहें।
+  5. India, Festival, Lower thirds, Neon से एक-एक लगाएँ।
+  6. 🔍 दबाकर "diwali" लिखें।
+  7. ⊘ दबाएँ: सादा text। ✕ दबाएँ: सब पहले जैसा।
+- **दिखना चाहिए:** ताज वाले सब templates अभी खुले हैं। सूची उँगली से हल्की खिसके।
+- **Export:** preview जैसा, पट्टी और अक्षरों की चाल समेत
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 15:15 पर install)
+- **Test:** `TextTemplateTest`, `PhoneTextTest.lines`, `PhoneTextTest.search`, `TemplateSheetTest` (सबकी तस्वीर), `LooksFileTest` का `tpls.json` (226 templates, phone और desktop export में फ़र्क़ 2.0 तक)
+
+## B69 · Template की सारी पंक्तियाँ साथ
+- **समूह:** Text, 29 दिसंबर
+- **कहाँ:** Timeline और preview, template लगा हुआ text
+- **पहले:** दो पंक्ति वाला template, Done दबा हुआ
+- **क़दम:**
+  1. Timeline देखें: दो पंक्तियों की एक ही पट्टी, नाम "पहली · दूसरी"।
+  2. Preview पर खींचें, कोने से बड़ा करें, गोले से घुमाएँ।
+  3. पट्टी खिसकाएँ, किनारे से छोटी करें।
+  4. तैरती पट्टी से बीच में काटें, नक़ल बनाएँ, हटाएँ।
+  5. "Put behind" दबाएँ (एक overlay भी हो)।
+  6. Undo दबाएँ; project बंद करके दोबारा खोलें।
+- **दिखना चाहिए:** हर काम सारी पंक्तियों पर साथ हो, उनके बीच की दूरी न बिगड़े। दोबारा खोलने पर भी एक ही पट्टी।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 15:15 पर install)
+- **Test:** `TextTemplateTest.saath`, `PhoneTextTest.lines`
+
+## B70 · Text की नई animations (अक्षर-अक्षर)
+- **समूह:** Text, 29 दिसंबर
+- **कहाँ:** Text → Animation → In / Out / Loop
+- **पहले:** एक text
+- **क़दम:**
+  1. In खोलें: 32 चाल, हर डब्बे में असली चाल चलती हुई।
+  2. Letters drop, Letters flip, Shuffle, Words up, Wipe लगाएँ।
+  3. Out में Letters spin, Loop में Letter wave और Heartbeat लगाएँ।
+  4. नीचे Duration बदलें।
+  5. हिन्दी text पर भी लगाएँ।
+- **दिखना चाहिए:** हिन्दी की मात्रा और जुड़े अक्षर साथ चलें, अलग न हों।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 15:15 पर install)
+- **Test:** `TextTemplateTest.harAksharApniJagah`, `TextLookTest.samay`
+
+## B71 · 442 नए Transitions
+- **समूह:** Transitions, 29 दिसंबर
+- **कहाँ:** Timeline पर दो clip के बीच का जोड़ → Transitions
+- **पहले:** दो clip वाला project
+- **क़दम:**
+  1. जोड़ दबाएँ: popup पूरी timeline के ऊपर खुले, डब्बों में आपकी ही दोनों clip पर transition चलता दिखे।
+  2. 29 समूह देखें (Trending, Basic, Slice … India, Christmas, Horror)। पुराने सब अपने समूह में सबसे पहले हों, नए पर ताज।
+  3. Warp Zoom In, Paper Tear, Heart Layers, Tricolour Wipe, Fire Devour, Cube Right लगाएँ और चलाएँ।
+  4. 🔍 में "diwali" और "paper" लिखें।
+  5. Duration बदलें; "Apply to all" चालू करें।
+- **दिखना चाहिए:** शुरू में पूरी पहली clip, अंत में पूरी दूसरी; बीच में झटका या काला frame नहीं।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 16:23 पर install)
+- **Test:** `JoinShaderTest` (हर एक), `PhoneSheetTest.transitions`, `scripts/joinpro_compare.py` (preview और desktop), `lk.py … jpro` (phone और desktop export)
+
+## B72 · 301 नए Filters और एक popup
+- **समूह:** Filters, 29 दिसंबर
+- **कहाँ:** Clip या overlay → Filters (या Adjust)
+- **पहले:** दो clip वाला project
+- **क़दम:**
+  1. Filters खोलें: ऊपर Filters, Presets, Adjust तीन tab; 26 समूह; पुराने filter अपने समूह में, नए पर ताज।
+  2. Warm में "Golden" चुनें; नीचे Intensity सीधे वहीं से कम करें।
+  3. Adjust tab पर जाएँ, Contrast बढ़ाएँ; Presets tab देखें; वापस Filters पर आएँ: सब बना रहे।
+  4. Preview पर "Compare" दबाए रखें: पहले जैसी clip दिखे; छोड़ें तो नई।
+  5. Done, फिर Undo एक बार: सारा बदलाव एक साथ हटे।
+  6. फिर से खोलकर कुछ बदलें और ✕ दबाएँ: सब पहले जैसा।
+  7. "Apply to all" से सारी clip पर लगाएँ।
+- **दिखना चाहिए:** popup पूरी timeline के ऊपर, चुना हुआ समूह ख़ुद खुले।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 16:23 पर install)
+- **Test:** `PhoneSheetTest.lookTabs`, `filters`, `newFilters`
+
+## B73 · Preview पर text: खुलकर बड़ा, एक गोला, चिपकना
+- **समूह:** Text, 29 दिसंबर (आपका 3:23 वाला video)
+- **कहाँ:** Text चुनकर preview पर
+- **क़दम:**
+  1. दो उँगली से text बड़ा करते जाएँ: frame से बाहर तक जाए, रुके नहीं।
+  2. दाएँ-नीचे का गोला (⤡) खींचें: साथ में बड़ा भी हो और घूमे भी।
+  3. धीरे से बीच में लाएँ: बीच की पतली रेखा दिखे और text चिपके; किनारे पर भी।
+  4. थोड़ा तिरछा करके सीधा करें: सीधे कोण पर चिपके।
+  5. ✕ दबाएँ: text हटे; Undo से लौटे। Popup बंद हो तो ✎ दिखे, दबाने पर लिखना खुले।
+- **Export:** बड़ा किया text export में भी उतना ही बड़ा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 16:23 पर install)
+- **Test:** `PhoneTextTest.stage`, `handles`
+
+## B74 · रंग का dropper: text छिपे नहीं
+- **समूह:** Text और Draw, 29 दिसंबर (आपका 3:27 वाला video)
+- **कहाँ:** Text → Style → रंग की पंक्ति में dropper; Draw → dropper
+- **क़दम:**
+  1. Text पर कोई filter लगी clip हो। Dropper दबाएँ: text वैसा ही दिखता रहे, रंग न बदले।
+  2. Preview पर उँगली रखकर खिसकाएँ: गोला उँगली के साथ चले और text का रंग उसी समय बदले।
+  3. Done दबाएँ।
+  4. यही Draw में करें: बना हुआ चित्र दिखता रहे।
+- **दिखना चाहिए:** रंग वही उठे जो परदे पर दिखता है (filter के बाद वाला)।
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 16:23 पर install)
+- **Test:** `PhoneTextTest.dropper`
+
+## B75 · Filters और Adjust की अपनी पट्टी
+- **समूह:** Filters, 29 दिसंबर
+- **कहाँ:** नीचे Effects → toolbar में Filters या Adjust
+- **पहले:** दो-तीन clip और एक overlay वाला project
+- **क़दम:**
+  1. Effects दबाएँ। कुछ न चुना हो तो toolbar में Add, Filters, Adjust दिखें।
+  2. Filters दबाकर कोई filter चुनें: playhead से उस clip के अंत तक हरे-नीले रंग की पट्टी बने (कम से कम 3 second)।
+  3. उसी popup में Adjust tab से Contrast बढ़ाएँ: नई पट्टी न बने, नाम में "+ Adjust" जुड़े। Done, फिर एक Undo में सब हटे।
+  4. पट्टी को दबाकर खिसकाएँ, किनारे से लंबी करें ताकि दो clip के ऊपर से गुज़रे।
+  5. तैरती पट्टी से काटें, नक़ल बनाएँ, हटाएँ।
+  6. "Applies to" से All चुनें: overlay और text का रंग भी बदले; Main पर सिर्फ़ main video का।
+  7. Effect की पट्टी भी जोड़ें: वह अलग (बैंगनी) पंक्ति में रहे।
+  8. Popup खोलकर कुछ न चुनें और Done दबाएँ: ख़ाली पट्टी न बने।
+  9. Project बंद करके दोबारा खोलें: पट्टी वैसी ही रहे।
+- **दिखना चाहिए:** रंग सिर्फ़ पट्टी के समय तक बदले; clip पर अलग से लगाया filter बना रहे।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर, 16:56)
+- **Test:** `PhoneFxTest.lookStrip`, `lookShows`, `FxTrackTest.rangWaliPatti`, `ReelAdapterTest.rangKiPattiBachtiHai`, `lk.py … strip` (phone और desktop export में फ़र्क़ 1.8 तक)
+
+## B76 · Preview में खिसकाने के सुझाव
+- **समूह:** Preview, 29 दिसंबर
+- **कहाँ:** Preview पर चुनी हुई चीज़ को उँगली से खींचना
+- **पहले:** एक clip, एक overlay, एक sticker और एक text
+- **क़दम:**
+  1. Main clip चुनकर दो उँगली से छोटी करें, फिर एक उँगली से खिसकाएँ: वह कहीं भी जाए, पतला चौखटा साथ चले।
+  2. Clip को बीच के पास लाएँ: चिपके, हल्का कंपन हो, और frame के ऊपर-नीचे (या दाएँ-बाएँ) छोटे आसमानी निशान आएँ।
+  3. Clip का किनारा frame के किनारे के पास लाएँ: चिपके और उस पूरे किनारे पर आसमानी रेखा आए। चारों तरफ़ करें।
+  4. खींचते रहें: वह आसानी से छूट भी जाए।
+  5. यही overlay, sticker, drawing, text और keyframe वाली clip पर करें।
+  6. कोई popup खोलें: चौखटा clip पर ही रहे।
+- **दिखना चाहिए:** चुनी चीज़ का चौखटा हर जगह एक जैसा पतला; एक बार खींचना = एक Undo।
+- **Export:** preview जैसी जगह
+- **हाल:** phone पर है (29 दिसंबर, 17:38)
+- **Test:** `PhoneProTest.dragSnapsToEdges`, `pinchKeyed`; `lk.py … moved` (phone और desktop export में फ़र्क़ 1.8 तक)
+
+## B77 · चुनी clip का पतला border
+- **समूह:** Timeline, 29 दिसंबर
+- **कहाँ:** Timeline की हर पट्टी
+- **पहले:** हर तरह की clip
+- **क़दम:**
+  1. Main clip, overlay, sticker, text, effect, filter, audio को एक-एक करके चुनें।
+- **दिखना चाहिए:** सब पर एक जैसा पतला पीला border।
+- **Export:** असर नहीं
+- **हाल:** phone पर है (29 दिसंबर, 17:38)
+- **Test:** तस्वीर: `m2-picked`
+
+## B78 · Crop, Rotate, Remove background के बटन ऊपर
+- **समूह:** Popup, 29 दिसंबर
+- **कहाँ:** Clip चुनकर Crop / Rotate / Remove background
+- **पहले:** एक video clip
+- **क़दम:**
+  1. तीनों popup एक-एक करके खोलें।
+  2. ✕ से बंद करें, फिर Done से।
+- **दिखना चाहिए:** ✕ popup में ऊपर बाईं ओर, Done ऊपर दाईं ओर। सिर्फ़ पूरे परदे वाली सूची (Sound, Sticker) में नीचे।
+- **Export:** असर नहीं
+- **हाल:** phone पर है (29 दिसंबर, 17:38)
+- **Test:** `PhoneMiniTest.closeAndDoneStayPut`
+
+## B79 · Filter के डब्बे में पहले/बाद की चलती झलक
+- **समूह:** Filters, 29 दिसंबर
+- **कहाँ:** Clip → Filters, और Effects → Filters
+- **पहले:** एक clip
+- **क़दम:**
+  1. Filters खोलें और डब्बे देखें।
+  2. ऊपर-नीचे सरकाकर बाक़ी डब्बे देखें।
+- **दिखना चाहिए:** सफ़ेद रेखा बाएँ से दाएँ चले (बीच में धीमी); रेखा के बाईं ओर filter, दाईं ओर असली तस्वीर; हर डब्बा अपने समय पर।
+- **Export:** असर नहीं
+- **हाल:** phone पर है (29 दिसंबर, 17:38)
+- **Test:** `PhoneSheetTest.sweepTile`
+
+## B80 · Popup खुलते ही ऊपर की पट्टी छिपना
+- **समूह:** Popup, 29 दिसंबर
+- **कहाँ:** कोई भी popup
+- **पहले:** कोई project
+- **क़दम:**
+  1. Effects → Add, Ratio, Sticker, Filters, Crop एक-एक करके खोलें।
+  2. Done दबाएँ।
+- **दिखना चाहिए:** JugnuClip, REC, Export और ⋮ नरमी से ऊपर सरककर छिपें; popup बंद होते ही लौटें।
+- **Export:** असर नहीं
+- **हाल:** phone पर है (29 दिसंबर, 17:38)
+- **Test:** `PhoneMiniTest.topBarHides`
+
+## B81 · Text पर Keyframe
+- **समूह:** Text, 29 दिसंबर
+- **कहाँ:** Text चुनकर नीचे toolbar में Keyframe
+- **पहले:** एक text, और एक दो पंक्ति वाला template
+- **क़दम:**
+  1. Text चुनें, Keyframe दबाएँ। Left / right, Up / down, Scale, Rotation, Opacity और Graphs दिखें (Volume नहीं)।
+  2. Playhead text के शुरू पर रखकर Scale 50% करें; आगे जाकर Scale 150% और Rotation 30° करें।
+  3. Popup खुला रखकर text को preview पर उँगली से खिसकाएँ: उसी पल का keyframe बदले।
+  4. Done दबाएँ: timeline पर text की पट्टी पर ◆ दिखें। चलाकर देखें।
+  5. Text को बीच से काटें और बाईं ओर से छोटा करें: चाल वैसी ही रहे।
+  6. Template पर भी करें: सारी पंक्तियाँ साथ चलें।
+- **दिखना चाहिए:** Text की अपनी animation के साथ keyframe भी चले; ✕ से सब वापस; एक Done = एक Undo।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर, 20:11)
+- **Test:** `PhoneWordKeysTest`, `lk.py … wkeys` (phone और desktop export में फ़र्क़ 2.1 तक)
+
+## B82 · Text और sticker पर Mask, sticker पर Blend
+- **समूह:** Text, Sticker, 29 दिसंबर
+- **कहाँ:** Text या sticker चुनकर toolbar में Mask; sticker पर Blend
+- **पहले:** एक text और एक sticker
+- **क़दम:**
+  1. Text चुनें → Mask → Circle: text का सिर्फ़ गोल हिस्सा दिखे। गोल को खींचें, बड़ा-छोटा करें।
+  2. Invert चालू करें: उल्टा हिस्सा दिखे।
+  3. Playhead आगे ले जाकर ◆ दबाएँ और mask बदलें: mask चलता दिखे।
+  4. Text को खिसकाएँ: mask उसके साथ रहे।
+  5. Sticker पर Mask लगाएँ।
+  6. Sticker → Blend → Multiply, Screen चुनें।
+- **दिखना चाहिए:** Mask सिर्फ़ चुनी चीज़ पर लगे; clip वैसी ही रहे।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर, 20:11)
+- **Test:** `PhoneWordKeysTest.mask`, `sticker`; `lk.py … stk` (फ़र्क़ 1.7 तक)
+
+## B83 · 46 नई animations
+- **समूह:** Animation, 29 दिसंबर
+- **कहाँ:** Clip या overlay चुनकर Animation
+- **पहले:** एक clip और एक overlay
+- **क़दम:**
+  1. Animation खोलें: popup पूरी timeline के ऊपर खुले और डब्बे ऊपर-नीचे सरकें।
+  2. Cards, Sparkle, Blur & motion समूह खोलें; Mask, Smoke, Unfold, Light & glitch में भी crown वाली नई देखें।
+  3. In में Photo wall और Out में Torn halves लगाएँ, चलाएँ।
+  4. Overlay पर Origami लगाएँ।
+  5. खोज में "swirl" लिखें।
+- **दिखना चाहिए:** Crown सिर्फ़ निशान है, सब अभी चलती हैं। पहले वाली 142 animations भी हों।
+- **Export:** preview जैसा
+- **हाल:** phone पर है (29 दिसंबर, 20:11)
+- **Test:** `FxShaderTest.openingEndsAtThePlainPicture`, `PhoneFindTest`, `scripts/fx_extra_compare.py`, `lk.py … anims`
+
+## B84 · काली, सफ़ेद या अपने रंग की clip
+- **समूह:** Main track, 29 दिसंबर
+- **कहाँ:** Main track के अंत में ＋ Add
+- **पहले:** कम से कम एक clip वाला project (ख़ाली project में ＋ सीधे phone की gallery खोलता है)
+- **क़दम:**
+  1. ＋ Add दबाएँ: "Colour clip" में Black, White और ＋ Your colour दिखें।
+  2. Black दबाएँ (1 दिखे), फिर ＋ Your colour से रंग चुनकर Add।
+  3. Done दबाएँ: दोनों clip 3-3 second की, उसी क्रम में जुड़ें।
+  4. काली clip को खींचकर लंबी करें, दबाकर दूसरी जगह रखें, उस पर text, effect और transition लगाएँ।
+  5. दोबारा ＋ Add खोलें: project में लगा अपना रंग सूची में दिखे।
+- **दिखना चाहिए:** Timeline पर काली clip के चारों ओर पतली रेखा, ताकि ख़ाली जगह न लगे।
+- **Export:** वही रंग, phone और desktop दोनों में
+- **हाल:** phone पर है (29 दिसंबर, 21:02)
+- **Test:** `PhoneCollageTest.colorClips`
+
+## B85 · Video और आवाज़ अपनी असली लंबाई से आगे नहीं
+- **समूह:** Timeline, 29 दिसंबर
+- **कहाँ:** Clip चुनकर दाएँ किनारे का handle
+- **पहले:** 10 second का video, एक photo, और एक छोटा गाना
+- **क़दम:**
+  1. Video को बीच से छोटा करें, फिर handle से जितना हो सके खींचें: 10 second पर रुके।
+  2. Speed 2x करके खींचें: 5 second पर रुके। 0.5x पर 20 second तक जाए।
+  3. बाईं ओर से 3 second काटकर दाईं ओर खींचें: 7 second पर रुके।
+  4. Photo या रंग वाली clip खींचें: वह लंबी होती रहे।
+  5. Overlay video और गाने पर भी करें: अपनी file के अंत पर रुकें।
+- **दिखना चाहिए:** पहले से ज़्यादा लंबी हो चुकी clip का किनारा खींचते ही वह सही लंबाई पर आ जाए।
+- **Export:** रुकी हुई आख़िरी तस्वीर वाला फ़ालतू हिस्सा न आए
+- **हाल:** phone पर है (29 दिसंबर, 21:02)
+- **Test:** `PhoneProTest.clipStopsAtTheEndOfItsFile`, `VoicesTest`
+
+## B86 · Text पर Blend
+- **समूह:** Text, 29 दिसंबर
+- **कहाँ:** Text चुनकर toolbar में Blend mode (या Style → Blend)
+- **पहले:** रंगीन video पर बड़ा text
+- **क़दम:**
+  1. Blend mode दबाएँ: Text popup Style के Blend हिस्से पर खुले; ऊपर की पंक्ति में Blend नाम दिखे।
+  2. Overlay, Screen, Multiply, Lighten, Darken एक-एक करके चुनें।
+  3. Video चलाकर देखें।
+  4. Normal चुनें: text सीधा दिखे।
+  5. Template पर लगाएँ: सारी पंक्तियों पर लगे।
+  6. "Put behind" वाले text पर भी लगाएँ।
+- **दिखना चाहिए:** Text के रंग नीचे के video से मिलें; एक Done = एक Undo।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 21:45 को install)
+- **Test:** `PhoneWordKeysTest.blend`; `lk.py … wblend` (phone और desktop export में फ़र्क़ 2.0 तक)
+
+## B87 · Text किसी चीज़ के साथ चले (Track)
+- **समूह:** Text, 29 दिसंबर
+- **कहाँ:** Text चुनकर toolbar में Motion tracking
+- **पहले:** चलते इंसान या चीज़ वाला video
+- **क़दम:**
+  1. Text को उस चीज़ (जैसे चेहरा) के ठीक ऊपर रखें, playhead उसी जगह।
+  2. Motion tracking दबाएँ और पूरा होने दें (4 second के video पर क़रीब 12 second)।
+  3. चलाकर देखें: text उस चीज़ के साथ चले, पास-दूर होने पर बड़ा-छोटा हो।
+  4. Text की पट्टी पर ◆ दिखें; किसी ◆ पर जाकर text को खिसकाएँ, सिर्फ़ वही पल बदले।
+  5. Undo दबाएँ: text पहले जैसा।
+  6. सादी दीवार पर रखकर करें: संदेश आए कि यहाँ पकड़ने लायक कुछ नहीं।
+- **दिखना चाहिए:** एक clip के अंदर ही चले; अगली clip के लिए दोबारा करें। चीज़ ओझल हो जाए तो वहीं तक।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 21:45 को install)
+- **Test:** `PhoneWordKeysTest.track`; emulator पर असली video से
+
+## B88 · Adjust: Smart, Graphs, Wheels, Hue, Fade
+- **समूह:** रंग, 29 दिसंबर
+- **कहाँ:** Clip या overlay चुनकर Adjust; नीचे की पट्टी में Adjust, Smart, HSL, Graphs, Wheels
+- **पहले:** एक रंगीन video और उस पर एक photo या video overlay
+- **क़दम:**
+  1. Adjust में ऊपर की पंक्ति देखें: Brightness, Contrast, Saturation, Brilliance, Sharpen, Clarity, Highlights, Shadows, Whites, Blacks, Temp, Hue, Fade।
+  2. Hue और Fade खिसकाएँ: Hue से सारे रंग घूमें, Fade से काला हल्का और सफ़ेद धुँधला हो।
+  3. Graphs: सफ़ेद गोला चुनकर रेखा के बीच में दबाएँ और खींचें; नीचे (अंदर, बाहर) के अंक दिखें। लाल, हरा, नीला गोला भी आज़माएँ। बिंदु दो बार दबाएँ: हट जाए।
+  4. Wheels: Shadows, Midtones, Highlights के पहिये में बिंदु खिसकाएँ, नीचे की पट्टी से रोशनी।
+  5. Smart: Auto adjust, Color correction, और Color match (दूसरी photo या video चुनें, रंग उसके जैसे हों)।
+  6. यही सब overlay पर भी करें।
+  7. ↺ से सिर्फ़ खुली हुई tab का काम हटे। Done के बाद एक Undo से सब वापस।
+  8. दो clip हों तो Apply to all दबाएँ: Adjust, Graphs और Wheels तीनों दूसरी clip पर भी लगें; बंद करते ही दूसरी clip पहले जैसी।
+- **दिखना चाहिए:** बदलाव तुरंत preview में; जिस tab में कुछ लगा हो उसके नाम के आगे बिंदु।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 23:11 को install)
+- **Test:** `PhoneGradeTest`, `ReelAdapterTest.overlayGrade`; `lk.py … tune` (photo और main clip में phone और desktop का फ़र्क़ 2.2 तक)
+
+## B89 · Overlay video पर Motion blur
+- **समूह:** Overlay, 29 दिसंबर
+- **कहाँ:** Overlay video चुनकर toolbar में Motion blur
+- **पहले:** ऐसा overlay video जिसमें कुछ तेज़ चल रहा हो
+- **क़दम:**
+  1. Motion blur दबाएँ और Blur 60 करें।
+  2. चलाकर देखें; फिर Blend और More के मान बदलें।
+  3. Export करके देखें।
+- **दिखना चाहिए:** चलती चीज़ के पीछे धुँधली लकीर, रुकी चीज़ साफ़। Photo overlay पर यह बटन न दिखे।
+- **Export:** phone पर preview जैसा; desktop पर लकीर थोड़ी अलग (main clip में भी ऐसा ही है)
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 23:11 को install)
+- **Test:** `PhoneGradeTest.order`
+
+## B90 · Keyframe का अपना graph
+- **समूह:** Keyframe, 29 दिसंबर
+- **कहाँ:** Clip चुनकर Keyframe → Graphs
+- **पहले:** clip पर दो keyframe (जैसे Size 100 से 200)
+- **क़दम:**
+  1. पहले और दूसरे ◆ के बीच जाकर Graphs खोलें।
+  2. Custom दबाएँ: popup बड़ा हो और curve खुले; दोनों गोले खींचें।
+  3. चलाकर देखें: चाल curve जैसी हो।
+  4. चुने हुए डब्बे पर Edit दोबारा दबाएँ: curve बंद हो।
+  5. Ease in चुनकर Edit दबाएँ: वही curve बदलने को खुले।
+- **दिखना चाहिए:** Bounce, Elastic जैसे graph पर Edit नहीं (वे दो गोलों से नहीं बनते)। Mask के keyframe पर भी यही।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 23:11 को install)
+- **Test:** `PhoneSavedTest.graph`
+
+## B91 · पसंदीदा (🔖)
+- **समूह:** Filters, Effects, Animation, Transitions, 29 दिसंबर
+- **कहाँ:** इन चारों popup में खोज के पास 🔖
+- **क़दम:**
+  1. Animation में Fade को देर तक दबाएँ: डब्बे के कोने पर 🔖 आए, animation लगे नहीं।
+  2. ऊपर 🔖 दबाएँ: सिर्फ़ रखी हुई दिखें; वहीं से चुनें।
+  3. दोबारा देर तक दबाएँ: सूची से हटे।
+  4. App बंद करके दूसरा project खोलें: सूची वही रहे।
+- **दिखना चाहिए:** ख़ाली सूची में लिखा हो कि कैसे रखें।
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 23:11 को install)
+- **Test:** `PhoneSavedTest.saved`
+
+## B92 · 26 और animations
+- **समूह:** Animation, 29 दिसंबर
+- **कहाँ:** Clip या overlay चुनकर Animation → In / Out; खोज में नाम लिखें
+- **क़दम:**
+  1. एक-एक करके चुनें: Cross shake, Windy drop, Dust settle, Rotary open, Turning slit, Chalk rub, Window lights, Splice, Rectangle open, Scene cuts, Soot reveal, Back light, Negative flash, Film burn, Band slide, Slice by slice, White split, Noise wipe, Black hole, Zigzag slices, Mystery print, Patchwork, Ghost layers, White fade, Black and white scrub, Speed slide।
+  2. कुछ Out में और कुछ overlay पर भी लगाएँ।
+- **दिखना चाहिए:** अंत में असली तस्वीर साफ़; डब्बे में चलती झलक और ताज का निशान।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 23:11 को install)
+- **Test:** `FxShaderTest.openingEndsAtThePlainPicture`, `scripts/fx_extra_compare.py`
+
+## B93 · Duplicate उसी जगह
+- **समूह:** Overlay और Text, 29 दिसंबर
+- **कहाँ:** Overlay, sticker या text चुनकर Duplicate
+- **क़दम:**
+  1. Overlay को किसी कोने में रखें, छोटा करें, थोड़ा घुमाएँ।
+  2. Duplicate दबाएँ: नई clip ठीक उसी जगह, उसी नाप में, timeline पर ऊपर की पट्टी में बने और चुनी रहे।
+  3. नई clip को खिसकाएँ: पुरानी अपनी जगह दिखे।
+  4. Sticker, text और template पर भी करें।
+- **दिखना चाहिए:** Duplicate के तुरंत बाद preview में कुछ न हिले।
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 23:11 को install)
+- **Test:** `OverlayTest.splitDuplicateDelete`
+
+## B94 · Voice isolation phone पर
+- **समूह:** आवाज़, 29 दिसंबर
+- **कहाँ:** Clip या overlay → Audio cleanup, नीचे Voice isolation; गाना / voiceover → Sound popup का Enhance
+- **पहले:** ऐसा video जिसमें बोलने के पीछे गाना हो
+- **क़दम:**
+  1. Voice isolation चालू करें, बनने दें, सुनें।
+  2. Compare से असली आवाज़ से मिलाएँ।
+  3. ↺ दबाएँ: असली आवाज़ वापस।
+- **दिखना चाहिए:** बोलने की आवाज़ साफ़, पीछे की stereo आवाज़ दबी हुई। Mono recording पर फ़र्क़ कम होगा, क्योंकि यह बीच की आवाज़ पहचानकर काम करता है।
+- **Export:** वही आवाज़
+- **हाल:** जाँच बाक़ी (29 दिसंबर 2026, 23:11 को install)
+- **Test:** `PhoneSoundTest.cleanup`; app के audio engine पर नाप: बीच की आवाज़ वैसी, किनारे की 39 dB कम
+
+## B95 · Arrange layers video जैसा
+- **समूह:** Overlay, 29 दिसंबर
+- **कहाँ:** Overlay चुनकर toolbar में Arrange layers
+- **पहले:** 5 से ज़्यादा overlay, जो अलग-अलग समय पर शुरू हों
+- **क़दम:**
+  1. पहली layer चुनकर popup खोलें, फिर चौथी चुनकर: दोनों बार **सारी** layers दिखें, सिर्फ़ उस पल वाली नहीं।
+  2. पंक्ति को बाएँ-दाएँ swipe करें; To front और To back दोनों सिरों पर टिके रहें।
+  3. सबसे पीछे वाली चुनकर To front दबाएँ: वह preview में सबसे ऊपर आए और पंक्ति में पहली बने।
+  4. Forward / Backward से एक-एक क़दम करें; दोनों बटनों के नाम पूरे दिखें।
+  5. पंक्ति में किसी और तस्वीर को छूकर वही चुनें।
+  6. Timeline में हर overlay पट्टी पर तस्वीर के बगल में नंबर देखें: 1 = सबसे आगे, popup वाला ही नंबर।
+  7. **काली परछाईं (video जैसा):** नीचे वाली layer चुनकर Adjust → Graphs में सफ़ेद रेखा का दायाँ सिरा सबसे नीचे करें, फिर To front: वह काली होकर सबसे ऊपर दिखे।
+- **दिखना चाहिए:** चुनी हुई layer हमेशा सामने; छिपी हुई layer फीकी; समय किसी का न बदले।
+- **हाल:** install बाक़ी
+- **Test:** `PhoneLayersTest.arrange`, `PhoneLayersTest.arrangeShowsAll`, `PhoneLayersTest.frontShowsInPreview`, `LayersTest.arrangeOrder`
+
+## B96 · पट्टी का किनारा clip के जोड़ पर
+- **समूह:** Timeline, 29 दिसंबर (log 22:19 से)
+- **कहाँ:** Overlay, text, effect या गाने की पट्टी का किनारा
+- **पहले:** दो clip, गाना लगा हो (beat के बिंदु दिखें), और photo की कई पट्टियाँ
+- **क़दम:**
+  1. Overlay का दायाँ किनारा दो clips के जोड़ के पास खींचें: ठीक जोड़ पर रुके, पास की beat या दूसरी पट्टी पर नहीं।
+  2. सारी पट्टियाँ जोड़ तक करें और जोड़ के आसपास धीरे-धीरे चलाएँ: बीच में काला न दिखे।
+  3. किनारा जोड़ से दूर ले जाएँ: beat और दूसरी पट्टियों पर अब भी चिपके।
+  4. Overlay को छोटा करते जाएँ: 0.5 के बजाय 0.1 second तक जाए। Text पर भी।
+- **Export:** preview जैसा; 0.1 second वाली पट्टी भी दिखे
+- **हाल:** install बाक़ी
+- **Test:** `PhoneEdgeTest.jointFirst`, `PhoneEdgeTest.shortStrip`
+
+## B97 · घुमी हुई clip की झलक सीधी
+- **समूह:** Timeline, 29 दिसंबर (log 22:19 से)
+- **कहाँ:** Timeline, Arrange layers, और Filters / Effects / Animation के डब्बे
+- **क़दम:**
+  1. Video को Rotate से 180° घुमाएँ: timeline की झलक भी साथ घूमे।
+  2. Overlay को Transform से 180° घुमाएँ या पलटें: उसकी पट्टी की तस्वीर भी वैसी हो।
+  3. 90° पर भी देखें।
+- **दिखना चाहिए:** झलक preview जैसी। छोटा तिरछापन (जैसे 10°) झलक में नहीं दिखता।
+- **हाल:** install बाक़ी
+- **Test:** `PhoneEdgeTest.upright`, `PhoneEdgeTest.look`
+
+## B98 · Full screen में play
+- **समूह:** Preview, 29 दिसंबर
+- **कहाँ:** Preview के नीचे की पट्टी में full screen का निशान
+- **क़दम:**
+  1. Full screen खोलें: नीचे play, समय की पट्टी, और छोटा करने का निशान दिखे।
+  2. Play दबाएँ: क़रीब 2.5 second बाद पट्टी अपने आप छिपे।
+  3. Preview को छुएँ: पट्टी वापस आए; pause दबाएँ: पट्टी दिखती रहे।
+  4. समय की पट्टी खींचकर आगे-पीछे जाएँ।
+  5. Back या छोटा करने का निशान दबाएँ: editor वापस।
+- **दिखना चाहिए:** Full screen में छूने से कोई clip या overlay न हिले, न चुना जाए।
+- **हाल:** install बाक़ी
+- **Test:** `PhoneFullTest.playInFullScreen`
+
+## B99 · Adjust का slider
+- **समूह:** रंग, 29 दिसंबर
+- **कहाँ:** Clip, overlay या Adjust की पट्टी चुनकर Adjust; HSL tab
+- **क़दम:**
+  1. गोल icon की पंक्ति खिसकाएँ और Contrast छुएँ: उसका slider नीचे आए, बीच में 0।
+  2. गोले को दाएँ-बाएँ खींचें: बीच से गोले तक पीली रेखा और ऊपर अंक बदले।
+  3. पट्टी पर कहीं भी छुएँ: गोला वहीं जाए; 0 के पास छोड़ें तो ठीक 0 पर टिके।
+  4. Sharpen, Fade जैसे एक-तरफ़ा मान 0 से शुरू हों।
+  5. Temp और Tint की पट्टी रंगीन हो; HSL में भी slider हो।
+- **दिखना चाहिए:** जिसमें कुछ लगा हो उस icon के नीचे बिंदु।
+- **हाल:** install बाक़ी
+- **Test:** `PhoneColorTest.sheets`, `PhoneSheetTest.adjustAndOpacity`
 
 ---
 

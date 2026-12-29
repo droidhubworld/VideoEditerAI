@@ -33,7 +33,7 @@ vec4 body(vec2 uv) {
     for (int i = 0; i < 2; i++) {
       float side = (i == 0 ? -0.26 : 0.26) * u;
       vec2 p = vec2((uv.x - 0.5 - side) / 0.9 + 0.5, (uv.y - 1.0) / 0.9 + 1.0);
-      if (p.x > 0.0 && p.x < 1.0 && p.y > 0.0) under = over(under, S(p).rgb, M(p));
+      if (p.x > 0.0 && p.x < 1.0 && p.y > 0.0) { vec4 c = S(p); under = over(under, c.rgb, M(p) * c.a); }
     }
   } else if (k < 3.5) {
     float h = halo(uv, 0.12 * u); float tick = floor(t * 10.0);
@@ -47,7 +47,7 @@ vec4 body(vec2 uv) {
     under = vec4(base.rgb * vec3(0.4, 0.45, 0.6), base.a);
     under = over(under, vec3(1.0, 0.2, 0.75), M(uv - vec2(0.014 * u, 0.0)) * 0.7);
     under = over(under, vec3(0.1, 0.85, 1.0), halo(uv, 0.03 * u) * 0.9);
-    man = vec4((vec3(0.02, 0.16, 0.24) + luma * vec3(0.35, 0.95, 1.05)) * scan * flick, 1.0);
+    man = vec4((vec3(0.02, 0.16, 0.24) + luma * vec3(0.35, 0.95, 1.05)) * scan * flick, 1.0) * base.a;
   } else if (k < 5.5) {
     float h = halo(uv, 0.14 * u);
     under = over(under, vec3(1.0, 0.7, 0.9), h * 0.45);
@@ -78,20 +78,24 @@ uniform float uKind; uniform float uTime; uniform float uMix; uniform float2 uSi
 float4 S(float2 uv) { return float4(content.eval(clamp(uv, 0.0, 1.0) * uSize)); }
 float M(float2 uv) { return float(matte.eval((0.5 + (clamp(uv, 0.0, 1.0) - 0.5) * uCover) * uMatte).a); }
 """ + BODY_CORE.replace("vec2", "float2").replace("vec3", "float3").replace("vec4", "float4") + """
-half4 main(float2 p) { return half4(body(p / uSize)); }
+half4 main(float2 p) {
+  if (p.x < 0.0 || p.y < 0.0 || p.x > uSize.x || p.y > uSize.y) return content.eval(p);
+  return half4(body(p / uSize));
+}
 """).replace("for (int i = 5; i > 0; i--)", "for (int i = 5; i > 0; --i)")
 
-/** GLSL ES 2.0 (Media3); mask ki tasveer ka y upar se. */
-fun bodyGlsl(): String = """
+/** GLSL ES 2.0 (Media3); mask ki tasveer ka y upar se. `bare` = Bitmap par (overlay): dono upar se, nateeja paardarshi; `uCrop` = mask ka kata hissa. */
+fun bodyGlsl(bare: Boolean = false): String = """
 precision highp float;
 uniform sampler2D uTex; uniform sampler2D uMatte;
 uniform float uKind; uniform float uTime; uniform float uMix; uniform vec2 uSize;
 varying vec2 vUv;
-vec4 S(vec2 uv) { uv = clamp(uv, 0.0, 1.0); return texture2D(uTex, vec2(uv.x, 1.0 - uv.y)); }
+""" + (if (bare) """uniform vec4 uCrop;
+vec4 S(vec2 uv) { return texture2D(uTex, clamp(uv, 0.0, 1.0)); }
+float M(vec2 uv) { return texture2D(uMatte, uCrop.xy + clamp(uv, 0.0, 1.0) * uCrop.zw).a; }
+""" else """vec4 S(vec2 uv) { uv = clamp(uv, 0.0, 1.0); return texture2D(uTex, vec2(uv.x, 1.0 - uv.y)); }
 float M(vec2 uv) { return texture2D(uMatte, clamp(uv, 0.0, 1.0)).a; }
-""" + BODY_CORE + """
-void main() { gl_FragColor = vec4(body(vec2(vUv.x, 1.0 - vUv.y)).rgb, 1.0); }
-"""
+""") + BODY_CORE + if (bare) "void main() { gl_FragColor = body(vUv); }" else "void main() { gl_FragColor = vec4(body(vec2(vUv.x, 1.0 - vUv.y)).rgb, 1.0); }"
 
 /** Preview me body effect; null = is platform / Android version par nahi dikhta (export me lagta hai). */
 internal expect fun bodyEffect(kind: Int, seconds: Float, width: Float, height: Float, strength: Float, matte: ImageBitmap): RenderEffect?
@@ -100,4 +104,12 @@ internal expect fun bodyEffect(kind: Int, seconds: Float, width: Float, height: 
 internal fun matteCover(matte: ImageBitmap, width: Float, height: Float): Pair<Float, Float> {
     val whole = matte.width.toFloat() / matte.height; val box = width / height
     return if (whole > box) box / whole to 1f else 1f to whole / box
+}
+
+/** Overlay ke kate hisse jitna mask (body effect overlay ke dikhne wale dabbe par chalta hai). */
+internal fun ImageBitmap.part(cut: org.droidhubworld.timeline.model.CropRect): ImageBitmap {
+    if (cut.isFull) return this
+    val x = (width * cut.x).toInt().coerceIn(0, width - 1); val y = (height * cut.y).toInt().coerceIn(0, height - 1)
+    val w = (width * cut.w).toInt().coerceIn(1, width - x); val h = (height * cut.h).toInt().coerceIn(1, height - y)
+    return ImageBitmap(w, h).also { out -> androidx.compose.ui.graphics.Canvas(out).drawImageRect(this, androidx.compose.ui.unit.IntOffset(x, y), androidx.compose.ui.unit.IntSize(w, h), androidx.compose.ui.unit.IntOffset.Zero, androidx.compose.ui.unit.IntSize(w, h), androidx.compose.ui.graphics.Paint()) }
 }

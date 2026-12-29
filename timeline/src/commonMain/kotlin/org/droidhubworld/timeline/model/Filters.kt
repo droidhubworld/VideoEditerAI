@@ -28,11 +28,11 @@ object Filters {
     const val WHITE = "white"; const val RIBBON = "ribbon"
     val MORE = RECIPES.keys.toList() - WHITE - RIBBON
     /** Desktop export iska naam nahi jaanta: rang ka hisaab file me jata hai. */
-    fun made(id: String) = id in RECIPES
-    val ALL = IDS + MORE
+    fun made(id: String) = id in RECIPES || FilterPro.of(id) != null
+    val ALL by lazy { IDS + MORE + FilterPro.IDS }
 
     /** Filter ka jod (R, G, B); `matrix` ke baad. */
-    private fun up(id: String): FloatArray = RECIPES[id]?.let { r -> val mid = (1 - r.contrast) * .5f; floatArrayOf(r.up.first + mid, r.up.second + mid, r.up.third + mid) } ?: FloatArray(3)
+    private fun up(id: String): FloatArray = RECIPES[id]?.let { r -> val mid = (1 - r.contrast) * .5f; floatArrayOf(r.up.first + mid, r.up.second + mid, r.up.third + mid) } ?: FilterPro.of(id)?.let(FilterPro::up) ?: FloatArray(3)
 
     /** `adjust` me filter kitna halka: 0 = poora, -1 = bilkul nahi (preset ki "tezi"). */
     const val MIX = "filterMix"
@@ -77,6 +77,7 @@ object Filters {
         fun v(id: String) = adjust[id]?.toFloat() ?: 0f
         val sat = v("saturation")
         m = times(saturation(1f + sat * if (sat > 0) .5f else 1f), m)
+        if (v("hue") != 0f) m = times(turned(v("hue") * 45f), m)
         val skin = v("skinTone")   // surmai rang waisa hi rehta hai
         m = times(floatArrayOf(1 + .1f * skin, -.1f * skin, 0f, -.05f * skin, 1 + .05f * skin, 0f, 0f, 0f, 1f), m)
         val light = 1f + v("brightness") * .3f
@@ -89,9 +90,19 @@ object Filters {
 
     private fun times(a: FloatArray, b: FloatArray) = FloatArray(9) { i -> (0..2).sumOf { k -> (a[i / 3 * 3 + k] * b[k * 3 + i % 3]).toDouble() }.toFloat() }
 
-    /** Har channel par: black / white point, phir contrast. [kala star, safed star, contrast gain] */
-    fun tone(adjust: Map<String, Double>) = floatArrayOf(
-        (adjust["blackPoint"] ?: 0.0).toFloat() * .15f, 1f - (adjust["whitePoint"] ?: 0.0).toFloat() * .2f, 1f + (adjust["contrast"] ?: 0.0).toFloat() * .5f)
+    /** Saare rang `degrees` ghumao, ujaas wahi rakh kar. */
+    private fun turned(degrees: Float): FloatArray {
+        val a = degrees * kotlin.math.PI / 180; val c = kotlin.math.cos(a).toFloat(); val s = kotlin.math.sin(a).toFloat(); val r = .213f; val g = .715f; val b = .072f
+        return floatArrayOf(r + c * (1 - r) - s * r, g - c * g - s * g, b - c * b + s * (1 - b), r - c * r + s * .143f, g + c * (1 - g) + s * .14f, b - c * b - s * .283f, r - c * r - s * (1 - r), g - c * g + s * g, b + c * (1 - b) + s * b)
+    }
+
+    /** Har channel par: black / white point, phir contrast. [kala star, safed star, contrast gain]. Fade inhi teen me ghul jata hai: kaala uthta hai, safed dabta hai. */
+    fun tone(adjust: Map<String, Double>): FloatArray {
+        val black = (adjust["blackPoint"] ?: 0.0).toFloat() * .15f; val white = 1f - (adjust["whitePoint"] ?: 0.0).toFloat() * .2f; val k = 1f + (adjust["contrast"] ?: 0.0).toFloat() * .5f
+        val fade = (adjust["fade"] ?: 0.0).toFloat().coerceIn(0f, 1f); if (fade == 0f || k <= .01f) return floatArrayOf(black, white, k)
+        val keep = 1 - .32f * fade; val scale = k / (white - black) * keep; val up = (-black * k / (white - black) + (1 - k) / 2) * keep + .18f * fade
+        val low = ((1 - k) / 2 - up) / scale; return floatArrayOf(low, low + k / scale, k)
+    }
 
     /** 12 ank: 3x3 matrix, phir R, G, B me jodne wala (0..1 pe). null = kuchh badalna nahi. */
     fun look(filter: String, adjust: Map<String, Double> = emptyMap()): FloatArray? {
@@ -105,7 +116,7 @@ object Filters {
     fun look(c: Clip) = look(c.filter, c.adjust)
 
     /** null = filter nahi (ya anjaan naam). */
-    fun matrix(id: String): FloatArray? = when (id) {
+    fun matrix(id: String): FloatArray? = FilterPro.of(id)?.let(FilterPro::matrix) ?: when (id) {
         "warm" -> gain(1.10f, 1.02f, .88f)
         "cool" -> gain(.90f, 1.0f, 1.12f)
         "bw" -> saturation(0f)

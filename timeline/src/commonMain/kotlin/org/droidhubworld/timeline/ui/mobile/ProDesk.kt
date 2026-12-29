@@ -36,8 +36,11 @@ internal class ProDesk : SheetDesk() {
     var fit by mutableStateOf<Boolean?>(null)    // Ratio: aakhri baar Fit (true) ya Fill dabaya
 
     // Collage: chuni cheezein, kaunsa khaancha, grid ka aakar, beech ki jagah, kis pal par
-    var pieces by mutableStateOf(emptyList<org.droidhubworld.timeline.model.Collage.Piece>())
-    var plan by mutableStateOf(0)
+    var pieces by mutableStateOf(emptyList<org.droidhubworld.timeline.model.Collage.Piece?>())   // null = khali block
+    var grid by mutableStateOf(-1)               // `Collage.GRIDS`; -1 = abhi chuna nahi
+    val cells get() = org.droidhubworld.timeline.model.Collage.GRIDS.getOrNull(grid).orEmpty()
+    /** Bana hua collage timeline par kab se kab tak. */
+    var span by mutableStateOf(0.0 to 0.0)
     var shape by mutableStateOf("")
     var gap by mutableStateOf(.01)
     var from = 0.0
@@ -59,6 +62,7 @@ internal class ProLink(
     /** Nishana: (1 = overlay, 0 = clip), kaunsa. */
     val aim: Pair<Int, Int>?,
     val onClip: (Int) -> Unit, val onOverlay: (Int) -> Unit, val addLayer: () -> Unit, val soon: () -> Unit, val jobs: ProJobs? = null,
+    /** Filters / Presets / Adjust wala popup band (`true` = rakho). */ val lookOut: (Boolean) -> Unit = {},
 ) : SheetLink
 
 /** ✕: khulne se pehle ka haal; chuni hui overlay hi na rahi ho to chunav bhi hatao. */

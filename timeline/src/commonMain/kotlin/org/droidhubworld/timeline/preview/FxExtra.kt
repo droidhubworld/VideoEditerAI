@@ -553,7 +553,7 @@ vec3 extra(float x, float y, float k, float t, float asp, float m) {
 """
 
 /** `FX_CORE` ke chhote saanjhe sutra (hash .. edge) aur `near1`, tasveer ke rang, phir `FX_EXTRA` ke saanjhe sutra. */
-private val HELP by lazy {
+internal val HELP by lazy {
     FX_CORE.substringBefore("// Purani film") + FX_CORE.lines().first { it.startsWith("float near1(") } +
         "\nfloat A(float x, float y) { return S(vec2(x, y)).a; }\nfloat R(float x, float y) { return S(vec2(x, y)).r; }\nfloat G(float x, float y) { return S(vec2(x, y)).g; }\nfloat B(float x, float y) { return S(vec2(x, y)).b; }\n"
 }
@@ -573,8 +573,28 @@ private fun flat(text: String): String {
 private val EXTRA_CORE by lazy { HELP + flat(FX_EXTRA) + "vec4 fx(vec2 uv) { return vec4(extra(uv.x, uv.y, uKind, uTime, uSize.x / uSize.y, uMix), S(uv).a); }\n" }
 private val ANIM_CORE by lazy { HELP + FX_EXTRA.substringBefore("vec3 extra(") + flat(ANIM_EXTRA) + "vec4 fx(vec2 uv) { return anim(uv.x, uv.y, uKind, uTime, uSize.x / uSize.y, uMix); }\n" }
 /** `kind` kis shader ka: 2 = `ANIM_EXTRA`, 1 = `FX_EXTRA`, 0 = purana. */
-fun fxGroup(kind: Int) = if (kind >= ANIM_FIRST) 2 else if (kind >= EXTRA_FIRST) 1 else 0
+fun fxGroup(kind: Int) = if (kind in ANIM_PRO_FIRST until JOINT_FIRST) ANIM_GROUPS + kind - ANIM_PRO_FIRST else if (kind >= JOINT_FIRST) JOINT_GROUPS + JOINT_SHADERS[kind - JOINT_FIRST] else if (kind >= VEIL_FIRST) VEIL_GROUPS + VEIL_SHADERS[kind - VEIL_FIRST] else if (kind >= PRO_FIRST) FX_GROUPS + PRO_SHADERS.getValue(kind - PRO_FIRST) else if (kind >= ANIM_FIRST) 2 else if (kind >= EXTRA_FIRST) 1 else 0
 const val FX_GROUPS = 3
-internal fun fxCore(group: Int) = when (group) { 2 -> ANIM_CORE; 1 -> EXTRA_CORE; else -> FX_CORE }
+/** Khulne wali animation ka shader? (wo paardarshi jagah chhodta hai, isliye export me neeche background chahiye) */
+fun opens(group: Int) = group == 2 || group >= ANIM_GROUPS
+/** Us shader ka "kuchh nahi badla" wala pal. */
+fun openRest(group: Int) = org.droidhubworld.timeline.model.FxPass(if (group == 2) ANIM_FIRST else ANIM_PRO_FIRST + group - ANIM_GROUPS, 0f, 1f)
+internal fun fxCore(group: Int) = when { group >= ANIM_GROUPS -> animCore(org.droidhubworld.timeline.model.AnimPro.LIST[group - ANIM_GROUPS].shader); group >= JOINT_GROUPS -> JOINT_SETS[group - JOINT_GROUPS].let { (a, b, c) -> proCore(a, b, c) }; group >= VEIL_GROUPS -> joinCore(VEIL_SETS[group - VEIL_GROUPS]); group >= FX_GROUPS -> PRO_SETS[group - FX_GROUPS].let { (a, b, c) -> proCore(a, b, c) }; group == 2 -> ANIM_CORE; group == 1 -> EXTRA_CORE; else -> FX_CORE }
+/** Premium (`Pro.LIST`) yahan se; harkat + roop + parat ke har jod ka ek shader, `FX_GROUPS` ke baad. */
+const val PRO_FIRST = 1000
+/** Naye transitions (`JoinPro.LIST`): jaati clip ka parda, aur poori tasveer ki chaal. */
+const val VEIL_FIRST = 4000
+const val JOINT_FIRST = 6000
+/** `AnimPro.LIST`: har ek ka apna shader. */
+const val ANIM_PRO_FIRST = 5000
+private const val ANIM_GROUPS = 5000
+private const val VEIL_GROUPS = 2000
+private const val JOINT_GROUPS = 3000
+private val VEIL_SETS by lazy { org.droidhubworld.timeline.model.JoinPro.LIST.map { it.field }.distinct() }
+private val VEIL_SHADERS by lazy { org.droidhubworld.timeline.model.JoinPro.LIST.map { VEIL_SETS.indexOf(it.field) } }
+private val JOINT_SETS by lazy { org.droidhubworld.timeline.model.JoinPro.LIST.map { Triple(it.move, it.look, it.over) }.distinct() }
+private val JOINT_SHADERS by lazy { org.droidhubworld.timeline.model.JoinPro.LIST.map { JOINT_SETS.indexOf(Triple(it.move, it.look, it.over)) } }
+private val PRO_SETS by lazy { org.droidhubworld.timeline.model.Pro.LIST.map { Triple(it.move, it.look, it.over) }.distinct() }
+private val PRO_SHADERS by lazy { org.droidhubworld.timeline.model.Pro.LIST.mapIndexed { i, r -> i to PRO_SETS.indexOf(Triple(r.move, r.look, r.over)) }.toMap() }
 const val EXTRA_FIRST = 120
 const val JOIN_FIRST = 160

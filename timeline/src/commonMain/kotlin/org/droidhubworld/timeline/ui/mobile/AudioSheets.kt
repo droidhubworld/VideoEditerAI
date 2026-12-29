@@ -272,6 +272,10 @@ private fun EnhancePane(desk: SoundDesk, link: AudioLink, at: Int, voice: Voice)
             Text(s.prop(Prop.DEECHO), Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
             SheetPill(if (fx.dereverb) "ON" else s.prop(Prop.AU_OFF), { apply { it.copy(dereverb = !it.dereverb) } }, on = fx.dereverb)
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(s.prop(Prop.ISOLATION), Modifier.weight(1f), color = Mo.Text, fontSize = 13.sp, maxLines = 1)
+            SheetPill(if (fx.isolate) "ON" else s.prop(Prop.AU_OFF), { apply { it.copy(isolate = !it.isolate) } }, on = fx.isolate)
+        }
     }
     Working(busy)
     RulerPick(listOf(

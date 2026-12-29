@@ -11,6 +11,7 @@ import kotlinx.serialization.json.*
 import org.droidhubworld.timeline.model.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ReelAdapterTest {
     private val json = """{"format":"16:9","raw":"/v","music":null,"topic":"x","scenes":[
@@ -194,5 +195,20 @@ class ReelAdapterTest {
         val back = Reel.parse(long.toReel().toJson()).toTimeline()
         assertEquals(words, back.words); assertEquals(6.5, back.totalSeconds, 1e-6); assertEquals(1, back.clips.count { Ending.isBlank(it.source) })
         assertFalse("\"words\"" in t.toReel().toJson())
+    }
+
+    /** Filter / Adjust ki patti sahejne aur kholne par waisi hi; desktop export ke liye rang ka hisaab saath. */
+    @Test fun rangKiPattiBachtiHai() {
+        val t = org.droidhubworld.timeline.model.Timeline(clips = listOf(org.droidhubworld.timeline.model.Clip("a.mp4", duration = 6.0)), fx = listOf(org.droidhubworld.timeline.model.Fx("look:f_teal_and_orange", 1.0, 3.0, .6, true, mapOf("contrast" to .2, "warmth" to -.3)), org.droidhubworld.timeline.model.Fx("look:", 0.0, 2.0, adjust = mapOf("brightness" to .1)), org.droidhubworld.timeline.model.Fx("vhs", 0.0, 2.0)))
+        val json = t.toReel().toJson(); assertEquals(t.fx, Reel.parse(json).toTimeline().fx); assertTrue("\"look\"" in json && "\"matrix\"" in json)
+    }
+
+    /** Overlay ke Graphs, pahiye aur Motion blur project file me jayen aur wahi lauten. */
+    @Test
+    fun overlayGrade() {
+        val grade = "0.0:0.0,0.5:0.7,1.0:1.0||||1.0|0.1:0.0:0.0;0.0:0.0:0.0;0.0:0.0:0.0"
+        val t = Timeline(clips = listOf(Clip("a.mp4", duration = 4.0)), overlays = listOf(org.droidhubworld.timeline.model.Overlay("b.mp4", 0.0, 3.0, grade = grade, adjust = mapOf("motionBlur" to .5, "hue" to .3, "fade" to .2)), org.droidhubworld.timeline.model.Overlay("c.jpg", 0.0, 3.0)))
+        val back = Reel.parse(t.toReel().toJson()).toTimeline()
+        assertEquals(t.overlays.map { it.grade to it.adjust }, back.overlays.map { it.grade to it.adjust })
     }
 }

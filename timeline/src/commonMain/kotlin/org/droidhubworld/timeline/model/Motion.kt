@@ -113,6 +113,15 @@ object Keys {
         return write(list)
     }
 
+    /**
+     * `t` par dikhne wali opacity = `value`. Cheez ki apni opacity (`base`) keyframe me ghul jati hai aur 1 ho jati hai:
+     * warna base kam hone par (1.2% tak dekha gaya) keyframe use kabhi upar nahi la sakta tha. Baaki pal jaise dikhte the waise hi. Lautata hai (keys, nayi base).
+     */
+    fun opacity(keys: String, base: Double, t: Double, value: Double): Pair<String, Double> {
+        val whole = if (base >= 1.0) keys else write(parse(keys).map { it.copy(alpha = it.alpha * base) })
+        return set(whole, t) { it.copy(alpha = value.coerceIn(0.0, 1.0)) } to 1.0
+    }
+
     /** ◆ button: ho to hatao, warna jodo. */
     fun toggle(keys: String, t: Double): String {
         val list = parse(keys)
@@ -157,22 +166,32 @@ object Keys {
     }
 }
 
+/** Nishana kis kism ka: 0 = clip, 1 = overlay, ye = apni patti wala text. */
+const val AIM_WORD = 3
+/** Us nishane ke keyframe aur mask. */
+fun Timeline.keysOf(at: Pair<Int, Int>?) = when (at?.first) { null -> null; AIM_WORD -> words.getOrNull(at.second)?.keys; 1 -> overlays.getOrNull(at.second)?.keys; else -> clips.getOrNull(at.second)?.keys }.orEmpty()
+fun Timeline.maskOf(at: Pair<Int, Int>?) = when (at?.first) { null -> null; AIM_WORD -> words.getOrNull(at.second)?.mask; 1 -> overlays.getOrNull(at.second)?.mask; else -> clips.getOrNull(at.second)?.mask }.orEmpty()
+
 /** `at` = (1 = overlay, 0 = clip), kaunsa: uske keyframes badlo. */
 fun Timeline.withKeys(at: Pair<Int, Int>, change: (String) -> String) =
-    if (at.first == 1) copy(overlays = overlays.mapIndexed { k, o -> if (k == at.second) o.copy(keys = change(o.keys)) else o })
+    if (at.first == AIM_WORD) Words.keyed(this, at.second, change)
+    else if (at.first == 1) copy(overlays = overlays.mapIndexed { k, o -> if (k == at.second) o.copy(keys = change(o.keys)) else o })
     else copy(clips = clips.mapIndexed { k, c -> if (k == at.second) c.copy(keys = change(c.keys)) else c })
 
 /** `at` ki opacity; keyframe hon to badlav sirf `local` (us cheez ke andar ka samay) wale keyframe me. */
 fun Timeline.withOpacity(at: Pair<Int, Int>, value: Double, local: Double): Timeline {
     val overlay = at.first == 1
     val (keys, now) = (if (overlay) overlays.getOrNull(at.second)?.let { it.keys to it.opacity } else clips.getOrNull(at.second)?.let { it.keys to it.opacity }) ?: return this
-    if (keys.isNotEmpty()) return withKeys(at) { k -> Keys.set(k, local) { it.copy(alpha = (value / maxOf(0.01, now)).coerceIn(0.0, 1.0)) } }
+    if (keys.isNotEmpty()) { val (k, base) = Keys.opacity(keys, now, local, value)
+        return if (overlay) copy(overlays = overlays.mapIndexed { i, o -> if (i == at.second) o.copy(keys = k, opacity = base) else o })
+            else copy(clips = clips.mapIndexed { i, c -> if (i == at.second) c.copy(keys = k, opacity = base) else c }) }
     return if (overlay) copy(overlays = overlays.mapIndexed { i, o -> if (i == at.second) o.copy(opacity = value) else o })
     else copy(clips = clips.mapIndexed { i, c -> if (i == at.second) c.copy(opacity = value) else c })
 }
 
 /** `at` kab se kab tak: (shuru, lambai). */
 fun Timeline.span(at: Pair<Int, Int>): Pair<Double, Double>? =
+    if (at.first == AIM_WORD) words.getOrNull(at.second)?.let { it.start to it.duration } else
     if (at.first == 1) overlays.getOrNull(at.second)?.let { it.start to it.duration }
     else clips.getOrNull(at.second)?.let { TimelineModel.starts(this)[at.second] to it.duration }
 

@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import androidx.compose.ui.graphics.drawscope.rotate
 import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.ui.layout.Layout
 import kotlin.math.roundToInt
@@ -48,9 +49,12 @@ internal fun ToolSheet(
     title: String, onCancel: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier,
     toggle: String? = null, on: Boolean = false, onToggle: (Boolean) -> Unit = {},
     extra: @Composable () -> Unit = {},   // Done ke pehle ka button ("+ Add")
+    head: (@Composable () -> Unit)? = null,   // naam ki jagah (Text ka likhne ka khana)
     content: @Composable ColumnScope.() -> Unit,
 ) {
     RegisterDismiss(onDone)
+    // phone ka Back = ✕: har popup yahin se banta hai, isliye koi chhoot kar pichhli screen par nahi jata
+    org.droidhubworld.timeline.preview.PanelBackHandler(true, onCancel)
     val s = LocalEditorLabels.current
     val top = LocalBarOnTop.current
     val fixed = LocalFixedSheet.current   // timeline wale popup ki unchai tay hai; poore parde wali screen (Crop, Remove background) me saaman jitni
@@ -58,9 +62,10 @@ internal fun ToolSheet(
         Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 3.dp, bottom = 4.dp).size(32.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Mo.Dim))
         // Pakka niyam (user, 28 disambar): timeline par khulne wale popup me ✕ upar baayen aur Done upar daayen; poore parde wale me yahi patti neeche.
         val bar: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth().height(SHEET_FOOT.dp).padding(start = 6.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().then(if (head != null) Modifier.heightIn(min = SHEET_FOOT.dp) else Modifier.height(SHEET_FOOT.dp)).padding(start = 6.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             CloseCircle(onCancel, Modifier.padding(start = 4.dp, end = 6.dp))
-            Text(title.replace('\n', ' '), Modifier.weight(1f).padding(start = 2.dp, end = 6.dp), color = Mo.Text, fontSize = if (toggle != null && title.length > 8) 13.sp else 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (head != null) Box(Modifier.weight(1f).padding(end = 4.dp)) { head() }
+            else Text(title.replace('\n', ' '), Modifier.weight(1f).padding(start = 2.dp, end = 6.dp), color = Mo.Text, fontSize = if (toggle != null && title.length > 8) 13.sp else 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (toggle != null) Row(Modifier.clip(RoundedCornerShape(16.dp)).clickable(interactionSource = null, indication = null) { onToggle(!on) }.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(toggle, color = Mo.Sub, fontSize = 11.sp, maxLines = 1)
                 Spacer(Modifier.width(6.dp))
@@ -82,8 +87,8 @@ internal fun ToolSheet(
 }
 
 internal val LocalFixedSheet = compositionLocalOf { false }
-/** Popup timeline par khula hai (poora parda nahi): ✕ aur Done upar. Sirf `PhoneLayout` tay karta hai, koi sheet khud nahi. */
-internal val LocalBarOnTop = compositionLocalOf { false }
+/** Neeche ka chhota popup (timeline par, ya Crop / Rotate / Remove background ki tasveer ke neeche): ✕ aur Done upar. Neeche sirf poore parde ki lambi soochi me (Sound, Stickers): wahan `PhoneLayout` false rakhta hai. */
+internal val LocalBarOnTop = compositionLocalOf { true }
 
 /** ✕, naam aur Done wali qataar. */
 internal const val SHEET_FOOT = 36f
@@ -184,21 +189,35 @@ internal fun SheetPill(text: String, onClick: () -> Unit, modifier: Modifier = M
     }
 
 /** Grid ka ek dabba: chuna ho to peela ghera aur ✓. `inside` = naam dabbe ke andar, warna neeche. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SheetTile(
-    name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, inside: Boolean = true, dim: Boolean = false,
+    name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, inside: Boolean = true, dim: Boolean = false, crown: Boolean = false,
+    /** Pasandida: nishaan aur der tak dabana (null = is dabbe par nahi). */ saved: Boolean = false, onHold: (() -> Unit)? = null,
     picture: @Composable BoxScope.() -> Unit,
 ) {
-    Column(modifier.clickable(interactionSource = null, indication = null, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    val buzz = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Column(modifier.combinedClickable(interactionSource = null, indication = null, onLongClick = onHold?.let { hold -> { buzz.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); hold() } }, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         val shape = RoundedCornerShape(10.dp)
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).background(Card).border(if (on) 2.dp else 0.dp, if (on) Mo.Pick else Color.Transparent, shape), contentAlignment = Alignment.Center) {
             Box(Modifier.fillMaxSize().padding(if (on) 3.dp else 0.dp).clip(RoundedCornerShape(8.dp)).alpha(if (dim) .45f else 1f), contentAlignment = Alignment.Center, content = picture)
             if (inside) Text(name, Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = .55f)).padding(horizontal = 2.dp, vertical = 2.dp),
                 color = if (on) Mo.Pick else Color.White, fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (on) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(15.dp).clip(CircleShape).background(Mo.Pick), contentAlignment = Alignment.Center) { Tick(Color.Black, Modifier.size(8.dp)) }
+            if (crown) Crown(Modifier.align(Alignment.TopStart).padding(3.dp).size(16.dp))
+            if (saved) Box(Modifier.align(Alignment.BottomStart).padding(3.dp).size(16.dp).clip(CircleShape).background(Color(0xAA000000)), contentAlignment = Alignment.Center) { BookMark(true, Mo.Pick, Modifier.size(10.dp)) }
         }
         if (!inside) Text(name, Modifier.padding(top = 4.dp), color = if (on) Mo.Pick else if (dim) Mo.Dim else Mo.Text, fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** Premium ka nishan: tile ke kone me taaj. (Kaam abhi sab khule hain, `Pro.locked`.) */
+@Composable
+internal fun Crown(modifier: Modifier) = androidx.compose.foundation.Canvas(modifier) {
+    val w = size.width; val h = size.height
+    drawRoundRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFD54A), Color(0xFFFF9F1C))), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * .3f))
+    val p = androidx.compose.ui.graphics.Path().apply { moveTo(w * .2f, h * .34f); lineTo(w * .36f, h * .5f); lineTo(w * .5f, h * .26f); lineTo(w * .64f, h * .5f); lineTo(w * .8f, h * .34f); lineTo(w * .72f, h * .72f); lineTo(w * .28f, h * .72f); close() }
+    drawPath(p, Color(0xFF2A1B00))
 }
 
 /** Chaar-chaar dabbon ki khadi grid. (Lazy grid nahi: ye sheet animation ke andar rehti hai.) */
@@ -213,24 +232,12 @@ internal fun <T> SheetGrid(items: List<T>, modifier: Modifier = Modifier, column
         }
     }
 
-/** Sheet khuli ho tab chalane wali patti ka band button: dhundhla nishan aur chhota tala; dabane par wajah. */
+/** Tool ki sheet khuli ho to chuni clip par peela chaukhata (ungli ke kaam band); `box` = clip abhi kahan baithi hai (unchai 1), null = poora frame. */
 @Composable
-internal fun LockedTool(icon: Icon, size: Dp, onClick: () -> Unit) =
-    Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(6.dp)) {
-        EdIcon(icon, size, Mo.Dim.copy(alpha = .6f))
-        Box(Modifier.align(Alignment.BottomEnd).size(10.dp)) { EdIcon(Icon.Lock, 10.dp, Mo.Sub) }
-    }
-
-/** Tool ki sheet khuli ho to chuni clip par peela chaukhata (ungli ke kaam band). */
-@Composable
-internal fun BoxScope.ToolFrame(shape: Float) = Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+internal fun BoxScope.ToolFrame(shape: Float, box: org.droidhubworld.timeline.model.Framing.Spot? = null) = Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
     Box(Modifier.aspectRatio(shape).drawBehind {
-        drawRect(Mo.Pick, style = Stroke(1.5.dp.toPx()))
-        val arm = 14.dp.toPx(); val thick = 4.dp.toPx()
-        for (sx in listOf(0f, 1f)) for (sy in listOf(0f, 1f)) {
-            val corner = Offset(size.width * sx, size.height * sy)
-            drawLine(Mo.Pick, corner, corner + Offset(if (sx == 0f) arm else -arm, 0f), thick)
-            drawLine(Mo.Pick, corner, corner + Offset(0f, if (sy == 0f) arm else -arm), thick)
-        }
+        val line = Stroke(org.droidhubworld.timeline.ui.editor.PICK_LINE.toPx()); val k = size.height
+        if (box == null) drawRect(Mo.Pick, style = line)
+        else rotate(box.turn, Offset(box.cx * k, box.cy * k)) { drawRect(Mo.Pick, Offset((box.cx - box.w / 2) * k, (box.cy - box.h / 2) * k), Size(box.w * k, box.h * k), style = line) }
     })
 }

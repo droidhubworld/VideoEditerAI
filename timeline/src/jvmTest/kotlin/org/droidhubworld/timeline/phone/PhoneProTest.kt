@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.phone
 
+import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.PointerId
@@ -199,6 +201,48 @@ class PhoneProTest {
         check("zoom pehli baar me", now.clips[0].zoom > 2.0 && now.clips[0].rotate == 0, now.clips[0])
         two(Offset(100f, 250f), Offset(300f, 250f), Offset(120f, 190f), Offset(280f, 310f), "m2-turn")
         check("ghuma", now.clips[0].rotate in 20..50, now.clips[0].rotate)
+    }
+
+    /** Video ka kinara file ke ant par rukta hai (yahan har file 9 second ki); photo aur rang wali clip nahi rukti. */
+    @Test fun clipStopsAtTheEndOfItsFile() {
+        fun pulled(c: Clip): Double { var d = 0.0; desk(Timeline(clips = listOf(c)), w = 390, h = 844) {
+            click(232f, mainY); wait(400); var x = 195f + 71f * c.duration.toFloat() + 9f
+            repeat(3) { drag(x.coerceAtMost(380f), mainY, x + 900f, mainY); wait(200); x = 9999f; if (it == 0) save("t9-end") }; d = now.clips[0].duration }; return d }
+        assertEquals(9.0, pulled(Clip("a.mp4", duration = 1.5, motion = "none")), .001); assertEquals(6.0, pulled(Clip("a.mp4", start = 3.0, duration = 1.5, motion = "none")), .001)
+        assertEquals(4.5, pulled(Clip("a.mp4", speed = 2.0, duration = 1.5, motion = "none")), .001); assertTrue(pulled(Clip("a.jpg", duration = 1.5, motion = "none")) > 10); assertTrue(pulled(Clip("/p/" + ColorClip.file("#000000", "9:16"), duration = 1.5, motion = "none")) > 10)
+        // aawaz bhi: 9 second ki file, pehle se 12 second ki ghalat patti chhote hi sahi; pata na ho to jaisa tha
+        val v = Timeline(clips = listOf(Clip("a.jpg", duration = 60.0)), voices = listOf(Voice("x.mp3", 0.0, 4.0), Voice("y.mp3", 20.0, 12.0, from = 1.0)))
+        assertEquals(9.0, Voices.trimEnd(v, 0, 30.0, 9.0)!!.duration, .001); assertEquals(8.0, Voices.trimEnd(v, 1, 5.0, 9.0)!!.duration, .001); assertEquals(3.0, Voices.trimEnd(v, 0, -1.0, 9.0)!!.duration, .001); assertEquals(4.0, Voices.trimEnd(v, 0, 5.0)!!.duration, .001)
+        // hisaab: pata nahi = had nahi; pehle se zyada lambi thi to chhune par sahi
+        val t = Timeline(clips = listOf(Clip("a.mp4", start = 1.0, speed = .5, duration = 30.0))); assertEquals(18.0, TimelineModel.setDuration(t, 0, 31.0, 10.0).clips[0].duration, .001); assertEquals(31.0, TimelineModel.setDuration(t, 0, 31.0).clips[0].duration, .001)
+    }
+
+    /** Khiskane ke sujhaav (user ki recording): clip ka kinara frame ke kinare se chipke, beech par nishaan; kahin bhi rakh sako. */
+    @Test fun dragSnapsToEdges() {
+        val stage = 9f / 16f; val wide = 420f * stage   // preview me frame lagbhag itna chauda (px)
+        desk(one, w = 390, h = 844) {
+            click(232f, mainY); wait(300); two(Offset(95f, 250f), Offset(295f, 250f), Offset(135f, 250f), Offset(255f, 250f), "m2-small")
+            check("chhoti hui", now.clips[0].zoom in 0.5..0.7, now.clips[0].zoom)
+            fun at() = Place.parse(now.clips[0].place)
+            fun box() = Framing.box(Framing.spot(now.clips[0], 16f / 9f, stage, 1f), now.clips[0].crop)
+            check("beech me", kotlin.math.abs(at().x) < .02 && kotlin.math.abs(at().y) < .02, now.clips[0].place)
+            drag(195f, 250f, 195f, 330f, "m2-guide-x"); val b = box(); check("beech ki rekha par, neeche khiski", kotlin.math.abs(b.cx - stage / 2) < .001f && b.cy > .6f, now.clips[0].place)
+            drag(195f, 250f, 195f, 170f + 3f, "m2-guide-y"); check("wapas aade beech par", kotlin.math.abs(box().cy - .5f) < .001f, now.clips[0].place)
+            var pulls = 0; while (pulls < 25 && kotlin.math.abs(box().cy - box().h / 2) > .001f) { pulls++; drag(195f, 250f, 195f, 224f, "m2-guide-top") }
+            check("upar ke kinare se chipki", kotlin.math.abs(box().cy - box().h / 2) < .001f && pulls in 3..24, "$pulls ${now.clips[0].place}")
+            check("ek khinchna ek undo", history.past.size == 3 + pulls, history.past.size)
+        }
+        desk(one.copy(overlays = listOf(Overlay("b.mp4", 0.0, 4.0, width = 0.5, y = 0.3))), w = 390, h = 844) {
+            click(122f, 808f); wait(400)
+            fun at() = now.overlays[0].x
+            var pulls = 0; while (pulls < 30 && kotlin.math.abs(at() - .25) > .0005) { pulls++; val x = 64f + wide * at().toFloat(); drag(x, 140f, x - 26f, 140f, "m2-guide-overlay") }
+            check("overlay baayen kinare se chipka", kotlin.math.abs(at() - .25) < .0005 && pulls in 3..29, "$pulls ${at()}")
+            drag(64f + wide * .25f, 140f, 64f + wide * .25f + 60f, 140f); check("chhoot bhi jata hai", at() > .28, at())
+        }
+        // hisaab: barabar chauda = teeno nishaan; tedhi cheez ke kinare nahi chipkte
+        val size = androidx.compose.ui.geometry.Size(100f, 200f)
+        fun marks(x: Float, w: Float, turn: Double) = org.droidhubworld.timeline.ui.editor.Snap.box(x, 60f, w, 40f, turn, size).second
+        assertEquals(1 or 16 or 32, marks(51f, 100f, 0.0)); assertEquals(16, marks(21f, 40f, 0.0)); assertEquals(0, marks(21f, 40f, 30.0)); assertEquals(16, marks(21f, 40f, 90.0)); assertEquals(0, marks(30f, 40f, 0.0))
     }
 
     @Test fun pinchKeyed() = desk(keyed, w = 390, h = 844) {

@@ -36,7 +36,7 @@ internal fun WordTracks(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, starts:
         val w = geo.wide(c.duration)
         if (!geo.away(left, w) && c.texts.isNotEmpty()) WordBlock(geo, rows, left, w, rows.textTop(0), Icon.Letter, Color.White, c.texts.filter { it.text.isNotBlank() }.joinToString(" · ") { it.text }) { calls.text(i) }
     }
-    shown.words.indices.sortedBy { if (it == desk.wordPick) 1 else 0 }.forEach { i -> key("word$i") { WordPiece(desk, geo, rows, i) } }
+    shown.words.indices.filter { org.droidhubworld.timeline.model.Words.leads(shown, it) }.sortedBy { if (it == desk.wordLead(shown)) 1 else 0 }.forEach { i -> key("word$i") { WordPiece(desk, geo, rows, i) } }
     if (rows.said) shown.captions.forEachIndexed { i, c ->
         val left = geo.x(c.start)
         val w = geo.wide(c.end - c.start)
@@ -47,19 +47,20 @@ internal fun WordTracks(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, starts:
 /** Apni patti wala text: dabao = chuno, dabakar khincho = khiskao (upar-neeche = doosri patti), kinare = lambai. */
 @Composable
 private fun WordPiece(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, i: Int) {
-    val w = rows.shown.words[i]; val on = i == desk.wordPick
+    val w = rows.shown.words[i]; val on = i == desk.wordLead(rows.shown)
     val left = geo.x(w.start); val wide = geo.wide(w.duration)
     if (!on && geo.away(left, wide)) return
     val drag = desk.wordDrag?.takeIf { it.index == i && it.mode == MOVE }
     val top = rows.yOf(rows.textTop(rows.wordLane[i])); val part = geo.strip(left, wide); val shape = if (on) RectangleShape else RoundedCornerShape(7.dp)
-    Row(Modifier.zIndex(if (drag != null) 2f else 0f).offset(part.x.dp, top.dp).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).lifted(drag != null).clip(shape).background(Mo.TextFill).border(if (on) 3.dp else 1.dp, if (on) Mo.Pick else Mo.TextLine, shape)
+    Row(Modifier.zIndex(if (drag != null) 2f else 0f).offset(part.x.dp, top.dp).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).lifted(drag != null).clip(shape).background(Mo.TextFill).border(if (on) PICK_EDGE else 1.dp, if (on) Mo.Pick else Mo.TextLine, shape)
         .clickable { desk.calls.word(i) }
-        .holdMove(i, lift = { PhoneFeel.buzz(desk.host); if (desk.wordPick != i) desk.calls.word(i); desk.wordDrag = OverlayDrag(i, MOVE, 0f, scroll = desk.scrolled) },
+        .holdMove(i, lift = { PhoneFeel.buzz(desk.host); if (!on) desk.calls.word(i); desk.wordDrag = OverlayDrag(i, MOVE, 0f, scroll = desk.scrolled) },
             move = { by -> desk.wordDrag = desk.wordDrag?.copy(px = by.x, py = by.y) }, drop = desk::finishWord, cancel = { desk.wordDrag = null })
         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         EdIcon(Icon.Letter, 13.dp, Color.White)
-        Text(w.item.text.replace('\n', ' ') + if (on) " · ${TimelineModel.round1(w.duration)}s" else "", color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text((if (w.group.isEmpty()) w.item.text else org.droidhubworld.timeline.model.Words.mates(rows.shown, i).joinToString(" · ") { rows.shown.words[it].item.text }).replace('\n', ' ') + if (on) " · ${TimelineModel.round1(w.duration)}s" else "", color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+    if (on && (w.keys.isNotEmpty() || w.mask.isNotEmpty())) Box(Modifier.zIndex(3f).offset(part.x.dp, top.dp).wide(part.w.dp).height(AUDIO.dp)) { KeyMarks(marksOf(w.keys, w.mask, ""), geo.pps, w.start, desk.clock, part.cut) }
     if (on) listOf(LEFT to left - HANDLE, RIGHT to left + wide).forEach { (mode, at) -> key(mode) {
         PullEdge(mode == LEFT, at, top.dp, HANDLE, AUDIO.dp, wide, i, mode, start = { desk.wordDrag = OverlayDrag(i, mode, 0f) }, move = { dx -> desk.wordDrag = desk.wordDrag?.let { it.copy(px = it.px + dx) } },
             end = desk::finishWord, cancel = { desk.wordDrag = null }) { held -> EdgeGrip(mode == LEFT, held) { Box(Modifier.width(4.dp).height(AUDIO.dp / 2).clip(RoundedCornerShape(2.dp)).background(Mo.Bg)) } }
@@ -69,7 +70,7 @@ private fun WordPiece(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, i: Int) {
 @Composable
 private fun WordBlock(geo: TrackGeo, rows: TrackRows, left: Float, w: Float, top: Float, icon: Icon, tint: Color, text: String, on: Boolean = false, onClick: () -> Unit) {
     val part = geo.strip(left, w)
-    TrackBlock(Modifier.offset(part.x.dp, rows.yOf(top).dp).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).then(if (on) Modifier.border(2.dp, Mo.Pick, RoundedCornerShape(7.dp)) else Modifier).clickable(onClick = onClick), Mo.TextFill, if (on) Mo.Pick else Mo.TextLine) {
+    TrackBlock(Modifier.offset(part.x.dp, rows.yOf(top).dp).wide(part.w.dp).height(AUDIO.dp).padding(end = 1.dp).then(if (on) Modifier.border(PICK_EDGE, Mo.Pick, RoundedCornerShape(7.dp)) else Modifier).clickable(onClick = onClick), Mo.TextFill, if (on) Mo.Pick else Mo.TextLine) {
         EdIcon(icon, 13.dp, tint)
         Text(text, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

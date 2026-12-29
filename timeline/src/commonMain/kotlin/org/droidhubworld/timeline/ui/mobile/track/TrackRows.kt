@@ -7,16 +7,24 @@ import org.droidhubworld.timeline.model.Voices
 import org.droidhubworld.timeline.model.Words
 import org.droidhubworld.timeline.ui.isTake
 
+internal const val ONLY_FX = 1
+internal const val ONLY_TEXT = 2
+/** Mode me neeche tairti chhoti patti (kaato, copy, hatao) ki jagah: chuni patti uske peechhe na chhupe. */
+internal const val FLOAT = 46f
+
 /**
  * Video ke upar ki pattiyon ka naksha, neeche se: voiceover, awaaz, "Add audio", overlay, text, captions. Khada scroll.
  * `saved` = bina khinche wali timeline (pattiyon ki ginti khinchte waqt na badle), `region` = kitni oonchi jagah.
  */
-internal class TrackRows(val shown: Timeline, saved: Timeline, dragging: Boolean, val region: Float, vscroll: Float) {
+internal class TrackRows(val shown: Timeline, saved: Timeline, dragging: Boolean, val region: Float, vscroll: Float,
+    /** Effects / text mode (`ONLY_*`): sirf wahi pattiyan, main video ke NEECHE, upar se neeche. */
+    private val mode: Int = 0) {
+    val only = mode != 0
     val music = shown.music?.takeIf { it.isNotBlank() }
     val words = shown.clips.any { it.texts.isNotEmpty() } || shown.words.isNotEmpty()
     val wordLane = Words.lanes(shown)
-    val said = shown.captionStyle.isNotEmpty() && shown.captions.isNotEmpty()
-    val wordRow = words || shown.clips.isNotEmpty() && !said   // text na ho to "Add text" wali patti
+    val said = !only && shown.captionStyle.isNotEmpty() && shown.captions.isNotEmpty()
+    val wordRow = mode != ONLY_FX && (words || shown.clips.isNotEmpty() && !said)   // text na ho to "Add text" wali patti
     /** Voiceover (mic) aur baaki awaaz alag pattiyan; `voiceRow[i]` = i-vi aawaz ki patti. */
     val takes: Int
     val voiceRows: Int
@@ -27,23 +35,23 @@ internal class TrackRows(val shown: Timeline, saved: Timeline, dragging: Boolean
         val (spoken, others) = shown.voices.indices.partition { isTake(shown.voices[it].source) }
         val spokenRows = Voices.rows(spoken.map { shown.voices[it] })
         val otherRows = Voices.rows(others.map { shown.voices[it] })
-        takes = (spokenRows.maxOrNull() ?: -1) + 1
-        voiceRows = takes + (otherRows.maxOrNull() ?: -1) + 1
+        takes = if (only) 0 else (spokenRows.maxOrNull() ?: -1) + 1
+        voiceRows = if (only) 0 else takes + (otherRows.maxOrNull() ?: -1) + 1
         spoken.forEachIndexed { k, i -> voiceRow[i] = spokenRows[k] }
         others.forEachIndexed { k, i -> voiceRow[i] = takes + otherRows[k] }
-        addRow = music != null || others.isEmpty()
+        addRow = !only && (music != null || others.isEmpty())
     }
     val base = AUDIO_STEP * (voiceRows + if (addRow) 1 else 0) - 1f   // overlay pattiyon ke neeche kitni jagah
     val lanes = TimelineModel.overlayLanes(saved.overlays)
-    val count = (lanes.maxOrNull() ?: -1) + 1
-    private val textBase = base + ROW * (maxOf(1, count) + if (dragging) 1 else 0)
+    val count = if (only) 0 else (lanes.maxOrNull() ?: -1) + 1
+    private val textBase = if (only) -1f else base + ROW * (maxOf(1, count) + if (dragging) 1 else 0)
     fun voiceTop(row: Int) = AUDIO_STEP * row + AUDIO + 1f
     val addTop = voiceTop(voiceRows)
     fun textTop(row: Int) = textBase + AUDIO_STEP * (row + 1)
     fun laneTop(lane: Int) = base + ROW * (lane + 1)
     /** Effects ki patti sabse upar (`fxRow[i]` = i-ve effect ki); effect na hon to jagah nahi leti. */
     val fxRow = FxTrack.rows(shown.fx)
-    val fxRows = (fxRow.maxOrNull() ?: -1) + 1
+    val fxRows = if (mode == ONLY_TEXT) 0 else (fxRow.maxOrNull() ?: -1) + 1
     /** Text ki kitni pattiyan; captions unke upar. */
     val textRows = if (!wordRow) 0 else maxOf(1, (wordLane.maxOrNull() ?: 0) + 1)
     private val wordRows = textRows + (if (said) 1 else 0)
@@ -60,8 +68,8 @@ internal class TrackRows(val shown: Timeline, saved: Timeline, dragging: Boolean
         look == LOOK_SOUND -> if (voiceRows > 0) voiceTop(voiceRows - 1) else addTop
         else -> null
     }
-    val vmax = maxOf(0f, height + TOP_GAP - region)
+    val vmax = maxOf(0f, if (only) AUDIO_STEP * (fxRows + textRows) + FLOAT - region else height + TOP_GAP - region)
     private val scrolled = vscroll.coerceIn(0f, vmax)
     /** Neeche se duri -> hisse ke andar y. */
-    fun yOf(fromBottom: Float) = region - fromBottom + scrolled
+    fun yOf(fromBottom: Float) = if (only) fromBottom + 1f - AUDIO_STEP - vmax + scrolled else region - fromBottom + scrolled
 }

@@ -14,9 +14,13 @@ import org.droidhubworld.timeline.model.History
 internal class OpenTools {
     var dim by mutableStateOf<History?>(null)
     var dimAll by mutableStateOf(false)
+    /** Filters / Presets / Adjust ek popup: pehli baar khulte waqt ki halat (tab badalne par bhi wahi, taaki sab ek Undo ho). */
+    var look by mutableStateOf<History?>(null)
     var adjusting by mutableStateOf(false)   // yahi card Adjust ka bhi
     var loud by mutableStateOf<Triple<Int, Int, History>?>(null)
     var loudAll by mutableStateOf(false)
+    /** Popup seedhe Fade par khule (Volume aur Fade ek hi popup hain). */
+    var loudFade by mutableStateOf(false)
     var masking by mutableStateOf<Pair<Pair<Int, Int>, History>?>(null)
     var pace by mutableStateOf<Triple<Int, Int, History>?>(null)   // (0 = clip, 1 = video overlay), kaunsa
     var paceAll by mutableStateOf(false)

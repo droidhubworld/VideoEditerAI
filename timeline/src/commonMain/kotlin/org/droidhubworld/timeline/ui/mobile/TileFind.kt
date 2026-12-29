@@ -30,7 +30,7 @@ import org.droidhubworld.timeline.ui.*
 
 /** Popup ki khoj: `query` null = band (chips dikhte hain). */
 @Stable
-internal class TileFind { var query by mutableStateOf<String?>(null); val on get() = query != null }
+internal class TileFind(/** `Saved` ki kism; khali = 🔖 nahi. */ val kind: String = "") { /** Sirf pasandida dikh rahe hain. */ var saved by mutableStateOf(false); var query by mutableStateOf<String?>(null); val on get() = query != null }
 
 /** Naam se dhoondhna: har shabd kisi naam me ho. Jiska apna naam likhe hue se shuru ho wo pehle, phir naam me kahin, phir sirf samooh / English naam se mila. */
 internal object Finder {
@@ -51,10 +51,12 @@ internal object Finder {
 @Composable
 internal fun FindChips(find: TileFind, names: List<String>, picked: Int, onPick: (Int) -> Unit) {
     val s = LocalEditorLabels.current; val hint = s.prop(Prop.FIND_NAMES).substringBefore(',')
-    val query = find.query
+    val query = find.query; val marks = s.prop(Prop.SAVED_NAMES).split(',')
     if (query == null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.padding(start = 12.dp).size(30.dp).clip(CircleShape).background(PaneFill).semantics { contentDescription = hint }.clickable { find.query = "" }, contentAlignment = Alignment.Center) { EdIcon(Icon.Search, 16.dp, Mo.Text) }
-        SheetChips(names, picked, onPick)
+        Box(Modifier.padding(start = 12.dp).size(30.dp).clip(CircleShape).background(PaneFill).semantics { contentDescription = hint }.clickable { find.saved = false; find.query = "" }, contentAlignment = Alignment.Center) { EdIcon(Icon.Search, 16.dp, Mo.Text) }
+        if (find.kind.isNotEmpty()) Box(Modifier.padding(start = 6.dp).size(30.dp).clip(CircleShape).background(if (find.saved) Mo.Pick else PaneFill).semantics { contentDescription = marks[0] }.clickable { find.saved = !find.saved }, contentAlignment = Alignment.Center) {
+            BookMark(find.saved, if (find.saved) Color.Black else Mo.Sub, Modifier.size(15.dp)) }
+        SheetChips(names, if (find.saved) -1 else picked) { find.saved = false; onPick(it) }
     } else {
         val focus = remember { FocusRequester() }; val hide = hideKeys()
         LaunchedEffect(Unit) { focus.requestFocus() }
@@ -78,4 +80,4 @@ internal fun hideKeys(): () -> Unit { val focus = androidx.compose.ui.platform.L
 
 /** Khoj me kuchh na mile. */
 @Composable
-internal fun FindNone() = Box(Modifier.fillMaxWidth().height(76.dp), contentAlignment = Alignment.Center) { Text(LocalEditorLabels.current.prop(Prop.FIND_NAMES).substringAfter(','), color = Mo.Dim, fontSize = 13.sp) }
+internal fun FindNone(find: TileFind? = null) = Box(Modifier.fillMaxWidth().height(76.dp), contentAlignment = Alignment.Center) { Text(if (find?.saved == true) LocalEditorLabels.current.prop(Prop.SAVED_NAMES).split(',')[1] else LocalEditorLabels.current.prop(Prop.FIND_NAMES).substringAfter(','), color = Mo.Dim, fontSize = 13.sp) }

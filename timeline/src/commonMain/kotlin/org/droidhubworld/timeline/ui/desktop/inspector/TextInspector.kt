@@ -109,7 +109,7 @@ private fun ColumnScope.Basic(p: TextPick, state: DeskState, edits: Edits, run: 
         Letter(s.prop(Prop.BOLD), "B", l.bold, TextStyle(fontWeight = FontWeight.Black)) { edits.once(p.look { it.copy(bold = !it.bold) }) }
         Letter(s.prop(Prop.ITALIC), "I", l.italic, TextStyle(fontStyle = FontStyle.Italic)) { edits.once(p.look { it.copy(italic = !it.italic) }) }
         Letter(s.prop(Prop.UNDERLINE), "U", l.underline, TextStyle(textDecoration = TextDecoration.Underline)) { edits.once(p.look { it.copy(underline = !it.underline) }) }
-        Letter(s.prop(Prop.CAPS), "TT", l.caps, TextStyle()) { edits.once(p.look { it.copy(caps = !it.caps) }) }
+        Letter(s.prop(Prop.CAPS), "TT", l.caps, TextStyle()) { edits.once(p.look { it.copy(case = if (it.caps) 0 else 1) }) }
         Spacer(Modifier.weight(1f))
         // ek hi line ho to kinare ka matlab nahi
         val many = '\n' in p.item.text
@@ -256,7 +256,7 @@ private fun ColumnScope.Motion(p: TextPick, edits: Edits, run: DeskCommands) {
     val s = LocalEditorLabels.current
     var part by remember { mutableStateOf(0) }
     SegmentTabs(listOf(s.tabIn, s.tabOut, s.prop(Prop.LOOP)), part) { k -> part = k }
-    val ids = listOf(TextRich.INS, TextRich.OUTS, TextRich.LOOPS)[part]
+    val ids = listOf(TextRich.INS_OLD, TextRich.OUTS_OLD, TextRich.LOOPS_OLD)[part]
     val names = s.textMoves(part)
     val on = listOf(p.item.anim, p.look.out, p.look.loop)[part]
     val clock = rememberInfiniteTransition().animateFloat(0f, 2f, infiniteRepeatable(tween(2000, easing = LinearEasing)))

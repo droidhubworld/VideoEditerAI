@@ -21,6 +21,12 @@ import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.ui.*
 
+/** Preview ke upar ki tairti cheezein: `shown` na ho to narmi se upar sarak kar gayab, wapas usi raaste. */
+@Composable
+internal fun TopSlide(shown: Boolean, modifier: Modifier, content: @Composable () -> Unit) = androidx.compose.animation.AnimatedVisibility(shown, modifier,
+    enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(240)) { -it } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)),
+    exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(200)) { -it } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))) { content() }
+
 /** Preview ke upar daayen tairti hui: save (agar baaki), export, ⋮. Alag patti nahi: preview poori screen ke upar tak. */
 @Composable
 internal fun MobileTopBar(

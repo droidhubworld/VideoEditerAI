@@ -141,6 +141,9 @@ private fun kept(strength: Double, preset: String, rest: String, under: String):
     ("under" to JsonPrimitive(under)).takeIf { under.isNotEmpty() },
     ("strength" to JsonPrimitive(strength)).takeIf { strength != 1.0 }, ("preset" to JsonPrimitive(preset)).takeIf { preset.isNotEmpty() }, ("rest" to JsonPrimitive(rest)).takeIf { rest.isNotEmpty() })
 
+/** Overlay video ka Motion blur, makereel.py ke `look` me. */
+private fun blurFields(adjust: Map<String, Double>) = org.droidhubworld.timeline.model.MotionBlur.KEYS.mapNotNull { k -> adjust[k]?.takeIf { it != 0.0 }?.let { k to JsonPrimitive(it) } }.toMap()
+
 /** Video ke upar tasveer (`overlays`): samay second me, jagah/chaudai frame ke hisse me. */
 data class Picture(
     val image: String, val start: Double = 0.0, val duration: Double = 3.0,
@@ -162,12 +165,12 @@ data class Picture(
     val curve: String = "",
     val mask: String = "", val keys: String = "",
     val place: String = "", val off: Boolean = false,
-    val strength: Double = 1.0, val preset: String = "", val rest: String = "", val blend: String = "", val sound: String = "", val animSeconds: Double = 0.5, val remade: String = "", val under: String = "",
+    val strength: Double = 1.0, val preset: String = "", val rest: String = "", val blend: String = "", val sound: String = "", val animSeconds: Double = 0.5, val remade: String = "", val under: String = "", val grade: String = "",
 ) {
     /** Desktop ke renderer ke liye Adjust ka hisaab (scene ke `look` jaisa). */
     private fun look() = takeIf { adjust.any { it.value != 0.0 } || Filters.made(filter) }?.let {
         val (black, white, gain) = Filters.tone(adjust)
-        JsonObject(mapOf("matrix" to JsonArray(Filters.grade(filter, adjust).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain), "add" to JsonArray(Filters.shift(filter, adjust).map { JsonPrimitive(it) })))
+        JsonObject(blurFields(adjust) + mapOf("matrix" to JsonArray(Filters.grade(filter, adjust).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain), "add" to JsonArray(Filters.shift(filter, adjust).map { JsonPrimitive(it) })))
     }
 
     fun toJson() = whenOff(off, rest, extra + mapOf(
@@ -184,10 +187,11 @@ data class Picture(
         ("speeds" to JsonArray(SpeedCurve.speeds(curve).map { JsonPrimitive(it) })).takeIf { SpeedCurve.exists(curve) },
         ("original" to JsonPrimitive(original)).takeIf { original.isNotBlank() }, ("effects" to JsonPrimitive(effects)).takeIf { effects.isNotBlank() },
         ("crop" to JsonArray(crop.map { JsonPrimitive(it) })).takeIf { crop.size == 4 }, ("chroma" to JsonPrimitive(chroma)).takeIf { chroma.isNotEmpty() },
+        ("grade" to JsonPrimitive(grade)).takeIf { grade.isNotEmpty() }, ("gradeCurves" to JsonArray(Grade.parse(grade).table(33).map { c -> JsonArray(c.map { JsonPrimitive((it * 10000).toInt() / 10000.0) }) })).takeIf { grade.isNotEmpty() },
         ("place" to JsonPrimitive(place)).takeIf { place.isNotEmpty() }, ("blend" to JsonPrimitive(blend)).takeIf { blend.isNotEmpty() }, ("animSeconds" to JsonPrimitive(animSeconds)).takeIf { animSeconds != 0.5 }, ("remade" to JsonPrimitive(remade)).takeIf { remade.isNotEmpty() }) + kept(strength, preset, rest, under) + soundFields(sound) + motionFields(mask, keys, duration))
 
     companion object {
-        private val known = setOf("image", "blend", "start", "duration", "x", "y", "width", "lane", "hidden", "opacity", "filter", "adjust", "look", "animIn", "animOut", "zoom", "panX", "panY", "motion", "from", "total", "speed", "volume", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "maskTrack", "keys", "keyTrack", "place", "strength", "preset", "rest", "animSeconds", "remade", "under")
+        private val known = setOf("image", "grade", "gradeCurves", "blend", "start", "duration", "x", "y", "width", "lane", "hidden", "opacity", "filter", "adjust", "look", "animIn", "animOut", "zoom", "panX", "panY", "motion", "from", "total", "speed", "volume", "original", "effects", "crop", "chroma", "sound", "soundMix", "fadeIn", "fadeOut", "curve", "speeds", "mask", "maskShape", "maskTrack", "keys", "keyTrack", "place", "strength", "preset", "rest", "animSeconds", "remade", "under")
         fun from(json: JsonObject): Picture {
             val o = json.merged()
             fun num(k: String, d: Double) = o[k]?.jsonPrimitive?.doubleOrNull ?: d
@@ -199,7 +203,7 @@ data class Picture(
                 o["original"]?.jsonPrimitive?.contentOrNull ?: "", o["effects"]?.jsonPrimitive?.contentOrNull ?: "",
                 (o["crop"] as? JsonArray).orEmpty().mapNotNull { it.jsonPrimitive.doubleOrNull }, o["chroma"]?.jsonPrimitive?.contentOrNull ?: "", num("fadeIn", 0.0), num("fadeOut", 0.0), o["curve"]?.jsonPrimitive?.contentOrNull ?: "",
                 o["mask"]?.jsonPrimitive?.contentOrNull ?: "", o["keys"]?.jsonPrimitive?.contentOrNull ?: "", o["place"]?.jsonPrimitive?.contentOrNull ?: "", json["off"] is JsonObject,
-                num("strength", 1.0), o["preset"]?.jsonPrimitive?.contentOrNull ?: "", o["rest"]?.jsonPrimitive?.contentOrNull ?: "", o["blend"]?.jsonPrimitive?.contentOrNull ?: "", o["sound"]?.jsonPrimitive?.contentOrNull ?: "", num("animSeconds", 0.5), o["remade"]?.jsonPrimitive?.contentOrNull ?: "", under = o["under"]?.jsonPrimitive?.contentOrNull ?: "")
+                num("strength", 1.0), o["preset"]?.jsonPrimitive?.contentOrNull ?: "", o["rest"]?.jsonPrimitive?.contentOrNull ?: "", o["blend"]?.jsonPrimitive?.contentOrNull ?: "", o["sound"]?.jsonPrimitive?.contentOrNull ?: "", num("animSeconds", 0.5), o["remade"]?.jsonPrimitive?.contentOrNull ?: "", under = o["under"]?.jsonPrimitive?.contentOrNull ?: "", grade = o["grade"]?.jsonPrimitive?.contentOrNull ?: "")
         }
     }
 }
@@ -215,7 +219,7 @@ private fun shapeFields(m: Mask) = JsonObject(mapOf("x" to JsonPrimitive(m.x), "
         "points" to JsonArray(m.unit().map { (x, y) -> JsonArray(listOf(JsonPrimitive(x), JsonPrimitive(y))) })))
 
 /** Mask aur keyframe: apna string (dobara kholne ko) aur makereel.py ke liye taiyar ganit. */
-private fun motionFields(mask: String, keys: String, duration: Double): List<Pair<String, JsonElement>> = listOfNotNull(
+internal fun motionFields(mask: String, keys: String, duration: Double): List<Pair<String, JsonElement>> = listOfNotNull(
     ("mask" to JsonPrimitive(mask)).takeIf { mask.isNotEmpty() },
     Mask.parse(mask)?.let { "maskShape" to shapeFields(it) },
     // keyframe wala mask: [[samay, aakar], ...]; beech ka hisaab makereel.py seedhi rekha se

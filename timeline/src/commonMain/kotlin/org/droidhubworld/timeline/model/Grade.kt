@@ -71,7 +71,20 @@ data class Grade(val curves: List<List<Dot>> = List(4) { emptyList() }, val mix:
         }
     }
 
+    /** Color match: `mine` ke rang `like` jaise (R, G, B 0..1 ek ke baad ek). Har channel me ek hi hisse (5%, 25% ...) ke ank milte hain; sab wali rekha aur pahiye waise hi. */
+    fun matched(mine: FloatArray, like: FloatArray): Grade {
+        if (mine.size < 30 || like.size < 30) return this
+        fun parts(p: FloatArray, c: Int) = FloatArray(p.size / 3) { p[it * 3 + c] }.also { it.sort() }.let { v -> MATCH.map { q -> v[((v.size - 1) * q).toInt()].toDouble() } }
+        return copy(curves = curves.mapIndexed { i, old -> if (i == 0) old else {
+            val a = parts(mine, i - 1); val b = parts(like, i - 1); val dots = ArrayList<Dot>()
+            // bahut paas wale bindu chhodo, aur badlav had me: raat ki tasveer din na ban jaye
+            a.indices.forEach { k -> val x = a[k]; val y = x + (b[k] - x).coerceIn(-.35, .35); if (x in .02..0.98 && (dots.isEmpty() || x - dots.last().x > .04)) dots += Dot(x, maxOf(y, dots.lastOrNull()?.y ?: 0.0).coerceIn(0.0, 1.0)) }
+            if (dots.isEmpty()) old else listOf(Dot(0.0, minOf(dots.first().y, maxOf(0.0, dots.first().y - dots.first().x)))) + dots + Dot(1.0, maxOf(dots.last().y, minOf(1.0, dots.last().y + 1 - dots.last().x)))
+        } })
+    }
+
     companion object {
+        private val MATCH = listOf(.05, .2, .4, .6, .8, .95)
         const val MAX_DOTS = 10
         /** Pahiya poora khinchne par rang kitna hile. */
         private const val STRONG = 0.25

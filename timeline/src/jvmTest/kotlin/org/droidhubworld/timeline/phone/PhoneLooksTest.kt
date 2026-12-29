@@ -75,6 +75,14 @@ class PhoneLooksTest {
         }
     }
 
+    /** "Apna naam likhein": Draw khula, "andar video" chalu. */
+    @Test fun writeOpensDraw() { StartPanel.ask(StartPanel.LOOK + "write|"); desk(Timeline(clips = List(2) { Clip("$it.jpg", duration = 3.0, motion = "none") }), w = 390, h = 844) {
+        wait(600); save("look-write"); check("Draw khula", shows("Basic") && shows("Pattern")); check("clips wahi", now.clips.size == 2 && now.overlays.isEmpty(), now) } }
+
+    /** Lamba shabd kinare se na kate. */
+    @Test fun longWordsFit() { for (id in listOf("behind", "hero", "lyrics", "wordbehind")) for (w in Looks.build(id, photos(3), "Always/Zindagi/Congratulations").words) {
+        val l = TextLook.parse(w.item.look); val half = w.item.text.length * w.item.size * .44 / 1080 / 2; assertTrue(l.x!! - half >= 0 && l.x!! + half <= 1 && w.item.size >= 60, "$id ${w.item.text} ${w.item.size} ${l.x}") } }
+
     /** Kataav par kaali jhalak nahi: agli photo abhi se taiyar, uske baad wali abhi nahi. */
     @Test fun nextPhotoIsReady() = desk(Timeline(clips = List(3) { Clip("ready$it.jpg", duration = 3.0, motion = "none") }), w = 390, h = 844) {
         wait(500); check("agli taiyar", "ready1.jpg" in host.asked && "ready2.jpg" !in host.asked, host.asked.toList())

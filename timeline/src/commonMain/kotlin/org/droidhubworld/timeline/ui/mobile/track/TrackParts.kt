@@ -151,6 +151,9 @@ internal fun Modifier.holdMove(vararg keys: Any?, lift: () -> Unit, move: (Offse
     }
 }
 
+/** Timeline par chuni clip ka kinara: patla, har track par ek jaisa (user, 29 disambar). */
+internal val PICK_EDGE = 1.5.dp
+
 /** Uthai hui patti ka roop: zara badi, safed kinara. */
 internal fun Modifier.lifted(on: Boolean) = if (!on) this else graphicsLayer { scaleY = 1.14f; shadowElevation = 8.dp.toPx() }.border(2.dp, Color.White, RoundedCornerShape(7.dp))
 

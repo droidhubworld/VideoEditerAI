@@ -88,7 +88,7 @@ internal fun BottomRow(content: @Composable RowScope.() -> Unit) =
 @Composable
 internal fun PhoneVolumeSheet(
     volume: Double, fadeIn: Double, fadeOut: Double, all: Boolean, onAll: (Boolean) -> Unit,
-    onChange: (Double, Double, Double) -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
+    onChange: (Double, Double, Double) -> Unit, onCancel: () -> Unit, onDone: () -> Unit, fade: Boolean = false,
 ) {
     val s = LocalEditorLabels.current
     var before by remember { mutableStateOf(1.0) }   // Mute hataane par yahi aawaz
@@ -99,7 +99,7 @@ internal fun PhoneVolumeSheet(
             RulerPick(listOf(
                 RulerValue(s.volumeLabel.replace('\n', ' '), (volume * 100).roundToInt(), 0, (Loudness.MAX * 100).roundToInt()) { onChange(it / 100.0, fadeIn, fadeOut) },
                 second(s.fadeIn, fadeIn) { onChange(volume, it, fadeOut) }, second(s.fadeOut, fadeOut) { onChange(volume, fadeIn, it) },
-            ))
+            ), if (fade) s.fadeIn else "")
         }
         PopupTabs(emptyList(), -1, {}, s.reset, { onChange(1.0, 0.0, 0.0) }) {
             SheetPill(s.mute, { if (muted) onChange(before, fadeIn, fadeOut) else { before = volume; onChange(0.0, fadeIn, fadeOut) } }, on = muted)
@@ -114,7 +114,7 @@ internal fun PhoneVolumeSheet(
 @Composable
 internal fun PhoneCleanupSheet(
     fx: AudioFx.Fx, host: TimelineHost, path: String?, from: Double, seconds: Double, comparing: Boolean, all: Boolean, onAll: (Boolean) -> Unit,
-    onChange: (Int, Int, Boolean) -> Unit, onRemove: () -> Unit, onCompare: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
+    onChange: (Int, Int, Boolean) -> Unit, onRemove: () -> Unit, onCompare: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit, /** Sirf bolne wali aawaz. */ onIsolate: () -> Unit = {},
 ) {
     val s = LocalEditorLabels.current
     val on = fx.clean != null || comparing   // milane ke dauraan bhi button rahe
@@ -132,7 +132,7 @@ internal fun PhoneCleanupSheet(
                 RulerValue(s.prop(Prop.PHONE_HIGHPASS), hz / 5, 8, 40, show = { "${it * 5} Hz" }) { hz = it * 5; touched = true },
             ))
         }
-        PopupTabs(emptyList(), -1, {}, s.reset, onRemove) { SheetPill(s.prop(Prop.PHONE_CLARITY), { onChange(strength, hz, !fx.enhance) }, on = fx.enhance) }
+        PopupTabs(emptyList(), -1, {}, s.reset, onRemove, short = true) { SheetPill(s.prop(Prop.ISOLATION), onIsolate, on = fx.isolate); Spacer(Modifier.width(6.dp)); SheetPill(s.prop(Prop.PHONE_CLARITY), { onChange(strength, hz, !fx.enhance) }, on = fx.enhance) }
     }
 }
 

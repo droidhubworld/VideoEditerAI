@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.droidhubworld.timeline.model.Clip
+import org.droidhubworld.timeline.model.Ending
 import org.droidhubworld.timeline.model.History
 import org.droidhubworld.timeline.model.Overlay
 import org.droidhubworld.timeline.model.TextItem
@@ -178,7 +179,7 @@ object EditorLog {
     }
 
     // ---- "kya hona chahiye tha" ----
-    private fun items(t: Timeline) = t.clips.size + t.overlays.size + t.voices.size
+    private fun items(t: Timeline) = t.clips.count { !Ending.isBlank(it.source) } + t.overlays.size + t.voices.size   // khali ant apne aap aata-jata hai
     private fun expectation(key: String, b: Timeline, a: Timeline): String? = when (key) {
         "split" -> if (items(a) != items(b) + 1 || (a.clips.size != b.clips.size && abs(a.totalSeconds - b.totalSeconds) > 0.2))
             "EXPECTED after Split: one more piece and the same total length. ACTUAL: pieces ${items(b)} → ${items(a)}, length ${fmt(b.totalSeconds)}s → ${fmt(a.totalSeconds)}s" else null
@@ -202,7 +203,7 @@ object EditorLog {
         val e = 1e-6
         t.clips.forEachIndexed { i, c ->
             val n = "clip[$i]"
-            if (c.duration < TimelineModel.MIN - e) out += "$n duration ${fmt(c.duration)}s is below ${TimelineModel.MIN}s"
+            if (c.duration < TimelineModel.MIN - e && !Ending.isBlank(c.source)) out += "$n duration ${fmt(c.duration)}s is below ${TimelineModel.MIN}s"
             if (c.speed < 0.3 - 1e-3 || c.speed > 4.0 + 1e-3) out += "$n speed ${fmt(c.speed)} is outside 0.3 … 4"
             if (c.volume < -e || c.volume > 1 + e) out += "$n volume ${fmt(c.volume)} is outside 0 … 1"
             if (c.opacity < -e || c.opacity > 1 + e) out += "$n opacity ${fmt(c.opacity)} is outside 0 … 1"

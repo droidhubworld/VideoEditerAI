@@ -9,6 +9,8 @@ import kotlin.math.roundToInt
  */
 object TimelineModel {
     const val MIN = 0.5
+    /** Overlay aur text isse chhote nahi (photo ki patti jod tak poori katti hai). */
+    const val OVER_MIN = 0.1
     /** Poore din ki clip: asal me koi seema nahi (pehle 60 second thi), bas galat number se bachav. */
     const val MAX = 86_400.0
 
@@ -56,10 +58,13 @@ object TimelineModel {
 
     fun update(r: Timeline, i: Int, s: Clip) = if (i !in r.clips.indices) r else r.copy(clips = r.clips.toMutableList().also { it[i] = s })
 
-    /** Daayan kinara: lambai badlo. */
-    fun setDuration(r: Timeline, i: Int, d: Double): Timeline {
+    /** `whole` second ki file wali clip zyada se zyada kitni lambi (speed / curve ke baad); `whole` 0 = photo ya pata nahi: koi had nahi. */
+    fun longest(s: Clip, whole: Double) = if (whole <= 0) MAX else maxOf(MIN, floor((whole - s.start) / s.speed * 1000 + 1e-6) / 1000)
+
+    /** Daayan kinara: lambai badlo. `whole` = file kitni lambi: video apne ant se aage nahi khinchti. */
+    fun setDuration(r: Timeline, i: Int, d: Double, whole: Double = 0.0): Timeline {
         val s = r.clips.getOrNull(i) ?: return r
-        return follow(r, update(r, i, s.copy(duration = round1(d.coerceIn(MIN, MAX)))), r.clips.indices.toList())
+        return follow(r, update(r, i, s.copy(duration = minOf(round1(d.coerceIn(MIN, MAX)), longest(s, whole)))), r.clips.indices.toList())
     }
 
     /**
@@ -111,7 +116,7 @@ object TimelineModel {
     /** Overlay frame ke bahar ja sakti hai (slide-in / slide-out); theek seema tasveer ke naap se `Framing.reach` deta hai, ye bas galat maan rokta hai. */
     private const val FAR = 4.0
     /** Copy ki hui overlay `o.start` par: video ke ant se aage nahi. */
-    fun pasteOverlay(r: Timeline, o: Overlay) = putOverlay(r, o.copy(start = round1(o.start), duration = round1(minOf(o.duration, r.totalSeconds - o.start).coerceAtLeast(MIN))))
+    fun pasteOverlay(r: Timeline, o: Overlay) = putOverlay(r, o.copy(start = round1(o.start), duration = round1(minOf(o.duration, r.totalSeconds - o.start).coerceAtLeast(OVER_MIN))))
 
     /** Pehli khali patti me, `o.lane` se upar; chhupi ya tala lagi patti me nahi. */
     private fun putOverlay(r: Timeline, o: Overlay): Timeline {
@@ -133,9 +138,12 @@ object TimelineModel {
         if (i !in r.overlays.indices) return r
         // main track se aage nahi: lambai chhoti, ya (khiskaane par) shuru peeche
         val total = r.totalSeconds + room   // `room` = main track ke ant se itna aage ja sakti hai (phone, `Ending`)
-        val begin = if (total > 0) o.start.coerceIn(0.0, maxOf(0.0, total - MIN)) else o.start.coerceAtLeast(0.0)
-        val length = if (total > 0) minOf(o.duration, maxOf(MIN, total - begin)) else o.duration
-        val next = o.copy(start = round1(begin), duration = round1(length.coerceAtLeast(MIN)),
+        val begin = if (total > 0) o.start.coerceIn(0.0, maxOf(0.0, total - OVER_MIN)) else o.start.coerceAtLeast(0.0)
+        val length = if (total > 0) minOf(o.duration, maxOf(OVER_MIN, total - begin)) else o.duration
+        // clip ka jod dasve hisse par na ho (speed wali clip) to bhi kinara theek usi par rahe
+        val joints = starts(r) + r.totalSeconds; fun fit(v: Double) = joints.firstOrNull { kotlin.math.abs(it - v) < 1e-3 }
+        val from1 = fit(begin) ?: round1(begin); val till = fit(begin + length)
+        val next = o.copy(start = from1, duration = maxOf(OVER_MIN, if (till != null && till - from1 >= OVER_MIN - 1e-6) kotlin.math.round((till - from1) * 1000) / 1000 else round1(length)),
             x = o.x.coerceIn(-FAR, 1 + FAR), y = o.y.coerceIn(-FAR, 1 + FAR), width = o.width.coerceIn(0.08, 2.0))
         val lanes = overlayLanes(r.overlays)
         val list = r.overlays.mapIndexed { k, it -> it.copy(lane = lanes[k]) }.toMutableList()
@@ -177,15 +185,15 @@ object TimelineModel {
         return r.copy(overlays = r.overlays.mapIndexed { k, o -> o.copy(lane = order.indexOf(lanes[k])) })
     }
     fun deleteOverlay(r: Timeline, i: Int) = r.copy(overlays = r.overlays.filterIndexed { k, _ -> k != i })
+    /** Nakal theek usi jagah (Paste jaisi), bas upar ki khaali patti me. */
     fun duplicateOverlay(r: Timeline, i: Int): Timeline {
         val o = r.overlays.getOrNull(i) ?: return r
         val lanes = overlayLanes(r.overlays)
         val others = r.overlays.mapIndexed { k, it -> it.copy(lane = lanes[k]) }
-        val copy = o.copy(x = (o.x + 0.06).coerceAtMost(1.0), y = (o.y + 0.04).coerceAtMost(1.0))
-        return r.copy(overlays = others + copy.copy(lane = freeLane(others, copy, lanes[i])))
+        return r.copy(overlays = others + o.copy(lane = freeLane(others, o, lanes[i])))
     }
     fun canSplitOverlay(r: Timeline, i: Int, t: Double) =
-        r.overlays.getOrNull(i)?.let { t - it.start >= MIN && it.start + it.duration - t >= MIN } == true
+        r.overlays.getOrNull(i)?.let { t - it.start >= OVER_MIN - 1e-6 && it.start + it.duration - t >= OVER_MIN - 1e-6 } == true
     fun splitOverlay(r: Timeline, i: Int, t: Double): Timeline {
         if (!canSplitOverlay(r, i, t)) return r
         val o = r.overlays[i]

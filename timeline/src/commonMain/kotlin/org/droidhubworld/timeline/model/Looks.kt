@@ -134,7 +134,7 @@ object Looks {
             else -> t
         }
         // cinematic: pattiyon ke beech bada shabd (jagah pakki: bina jagah wala text overlay ke neeche jata hai)
-        if (title.isNotBlank()) t = t.copy(words = listOf(TextBlock(TextItem(title, "white", "zin", 130, look = TextLook(font = "teko", caps = true, x = .5, y = .5).write()), 0.0, r(min(4.0, t.totalSeconds)))))
+        if (title.isNotBlank()) t = t.copy(words = listOf(TextBlock(TextItem(title, "white", "zin", 130, look = TextLook(font = "teko", case = 1, x = .5, y = .5).write()), 0.0, r(min(4.0, t.totalSeconds)))))
         return t
     }
 
@@ -150,8 +150,12 @@ object Looks {
             from = if (photo(p)) 0.0 else p.clip.start, speed = p.clip.speed, volume = 0.0, lane = lane)
         fun cut(p: Collage.Piece, start: Double, seconds: Double, lane: Int, stroke: CutStroke? = null) = whole(p, start, seconds, lane).copy(chroma = Cutout.stroked(Cutout.MODE, stroke))
         fun Overlay.at(x: Double, y: Double, width: Double) = copy(x = x, y = y, width = width)
-        fun say(text: String, start: Double, seconds: Double, size: Int, x: Double, y: Double, anim: String = "zin", color: String = "white", under: Boolean = false) =
-            if (text.isEmpty()) null else TextBlock(TextItem(text, color, anim, size, look = TextLook(font = "teko", caps = true, x = x, y = y, under = under).write()), r(start), r(seconds))
+        fun say(text: String, start: Double, seconds: Double, size: Int, x: Double, y: Double, anim: String = "zin", color: String = "white", under: Boolean = false): TextBlock? {
+            if (text.isEmpty()) return null
+            // user ka shabd kitna bhi lamba ho frame ke andar rahe: pehle jagah khiske, phir akshar chhote hon
+            val wide = text.length * size * .44 / (if (base.format == "16:9") 1920 else 1080); val fit = min(1.0, .92 / wide); val half = wide * fit / 2 + .03
+            return TextBlock(TextItem(text, color, anim, (size * fit).toInt(), look = TextLook(font = "teko", case = 1, x = x.coerceIn(half, 1 - half), y = y, under = under).write()), r(start), r(seconds))
+        }
         /** Main tasveer ka mask `keys` (samay, kitna khula 0..1, chaal) se khulta / band hota hai. */
         fun opens(p: Collage.Piece, turn: Double, vararg keys: Triple<Double, Double, String>): String { val m = Mask("mirror", h = keys[0].second * high * 1.4, w = .6, turn = turn)
             return onPicture(keys.fold(m.write()) { all, (t, h, ease) -> MaskKeys.add(all, t, m.copy(h = h * high * 1.4), ease) }, p.shape.toDouble(), frame) }
@@ -164,7 +168,7 @@ object Looks {
             "behind" -> {
                 val each = 2.6; clips = listOf(ready(me, each * rest.size).copy(filter = "bw", adjust = mapOf("vignette" to .4))); val total = clips[0].duration
                 rest.forEachIndexed { k, p -> val from = k * each; if (from < total - .5) {
-                    over += cut(p, from, min(each, total - from), 0, EDGE).at(.5, .3, 1.2).let { o -> o.copy(keys = Keys.write(listOf(Key(0.0, y = .3, alpha = 0.0, ease = "cubeout"), Key(.7), Key(o.duration, y = -.02, scale = 1.04)))) }
+                    over += cut(p, from, min(each, total - from), 0, EDGE).at(.5, .4, 1.25).let { o -> o.copy(keys = Keys.write(listOf(Key(0.0, y = .3, alpha = 0.0, ease = "cubeout"), Key(.7), Key(o.duration, y = -.02, scale = 1.04)))) }
                     words += say(word(title, k), from + .3, min(each, total - from) - .3, 150, .2, .14, "fade", "#E5202B") } }
                 over += cut(me, 0.0, total, 1, EDGE)
             }

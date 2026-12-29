@@ -45,6 +45,7 @@ internal const val ST_ADD = 0
 internal const val ST_ANIMATION = 1
 internal const val ST_OPACITY = 2
 internal const val ST_TRANSFORM = 3
+internal const val ST_BLEND = 6   // naam `LY_OV_TABS` se
 private const val ST_DUPLICATE = 4
 private const val ST_DELETE = 5
 
@@ -53,6 +54,8 @@ internal class LayerDesk : SheetDesk() {
     fun show(kind: Int, history: History, at: Int) = begin(kind, history, at)
     /** Preview par mask ki rekhayein chahiye? */
     val masking get() = open == LAYER_OVERLAY && tab == OV_MASK
+    /** Opacity khuli: ◆ chalane ki patti me rahe, main clip ki tarah. */
+    val fading get() = open == LAYER_OVERLAY && tab == OV_OPACITY || open == LAYER_STICKER && tab == ST_OPACITY
 }
 
 /** Sheet ko editor se jo chahiye. */
@@ -92,10 +95,10 @@ internal fun PhoneLayerSheet(desk: LayerDesk, link: LayerLink) {
         val o = t.overlays.getOrNull(i) ?: return
         now.commit(desk, TimelineModel.setOverlay(t, i, edit(o)))
     }
-    val names = s.prop(if (sticker) Prop.LY_ST_TABS else Prop.LY_OV_TABS).split(',')
+    val names = if (sticker) s.prop(Prop.LY_ST_TABS).split(',') + s.prop(Prop.LY_OV_TABS).split(',')[OV_BLEND - 1].substringBefore(' ') else s.prop(Prop.LY_OV_TABS).split(',')
     val picked = if (sticker) desk.tab else desk.tab - 1
     val title = if (sticker) s.stickers else s.overlay
-    val icons = if (sticker) listOf(Icon.Sticker, Icon.Motion, Icon.Opacity, Icon.Crop, Icon.Copy, Icon.Trash)
+    val icons = if (sticker) listOf(Icon.Sticker, Icon.Motion, Icon.Opacity, Icon.Crop, Icon.Copy, Icon.Trash, Icon.Join)
         else listOf(Icon.NoBackground, Icon.Join, Icon.Mask, Icon.Opacity, Icon.Replace, Icon.Crop)
     fun tab(i: Int) {
         val tab = if (sticker) i else i + 1
@@ -123,6 +126,7 @@ internal fun PhoneLayerSheet(desk: LayerDesk, link: LayerLink) {
             sticker && desk.tab == ST_ANIMATION -> Animations(desk, link, layer, ::change)
             sticker && desk.tab == ST_DUPLICATE -> Duplicated(desk, link, index)
             sticker && desk.tab == ST_OPACITY || !sticker && desk.tab == OV_OPACITY -> OpacityPane(link, layer, ::change)
+            sticker && desk.tab == ST_BLEND -> BlendPane(link, layer, ::change)
             sticker || desk.tab == OV_TRANSFORM -> TransformPane(link, layer, ::change)
             desk.tab == OV_CHROMA -> ChromaPane(link, layer, ::change)
             desk.tab == OV_BLEND -> BlendPane(link, layer, ::change)
@@ -279,7 +283,7 @@ private fun ColorDot(rgb: Int?, on: Boolean, onClick: () -> Unit) =
     }
 
 /** Neeche ki tasveer se kaise mile, aur kitna. */
-private val BLEND_BACK = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1B3A6B), Color(0xFFE0A84A)))
+internal val BLEND_BACK = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1B3A6B), Color(0xFFE0A84A)))
 
 @Composable
 private fun BlendPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Overlay) -> Unit) {
@@ -355,13 +359,18 @@ private fun ShapePicture(shape: String) = Canvas(Modifier.fillMaxSize().padding(
 
 @Composable
 private fun OpacityPane(link: LayerLink, layer: Overlay, change: ((Overlay) -> Overlay) -> Unit) {
-    val s = LocalEditorLabels.current
     // keyframe hon to isi pal wale ka hi maan (clip ki Opacity jaisa), warna poori cheez ka
     val local = (link.time - layer.start).coerceIn(0.0, layer.duration)
     val level = layer.opacity * if (layer.keys.isEmpty()) 1.0 else Keys.value(Keys.parse(layer.keys), local).alpha
+    fun set(v: Double) = change { o -> if (o.keys.isEmpty()) o.copy(opacity = v) else Keys.opacity(o.keys, o.opacity, local, v).let { (k, base) -> o.copy(keys = k, opacity = base) } }
+    OpacityControls(level, ::set)
+}
+
+/** Opacity: main clip aur overlay dono ke popup me yahi. */
+@Composable
+internal fun OpacityControls(level: Double, set: (Double) -> Unit) {
     val now = percent(level)
-    fun set(v: Double) = change { o -> if (o.keys.isEmpty()) o.copy(opacity = v) else o.copy(keys = Keys.set(o.keys, local) { it.copy(alpha = (v / maxOf(.01, o.opacity)).coerceIn(0.0, 1.0)) }) }
-    PaneHead(s.opacity)
+    PaneHead(LocalEditorLabels.current.opacity)
     Ruler(now, 0, 100, 7f, { "$it%" }, { it % 10 == 0 }) { set(it / 100.0) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(0, 25, 50, 75, 100).forEach { v -> PaneChip("$v%", now == v, Modifier.weight(1f)) { set(v / 100.0) } }

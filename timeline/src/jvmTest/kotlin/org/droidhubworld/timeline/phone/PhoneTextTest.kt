@@ -9,30 +9,38 @@ import org.droidhubworld.timeline.desk.desk
 import org.droidhubworld.timeline.model.*
 import kotlin.test.Test
 
-/** Phone M5: "Add Text" aur "Titles" sheet, 390 x 844 (tasveer build/shots/m5-*.png). */
+/** Phone ka Text: mode, ek popup (Style, Font, Template, Art, Animation), 390 x 844 (tasveer build/shots/tx-*.png). */
 class PhoneTextTest {
     private val two = Timeline(clips = listOf(Clip("a.mp4", duration = 1.0, motion = "none"), Clip("b.mp4", duration = 5.0, motion = "none")))
 
-    private fun Desk.add() { click(26f, 808f); wait(200) }
+    /** Main menu ka Text: mode; phir Add: popup. */
+    private fun Desk.add() { if (place("Add", last = true)?.let { it.center.y > 770f } != true) { click(26f, 808f); wait(250) }; tool("Add"); wait(250) }
+    private fun Desk.done() { tap("Done"); wait(300) }
+    /** Chalna rukne do. */
+    private fun Desk.rest() = wait(4200)
 
     private val Desk.words get() = now.words.map { it.item }
     private val Desk.first get() = words.first().style
     /** Preview par text ka beech: frame ka beech (naya text .5, .5). `corner` = dabbe ka neeche-daayan kona. */
     private fun Desk.middle(): androidx.compose.ui.geometry.Offset { val high = .56f * (844f - 16f); return androidx.compose.ui.geometry.Offset(195f, high / 2) }
     private fun Desk.corner() = middle().let { m -> val k = m.y * 2 / 402f; androidx.compose.ui.geometry.Offset(195f + 50f * k, m.y + 18f * k) }
-    private fun Desk.tab(name: String) { tap(name, last = true); wait(200) }
+    private fun Desk.tab(name: String) { tap(name); wait(200) }
+    /** Rang ki qataar: 0 dropper, 1 chaukor, 2.. rang; `none` = pehle ⊘ (-1). */
+    private fun Desk.ink(k: Int, y: Float, none: Boolean = false) = click((if (none) 39f else 0f) + if (k < 2) 30f + 39f * k else 115f + 37f * (k - 2), y)
 
-    @Test fun addText() = desk(two, w = 390, h = 844) {
-        add(); save("m5-add")
-        check("nayi line", words.size == 1 && words[0].color == "#FFFFFF", words)
-        click(139f, near("Yellow Highlight", -30f)); check("peeli patti", first.plate?.color == "#FFD60A", words)
-        wheel(200f, near("Yellow Highlight"), 0f, 6f); wait(200); click(65f, place("Yellow Highlight")!!.center.y + 32f); save("m5-add-rang"); check("rang", words[0].color == "#FFD60A", words[0].color)
-        val c = middle(); drag(c.x, c.y, c.x + 20f, c.y + 40f); check("khiskaya", first.x!! > .55 && first.y!! > .55, "${first.x} ${first.y}")
-        tap("Done"); check("rakha, ek undo", words.size == 1 && history.past.size == 1, history.past.size)
+    /** Video jaisa: Text = sirf text wali timeline; Add = popup aur keyboard; Done = text chuna hua aur shuru se chalta hai. */
+    @Test fun flow() = desk(two, w = 390, h = 844) {
+        click(26f, 808f); wait(300); save("tx-mode"); check("mode, popup nahi", popupTop() == null && shows("Add") && shows("Captions") && now == two)
+        tool("Add"); wait(300); save("tx-add"); check("naya text", words.size == 1 && words[0].color == "#FFFFFF", words)
+        type("Namaste"); check("seedhe likha gaya", words[0].text == "Namaste", words[0].text); save("tx-typed")
+        done(); check("rakha, ek undo", words.size == 1 && history.past.size == 1, history.past.size); save("tx-picked")
+        for (n in listOf("Edit text", "Style", "Font", "Template", "Art", "Animation", "Put behind")) check(n, shows(n))
+        rest(); save("tx-played"); check("chuna raha", shows("Edit text"))
+        tool("Add"); wait(200); click(26f, near("Done")); wait(200); check("cross = naya nahi", words.size == 1, words)
     }
 
     @Test fun cancel() = desk(two, w = 390, h = 844) {
-        add(); click(26f, near("Done")); check("cross = kuch nahi", now == two, now)
+        add(); type("Hi"); click(26f, near("Done")); check("cross = kuch nahi", now == two, now); check("mode me hi", shows("Add") && !shows("Edit text"))
     }
 
     @Test fun handles() = desk(two, w = 390, h = 844) {
@@ -44,31 +52,77 @@ class PhoneTextTest {
         click(20f, 200f); check("bahar dabaya = band", words.size == 1 && history.past.size == 1, history.past.size)
     }
 
-    @Test fun tabs() = desk(two, w = 390, h = 844) {
-        add()
-        tab("Font"); save("m5-font"); click(100f, near("Done", 160f)); save("m5-font-picked")
-        tab("Color"); save("m5-color")
-        tab("Animation"); save("m5-animation"); click(150f, near("Done", 150f)); save("m5-animation-picked")
-        tab("Bubble"); save("m5-bubble")
-        tab("Effects"); save("m5-effects"); click(195f, near("Done", 150f)); save("m5-effects-picked")
-        check("asar", words.isNotEmpty(), words)
+    /** User ka 29 disambar ka video: kone ka gola bada bhi karta aur ghumata bhi hai, frame se bahar tak; beech aur seedhe kon par chipakta hai; ✕ hatata, ✎ likhna kholta hai. */
+    @Test fun stage() = desk(two, w = 390, h = 844) {
+        add(); val c = middle(); val k = corner()
+        drag(k.x, k.y, k.x + 190f, k.y + 70f); check("frame se bada", first.free && words[0].size > 260, words[0]); save("tx-big")
+        drag(c.x, c.y, c.x + 40f, c.y + 60f); check("khiska", first.y!! > .55, words[0].look); drag(c.x + 40f, c.y + 60f, c.x + 3f, c.y + 2f); check("beech par chipka", first.x == .5 && first.y == .5, words[0].look)
+        done(); val n = history.past.size; check("ek undo", n == 1, n)
+        rest(); save("tx-stage"); click(12f, 12f + c.y - 60f); wait(200)
     }
 
-    private fun Desk.titles() { click(320f, mainY); tool("Titles") }
+    /** Dropper khula: text dikhta rahe, chhune se pehle rang na badle, khinchte hi badle; popup khula hi rahe. */
+    @Test fun dropper() = desk(two, w = 390, h = 844) {
+        add(); type("anand"); val was = words[0].color; ink(0, near("Text") + 38f); wait(300); check("chhune se pehle wahi rang", words[0].color == was, words[0].color); save("tx-drop-open")
+        drag(200f, 200f, 240f, 260f); check("ungli ke saath badla", words[0].color != was, words[0].color); save("tx-drop-live"); done(); check("ek undo", history.past.size == 1, history.past.size)
+    }
 
-    @Test fun titlesSheet() = desk(two, w = 390, h = 844) {
-        titles(); save("m5-titles")
-        val Desk_ = { now.words.map { it.item } }
-        click(72f, near("Bold Heading", -24f)); check("namuna laga", Desk_().singleOrNull()?.color == "gold", Desk_())
-        click(72f, near("Neon Glow", -24f)); check("doosra namuna usi line par", Desk_().singleOrNull()?.look?.contains("w=") == true, Desk_())
-        click(58f, popupBottom()!! - 24f); check("ek aur line", Desk_().size == 2, Desk_())
-        click(250f, near("Apply to all", -1f)); check("sab par", Desk_().all { it.color == "#FFFFFF" }, Desk_())
-        click(241f, near("Style")); save("m5-titles-style")
-        click(336f, near("Style")); save("m5-titles-motion")
-        click(147f, near("Fonts")); save("m5-titles-font")
-        click(338f, popupBottom()!! - 24f); check("reset", now == two, now)
-        click(96f, near("Templates")); click(39f, near("Templates")); click(72f, near("Bold Heading", -24f)); click(340f, near("Done", -1f))
-        check("rakha, ek undo", Desk_().size == 1 && history.past.size == 1, "${Desk_().size} ${history.past.size}")
+    /** Style ke saat hisse. */
+    @Test fun style() = desk(two, w = 390, h = 844) {
+        add(); val top = near("Style"); click(14f + 19f + 46f * 5, top + 45f); check("taiyar roop: peela, kaali rekha", words[0].color == "#F7DC3C" && first.stroke?.color == "#000000", words[0]); save("tx-style")
+        ink(4, near("Text") + 38f); check("rang", words[0].color == "#9E9E9E", words[0].color)
+        near("Uppercase").let { click(place("Uppercase")!!.center.x, it) }; check("bade akshar", first.case == 1, words[0].look)
+        near("Text"); tap("Border"); save("tx-border"); ink(-1, near("Border") + 32f, true); check("rekha hati", first.stroke == null, words[0].look); ink(6, near("Border") + 32f, true); check("rekha lagi", first.stroke?.color == "#000000", words[0].look)
+        tap("Background"); ink(4, near("Background") + 32f, true); save("tx-background"); check("dabba", first.plate?.alpha == 1.0, words[0].look)
+        near("Height").let { click(240f, it) }; check("unchai alag", first.plate!!.tall != first.plate!!.pad && first.plate!!.tall > 0, words[0].look); near("Background")
+        tap("Shadow"); save("tx-shadow"); tap("Glow"); save("tx-glow"); tap("Align"); click(150f, near("Letter gap")); check("doori", first.gap in .05..(.4), words[0].look); click(260f, near("Line gap")); check("pankti", first.row > .1, words[0].look); save("tx-align")
+        near("Align"); tap("Position"); save("tx-position"); click(place("Top left")!!.center.x, near("Top left") - 20f); check("upar baayen", first.x!! < .45 && first.y!! < .2, words[0].look); save("tx-topleft")
+        click(place("Free")!!.center.x, near("Free") - 20f); check("apni jagah wapas", first.x == .5 && first.y == .5, words[0].look)
+        done(); check("ek undo", history.past.size == 1, history.past.size)
+    }
+
+    /** Rang ka chaukor: ✕ purana rang, Done naya; saheja rang agli baar qataar me. Dropper preview par. */
+    @Test fun colours() = desk(two, w = 390, h = 844) {
+        add(); ink(1, near("Text") + 38f); wait(200); save("tx-mix"); check("chaukor", shows("Color"))
+        click(300f, 650f); val c = words[0].color; check("rang badla", c != "#FFFFFF", c); click(26f, near("Done")); check("cross = purana", words[0].color == "#FFFFFF", words[0].color)
+        ink(1, near("Text") + 38f); wait(200); click(300f, 650f); tap("＋ Save color"); done(); val kept = words[0].color; check("naya rang", kept != "#FFFFFF", kept); save("tx-mix-done")
+        ink(3, near("Text") + 38f); check("saheja pehle", words[0].color == "#FFFFFF", words[0].color); ink(2, near("Text") + 38f); check("saheja rang laga", words[0].color == kept, "${words[0].color} $kept")
+        ink(0, near("Text") + 38f); wait(300); save("tx-drop"); drag(200f, 200f, 240f, 260f); save("tx-dropped")
+        done(); check("ek undo", history.past.size == 1, history.past.size)
+    }
+
+    @Test fun tabs() = desk(two, w = 390, h = 844) {
+        add()
+        tab("Font"); save("tx-font"); click(100f, near("Serif")); check("font", first.font == "serif", words[0].look)
+        tab("Template"); wait(300); save("tx-template"); check("samooh", shows("Trending") && shows("Basic")); tile("Trending", 1); check("Weekly Vlog", words.single().text == "Weekly Vlog" && now.words[0].group.isNotEmpty(), now.words); wait(400); save("tx-template-on")
+        rest(); save("tx-template-rest"); check("jhalak ke baad text dikhta hai", shows("0:02 / 0:06"))
+        tile("Trending", 0); check("saada wapas", words.single().let { it.text == "Your text" && it.style.deco.isEmpty() } && now.words[0].group.isEmpty(), now.words)
+        tab("Art"); wait(300); save("tx-art"); val row = near("Trending"); click(140f, row + 50f); check("sunehra", words[0].color == "gold", words[0]); click(50f, row + 116f); check("art laga", first.art.isNotEmpty(), words[0])
+        tap("Neon"); wait(300); save("tx-art-neon"); click(140f, near("Neon") + 50f); val neon = first.art; check("neon", neon == TextArts.of(12)[0].art, neon); tap("Horror"); wait(300); save("tx-art-horror")
+        tab("Style"); ink(3, near("Text") + 38f); check("rang badla: art hata", first.art.isEmpty(), words[0]); tab("Art"); click(50f, near("Trending") + 50f); check("saada", first.art.isEmpty() && words[0].color == "#FFFFFF", words[0])
+        tab("Animation"); save("tx-animation"); click(150f, near("Fade In", -20f)); check("asar", words.isNotEmpty(), words)
+        tab("Style"); near("Apply to all text"); save("tx-all"); done(); check("ek undo", history.past.size == 1, history.past.size)
+    }
+
+    /** Template ki jaali me `k`-va khana (0 = ⊘), chip `name` ki qataar se naapa. */
+    private fun Desk.tile(name: String, k: Int) { val y = near(name); click(54f + 93f * (k % 4), y + 50f + 66f * (k / 4)); wait(250) }
+
+    /** Kai pankti wala template: ek hi patti; ⇅ ya preview se pankti; apne shabd template badalne par bhi; saath khisakna, bada hona, katna, nakal, hatna. */
+    @Test fun lines() = desk(two, w = 390, h = 844) {
+        click(320f, mainY); tool("Titles"); wait(400); save("tx-titles"); check("seedhe Template", shows("Trending"))
+        tile("Trending", 2); check("do pankti, ek samooh", words.size == 2 && now.words.map { it.group }.toSet().size == 1, now.words); wait(1500); save("tx-two")
+        val w = popupTop()!! + 28f; click(150f, w); type(" X"); click(247f, w); wait(200); click(150f, w); type(" Y"); check("dono panktiyan alag likhi", words.count { it.text.endsWith("X") } == 1 && words.count { it.text.endsWith("Y") } == 1, words)
+        val typed = words.map { it.text }
+        tile("Trending", 5); check("apne shabd bache", words.size == 2 && words.map { it.text } == typed && words[0].style.font == "montserrat", words)
+        tile("Trending", 2); done(); rest(); save("tx-two-done"); check("ek undo", history.past.size == 1, history.past.size)
+        val y0 = words.map { it.style.y!! }; val c = middle(); drag(c.x, c.y, c.x, c.y + 60f); check("saath khiske", words.map { it.style.y!! }.zip(y0).all { (a, b) -> a - b in .03..(.2) } && kotlin.math.abs((words[1].style.y!! - words[0].style.y!!) - (y0[1] - y0[0])) < .001, words.map { it.style.y })
+        click(255f, 757f); wait(300); check("nakal poori", words.size == 4 && now.words.map { it.group }.toSet().size == 2, now.words); save("tx-two-copy")
+        click(292f, 757f); wait(300); check("nakal poori hati", words.size == 2, words.size)
+    }
+
+    /** Khoj: naam ya samooh se. */
+    @Test fun search() = desk(two, w = 390, h = 844) {
+        add(); tab("Template"); wait(200); click(27f, near("Trending")); wait(200); type("diwali"); wait(300); save("tx-template-find"); val y = popupTop()!! + 110f; click(54f + 93f, y + 48f); wait(200); check("diwali", words.any { it.text == "दीपावली" }, words)
     }
 
     private fun looks(vararg texts: TextItem) = two.copy(clips = two.clips.mapIndexed { i, c -> if (i == 0) c.copy(texts = texts.toList()) else c })
@@ -95,36 +149,34 @@ class PhoneTextTest {
         java.io.File("build/shots/card-justify.txt").writeText(listOf(three, plain).joinToString("\n") { it.text.replace("\n", "\\n") + "\t" + it.size + "\t" + it.look })
     }
 
-    @Test fun newTools() = desk(two, w = 390, h = 844) {
-        add(); tab("Bubble"); save("m12-bubble-tab"); click(195f, near("Done", 150f)); check("speech", first.plate?.kind == "speech", words); save("m12-bubble")
-        tab("Effects"); save("m12-effects")
-        tab("Animation"); save("m12-animation")
-    }
-
     /** Poore frame ka overlay ho tab bhi text uske upar; text chunne par clip nahi chuni jati, uske option neeche ki patti me. */
     @Test fun textOverOverlay() {
         val covered = Timeline(clips = listOf(Clip("a.mp4", duration = 6.0, motion = "none")), overlays = List(3) { Overlay("o$it.png", 0.0, 6.0, .5, .5, 1.6) },
             voices = listOf(Voice("dhol.mp3", 0.0, 6.0)))
         desk(covered, w = 390, h = 844) {
-            save("v11-text-before"); add(); wait(500); save("v11-text-over")
-            tap("Done"); wait(500); save("v11-text-picked")
+            save("v11-text-before"); add(); wait(300); save("v11-text-over")
+            done(); rest(); save("v11-text-picked")
             check("juda", words.size == 1 && first.placed, words)
-            for (name in listOf("Edit text", "Font", "Color", "Bubble")) { tool(name); wait(300); save("v11-text-" + name.take(4).trim()); tap("Done"); wait(200) }
-            tool("Color"); wait(200); click(126f, near("Solid", 40f)); tap("Done"); check("rang badla, har popup ek undo", words[0].color != "#FFFFFF" && history.past.size == 2, "${words[0].color} ${history.past.size}")
+            for (name in listOf("Edit text", "Font", "Art", "Animation")) { tool(name); wait(300); done() }
+            check("bina badle undo nahi", history.past.size == 1, history.past.size)
+            tool("Style"); wait(200); ink(6, near("Text") + 38f); done(); check("rang badla, ek aur undo", words[0].color != "#FFFFFF" && history.past.size == 2, "${words[0].color} ${history.past.size}"); rest()
             tool("Put behind"); check("peechhe", first.under, words[0].look); wait(300); save("v11-text-behind"); tool("Bring to front"); check("upar", !first.under, words[0].look)
-            tool("Duplicate"); check("nakal", words.size == 2 && words[1].style.y!! > words[0].style.y!!, words)
-            tool("Delete"); check("hata", words.size == 1, words)
         }
     }
 
     /** Text apni patti par: khisakta hai, kinare se lamba hota hai, ✂ se katta hai; clip se bandha nahi. */
     @Test fun ownTrack() = desk(Timeline(clips = listOf(Clip("a.mp4", duration = 2.0, motion = "none"), Clip("b.mp4", duration = 4.0, motion = "none"))), w = 390, h = 844) {
-        add(); tap("Done"); wait(400); val w = now.words.single(); check("3 s", w.start == 0.0 && w.duration == 3.0, w); save("v11-word-track")
+        add(); done(); rest(); drag(120f, 700f, 300f, 700f); wait(300); val w = now.words.single(); check("3 s", w.start == 0.0 && w.duration == 3.0, w); save("v11-word-track")
         val y = place("Your text · 3.0s")!!.center.y; drag(300f, 560f, 195f, 560f); wait(200)   // playhead 1.5 s: daayan kinara parde par
         val edge = place("0:03")!!.center.x; drag(edge + 9, y, edge + 9 - 70f, y); check("chhota", now.words[0].duration in 1.7..2.3, now.words[0]); save("v11-word-trim")
-        click(26f, 808f); wait(200); click(26f, 808f); wait(300); tap("Done"); wait(300)
+        add(); done(); rest()
         check("doosra text, alag patti", now.words.size == 2 && now.words[1].lane == 1 && now.words[1].start > 1.0, now.words); save("v11-word-two")
-        tool("Delete"); check("hata", now.words.size == 1, now.words)
+        click(292f, 757f); wait(200); check("tairti patti se hata", now.words.size == 1, now.words)
+    }
+
+    /** Das pattiyan: nayi (sabse neeche wali) tairti patti ke upar dikhe. */
+    @Test fun manyRows() = desk(two.copy(words = List(9) { TextBlock(word("T$it", .1 + it * .08, 60) { this }, 0.0, 3.0, it) }), w = 390, h = 844) {
+        add(); done(); rest(); save("tx-many"); val y = place("Your text · 3.0s")!!.center.y; check("tairti patti ke upar", y < 735f, y)
     }
 
     /** Overlay ka kinara ungli se video ke ant ke aage: peechhe kaala hissa apne aap; chhota karo to gayab. */

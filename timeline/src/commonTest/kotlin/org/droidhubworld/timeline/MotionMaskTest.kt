@@ -79,4 +79,20 @@ class MotionMaskTest {
         assertTrue(abs(area(Mask.start("rounded")) - area(Mask.start("rectangle").copy(round = .35))) < area(Mask.start("rounded")) / 200)
         assertEquals(.35, Mask.start("circle").to("rounded").round); assertEquals(0.0, Mask.start("rounded").to("star").round); assertEquals(.8, box.copy(round = .8).to("star").round)
     }
+
+    /** Pen: bindu string me jaate-aate hain; naya bindu ya khiskaya bindu tasveer par baaki ko nahi hilata; 3 se kam = poori tasveer. */
+    @Test fun penMask() {
+        val w = 400.0; val h = 800.0
+        var m = Mask.start(Mask.PEN); assertTrue(m.pen && m.nodes.isEmpty()); assertTrue(m.alphas(20, 40).all { it == 255 })
+        val want = listOf(60.0 to 100.0, 300.0 to 140.0, 340.0 to 600.0, 180.0 to 420.0, 40.0 to 640.0)
+        for ((k, p) in want.withIndex()) { m = m.with(m.nodes + m.nodeOf(p.first, p.second, w, h), w, h); m = Mask.parse(m.write())!!
+            m.nodesAt(w, h).forEachIndexed { i, q -> assertTrue(kotlin.math.hypot(q.first - want[i].first, q.second - want[i].second) < .6, "$k $i $q") } }
+        val a = m.alphas(400, 800); fun at(x: Int, y: Int) = a[y * 400 + x]
+        assertTrue(at(200, 200) > 250); assertTrue(at(180, 560) < 5, "andar mudi hui jagah"); assertTrue(at(380, 300) < 5)
+        val turned = m.copy(turn = 30.0); val p = turned.nodeOf(123.0, 456.0, w, h); val back = turned.with(turned.nodes + p, w, h).nodesAt(w, h).last(); assertTrue(kotlin.math.hypot(back.first - 123, back.second - 456) < .6)
+        // keyframe: aakar badla to baaki keyframe apni jagah
+        val moving = MaskKeys.add(MaskKeys.add(m.write(), 0.0, m), 1.0, m.copy(x = .8)); val now = MaskKeys.at(moving, 0.0)!!
+        val changed = MaskKeys.put(moving, 0.0, now.with(now.nodes.dropLast(1), w, h, fit = false).write()); val end = MaskKeys.at(changed, 1.0)!!
+        assertTrue(end.x == .8 && end.nodes.size == 4 && end.w == m.w); assertTrue(MaskKeys.track(changed, 1.0).size >= 2)
+    }
 }

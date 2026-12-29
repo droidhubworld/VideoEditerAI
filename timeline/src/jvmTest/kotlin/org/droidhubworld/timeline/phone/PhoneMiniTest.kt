@@ -23,14 +23,14 @@ class PhoneMiniTest {
         save("v11-13-opacity")
         drag(200f, 600f, 300f, 600f); wait(300); half(); check("pichhle ◆ par, doosra waisa hi", alphas() == listOf(.5, .5), now.clips[1].keys)
         mark(); check("− ◆", Keys.parse(now.clips[1].keys).size == 1, now.clips[1].keys)
-        click(26f, near("Apply to all", -1f)); check("✕ se sab wapas", now.clips == two.clips, now.clips[1])
+        click(26f, near("Done")); check("✕ se sab wapas", now.clips == two.clips, now.clips[1])
     }
 
     /** Chunne / jodne wale popup poori timeline ke upar (chalane ki patti ke neeche se); chalane ki patti nahi hilti. */
     @Test fun choosersCoverTheTimeline() {
         val full = two.copy(overlays = listOf(Overlay("b.mp4", 0.0, 4.0, width = 0.5, y = 0.3)), voices = listOf(Voice("/v/voice-100.wav", 0.0, 4.0)))
         for ((w, h) in listOf(390 to 844, 360 to 640)) for (n in listOf("Overlay", "Captions", "Voiceover", "BG", "Ratio", "Beats", "More tools", "Effects")) desk(full, w = w, h = h) {
-            val before = place("0:00 / 0:06")!!.center; tool(n); wait(400); save("v11-open-$w-$n")
+            val before = place("0:00 / 0:06")!!.center; tool(n); if (n == "Effects") { wait(300); tool("Add") }; wait(400); save("v11-open-$w-$n")
             check("$n $w: popup khula", shows("Done")); check("$n $w: samay ki patti bhi dhaki", popupTop()!! - before.y in 15f..32f, "${popupTop()} $before")
             if (h > 800) check("$n: chalane ki patti nahi hili", place("0:00 / 0:06")?.center == before, "${place("0:00 / 0:06")?.center} $before")
         }
@@ -90,13 +90,20 @@ class PhoneMiniTest {
         check("loop chalta raha", shows("↻ Clip loop")); check("agli clip nahi", seen.all { it == 0 }, seen)
     }
     @Test fun transitionLoop() = desk(two.copy(clips = listOf(Clip("a.mp4", duration = 3.0), Clip("b.mp4", duration = 3.0, transition = "dissolve"))), w = 390, h = 844) {
-        click(370f, mainY); drag(300f, 560f, 90f, 560f); wait(300); click(260f, mainY); if (!shows("Keyframe")) click(260f, mainY)
+        drag(300f, 560f, 90f, 560f); wait(300); click(260f, mainY); if (!shows("Keyframe")) click(260f, mainY)
         tool("Transitions"); wait(300)
         click(25f, bar); val seen = mutableSetOf<Int>(); repeat(16) { wait(250); seen += second() }
         check("transition loop", shows("↻ Transition loop"), seen); check("2.2 s se 3.8 s ke beech", seen.isNotEmpty() && seen.all { it in 2..3 }, seen); save("v11-14-join")
     }
 
-    /** Pakka niyam (user, 28 disambar): timeline par khule HAR popup me ✕ upar baayen aur Done upar daayen; poore parde wale (Sound, Sticker, Crop, Remove background) me dono neeche. Naya popup bane to yahan jodo. */
+    /** Koi bhi popup khule to JugnuClip, Export, ⋮ sarak kar chhipen; band hote hi wapas. */
+    @Test fun topBarHides() = desk(two, w = 390, h = 844) {
+        check("pehle dikhe", place("Export") != null)
+        for (n in listOf("Effects", "Ratio", "Sticker")) { tool(n); if (n == "Effects") { wait(300); check("mode me popup nahi: dikhe", place("Export") != null); tool("Add") }; wait(60); save("v12-top-$n-mid"); wait(500); save("v12-top-$n"); check("$n: chhipa", place("Export") == null, place("Export")); tap("Done"); wait(600); check("$n: wapas", place("Export") != null); if (n == "Effects") { click(25f, 808f); wait(300) } }
+        click(320f, mainY); tool("Crop"); wait(600); check("Crop: chhipa", place("Export") == null); tap("Done"); wait(600); check("Crop: wapas", place("Export") != null)
+    }
+
+    /** Pakka niyam (user, 28 disambar): timeline par khule HAR popup me ✕ upar baayen aur Done upar daayen; Crop, Rotate, Remove background ke chhote popup me bhi upar (29 disambar); sirf poore parde ki soochi (Sound, Sticker) me neeche. Naya popup bane to yahan jodo. */
     @Test fun closeAndDoneStayPut() {
         val full = two.copy(overlays = listOf(Overlay("b.mp4", 0.0, 4.0, width = 0.5, y = 0.3)), voices = listOf(Voice("/v/voice-100.wav", 0.0, 4.0)))
         fun Desk.rule(name: String, top: Boolean) {
@@ -104,9 +111,9 @@ class PhoneMiniTest {
             check("$name: Done ${if (top) "upar" else "neeche"} daayen", done.center.x > 300f && if (top) done.center.y - from in 10f..50f else done.center.y > 780f, "$done $from")
             val x = 26f; click(x, done.center.y); wait(500); check("$name: ✕ usi qataar me baayen", !shows("Done"), name)
         }
-        for (n in listOf("Overlay", "Captions", "Voiceover", "BG", "Ratio", "Beats", "More tools", "Effects", "Draw")) desk(full, w = 390, h = 844) { tool(n); wait(500); rule(n, true) }
+        for (n in listOf("Overlay", "Captions", "Voiceover", "BG", "Ratio", "Beats", "More tools", "Effects", "Draw")) desk(full, w = 390, h = 844) { tool(n); if (n == "Effects") { wait(300); tool("Add") }; wait(500); rule(n, true) }
         for (n in listOf("Speed", "Filters", "Adjust", "Effects", "Transitions", "Mask", "Volume", "Animation", "Opacity")) desk(two, w = 390, h = 844) { click(320f, mainY); tool(n); wait(500); rule("clip $n", true) }
         for (n in listOf("Sound", "Sticker")) desk(full, w = 390, h = 844) { tool(n); wait(600); save("v11-bar-$n"); rule(n, false) }
-        for (n in listOf("Crop", "Remove background")) desk(two, w = 390, h = 844) { click(320f, mainY); tool(n); wait(700); save("v11-bar-${n.take(4)}"); rule(n, false) }
+        for (n in listOf("Crop", "Rotate", "Remove background")) desk(two, w = 390, h = 844) { click(320f, mainY); tool(n); wait(700); save("v11-bar-${n.take(4)}"); rule(n, true) }
     }
 }

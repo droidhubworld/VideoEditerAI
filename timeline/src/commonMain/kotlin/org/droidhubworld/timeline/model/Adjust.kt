@@ -4,7 +4,11 @@ package org.droidhubworld.timeline.model
 object Adjust {
     val IDS = listOf("brightness", "contrast", "highlights", "shadows", "whitePoint", "blackPoint", "saturation", "warmth", "tint", "skinTone", "blueTone", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur")
     /** Phone ke naye (desktop ki soochi me abhi nahi), Adjust me sabse aage. */
-    val MORE = listOf("brilliance", "clarity")
+    val MORE = listOf("brilliance", "clarity", "hue", "fade")
+    /** Phone ki qataar: pehle user ke video (21.19.52) wala kram, phir hamare baaki. */
+    val PHONE = listOf("brightness", "contrast", "saturation", "brilliance", "sharpen", "clarity", "highlights", "shadows", "whitePoint", "blackPoint", "warmth", "hue", "fade").let { it + (IDS - it.toSet() - MotionBlur.AMOUNT) }
+    /** Phone par ulta dikhta hai ("Blacks"): baayen = gehra. Andar ka maan wahi purana. */
+    const val FLIPPED = "blackPoint"
     fun known(id: String) = id in IDS || id in MORE || id in MotionBlur.KEYS || Hsl.owns(id)
 
     /**
@@ -18,10 +22,13 @@ object Adjust {
     }
 
     /** Sirf 0..1; baaki -1..1. */
-    val ONE_SIDED = setOf("sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur")
+    val ONE_SIDED = setOf("sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur", "fade")
 
     /** Ye color matrix se nahi hote; shader / alag filter. */
     val DETAIL = setOf("brilliance", "clarity", "highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur", MotionBlur.BLEND, MotionBlur.SIDE, MotionBlur.TIMES)
+
+    /** Color correction: `auto` ka sirf rang wala hissa (safed ko safed), roshni waisi hi. */
+    fun balance(pixels: FloatArray, now: Map<String, Double>): Map<String, Double> { val fresh = auto(pixels, emptyMap()); return (now - setOf("warmth", "tint")) + fresh.filterKeys { it == "warmth" || it == "tint" } }
 
     /** Highlights / shadows ki curve (0..1 -> 0..1). Shader aur makereel.py me yahi sutra. */
     fun curve(x: Float, highlights: Float, shadows: Float) = (x + shadows * .6f * x * (1 - x) * (1 - x) + highlights * .6f * x * x * (1 - x)).coerceIn(0f, 1f)

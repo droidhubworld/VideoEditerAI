@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.preview
 
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import org.droidhubworld.timeline.model.ChromaKey
@@ -24,7 +25,7 @@ import kotlin.math.abs
 @Composable
 actual fun OverlayVideo(
     path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
-    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String, mattes: String?, ink: Int,) {
+    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String, mattes: String?, ink: Int, smear: org.droidhubworld.timeline.model.MotionBlur?, table: List<FloatArray>?,) {
     val context = LocalContext.current
     val player = remember(path) {
         ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))) }   // `prepare` parda milne par (`videoView`)
@@ -75,7 +76,9 @@ actual fun OverlayVideo(
     // TextureView ka bada kiya (crop) hissa apne dabbe se bahar bhi banta hai, isliye kaatna zaroori
     // ek baar chroma laga to wahi view rahta hai (surface baar-baar na badle)
     var keyable by remember(path) { mutableStateOf(false) }
-    if (chroma != null || matte != null) keyable = true
+    if (chroma != null || matte != null || smear != null) keyable = true
+    // matrix, phir curves: main clip wala hi kram
+    val toned = remember(table, look?.toList()) { table?.let { t -> gradeEffect(t, look?.let { m -> android.graphics.RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(matrixOf(m))).asComposeRenderEffect() })?.asAndroidRenderEffect() } }
     key(keyable) {
     AndroidView(factory = { videoView(it, player, keyable) { us, ns -> synchronized(frame) { frame[0] = us; frame[1] = ns } }.apply {
         // dabba bada-chhota hua to usi frame me hissa dobara baithao
@@ -84,17 +87,16 @@ actual fun OverlayVideo(
         // blend: halkapan bhi usi rang ke saath (View ka alpha alag parat bana deta hai, tab neeche ki tasveer dikhti hi nahi)
         view.alpha = if (blend.isEmpty()) alpha else 1f
         // peechhe ka dhundhla video (Canvas / Background): View par hi blur, taaki video chalta rahe
-        if (android.os.Build.VERSION.SDK_INT >= 31) view.setRenderEffect(if (blur > 0f) android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP) else null)
+        if (android.os.Build.VERSION.SDK_INT >= 31) view.setRenderEffect(if (blur > 0f) android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP) else toned)
         (view as? KeyTextureView)?.let {
-            it.key = chroma
+            it.key = chroma; it.blur = smear
             it.matteAt = if (mattes != null && matte != null) ({ us -> org.droidhubworld.timeline.ui.MatteStore.near(mattes, us / 1e6)?.asAndroidBitmap() }) else null
             it.ink = ink
             it.matte = matte?.asAndroidBitmap()
         }
-        view.setLayerPaint(if (look == null && blend.isEmpty()) null else Paint().apply {
-            if (look != null) look.let { m ->
-                colorFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
-                    m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f)))
+        view.setLayerPaint(if ((look == null || toned != null) && blend.isEmpty()) null else Paint().apply {
+            if (look != null && toned == null) look.let { m ->
+                colorFilter = ColorMatrixColorFilter(matrixOf(m))
             }
             if (blend.isNotEmpty()) { this.alpha = (alpha * 255).toInt(); mix(blend) }
         })
@@ -116,6 +118,9 @@ private fun TextureView.showWindow() {
     })
     invalidate()
 }
+
+/** `Filters.look` ke 12 ank -> Android ka 4x5. */
+private fun matrixOf(m: FloatArray) = ColorMatrix(floatArrayOf(m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
 
 private fun Paint.mix(blend: String) {
     if (android.os.Build.VERSION.SDK_INT >= 29) blendMode = when (blend) {

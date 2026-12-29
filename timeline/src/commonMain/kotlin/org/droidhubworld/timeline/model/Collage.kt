@@ -24,6 +24,29 @@ object Collage {
     )
     fun plans(n: Int) = PLANS[n]?.size ?: 0
 
+    /** Taiyar grid (phone ka Collage). "unchai:chaudai,chaudai/..." qataarein upar se neeche; `v` = khade khambe baayen se daayen. */
+    private val SPECS = listOf("1:1/1:1", "v1:1/1:1", "2:1/1:1", "1:1/2:1",
+        "2:1/1:1,1", "1:1,1/2:1", "v1:1/1:1,1", "v1:1,1/1:1", "1:1/1:1/1:1", "v1:1/1:1/1:1", "1:1/2:1/1:1",
+        "1:1,1/1:1,1", "2:1/1:1,1,1", "1:1,1,1/2:1", "v2:1/1:1,1,1", "1:1/1:1,1/1:1", "1:2,1/1:1,2", "1:1/1:1/1:1/1:1",
+        "1:1,1/1:1,1,1", "2:1/1:1,1/1:1,1", "1:1,1/1:1/1:1,1", "v1:1,1/1:1,1,1", "1:1/1:1,1/1:1,1",
+        "1:1,1/1:1,1/1:1,1", "1:1,1,1/1:1,1,1", "1:2,1/1:1,1/1:1,2",
+        "1:1,1/1:1,1,1/1:1,1", "2:1/1:1,1,1/1:1,1,1", "1:1,1/1:1,1/1:1,1/1:1,1", "1:1,1,1/1:1,1,1/1:1,1,1")
+    val GRIDS: List<List<CropRect>> = SPECS.map { spec ->
+        val tall = spec.startsWith('v'); val rows = spec.removePrefix("v").split('/').map { it.substringBefore(':').toDouble() to it.substringAfter(':').split(',').map(String::toDouble) }
+        val high = rows.sumOf { it.first }; var y = 0.0
+        rows.flatMap { (h, cols) -> val wide = cols.sum(); var x = 0.0; val top = y / high; y += h
+            cols.map { w -> val left = x / wide; x += w; if (tall) CropRect(top, left, h / high, w / wide) else CropRect(left, top, w / wide, h / high) } }
+    }
+
+    /** Khaanon ki asli jagah, poore frame ke hisse me (aakar aur beech ki jagah milakar): preview ke block aur `put` dono yahi maante hain. */
+    fun boxes(format: String, cells: List<CropRect>, shape: String, gap: Double): List<CropRect> {
+        val (w, h) = if (format == "16:9") 1920.0 to 1080.0 else 1080.0 to 1920.0
+        val wide = shape.takeIf { it.isNotEmpty() }?.split(':')?.let { it[0].toDouble() / it[1].toDouble() } ?: (w / h)
+        val gw = minOf(w, h * wide); val gh = gw / wide; val space = gap.coerceIn(0.0, GAP) * minOf(w, h)
+        // bahar ke kinare par poori jagah, do khaanon ke beech aadhi-aadhi
+        return cells.map { r -> CropRect(((w - gw) / 2 + r.x * (gw - space) + space) / w, ((h - gh) / 2 + r.y * (gh - space) + space) / h, (r.w * (gw - space) - space) / w, (r.h * (gh - space) - space) / h) }
+    }
+
     /** `n` cheezon ke khaane, grid ke hisse me (0..1), baayen se daayen, upar se neeche. */
     fun cells(n: Int, plan: Int): List<CropRect> {
         val (tall, rows) = PLANS[n]?.let { it[plan.coerceIn(it.indices)] } ?: return emptyList()
@@ -37,27 +60,37 @@ object Collage {
      * `t` me `at` second ke sabse paas wale kataav par collage. Sab utne hi lambe jitni sabse chhoti cheez; aawaz sirf pehli ki.
      * Lautata hai (timeline, main clip ka number).
      */
-    fun put(t: Timeline, pieces: List<Piece>, plan: Int, shape: String, gap: Double, at: Double): Pair<Timeline, Int>? {
-        val cells = cells(pieces.size, plan)
-        if (cells.isEmpty()) return null
+    fun put(t: Timeline, pieces: List<Piece>, plan: Int, shape: String, gap: Double, at: Double) = put(t, pieces, cells(pieces.size, plan), shape, gap, at)
+
+    /** `pieces` me null = khali block (wahan kaala). Pehla bhara block main track par. */
+    fun put(t: Timeline, pieces: List<Piece?>, cells: List<CropRect>, shape: String, gap: Double, at: Double): Pair<Timeline, Int>? {
+        val filled = cells.indices.filter { pieces.getOrNull(it) != null }
+        if (filled.isEmpty()) return null
         val (w, h) = if (t.format == "16:9") 1920.0 to 1080.0 else 1080.0 to 1920.0
-        val wide = shape.takeIf { it.isNotEmpty() }?.split(':')?.let { it[0].toDouble() / it[1].toDouble() } ?: (w / h)
-        val gw = minOf(w, h * wide); val gh = gw / wide
-        val space = gap.coerceIn(0.0, GAP) * minOf(w, h)
-        val seconds = TimelineModel.round1(pieces.minOf { it.clip.duration }).coerceAtLeast(TimelineModel.MIN)
+        val boxes = boxes(t.format, cells, shape, gap)
+        val seconds = TimelineModel.round1(filled.minOf { pieces[it]!!.clip.duration }).coerceAtLeast(TimelineModel.MIN)
         fun layer(k: Int, start: Double): Overlay {
-            val c = pieces[k].clip; val r = cells[k]
-            // bahar ke kinare par poori jagah, do khaanon ke beech aadhi-aadhi
-            val x0 = r.x * (gw - space) + space; val y0 = r.y * (gh - space) + space
-            val cw = r.w * (gw - space) - space; val ch = r.h * (gh - space) - space
-            val need = cw / ch; val own = pieces[k].shape.toDouble()
+            val c = pieces[k]!!.clip; val r = boxes[k]
+            val need = r.w * w / (r.h * h); val own = pieces[k]!!.shape.toDouble()
             val cut = if (own > need) CropRect((1 - need / own) / 2, 0.0, need / own, 1.0) else CropRect(0.0, (1 - own / need) / 2, 1.0, own / need)
-            return Overlay(c.source, start, seconds, ((w - gw) / 2 + x0 + cw / 2) / w, ((h - gh) / 2 + y0 + ch / 2) / h, cw / w, from = c.start, crop = cut, volume = if (k == 0) 1.0 else 0.0)
+            return Overlay(c.source, start, seconds, r.x + r.w / 2, r.y + r.h / 2, r.w, from = c.start, crop = cut, volume = if (k == filled[0]) 1.0 else 0.0)
         }
-        val (base, index) = Layers.toMain(t.copy(overlays = t.overlays + layer(0, at)), t.overlays.size, pieces[0].shape) ?: return null
+        val (base, index) = Layers.toMain(t.copy(overlays = t.overlays + layer(filled[0], at)), t.overlays.size, pieces[filled[0]]!!.shape) ?: return null
         val start = TimelineModel.starts(base)[index]
         val floor = (TimelineModel.overlayLanes(base.overlays).maxOrNull() ?: -1) + 1
         val lanes = TimelineModel.overlayLanes(base.overlays)
-        return base.copy(overlays = base.overlays.mapIndexed { i, o -> o.copy(lane = lanes[i]) } + (1 until pieces.size).map { layer(it, start).copy(lane = floor + it - 1) }) to index
+        return base.copy(overlays = base.overlays.mapIndexed { i, o -> o.copy(lane = lanes[i]) } + filled.drop(1).mapIndexed { n, k -> layer(k, start).copy(lane = floor + n) }) to index
+    }
+
+    /**
+     * Chooser ka jawab blocks me: jo ab bhi chuna hai apni jagah rahe, hata hua block khali, naye pehle `tapped` me phir baaki khali me.
+     * `media` me `size` ke aage wale bhi hote hain (bade grid se chhote me aane par bache hue): wo waise hi rahte hain.
+     */
+    fun <T> settle(media: List<T?>, size: Int, tapped: Int, answer: List<T>, same: (T, T) -> Boolean): List<T?> {
+        val out = media.mapIndexed { i, m -> if (i < size && m != null && answer.none { same(it, m) }) null else m }.toMutableList()
+        while (out.size < size) out += null
+        val news = answer.filter { a -> media.take(size).none { it != null && same(it, a) } }.toMutableList()
+        for (k in listOf(tapped) + (0 until size)) if (k in 0 until size && out[k] == null && news.isNotEmpty()) out[k] = news.removeAt(0)
+        return out
     }
 }

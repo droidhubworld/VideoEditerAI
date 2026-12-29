@@ -158,7 +158,7 @@ Video 32: `WhatsApp Video 2026-12-28 at 10.29.37.mp4` (73 second)। इसम�
 | D6 | चुनी drawing | खिसकाना, छोटा-बड़ा, घुमाना; Split, Duplicate, Mirror, Delete, keyframe | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
 | D7 | **लिखती हुई animation** | Order In (जिस क्रम में बनाया), Reverse Order In, Blur Wipe, Wipe; Out और Loop; समय का ruler | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
 | D8 | **लिखाई के अंदर video** | Video में: सफ़ेद drawing को काले पर export करके Darken से मिलाते हैं। हमारे app में एक ही बटन से, बिना दोबारा export के | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
-| D9 | Template | हाथ से लिखे नाम से video खुलना | ☐ Home का template बाक़ी |
+| D9 | Template | हाथ से लिखे नाम से video खुलना | 🟡 बना (28 दिसंबर): Trending edits → Write your name |
 
 ### Popup इसी video की तरह खुले (user, 28 दिसंबर)
 
@@ -209,22 +209,55 @@ User ने पूछा कि video में क्या है जो app �
 | T10 | Velocity | तेज़-धीमी speed, bike / गाड़ी | 04 (mxtuts126), 22 (mujju.studio) | कोई नहीं | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
 | T11 | Golden glow | सुनहरी रोशनी और कोमल बदलाव | 26, 28 (mujju.studio) | कोई नहीं | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
 | T12 | Black bars | काली पट्टियाँ हटकर तस्वीर खुलना | 07 (withbunny0) | कोई नहीं | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
-| T13 | Handwritten name | लिखे हुए नाम के अंदर से video | 17 (Draw वाला) | कोई नहीं | ☐ |
-| T14 | Person over photo | कटा हुआ इंसान आगे, पीछे B&W तस्वीर और लिखाई | 01 (editb_yadii) | background हटाना | ☐ |
-| T15 | Hero title | नाम के आगे कटा हुआ इंसान, लकीर से खुलना | 03 (editb_yadii) | background हटाना | ☐ |
-| T16 | Song lyrics | कोने में कटा हुआ इंसान, पीछे बदलती तस्वीरें और बोल | 08 (editb_yadii) | background हटाना | ☐ |
-| T17 | Cutout pop | कटा हुआ इंसान पहले, फिर पूरी तस्वीर | 11 (editbyraj), 25 (mujju.studio) | background हटाना | ☐ |
-| T18 | Double me | वही इंसान दो बार, छोटा और बड़ा | 13 (rajxedits), 20 (mujju.studio) | background हटाना | ☐ |
-| T19 | Photo wall | 3D दीवार, पानी में परछाईं, आगे इंसान | 14 (withbunny0) | background हटाना | ☐ |
-| T20 | Red ribbon | लाल पट्टी पर छोटी तस्वीरें, आगे इंसान | 16 (mxtuts126) | background हटाना | ☐ |
-| T21 | Text behind | लिखाई इंसान के पीछे | 27 (mujju.studio) | background हटाना | ☐ |
-| T22 | Cut-out transition | चीज़ पहले आए, फिर उसका दृश्य | 29 (mxtuts126) | background हटाना | ☐ |
-| T23 | Object only | चलती चीज़ (जैसे train) काले पर, फिर असली दृश्य | 30 (steven_edit192) | background हटाना | ☐ |
-| T24 | Building drop | इमारत के हिस्से गिरकर जुड़ना | 19 (editb_yadii) | कोई नहीं (तस्वीर के हिस्से) | ☐ |
+| T13 | Handwritten name | लिखे हुए नाम के अंदर से video | 17 (Draw वाला) | कोई नहीं | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T14 | Person over photo | कटा हुआ इंसान आगे, पीछे B&W तस्वीर और लिखाई | 01 (editb_yadii) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T15 | Hero title | नाम के आगे कटा हुआ इंसान, लकीर से खुलना | 03 (editb_yadii) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T16 | Song lyrics | कोने में कटा हुआ इंसान, पीछे बदलती तस्वीरें और बोल | 08 (editb_yadii) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T17 | Cutout pop | कटा हुआ इंसान पहले, फिर पूरी तस्वीर | 11 (editbyraj), 25 (mujju.studio) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T18 | Double me | वही इंसान दो बार, छोटा और बड़ा | 13 (rajxedits), 20 (mujju.studio) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T19 | Photo wall | 3D दीवार, पानी में परछाईं, आगे इंसान | 14 (withbunny0) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T20 | Red ribbon | लाल पट्टी पर छोटी तस्वीरें, आगे इंसान | 16 (mxtuts126) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T21 | Text behind | लिखाई इंसान के पीछे | 27 (mujju.studio) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T22 | Cut-out transition | चीज़ पहले आए, फिर उसका दृश्य | 29 (mxtuts126) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T23 | Object only | चलती चीज़ (जैसे train) काले पर, फिर असली दृश्य | 30 (steven_edit192) | background हटाना | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| T24 | Building drop | इमारत के हिस्से गिरकर जुड़ना | 19 (editb_yadii) | कोई नहीं (तस्वीर के हिस्से) | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
 
 Home (phone) → 🔥 Trending edits में मिलते हैं; code: `model/Looks.kt`।
 
-**पुरानी कमी मिली, ☐:** कुछ पुराने transition phone export और desktop export में अलग दिखते हैं (`lightburst`, `whippan` पक्के; बाक़ी मिलाने हैं)। नियम यही है कि export preview जैसा हो, इसलिए सारे पुराने transition मिलाकर ठीक करने हैं। Trending edits इन्हें इस्तेमाल नहीं करते।
+**पुराने transitions ✅ (28 दिसंबर):** 88 में से 27 desktop export में अलग दिखते थे; अब सब preview और phone export जैसे हैं (`scripts/join_compare.py`)।
 
 पहले वे जिनमें background हटाना नहीं पड़ता (T1–T13, T24), फिर बाक़ी। सबका एक ही ढाँचा: user तस्वीरें या video चुने, project इस रूप में तैयार खुले, हर चीज़ बाद में बदली जा सके।
 
+## Collage के grid templates और "Project की media" (user, 28 दिसंबर)
+
+| # | क्या | हाल |
+|---|---|---|
+| G1 | Collage खुलते ही 20–30 grid templates; चुनते ही preview में वही ख़ाली grid | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| G2 | किसी भी block पर दबाओ तो chooser; जितने block उतनी फ़ोटो/video एक साथ | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| G3 | पहले से भरे block चुने हुए दिखें; बाक़ी और चुनो, या पहले वाली बदलो | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+| G4 | हर picker में "इस project की media": project की सारी फ़ोटो/video full screen popup में, वहीं से चुनो | 🟡 बना (28 दिसंबर); phone पर जाँच बाक़ी |
+
+## Video 33: इमारत का मंज़िल-मंज़िल बनना (Polygon node; user, 28 दिसंबर)
+
+`WhatsApp Video 2026-12-28 at 22.43.10.mp4` (23 second), DaVinci Resolve में बना। क़दम: एक frame की तस्वीर → AI से उसमें से इमारत मिटाई (ख़ाली जगह) → असली तस्वीर पर **Polygon से एक मंज़िल का mask** → उस टुकड़े को नीचे से ऊपर खिसकाया → यही 9 मंज़िलों पर, थोड़ा-थोड़ा बाद में → curves को कोमल किया → आख़िर में असली video।
+
+| # | क्या चाहिए | App में अभी | हाल |
+|---|---|---|---|
+| P1 | **Pen / Polygon mask:** तस्वीर पर बिंदु रखकर अपना आकार; बिंदु खिसकाना, जोड़ना, हटाना, गोल मोड़; feather, reverse, keyframe | ✅ Mask → Pen | ✅ |
+| P2 | ख़ाली जगह की तस्वीर (इमारत हटाकर) | नहीं। Phone पर ही भरना आसमान जैसी सादी जगह पर ठीक, भीड़ वाली जगह पर AI सेवा चाहिए | ☐ |
+| P3 | टुकड़े को नीचे से ऊपर लाना, कोमल curve | ✅ keyframe और Graphs | ✅ |
+| P4 | **Building grow template:** एक तस्वीर, इमारत के चारों ओर बिंदु, मंज़िलों की गिनती; बाक़ी (काटना, क्रम, चाल) अपने आप | Building drop है, पर वह पूरी चौड़ाई की पट्टियाँ गिराता है | ☐ |
+
+क्रम: P1 → P2 (पहले phone पर ही, सादी जगह के लिए) → P4। P1 तीनों render में चले।
+
+## Premium effects (29 दिसंबर)
+
+छह recording की पूरी गिनी हुई सूची और हर effect का हाल: [premium-effects.md](premium-effects.md) (script से बनती है)।
+
+## Text (29 दिसंबर की 12 recordings)
+
+रास्ता, option का मिलान, template के समूह और गिनती: [text-plan.md](text-plan.md)।
+
+## Filters, आवाज़, Overlay (29 दिसंबर दोपहर की 9 recordings)
+
+Option, दोहराव और process: [video-plan-29dec.md](video-plan-29dec.md)।

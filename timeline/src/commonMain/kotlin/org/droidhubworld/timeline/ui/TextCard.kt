@@ -111,16 +111,16 @@ internal fun TextCard(texts: List<TextItem>, format: String, time: Double, durat
             if (!item.rich) return@forEachIndexed
             val look = remember(item.look) { item.style }
             val delay = TextAnim.delay(k, texts.size, duration)
-            val pose = if (animate) TextRich.pose(item.anim, look, t, delay, dur)
-                else TextPose(if (look.from > 0 && t < look.from - .02 || look.till > 0 && t > look.till + .02) 0f else 1f)   // ruka hua: poora text
+            val move = if (animate) TextRich.move(item.anim, look, t, delay, dur) else TextMove(TextPose(if (look.from > 0 && t < look.from - .02 || look.till > 0 && t > look.till + .02) 0f else 1f))   // ruka hua: poora text
+            val pose = move.all
             if (pose.alpha <= .004f) return@forEachIndexed
             val shape = rememberTextShape(item, wide.toDouble(), px)
             Canvas(Modifier.matchParentSize().graphicsLayer { alpha = pose.alpha * look.opacity.toFloat() }.then(if (pose.blur > .5f) Modifier.blur(unit * pose.blur, BlurredEdgeTreatment.Unbounded) else Modifier)) {
-                val middle = Offset((look.x ?: .5).toFloat() * size.width + pose.dx * px, middles[k].toFloat() * size.height + pose.dy * px)
+                val middle = Offset((look.x ?: .5).toFloat() * size.width - look.hold * shape.width / 2 + pose.dx * px, middles[k].toFloat() * size.height + pose.dy * px)
                 withTransform({
-                    rotate(look.turn.toFloat() + pose.turn, middle); scale(pose.scale, pose.scale, middle)
+                    rotate(look.turn.toFloat() + pose.turn, middle); scale(pose.scale * pose.wide, pose.scale, middle)
                     if (pose.skew != 0f) transform(Matrix().apply { this[1, 0] = tan(pose.skew * PI / 180).toFloat(); this[3, 0] = -middle.y * this[1, 0] })
-                }) { drawRichText(shape, middle, pose.shown, if (animate) t - maxOf(delay, look.from.toFloat()) else -1f) }
+                }) { drawRichText(shape, middle, move.ink.shown, if (animate) t - maxOf(delay, look.from.toFloat()) else -1f, move) }
             }
         }
     }

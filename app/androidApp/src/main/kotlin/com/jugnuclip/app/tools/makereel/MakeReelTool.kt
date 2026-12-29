@@ -55,7 +55,7 @@ class MakeReelTool(
         // Cut out wale scene / overlay ke mask (jo pehle ban chuke hain wo dobara nahi)
         val cutter = com.jugnuclip.app.cutout.CutoutMaker(paths, com.jugnuclip.app.config.AppConfig.cloudUrl)
         val cuts = spec.scenes.indices.filter { spec.scenes[it].needsMask }.map { Triple(clips[it].file, clips[it].start, spec.scenes[it].duration * clips[it].speed) } +
-            spec.overlays.filter { Cutout.base(it.chroma) == Cutout.MODE }.mapNotNull { o -> resolve(o.image, spec.raw, proj)?.let { Triple(it, o.from, o.duration * o.speed) } }
+            spec.overlays.filter { Cutout.base(it.chroma) == Cutout.MODE || org.droidhubworld.timeline.model.Effects.body(it.motion) > 0 && !Cutout.isCustom(it.chroma) }.mapNotNull { o -> resolve(o.image, spec.raw, proj)?.let { Triple(it, o.from, o.duration * o.speed) } }
         for ((n, cut) in cuts.withIndex()) {
             ctx.emit(EngineEvent.Log(tr("Removing background ${n + 1}/${cuts.size}", "background हटा रहा हूँ ${n + 1}/${cuts.size}", "background हटा रहा हूँ ${n + 1}/${cuts.size}")))
             runCatching { cutter.make(cut.first, cut.second, cut.third, ctx.isStopped) {} }.onFailure {

@@ -5,7 +5,7 @@ import kotlin.math.abs
 import kotlin.test.*
 
 class TextLookTest {
-    private val full = TextLook("serif", false, true, true, true, 1, "#FF7A00", .5, TextStroke("#112233", 6.0), TextShade("#E5392E", 0.0, 14.0, 45.0, 1.0), TextPlate("#FFFFFF", 1.0, 12.0, 20.0), TextGlow("#35E6FF", 30.0),
+    private val full = TextLook("serif", false, true, true, 1, 1, "#FF7A00", .5, TextStroke("#112233", 6.0), TextShade("#E5392E", 0.0, 14.0, 45.0, 1.0), TextPlate("#FFFFFF", 1.0, 12.0, 20.0), TextGlow("#35E6FF", 30.0),
         .25, .75, -12.5, .8, "fade", 1.2, "pulse", 1.0, 3.5)
 
     @Test fun presetKeepsTheClipsOwnTone() {
@@ -48,6 +48,40 @@ class TextLookTest {
     @Test fun likhnaPadhna() {
         assertEquals(full, TextLook.parse(full.write())); assertEquals("", TextLook().write()); assertEquals(TextLook(), TextLook.parse(""))
         assertNull(TextLook.parse(TextLook(shade = null).write()).shade); TextLook.parse("kachra;a=x;s=red;p=;d=")
+    }
+
+    /** Doori, bade-chhote akshar, rekha ki opacity, dabbe ki unchai: likhna-padhna aur ganit. */
+    @Test fun nayeHisse() {
+        val l = TextLook(case = 3, gap = .25, row = -.2, stroke = TextStroke("#112233", 6.0, .4), plate = TextPlate("#FFFFFF", 1.0, 12.0, 20.0, "", 5.0))
+        assertEquals(l, TextLook.parse(l.write())); assertEquals("d=0;x=#FFFFFF:1:12:20", TextLook(shade = null, plate = TextPlate("#FFFFFF", 1.0, 12.0, 20.0)).write())   // purana roop waisa hi likha jaye
+        assertEquals("Aaj Ki", TextRich.lines("aaj KI", l)[0]); assertEquals("aaj ki", TextRich.cased("AAJ ki", 2)); assertEquals("AAJ", TextRich.cased("aaj", 1)); assertTrue(TextLook.parse("c=1").caps)
+        // doori: har akshar ke baad utni hi, matra apne akshar ke saath; khali jagah par justify ka hissa
+        assertEquals(listOf(Triple(0, 1, 0f), Triple(1, 2, 15f), Triple(2, 3, 37f)), TextRich.pieces("a b", 5f, 7f) { it * 10f })
+        assertEquals(2, TextRich.pieces("नीला", 5f, 0f) { 0f }.size)
+    }
+
+    /** Art ki har pankti padhi ja sake, project me saheji ja sake, aur koi do ek jaisi na hon. */
+    @Test fun artSoochi() {
+        assertTrue(TextArts.ALL.size > 500, "${TextArts.ALL.size}"); assertEquals(TextArts.ALL.size, TextArts.ALL.map { it.art }.toSet().size); assertEquals(TextArts.ALL.size, TextArts.ALL.map { it.id }.toSet().size)
+        for (one in TextArts.ALL) {
+            assertTrue(TextArt.clean(one.art), "${one.id} ${one.art}"); assertTrue(one.groups.isNotEmpty() && one.groups.all { it in TextArts.GROUPS }, "${one.id}"); assertTrue(TextArt.parse(one.art).any { it.kind in "fo" }, "${one.id}")
+            val t = TextArts.wear(TextItem("A", look = TextLook(font = "hind", x = .3, y = .4).write()), one); assertEquals(one.art, t.style.art); assertEquals("hind" to .3, t.style.let { it.font to it.x }); assertTrue(t.rich)
+        }
+        for (g in TextArts.GROUPS.indices) assertTrue(TextArts.of(g).size >= 7, "$g")
+        // rang haath se badla to Art hat jata hai; peechhe ka dabba badalne se nahi
+        val t = TextArts.wear(TextItem("A"), TextArts.ALL[0]); assertEquals("", TextReady.paint(t, TextReady.TEXT, "#FF0000").style.art); assertEquals(TextArts.ALL[0].art, TextReady.paint(t, TextReady.PLATE, "#FF0000").style.art)
+        assertTrue(TextArt.parse("kachra/s/f0,ZZ").isEmpty())
+    }
+
+    @Test fun taiyarRoop() {
+        val t = TextItem("A", size = 200, look = TextLook(font = "bebas", x = .2, y = .3).write())
+        for (i in 0 until TextReady.count) { val d = TextReady.dress(i, t); assertEquals(i, TextReady.worn(d)); assertEquals("bebas" to .2, d.style.let { it.font to it.x }); assertEquals(d.look, d.style.write()) }
+        assertEquals(26, TextReady.count); assertEquals(-1, TextReady.worn(TextReady.dress(3, t).styled { it.copy(glow = TextGlow()) }))
+        for (part in 0..4) { val d = TextReady.paint(t, part, "#123456"); assertEquals("#123456", TextReady.ink(d, part)); if (part > 0) assertEquals("", TextReady.ink(TextReady.bare(d, part), part)) }
+        // chhota text kinare se andar, bahut chauda beech me
+        assertEquals(.5 to .5, TextReady.spot(1, 200.0, 100.0, 1080.0, 1920.0)); assertEquals(.1426 to .9040, TextReady.spot(4, 200.0, 100.0, 1080.0, 1920.0)); assertEquals(.5, TextReady.spot(7, 1070.0, 100.0, 1080.0, 1920.0).first)
+        val w = Timeline(clips = listOf(Clip("a.mp4", duration = 5.0)), words = listOf(TextBlock(t), TextBlock(t.copy(text = "B"))))
+        assertEquals("BA" to 1, Words.restack(w, 0).let { (n, at) -> n.words.joinToString("") { it.item.text } to at }); assertEquals("BA" to 0, Words.restack(w, 1).let { (n, at) -> n.words.joinToString("") { it.item.text } to at })
     }
 
     @Test fun puranaTextWaisaHi() {

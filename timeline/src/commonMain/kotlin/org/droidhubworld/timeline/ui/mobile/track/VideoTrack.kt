@@ -84,12 +84,13 @@ private fun ClipBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, c: Clip, 
         val last = (((geo.width + PRELOAD - left) / TILE).toInt()).coerceIn(first, tiles - 1)
         for (k in first..last) key(k) {
             Box(Modifier.offset((k * TILE - part.cut).dp).width(TILE.dp).fillMaxHeight()) {
-                rememberFrame(desk.host, path, TimelineModel.sourceTime(c, minOf(c.duration, (k - k % SHARE) * TILE / geo.pps.toDouble())))?.let {
+                faced(rememberFrame(desk.host, path, TimelineModel.sourceTime(c, minOf(c.duration, (k - k % SHARE) * TILE / geo.pps.toDouble()))), c)?.let {
                     Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filterColor(c.filter))
                 }
             }
         }
-        if (on) Box(Modifier.matchParentSize().border(3.dp, Mo.Pick))
+        if (on) Box(Modifier.matchParentSize().border(PICK_EDGE, Mo.Pick))
+        else if (org.droidhubworld.timeline.model.ColorClip.isColor(c.source)) Box(Modifier.matchParentSize().border(1.dp, Color(0x55FFFFFF)))   // kaali clip khali jagah jaisi na lage
         VolumeLine(c.sound, geo.pps, c.duration, part.cut)
         if (on) KeyMarks(marksOf(c.keys, c.mask, c.sound), geo.pps, start, time, part.cut)
         if (on) Text("${TimelineModel.round1(c.duration)}s" + if (c.curve.isNotEmpty()) " · ∿ ${TimelineModel.round1(c.speed)}x" else if (c.speed != 1.0) " · ${c.speed}x" else "",
@@ -127,7 +128,7 @@ internal fun LiftedClips(host: TimelineHost, shown: Timeline, drag: Held, videoY
         val shape = RoundedCornerShape(8.dp)
         key(i) {
             Box(Modifier.offset(left.dp, if (mine) (videoY - 4f).dp else (videoY + 5f).dp).size(SQUARE.dp).clip(shape).background(Mo.Surface).border(if (mine) 2.dp else 0.dp, if (mine) Mo.Pick else Color.Transparent, shape)) {
-                rememberFrame(host, host.resolve(shown, c.source), c.start)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filterColor(c.filter)) }
+                faced(rememberFrame(host, host.resolve(shown, c.source), c.start), c)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filterColor(c.filter)) }
             }
         }
     }

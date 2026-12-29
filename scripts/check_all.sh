@@ -2,6 +2,7 @@
 # Poori jaanch teen alag copy me ek saath (check.sh ki tarah, project ko chhuta nahi). ~5 minute.
 #   bash scripts/check_all.sh     A: timeline ke phone wale test   B: baaki module + Android app   C: timeline ke baaki test
 # Android app: ~/.cache/videomaker-check-b/app/androidApp/build/outputs/apk/debug/androidApp-debug.apk
+#   bash scripts/check_all.sh calm   memory ya disk (15 GB se kam) tang ho to: ~9 minute
 # check.sh ke saath mat chalao: A wali copy dono ki ek hai.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; BASE="$HOME/.cache/videomaker-check"
 lane() {   # naam, copy, gradle ke shabd...
@@ -17,8 +18,9 @@ lane() {   # naam, copy, gradle ke shabd...
 }
 OFF=$(mktemp -d)/off.gradle   # C: phone wale test chhodo (A me chalte hain)
 echo 'allprojects { tasks.withType(Test).configureEach { if (path == ":timeline:jvmTest") filter { excludeTestsMatching "*.phone.*" } } }' > "$OFF"
-lane A "$BASE" :timeline:jvmTest --tests '*.phone.*' --rerun & a=$!
 lane B "$BASE-b" :app:shared:jvmTest :core:jvmTest :server:test :cloud:test :app:desktopApp:test :app:androidApp:assembleDebug :app:androidApp:testDebugUnitTest & b=$!
+[ "$1" = calm ] && wait $b   # computer ki memory / disk kam ho: pehle app, phir baaki do
+lane A "$BASE" :timeline:jvmTest --tests '*.phone.*' --rerun & a=$!
 lane C "$BASE-c" -I "$OFF" :timeline:jvmTest --rerun & c=$!
 bad=0; for p in $a $b $c; do wait $p || bad=1; done
 for d in "$BASE" "$BASE-c"; do [ -d "$d/timeline/build/shots" ] && rsync -a "$d/timeline/build/shots/" "$ROOT/timeline/build/shots/"; done

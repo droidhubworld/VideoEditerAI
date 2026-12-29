@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
 /** Kone kitne gol; sirf kone wale aakar par. */
 @Composable
 internal fun MaskCorner(mask: Mask, onMask: (Mask) -> Unit) {
-    if (mask.shape !in Mask.CORNERS) return
+    if (!Mask.bends(mask.shape)) return
     SheetAmount(LocalEditorLabels.current.prop(Prop.MASK_ROUND), "${(mask.round * 100).roundToInt()}%", mask.round.toFloat(), { onMask(mask.copy(round = (it * 100).roundToInt() / 100.0)) })
 }
 
@@ -52,7 +52,7 @@ internal fun MaskRulers(mask: Mask, onMask: (Mask) -> Unit) {
             if (strip) mask.copy(h = h) else mask.copy(h = h, w = if (mask.h < .01) h else (mask.w * h / mask.h).coerceAtMost(3.0)) },   // chaudai ka anupaat wahi; 0 se wapas khule to barabar
         if (mask.shape == "line" || strip) null else one(s.prop(Prop.MASK_WIDTH), pc(mask.w), 0, 300) { mask.copy(w = it / 100.0) },
         one(s.prop(Prop.PHONE_FEATHER), pc(mask.feather), 0, 100) { mask.copy(feather = it / 100.0) },
-        if (mask.shape !in Mask.CORNERS) null else one(s.prop(Prop.MASK_ROUND), pc(mask.round), 0, 100) { mask.copy(round = it / 100.0) },
+        if (!Mask.bends(mask.shape)) null else one(s.prop(Prop.MASK_ROUND), pc(mask.round), 0, 100) { mask.copy(round = it / 100.0) },
         one(s.prop(Prop.LY_ROTATION), mask.turn.roundToInt(), -180, 180, "°") { mask.copy(turn = it.toDouble()) },
         one("X", pc(mask.x - .5), -50, 50) { mask.copy(x = .5 + it / 100.0) },
         one("Y", pc(mask.y - .5), -50, 50) { mask.copy(y = .5 + it / 100.0) },

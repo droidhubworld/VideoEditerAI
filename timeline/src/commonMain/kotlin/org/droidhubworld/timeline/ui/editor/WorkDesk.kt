@@ -92,7 +92,7 @@ internal class WorkDesk(link: DeskLink) : Desk(link) {
         val open = job ?: return
         everyOne = all
         val mine = fxOf(current.present, open.kind, open.index)
-        if (all) retune(true) { if (open.work == Work.CLEAN) it.copy(clean = mine.clean, highpass = mine.highpass, enhance = mine.enhance) else it.copy(voice = mine.voice, pitch = mine.pitch) }
+        if (all) retune(true) { if (open.work == Work.CLEAN) it.copy(clean = mine.clean, highpass = mine.highpass, enhance = mine.enhance, isolate = mine.isolate) else it.copy(voice = mine.voice, pitch = mine.pitch) }
         else soundOf(current.present, open.kind, open.index)?.let { onHistory(open.base.push(withSound(open.base.present, open.kind, open.index, it.first, it.second, it.third))) }
     }
     fun compare() {

@@ -48,7 +48,7 @@ object Effects {
     /** Ab bhi nahi bane. */
     val PENDING = SOON - EXTRA_COLOR.toSet() - SPATIAL.toSet()
     /** Shader ka number (1..19, 22..); 0 = pixel effect nahi. */
-    fun kind(id: String) = SPATIAL.indexOf(id).takeIf { it >= 0 }?.plus(1) ?: EXTRA.indexOf(id).takeIf { it >= 0 }?.plus(org.droidhubworld.timeline.preview.EXTRA_FIRST) ?: MORE.indexOf(id).takeIf { it >= 0 }?.plus(22) ?: 0
+    fun kind(id: String) = SPATIAL.indexOf(id).takeIf { it >= 0 }?.plus(1) ?: EXTRA.indexOf(id).takeIf { it >= 0 }?.plus(org.droidhubworld.timeline.preview.EXTRA_FIRST) ?: MORE.indexOf(id).takeIf { it >= 0 }?.plus(22) ?: Pro.kind(id)
 
     fun shake(seconds: Double) = Pair(.5 + .4 * sin(seconds * 37), .5 + .4 * sin(seconds * 29 + 1))
 
@@ -67,7 +67,7 @@ object Effects {
             "down" -> Triple(1.14 + jolt, .5, p)
             "shake" -> shake(seconds).let { Triple(1.12 + jolt, it.first, it.second) }
             "none", in COLOR, in SPATIAL, in MORE, in BODY -> Triple(1.0, .5, .5)
-            else -> Triple(1.1, .5, .5)
+            else -> if (Pro.has(motion)) Triple(1.0, .5, .5) else Triple(1.1, .5, .5)
         }
     }
 

@@ -58,6 +58,7 @@ import androidx.media3.transformer.*
 import org.droidhubworld.timeline.model.Filters
 import org.droidhubworld.timeline.model.SoundTune
 import org.droidhubworld.timeline.preview.GainProcessor
+import org.droidhubworld.timeline.model.JoinPro
 import org.droidhubworld.timeline.model.Transitions
 import kotlinx.coroutines.*
 import java.io.File
@@ -118,11 +119,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                 return Matrix().apply { postScale(z, z); postTranslate((z - 1) * (1 - 2 * x), -(z - 1) * (1 - 2 * y)) }
             }
         }
-        /** Text overlay ke upar (`TextRich.onTop`) ya neeche; us taraf kuchh na ho to null. */
-        fun written(top: Boolean): BlendEffect? {
-            val lines = s.lines.filter { org.droidhubworld.timeline.model.TextRich.onTop(it.look) == top }
-            val words = spec.words.filter { org.droidhubworld.timeline.model.TextRich.onTop(it.line.look) == top && it.start < from + s.duration && it.start + it.duration > from }
-            if (lines.isEmpty() && words.isEmpty()) return null
+        fun writtenLayer(lines: List<SpecLine>, words: List<SpecWord>): BlendEffect {
             val card = CardRenderer(w, h, s.copy(lines = lines))
             if (words.isNotEmpty()) {
                 // apni patti wale text: har ek ka apna samay; clip badalne par bhi harkat beech se hi chalti rahe
@@ -135,10 +132,10 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                         val local = (presentationTimeUs - first).coerceAtLeast(0) / 1e6
                         sheet.eraseColor(Color.TRANSPARENT)
                         if (lines.isNotEmpty()) canvas.drawBitmap(card.draw(local), 0f, 0f, null)
-                        for ((word, one) in cards) (from + local - word.start).let { t -> if (t > -1e-3 && t < word.duration - 1e-3) canvas.drawBitmap(one.value.draw(t.coerceAtLeast(0.0)), 0f, 0f, null) }
+                        for ((word, one) in cards) (from + local - word.start).let { t -> if (t > -1e-3 && t < word.duration - 1e-3) canvas.written(one.value.draw(t.coerceAtLeast(0.0)), word, t.coerceAtLeast(0.0)) }
                         return sheet
                     }
-                }, "")
+                }, words[0].blend)
             }
             return BlendEffect(object : BitmapOverlay() {
                 private var first = C.TIME_UNSET
@@ -147,6 +144,15 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                     return card.draw((presentationTimeUs - first).coerceAtLeast(0) / 1e6)
                 }
             }, "")
+        }
+        /** Text overlay ke upar (`TextRich.onTop`) ya neeche; us taraf kuchh na ho to null. */
+        fun written(top: Boolean): List<BlendEffect> {
+            val lines = s.lines.filter { org.droidhubworld.timeline.model.TextRich.onTop(it.look) == top }
+            val words = spec.words.filter { org.droidhubworld.timeline.model.TextRich.onTop(it.line.look) == top && it.start < from + s.duration && it.start + it.duration > from }
+            // ek jaise blend wale lagataar text ek hi parat me; clip ke apne text sabse pehle, seedhe upar
+            val groups = ArrayList<MutableList<SpecWord>>(); if (lines.isNotEmpty()) groups += mutableListOf<SpecWord>()
+            for (w in words) if (groups.isNotEmpty() && w.blend.isEmpty() && groups.last().all { it.blend.isEmpty() }) groups.last() += w else groups += mutableListOf(w)
+            return groups.mapIndexed { k, group -> writtenLayer(if (k == 0) lines else emptyList(), group) }
         }
         // crop: poora frame bada karke chuna hissa (preview jaisa ganit)
         val crop = object : MatrixTransformation {
@@ -201,6 +207,10 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         }
         // Curves / Wheels kaale ko bhi utha sakte hain: rang pehle, taaki khali kinare aur kata hissa kaala hi rahe
         val graded = if (s.grade.isEmpty()) emptyList() else listOfNotNull(tint(s), gradeLut(s.grade))
+        // collage ka khaana / chhoti clip: animation usi ke andar, poore frame par nahi (preview jaisa)
+        val shape by lazy { if (s.crop == null && s.place.isEmpty() && s.zoom >= 1) null else sourceShape(c) }
+        val still = org.droidhubworld.timeline.model.Clip(rotate = s.rotate, zoom = s.zoom, panX = s.panX, panY = s.panY, crop = s.crop, place = s.place); val stops = Keys.parse(s.keys)
+        fun room(local: Double) = org.droidhubworld.timeline.model.Framing.box(still, shape, w.toFloat(), h.toFloat(), Keys.value(stops, local))
         val video = listOf(
             *listOfNotNull(if (c.isImage) null else org.droidhubworld.timeline.model.MotionBlur.of(s.adjust)?.let(::MotionBlurEffect)).toTypedArray(),
             *listOfNotNull(ChromaKey.parse(s.chroma)?.let(::ChromaEffect)).toTypedArray(),   // asli rang par, sabse pehle
@@ -217,22 +227,29 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             *(if (s.animIn in Reveal.IDS || s.animOut in Reveal.IDS) arrayOf(ShapeEffect({ now, _, _ -> revealBitmap(now) }, { t -> Reveal.at(s.animIn, s.animOut, t, s.duration, s.animSeconds) }, back?.let { b -> { backdrop(b, w, h, s, c) } })) else emptyArray()),
             *listOfNotNull(
                 // LUT aur effects se pehle, taaki dono taraf ke ruke frame par bhi wahi lage
-                before?.let { transitionOverlay(w, h, s, it.first, it.second) }?.let { BlendEffect(it, "") },
+                before?.takeIf { JoinPro.of(s.transition)?.plain == false }?.let { (prev, clip) ->
+                    val length = Transitions.seconds(s.transition, s.transitionSeconds, minOf(s.duration, prev.duration), s.transitionAt); val (done, rest) = Transitions.sides(s.transitionAt, length)
+                    if (rest > 0) VeilEffect(s.transition, s.ease, false, { t -> (done + t) / length }) { still(w, h, prev, clip, end = true) } else null
+                },
+                before?.takeIf { JoinPro.of(s.transition)?.plain != false }?.let { transitionOverlay(w, h, s, it.first, it.second) }?.let { BlendEffect(it, "") },
                 after?.let { (next, clip) ->
                     val length = Transitions.seconds(next.transition, next.transitionSeconds, minOf(next.duration, s.duration), next.transitionAt)
                     val lead = Transitions.sides(next.transitionAt, length).first
-                    if (lead > 0) JoinEffect(next.transition, next.ease, s.duration, length, lead) { still(w, h, next, clip, end = false) } else null
+                    if (lead > 0 && JoinPro.of(next.transition)?.plain == false) VeilEffect(next.transition, next.ease, true, { t -> (lead - (s.duration - t)) / length }) { still(w, h, next, clip, end = false) }
+                    else if (lead > 0) JoinEffect(next.transition, next.ease, s.duration, length, lead) { still(w, h, next, clip, end = false) } else null
                 },
             ).toTypedArray(),
-            *listOfNotNull(joinFx(s, before?.first, after?.first)).toTypedArray(),   // dhundhla transition, dono taraf
+            *joinFx(s, before?.first, after?.first).toTypedArray(),   // dhundhla transition, dono taraf
             *listOfNotNull(Hsl.lut(s.adjust)?.let(::cube), if (s.lut.isEmpty()) null else cubeLut(s.lut), detail(s.adjust)).toTypedArray(),
-            *listOfNotNull(PixelEffect.of(s.motion, s.strength)).toTypedArray(),   // pixel effect (blur, fisheye, VHS...)
-            *(if (s.animIn in ShaderAnim.IDS || s.animOut in ShaderAnim.IDS) arrayOf(PixelEffect(2, back?.let { b -> { backdrop(b, w, h, s, c) } }) { _, local -> ShaderAnim.at(s.animIn, s.animOut, local, s.duration, s.animSeconds) }) else emptyArray()),
+            *listOfNotNull(PixelEffect.of(s.motion, s.strength, s.duration, ::room)).toTypedArray(),   // pixel effect (blur, fisheye, VHS...)
+// aane aur jaane ki animation alag shader ki ho sakti hai: har shader ka apna kadam
+            *listOf(s.animIn, s.animOut).filter { it in ShaderAnim.IDS }.map { fxGroup(ShaderAnim.kind(it)) }.distinct().map { group ->
+                PixelEffect(group, back?.let { b -> { backdrop(b, w, h, s, c) } }) { _, local -> ShaderAnim.at(s.animIn, s.animOut, local, s.duration, s.animSeconds)?.takeIf { fxGroup(it.kind) == group }?.within(room(local)) } }.toTypedArray(),
             *PixelEffect.track(spec.fx, all = false, from, s.duration).toTypedArray(),   // Effects ki patti: sirf main video
-            *listOfNotNull(written(top = false)).toTypedArray(),
+            *written(top = false).toTypedArray(),
             // overlay tasveer video ke effects ke baad, text unke bhi upar
             *pictureEffects(spec, from, s.duration, sheets).toTypedArray(),
-            *listOfNotNull(written(top = true)).toTypedArray(),
+            *written(top = true).toTypedArray(),
             *PixelEffect.track(spec.fx, all = true, from, s.duration).toTypedArray(),   // ... sab layer par
             *listOfNotNull(captionOverlay(spec, from, s.duration)?.let { BlendEffect(it, "") }).toTypedArray(),
         )
@@ -305,17 +322,21 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         return object : BitmapOverlay() {
             private var first = C.TIME_UNSET
-            private val baker = AnimBaker()
+            private val baker = AnimBaker(); private val pixels = AnimBaker()   // khulne wali animation; overlay ka apna pixel effect
+            private val blurs = HashMap<Int, AnimBaker>(); private val toners = HashMap<Int, Toner>()   // overlay video ka Motion blur; Graphs / pahiye
+            private val people = HashMap<Int, AnimBaker>()   // body effect: har overlay ka apna mask
+            private var plain: Bitmap? = null
             private var scratch: Bitmap? = null
             override fun getBitmap(presentationTimeUs: Long): Bitmap {
                 if (first == C.TIME_UNSET) first = presentationTimeUs
                 val t = from + (presentationTimeUs - first).coerceAtLeast(0) / 1e6
                 canvasBitmap.eraseColor(Color.TRANSPARENT)
-                for ((o, still, video) in here) {
+                for ((at, one) in here.withIndex()) {
+                    val (o, still, video) = one
                     if (t < o.start - 1e-3 || t >= o.start + o.duration - 1e-3) continue
-                    val raw = still ?: video?.at(sourceSecond(o, t))?.let { frame -> ChromaKey.parse(o.chroma)?.let { keyed(frame, it) } ?: if (Cutout.on(o.chroma)) cut(frame, Cutout.source(o.image, o.chroma), sourceSecond(o, t)) else frame } ?: continue
-                    // sticker ki sheet par mask nahi
-                    val picture = MaskKeys.at(o.mask, t - o.start)?.takeIf { !Stickers.isSticker(o.image) }?.let { shaped(raw, it) } ?: raw
+                    val raw = still ?: video?.at(sourceSecond(o, t))?.let { sharp -> org.droidhubworld.timeline.model.MotionBlur.of(o.adjust)?.let { b -> blurs.getOrPut(at) { AnimBaker() }.smear(sharp, b, video.at, presentationTimeUs) } ?: sharp }?.let { frame -> ChromaKey.parse(o.chroma)?.let { keyed(frame, it) } ?: if (Cutout.on(o.chroma)) cut(frame, Cutout.source(o.image, o.chroma), sourceSecond(o, t)) else frame } ?: continue
+                    // sticker ki sheet: har khaane par wahi mask
+                    val picture = MaskKeys.at(o.mask, t - o.start)?.let { shaped(raw, it, if (Stickers.isSticker(o.image)) Stickers.COLUMNS else 1) } ?: raw
                     // crop + Effects (preview wala hi ganit)
                     val window = Overlay(o.image, o.start, o.duration, zoom = o.zoom, panX = o.panX, panY = o.panY, motion = o.motion, crop = o.crop, strength = o.strength).window(t)
                     val cut = o.crop ?: CropRect()
@@ -335,6 +356,23 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                     paint.colorFilter = Fx.color(Filters.look(o.filter, o.adjust), o.motion, t - o.start, o.strength)?.let { m ->
                         ColorMatrixColorFilter(floatArrayOf(m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
                     }
+                    var art = picture; var area = Rect(x, y, x + cw, y + ch)
+                    if (o.grade.isNotEmpty()) {   // rang ke matrix ke baad, effect aur mask ke kinaron se pehle
+                        art = toners.getOrPut(at) { Toner(o.grade) }.tone(art, area, paint, if (still != null && !sticker && o.motion.isEmpty()) picture to Rect(area) else null)
+                        area = Rect(0, 0, art.width, art.height); paint.colorFilter = null
+                    }
+                    val body = org.droidhubworld.timeline.model.Effects.body(o.motion)
+                    val lit = org.droidhubworld.timeline.model.FxPass.on(o.motion, t - o.start, o.duration, o.strength, clear = true)
+                    if ((lit != null || body > 0 && !sticker && !Drawing.isDrawing(o.image)) && width >= 2 && height >= 2) {   // dikhne wala hissa apne naap par, shader se (body = insaan ke mask wala)
+                        val bw = width.roundToInt().coerceAtMost(2 * w); val bh = height.roundToInt().coerceAtMost(2 * h)
+                        val flat = plain?.takeIf { it.width == bw && it.height == bh } ?: Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { plain?.recycle(); plain = it }
+                        flat.eraseColor(Color.TRANSPARENT); val faded = paint.alpha; paint.alpha = 255
+                        Canvas(flat).drawBitmap(picture, area, RectF(0f, 0f, bw.toFloat(), bh.toFloat()), paint); paint.alpha = faded
+                        if (lit != null) { art = pixels.bake(flat, lit); area = Rect(0, 0, bw, bh); paint.colorFilter = null }
+                        else { val source = Cutout.source(o.image, if (Cutout.on(o.chroma)) Cutout.base(o.chroma) else Cutout.MODE)
+                        people.getOrPut(at) { AnimBaker() }.body(flat, body, (t - o.start).coerceAtLeast(0.0).toFloat(), o.strength.toFloat(), source, Cutout.file(source, if (video == null) 0.0 else sourceSecond(o, t)), window)
+                            ?.let { art = it; area = Rect(0, 0, bw, bh); paint.colorFilter = null } }
+                    }
                     canvas.save()
                     val set = Place.parse(o.place)
                     val cx = (left + width / 2).toFloat(); val cy = (top + height / 2).toFloat()
@@ -345,7 +383,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                     val order = if (steps.isEmpty()) null else maps.getOrPut(o.image) { loadPicture(File(Drawing.map(o.image))) }
                     if (order != null) {   // haath se bani: jis kram me bani usi me (preview ka `orderMask`)
                         val whole = canvas.saveLayerAlpha(box, paint.alpha); paint.alpha = 255
-                        canvas.drawBitmap(picture, Rect(x, y, x + cw, y + ch), box, paint)
+                        canvas.drawBitmap(art, area, box, paint)
                         val inside = Drawing.isInside(o.image)
                         for (step in steps) canvas.drawBitmap(order, null, box, Paint(Paint.FILTER_BITMAP_FLAG).apply {
                             colorFilter = ColorMatrixColorFilter(floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, if (inside) -step.slope else step.slope, 0f, 0f, 0f, (if (inside) 1 - step.base else step.base) * 255))
@@ -359,19 +397,19 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                         val bw = width.roundToInt().coerceAtMost(2 * w); val bh = height.roundToInt().coerceAtMost(2 * h)
                         val small = scratch?.takeIf { it.width == bw && it.height == bh } ?: Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { scratch?.recycle(); scratch = it }
                         small.eraseColor(Color.TRANSPARENT); val faded = paint.alpha; paint.alpha = 255
-                        Canvas(small).drawBitmap(picture, Rect(x, y, x + cw, y + ch), RectF(0f, 0f, bw.toFloat(), bh.toFloat()), paint)
+                        Canvas(small).drawBitmap(art, area, RectF(0f, 0f, bw.toFloat(), bh.toFloat()), paint)
                         canvas.drawBitmap(baker.bake(small, shader), null, box, Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = faded }); canvas.restore()
                         continue
                     }
                     val open = Reveal.at(o.animIn, o.animOut, t - o.start, o.duration, o.animSeconds)
                     val layer = if (open.isEmpty()) -1 else canvas.saveLayer(box, null)
-                    canvas.drawBitmap(picture, Rect(x, y, x + cw, y + ch), box, paint)
+                    canvas.drawBitmap(art, area, box, paint)
                     if (layer >= 0) { revealBitmap(open).let { m -> canvas.drawBitmap(m, null, box, Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }); m.recycle() }; canvas.restoreToCount(layer) }
                     canvas.restore()
                 }
                 return canvasBitmap
             }
-            override fun release() { super.release(); here.forEach { it.video?.close() }; baker.release(); scratch?.recycle(); scratch = null }
+            override fun release() { super.release(); here.forEach { it.video?.close() }; baker.release(); pixels.release(); people.values.forEach { it.release() }; blurs.values.forEach { it.release() }; toners.values.forEach { it.release() }; plain?.recycle(); plain = null; scratch?.recycle(); scratch = null }
         }
     }
 
@@ -392,15 +430,19 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         Bitmap.createBitmap(IntArray(a.size) { (a[it] shl 24) or 0xFFFFFF }, Reveal.SIDE, Reveal.SIDE, Bitmap.Config.ARGB_8888) }
 
     /** `Transitions.BLUR`: aati clip ke shuru aur jaati clip ke ant me poori tasveer par asar; koi na ho to null. */
-    private fun joinFx(s: SpecScene, before: SpecScene?, after: SpecScene?): PixelEffect? {
-        class Side(val id: String, val ease: String, val length: Double, val lead: Double)
-        fun side(next: SpecScene, other: SpecScene) = Transitions.seconds(next.transition, next.transitionSeconds, minOf(next.duration, other.duration), next.transitionAt).let { Side(next.transition, next.ease, it, Transitions.sides(next.transitionAt, it).first) }.takeIf { it.id in Transitions.BLUR && it.length > 0 }
-        val opening = before?.let { side(s, it) }; val closing = after?.let { side(it, s) }
-        if (opening == null && closing == null) return null
-        return PixelEffect(1) { _, t ->
-            if (opening != null && t < opening.length - opening.lead) Transitions.fx(opening.id, ((opening.lead + t) / opening.length).toFloat(), opening.ease)
-            else if (closing != null && t > s.duration - closing.lead) Transitions.fx(closing.id, ((closing.lead - (s.duration - t)) / closing.length).toFloat(), closing.ease) else null
+    private fun joinFx(s: SpecScene, before: SpecScene?, after: SpecScene?): List<PixelEffect> {
+        /** `next` ka transition; `at` = is clip ka second -> kitna guzra. */
+        fun side(next: SpecScene, other: SpecScene, opening: Boolean): PixelEffect? {
+            val length = Transitions.seconds(next.transition, next.transitionSeconds, minOf(next.duration, other.duration), next.transitionAt); val lead = Transitions.sides(next.transitionAt, length).first
+            val still = Transitions.fx(next.transition, 0f) ?: Transitions.fx(next.transition, .5f) ?: return null   // is transition me kuchh nahi
+            if (length <= 0 || (if (opening) length - lead else lead) <= 0) return null
+            val rest = org.droidhubworld.timeline.model.FxPass(still.kind, 0f, if (next.transition.startsWith("j_")) 0f else still.mix, still.more)
+            return PixelEffect(org.droidhubworld.timeline.preview.fxGroup(still.kind)) { _, t ->
+                val p = if (opening) (lead + t) / length else (lead - (s.duration - t)) / length
+                (if (if (opening) t < length - lead else t > s.duration - lead) Transitions.fx(next.transition, p.toFloat(), next.ease) else null) ?: rest.takeIf { next.transition.startsWith("j_") }
+            }
         }
+        return listOfNotNull(before?.let { side(s, it, true) }, after?.let { side(it, s, false) })
     }
 
     /** Canvas ka background akela (clip ke bina): khulne wali animation me jahan clip abhi nahi. Dhundhla ho to clip ka hi pehla frame dhundhla, preview jaisa. */
@@ -422,13 +464,34 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
         return now
     }
 
+    /** Apni patti wale text ki tasveer, uske mask aur keyframe ke saath (preview ka `WordPose`). */
+    private fun Canvas.written(card: Bitmap, word: SpecWord, at: Double) {
+        if (word.keys.isEmpty() && word.mask.isEmpty()) return drawBitmap(card, 0f, 0f, null)
+        val w = card.width.toFloat(); val h = card.height.toFloat(); val k = Keys.value(Keys.parse(word.keys), at)
+        val x = (word.pivot.first * w).toFloat(); val y = (word.pivot.second * h).toFloat()
+        val all = save()
+        translate((k.x * w).toFloat(), (k.y * h).toFloat()); rotate(k.turn.toFloat(), x, y); scale(k.scale.toFloat(), k.scale.toFloat(), x, y)
+        val mask = org.droidhubworld.timeline.model.MaskKeys.at(word.mask, at) ?: Mask.parse(word.mask)
+        if (mask == null) drawBitmap(card, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = (k.alpha.coerceIn(0.0, 1.0) * 255).roundToInt() })
+        else {
+            saveLayerAlpha(null, (k.alpha.coerceIn(0.0, 1.0) * 255).roundToInt()); drawBitmap(card, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+            val (sw, sh) = shapeSize(card.width, card.height); if (shapes.size > 24) { shapes.values.forEach { it.recycle() }; shapes.clear() }
+            val shape = shapes.getOrPut("${mask.write()}:$sw:$sh") { shapeBitmap(mask, sw, sh) }
+            saveLayer(null, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }); if (mask.reverse) drawColor(Color.WHITE)
+            val box = RectF(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+            drawBitmap(shape, null, box, Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) })
+        }
+        restoreToCount(all)
+    }
+
     /** Mask ke aakar ke bahar paardarshi. */
-    private fun shaped(frame: Bitmap, mask: Mask): Bitmap {
-        val (w, h) = shapeSize(frame.width, frame.height)
+    private fun shaped(frame: Bitmap, mask: Mask, tiles: Int = 1): Bitmap {
+        val (w, h) = shapeSize(frame.width / tiles, frame.height / tiles)
         if (shapes.size > 24) { shapes.values.forEach { it.recycle() }; shapes.clear() }   // keyframe wale mask me har frame ka alag aakar
         val shape = shapes.getOrPut("${mask.write()}:$w:$h") { shapeBitmap(mask, w, h) }
         val out = frame.copy(Bitmap.Config.ARGB_8888, true).apply { setHasAlpha(true) }
-        Canvas(out).drawBitmap(shape, null, Rect(0, 0, out.width, out.height), Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }; val a = out.width / tiles; val b = out.height / tiles
+        for (i in 0 until tiles * tiles) { val x = i % tiles * a; val y = i / tiles * b; Canvas(out).apply { clipRect(x, y, x + a, y + b); drawBitmap(shape, null, Rect(x, y, x + a, y + b), paint) } }
         return out
     }
 
@@ -485,6 +548,15 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             }
         }
     }
+
+    /** Source ki dikhne wali chaudai / unchai (ghumav lagakar); na pata chale to null. */
+    private fun sourceShape(c: SceneClip): Float? = runCatching {
+        if (c.isImage) loadPicture(c.file, 200)?.let { b -> (b.width.toFloat() / b.height).also { b.recycle() } }
+        else MediaMetadataRetriever().run { try { setDataSource(c.file.path)
+            fun n(k: Int) = extractMetadata(k)?.toIntOrNull() ?: 0
+            val a = n(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH); val b = n(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+            if (a <= 0 || b <= 0) null else if (n(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 != 0) b / a.toFloat() else a / b.toFloat() } finally { release() } }
+    }.getOrNull()
 
     private fun transitionOverlay(w: Int, h: Int, s: SpecScene, prev: SpecScene, clip: SceneClip): BitmapOverlay? {
         val length = Transitions.seconds(s.transition, s.transitionSeconds, minOf(s.duration, prev.duration), s.transitionAt)

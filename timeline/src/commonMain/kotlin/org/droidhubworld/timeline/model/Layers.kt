@@ -9,7 +9,7 @@ object Layers {
     fun canLift(t: Timeline, i: Int) = i in t.clips.indices && t.clips.size > 1
 
     /** Overlay par ye cheezein nahi lagti: clip ko overlay banane par chhoot jati hain. */
-    fun loses(c: Clip) = c.grade.isNotEmpty() || c.lut.isNotEmpty() || c.motion in Effects.BODY
+    fun loses(c: Clip) = c.lut.isNotEmpty()
 
     /**
      * Main clip `i` -> overlay: wahi samay, wahi dikhne ki jagah, naap, ghumav, keyframe, mask, rang, speed aur aawaz. Main track us jagah se jud jata hai.
@@ -32,10 +32,10 @@ object Layers {
         // keyframe frame ke beech se bada-chhota karta hai, overlay apne beech se: farak khiskav me jodo
         val keys = Keys.write(Keys.parse(c.keys).map { k -> val (kx, ky) = spot(k).point(u, v); k.copy(x = kx / w - x, y = ky / h - y) })
         val o = Overlay(c.source, start, duration, x, y, (base.w * cut.w / w).toDouble().coerceIn(0.08, 2.0), opacity = c.opacity, filter = c.filter, adjust = c.adjust,
-            animIn = c.animIn, animOut = c.animOut, motion = if (c.motion == "none" || c.motion in Effects.BODY) "" else c.motion, from = c.start, total = total, speed = c.speed, volume = c.volume,
+            animIn = c.animIn, animOut = c.animOut, motion = if (c.motion == "none") "" else c.motion, from = c.start, total = total, speed = c.speed, volume = c.volume,
             original = c.original, effects = c.effects, crop = part, chroma = c.chroma, fadeIn = c.fadeIn, fadeOut = c.fadeOut, curve = c.curve, mask = c.mask, keys = keys, preMute = c.preMute,
             place = Place(turn = Place.wrap(base.turn.toDouble()), flipX = base.flipX, flipY = base.flipY).write(), off = c.off, strength = c.strength, preset = c.preset, rest = c.rest,
-            sound = c.sound, animSeconds = c.animSeconds, remade = c.remade, under = c.under)
+            sound = c.sound, animSeconds = c.animSeconds, remade = c.remade, under = c.under, grade = c.grade)
         val under = TimelineModel.sceneAt(rest, start)
         val titled = if (c.texts.isEmpty()) rest else TimelineModel.update(rest, under, rest.clips[under].let { it.copy(texts = it.texts + c.texts) })
         val lanes = TimelineModel.overlayLanes(titled.overlays)
@@ -74,7 +74,7 @@ object Layers {
         val c = Clip(o.source, if (o.isVideo) o.from else 0.0, o.speed, o.motion.ifEmpty { "none" }, o.duration, volume = o.volume, filter = o.filter, opacity = o.opacity, zoom = zoom, adjust = o.adjust,
             animIn = o.animIn, animOut = o.animOut, original = o.original, effects = o.effects, crop = o.crop, chroma = o.chroma, fadeIn = o.fadeIn, fadeOut = o.fadeOut, curve = o.curve,
             mask = o.mask, preMute = o.preMute, place = Place(o.x - .5, o.y - .5, p.turn, p.flipX, p.flipY).write(), off = o.off, strength = o.strength, preset = o.preset, rest = o.rest, sound = o.sound,
-            animSeconds = o.animSeconds, remade = o.remade, under = o.under)
+            animSeconds = o.animSeconds, remade = o.remade, grade = o.grade, under = o.under)
         val keys = Keys.write(Keys.parse(o.keys).map { k ->
             val (cx, cy) = Framing.spot(c, shape, w, h, k.copy(x = 0.0, y = 0.0)).point(u, v); k.copy(x = o.x + k.x - cx / w, y = o.y + k.y - cy / h) })
         val cuts = TimelineModel.starts(t) + t.totalSeconds
@@ -95,13 +95,15 @@ object Layers {
 
     enum class Way { FRONT, FORWARD, BACKWARD, BACK }
 
-    /** Overlay `i` ko apne samay ki doosri layer ke aage / peeche; samay kisi ka nahi badalta. Pehle se wahin ho to `t` jaisa ka taisa. */
+    /** Saari layer (chhupi hui bhi), chahe is pal dikhein ya nahi; sabse aage wali pehle. "Arrange layers" isi kram me dikhata hai. */
+    fun all(t: Timeline): List<Int> { val lanes = TimelineModel.overlayLanes(t.overlays); return t.overlays.indices.sortedWith(compareByDescending<Int> { lanes[it] }.thenByDescending { t.overlays[it].start }) }
+
+    /** Overlay `i` ko `all` ke kram me aage / peeche; samay kisi ka nahi badalta. Pehle se wahin ho to `t` jaisa ka taisa. */
     fun arrange(t: Timeline, i: Int, way: Way): Timeline {
-        val o = t.overlays.getOrNull(i) ?: return t
+        if (i !in t.overlays.indices) return t
         val lanes = TimelineModel.overlayLanes(t.overlays); val mine = lanes[i]
-        val others = t.overlays.indices.filter { it != i && clash(t.overlays[it], o) }.map { lanes[it] }.distinct().sorted()
-        val up = others.filter { it > mine }; val down = others.filter { it < mine }
-        // `between` = kis patti ke theek neeche (wo aur uske upar wali sab ek upar khiskein)
+        val others = lanes.filterIndexed { k, _ -> k != i }.distinct().sorted(); val up = others.filter { it > mine }; val down = others.filter { it < mine }
+        // `slot` = nayi patti; wo aur uske upar wali sab ek upar khiskein
         val slot = when (way) {
             Way.FRONT -> (up.lastOrNull() ?: return t) + 1
             Way.FORWARD -> (up.firstOrNull() ?: return t) + 1

@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile.track
 
+import org.droidhubworld.timeline.ui.desktop.MediaLength
 import androidx.compose.runtime.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -26,7 +27,7 @@ internal class TrackCalls(
     val zoom: (Float) -> Unit, val seek: (Double) -> Unit, val select: (Int) -> Unit, val commit: (Timeline) -> Unit, val moved: (Int) -> Unit,
     val text: (Int) -> Unit, val sound: () -> Unit, val transition: (Int) -> Unit, val add: () -> Unit, val overlay: () -> Unit, val pickOverlay: (Int) -> Unit,
     val caption: (Int) -> Unit, val voice: (Int) -> Unit, val moveVoice: (Int, Double) -> Unit, val trimVoice: (Int, Voice) -> Unit,
-    val fx: (Int) -> Unit = {},
+    /** (kaunsa, dabaya?): dabakar khinchne par false. */ val fx: (Int, Boolean) -> Unit = { _, _ -> },
     /** Apni patti wala text. */
     val word: (Int) -> Unit = {},
 )
@@ -37,7 +38,7 @@ internal fun rememberCalls(fresh: TrackCalls): TrackCalls {
     val now by rememberUpdatedState(fresh)
     return remember {
         TrackCalls({ now.zoom(it) }, { now.seek(it) }, { now.select(it) }, { now.commit(it) }, { now.moved(it) }, { now.text(it) }, { now.sound() }, { now.transition(it) }, { now.add() }, { now.overlay() },
-            { now.pickOverlay(it) }, { now.caption(it) }, { now.voice(it) }, { i, at -> now.moveVoice(i, at) }, { i, v -> now.trimVoice(i, v) }, { now.fx(it) }, { now.word(it) })
+            { now.pickOverlay(it) }, { now.caption(it) }, { now.voice(it) }, { i, at -> now.moveVoice(i, at) }, { i, v -> now.trimVoice(i, v) }, { i, tap -> now.fx(i, tap) }, { now.word(it) })
     }
 }
 
@@ -61,6 +62,9 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
     var voiceMove by mutableStateOf<Pair<Int, Float>?>(null)   // khisakti voiceover: (kaun, kitne px)
     var voiceEdge by mutableStateOf<VoiceEdge?>(null)
     var wordPick by mutableStateOf(-1)   // chuna text
+    /** Chune text ki patti (samooh me sabse pehla). */
+    fun wordLead(t: Timeline) = if (wordPick !in t.words.indices) -1 else Words.mates(t, wordPick).first()
+    var down = false   // text mode: pattiyan upar se neeche ginti hain
     var wordDrag by mutableStateOf<OverlayDrag?>(null)
     var fxPick by mutableStateOf(-1)   // chuna effect
     var fxDrag by mutableStateOf<OverlayDrag?>(null)   // khinchta effect: (kaunsa, MOVE / LEFT / RIGHT, px)
@@ -72,20 +76,28 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
     // trim ka kinara beat dot ke paas ho to wahin tikta hai (aur phone hilta hai)
     fun beatNear(at: Double) = PhoneFeel.stops(host, timeline).minByOrNull { abs(it - at) }?.takeIf { abs(it - at) * zoom <= 8 }
 
+    /** Main clips ke jod (aur ant). Hilta kinara inke paas ho to beat aur doosri pattiyon se pehle yahin tike: warna 0.1 second ki khali jagah reh jati thi. */
+    private fun joint(r: Timeline, at: Double) = (TimelineModel.starts(r) + r.totalSeconds).takeIf { PhoneFeel.snap }?.minByOrNull { abs(it - at) }?.takeIf { abs(it - at) * zoom <= 8 }
+    /** Jod, warna beat / nishaan ya `points` me jo sabse paas. */
+    private fun stick(r: Timeline, at: Double, points: List<Double>) = joint(r, at) ?: listOfNotNull(beatNear(at), points.takeIf { PhoneFeel.snap }?.minByOrNull { abs(it - at) }?.takeIf { abs(it - at) * zoom <= 8 }).minByOrNull { abs(it - at) }
+
+    /** Video file kitni lambi; 0 = photo, rang wali clip, ya abhi pata nahi. */
+    private fun fileLength(t: Timeline, source: String) = if (Cutout.isPhoto(source)) 0.0 else MediaLength.of(host.resolve(t, source))
+
     fun trimmed(r: Timeline, i: Int, t: Pair<Boolean, Float>): Timeline {
         var sec = (t.second / density / zoom).toDouble()
         val c = r.clips.getOrNull(i) ?: return r
         val end = TimelineModel.starts(r)[i] + c.duration   // baayan kinara khincho to bhi yahi seema khisakti hai
         beatNear(if (t.first) end - sec else end + sec)?.let { sec = if (t.first) end - it else it - end }
-        return if (t.first) TimelineModel.trimStart(r, i, sec) else TimelineModel.setDuration(r, i, c.duration + sec)
+        return if (t.first) TimelineModel.trimStart(r, i, sec) else TimelineModel.setDuration(r, i, c.duration + sec, fileLength(r, c.source))
     }
 
     fun voiceTrim(shown: Timeline, i: Int, left: Boolean, px: Float): Voice? {
         var by = px / density / zoom.toDouble()
         val v = shown.voices.getOrNull(i) ?: return null
         val at = (if (left) v.start else v.start + v.duration) + by
-        beatNear(at)?.let { by += it - at }
-        return if (left) Voices.trimStart(shown, i, by) else Voices.trimEnd(shown, i, by)
+        stick(shown, at, emptyList())?.let { by += it - at }
+        return if (left) Voices.trimStart(shown, i, by) else Voices.trimEnd(shown, i, by, MediaLength.of(host.resolve(shown, v.source)))
     }
 
     /** Ungli chalte waqt ka nateeja (wahi jo chhodne par banega) aur hari lakeer ka samay. */
@@ -97,27 +109,30 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
         val points = listOf(0.0, clock(), r.totalSeconds) + TimelineModel.starts(r) +
             r.overlays.filterIndexed { k, _ -> k != d.index }.flatMap { listOf(it.start, it.start + it.duration) }
         fun near(t: Double) = points.takeIf { PhoneFeel.snap }?.minByOrNull { abs(it - t) }?.takeIf { abs(it - t) * zoom <= 8 }
+        fun edgeAt(t: Double) = stick(r, t, points)
         val end = o.start + o.duration
         val edge: Double   // jo kinara hil raha hai
         val next = when (d.mode) {
             MOVE -> {
                 val free = o.start + sec
-                val head = near(free)
-                val tail = if (head == null) near(free + o.duration) else null
-                val start = (head ?: tail?.let { it - o.duration } ?: free).coerceIn(0.0, reach(r) - TimelineModel.MIN)
+                // jod par jo sira pahunche wahi; koi na pahunche to pehle jaisa
+                val ends = joint(r, free + o.duration); val head = if (joint(r, free) == null && ends != null) null else near(free)
+                val tail = if (head == null) ends ?: near(free + o.duration) else null
+                val start = (head ?: tail?.let { it - o.duration } ?: free).coerceIn(0.0, reach(r) - TimelineModel.OVER_MIN)
                 edge = if (tail != null || head == null && d.px > 0) start + o.duration else start
                 val up = ((d.py / density - (scrolled - d.scroll)) / ROW).roundToInt()
                 o.copy(start = start, lane = (own[d.index] - up).coerceIn(0, (own.maxOrNull() ?: 0) + 1))
             }
             LEFT -> {
                 val first = if (o.isVideo) maxOf(0.0, o.start - o.from / o.speed) else 0.0   // file ke shuru se pehle nahi
-                val start = (beatNear(o.start + sec) ?: near(o.start + sec) ?: (o.start + sec)).coerceIn(first, maxOf(first, end - TimelineModel.MIN)); edge = start
+                val start = (edgeAt(o.start + sec) ?: (o.start + sec)).coerceIn(first, maxOf(first, end - TimelineModel.OVER_MIN)); edge = start
                 o.copy(start = start, duration = end - start, lane = own[d.index], from = if (o.isVideo) maxOf(0.0, o.from + (start - o.start) * o.speed) else o.from,
                     keys = Keys.shift(o.keys, start - o.start), mask = MaskKeys.shift(o.mask, start - o.start), sound = SoundTune.shift(o.sound, start - o.start))
             }
             else -> {
-                val last = if (o.isVideo && o.total > 0) o.start + (o.total - o.from) / o.speed else Double.MAX_VALUE
-                val stop = maxOf(o.start + TimelineModel.MIN, minOf(last, reach(r), beatNear(end + sec) ?: near(end + sec) ?: (end + sec))); edge = stop
+                val whole = if (!o.isVideo) 0.0 else if (o.total > 0) o.total else fileLength(r, o.source)
+                val last = if (whole > 0) o.start + (whole - o.from) / o.speed else Double.MAX_VALUE
+                val stop = maxOf(o.start + TimelineModel.OVER_MIN, minOf(last, reach(r), edgeAt(end + sec) ?: (end + sec))); edge = stop
                 o.copy(duration = stop - o.start, lane = own[d.index])
             }
         }
@@ -131,11 +146,11 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
         val d = wordDrag ?: return r to null
         val w = r.words.getOrNull(d.index) ?: return r to null
         val sec = (d.px / density / zoom).toDouble()
-        val points = listOf(0.0, clock(), r.totalSeconds) + TimelineModel.starts(r) + r.words.filterIndexed { k, _ -> k != d.index }.flatMap { listOf(it.start, it.end) }
-        fun near(t: Double) = beatNear(t) ?: points.takeIf { PhoneFeel.snap }?.minByOrNull { abs(it - t) }?.takeIf { abs(it - t) * zoom <= 8 }
+        val points = listOf(0.0, clock(), r.totalSeconds) + TimelineModel.starts(r) + Words.mates(r, d.index).toSet().let { m -> r.words.filterIndexed { k, _ -> k !in m } }.flatMap { listOf(it.start, it.end) }
+        fun near(t: Double) = stick(r, t, points)
         if (d.mode == MOVE) {
             val head = near(w.start + sec); val tail = if (head == null) near(w.end + sec) else null
-            val up = -((d.py / density - (scrolled - d.scroll)) / AUDIO_STEP).roundToInt()
+            val up = -((d.py / density - (scrolled - d.scroll)) / AUDIO_STEP).roundToInt() * if (down) -1 else 1
             val next = Words.move(r, d.index, (head ?: tail?.minus(w.duration) ?: (w.start + sec)).coerceAtMost(reach(r) - TimelineModel.MIN), up); val at = next.words[d.index]
             return next to if (tail != null || head == null && d.px > 0) at.end else at.start
         }
@@ -151,7 +166,7 @@ internal class TrackDesk(val host: TimelineHost, val density: Float, first: Time
         val f = r.fx.getOrNull(d.index) ?: return r to null
         val sec = (d.px / density / zoom).toDouble(); val end = f.start + f.duration
         val points = listOf(0.0, clock(), r.totalSeconds) + TimelineModel.starts(r)
-        fun near(t: Double) = beatNear(t) ?: points.takeIf { PhoneFeel.snap }?.minByOrNull { abs(it - t) }?.takeIf { abs(it - t) * zoom <= 8 }
+        fun near(t: Double) = stick(r, t, points)
         if (d.mode == MOVE) {
             val head = near(f.start + sec); val tail = if (head == null) near(end + sec) else null
             val next = FxTrack.move(r, d.index, head ?: tail?.minus(f.duration) ?: (f.start + sec)); val at = next.fx[d.index]

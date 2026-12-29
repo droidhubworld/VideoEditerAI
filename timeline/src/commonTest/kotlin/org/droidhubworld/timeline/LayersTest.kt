@@ -47,6 +47,6 @@ class LayersTest {
         assertEquals(listOf(2, 1, 0), Layers.shown(t, 1.0))
         assertEquals(listOf(0, 2, 1), order(Way.FRONT, 0)); assertEquals(listOf(2, 0, 1), order(Way.FORWARD, 0))
         assertEquals(listOf(1, 0, 2), order(Way.BACK, 2)); assertEquals(listOf(1, 2, 0), order(Way.BACKWARD, 2))
-        assertEquals(t, Layers.arrange(t, 2, Way.FRONT)); assertEquals(t, Layers.arrange(t, 0, Way.BACK)); assertEquals(t, Layers.arrange(t, 3, Way.FRONT))
+        assertEquals(t, Layers.arrange(t, 2, Way.FRONT)); assertEquals(t, Layers.arrange(t, 0, Way.BACK)); Layers.arrange(t, 3, Way.FRONT).let { r -> assertEquals(3, Layers.all(r).first()); assertEquals(4, Layers.all(r).size); assertEquals(listOf(2, 1, 0), Layers.shown(r, 1.0)) }   // doosre samay wali bhi aage ja sakti hai
     }
 }

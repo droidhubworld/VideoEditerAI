@@ -1,5 +1,7 @@
 package org.droidhubworld.timeline.ui.mobile.track
 
+import org.droidhubworld.timeline.model.isVideo
+import org.droidhubworld.timeline.model.Cutout
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -35,10 +37,16 @@ internal fun MobileTimeline(
     calls: TrackCalls, modifier: Modifier, fxPick: Int = -1,
     /** Chuna hua text (`Timeline.words`, -1 = koi nahi), aur kaunsi patti saamne chahiye (`LOOK_*`). */
     textPick: Int = -1, look: Int = 0,
+    /** Effects / text mode (`ONLY_*`): sirf main video (upar) aur uske neeche wahi pattiyan. */
+    onlyRows: Int = 0,
 ) {
+    val only = onlyRows != 0
     val density = LocalDensity.current.density
     val desk = remember(host, density) { TrackDesk(host, density, timeline, calls, time, pps, overlay) }
-    desk.timeline = timeline; desk.calls = calls; desk.clock = time; desk.zoom = pps; desk.overlay = overlay; desk.fxPick = fxPick; desk.wordPick = textPick
+    // har video aur aawaz ki file kitni lambi: kinara khinchne par usi par ruke
+    val films = remember(timeline.clips, timeline.overlays, timeline.voices) { (timeline.clips.map { it.source } + timeline.overlays.filter { it.isVideo && it.total <= 0 }.map { it.source } + timeline.voices.map { it.source }).filter { it.isNotEmpty() && !Cutout.isPhoto(it) }.distinct() }
+    LaunchedEffect(films) { for (f in films) host.resolve(timeline, f)?.let { org.droidhubworld.timeline.ui.desktop.MediaLength.load(host, it) } }
+    desk.timeline = timeline; desk.calls = calls; desk.clock = time; desk.zoom = pps; desk.overlay = overlay; desk.fxPick = fxPick; desk.wordPick = textPick; desk.down = onlyRows == ONLY_TEXT
     val scope = rememberCoroutineScope()
     val fling = remember { Fling(scope) }
     LaunchedEffect(playing) { if (playing) fling.stop() }
@@ -53,8 +61,9 @@ internal fun MobileTimeline(
         // Pattiyan samay ki patti ke theek neeche se shuru (jagah zyada ho to neeche khali): popup unke upar chadhe to timeline na hile.
         // Itni pattiyan ki jagah kam ho: main video sabse neeche pakka, upar wali khade scroll me.
         val stack = remember(timeline) { TrackRows(timeline, timeline, false, 0f, 0f).height }
-        val videoY = minOf(maxOf(100f, maxHeight.value - VIDEO - 4f), RULER + TOP_GAP + stack + 4f)
+        val videoY = if (only) RULER + TOP_GAP else minOf(maxOf(100f, maxHeight.value - VIDEO - 4f), RULER + TOP_GAP + stack + 4f)
         desk.videoY = videoY
+        LaunchedEffect(onlyRows) { desk.vscroll = if (only) 1e5f else 0f }   // pehli patti saamne
         val cover = LocalCover.current
         val upper = look != 0 || overlay >= 0 || voicePick >= 0 || fxPick >= 0
         /** Popup ke neeche dabi: jis par kaam ho raha hai uski patti (`UpperTracks` batata hai) ya main video itna upar. */
@@ -70,7 +79,7 @@ internal fun MobileTimeline(
         val lifted = desk.held
         if (lifted != null) LiftedClips(host, shown, lifted, videoY)
         else {
-            UpperTracks(desk, geo, shown, timeline, starts, selected, overlay, voicePick, maxOf(40f, videoY - 4f - RULER), time, textPick, look, fxPick, lift) { hidden = it }
+            UpperTracks(desk, geo, shown, timeline, starts, selected, overlay, voicePick, if (only) maxOf(AUDIO, maxHeight.value - videoY - VIDEO - 4f) else maxOf(40f, videoY - 4f - RULER), time, textPick, look, fxPick, lift, onlyRows) { hidden = it }
             // upar uthi pattiyan samay ki patti par na chadhein
             Box(Modifier.offset(y = RULER.dp).fillMaxSize().clipToBounds()) { Box(Modifier.offset(y = (-RULER).dp).fillMaxSize()) {
                 VideoTrack(desk, geo, shown, starts, selected, videoY - lift, time)
@@ -89,10 +98,10 @@ internal fun MobileTimeline(
 
 /** Video ke upar ka hissa (khada scroll): aawaz, overlay, text; baayen unke nishan; khinchte waqt hari lakeer. */
 @Composable
-private fun UpperTracks(desk: TrackDesk, geo: TrackGeo, shown: Timeline, timeline: Timeline, starts: List<Double>, selected: Int, overlay: Int, voicePick: Int, region: Float, time: () -> Double, textPick: Int, look: Int, fxPick: Int, lift: Float, onLow: (Float) -> Unit) {
+private fun UpperTracks(desk: TrackDesk, geo: TrackGeo, shown: Timeline, timeline: Timeline, starts: List<Double>, selected: Int, overlay: Int, voicePick: Int, region: Float, time: () -> Double, textPick: Int, look: Int, fxPick: Int, lift: Float, mode: Int, onLow: (Float) -> Unit) {
     val (inFx, fxEdge) = desk.fxDragged(shown)
     val (inWords, wordEdge) = desk.wordDragged(inFx)
-    val rows = TrackRows(inWords, timeline, desk.bar != null, region, desk.vscroll)
+    val rows = TrackRows(inWords, timeline, desk.bar != null, region, desk.vscroll, mode); val only = rows.only
     desk.vmax = rows.vmax
     val (live, barEdge) = desk.dragged(shown, false)
     val edge = barEdge ?: fxEdge ?: wordEdge
@@ -101,8 +110,12 @@ private fun UpperTracks(desk: TrackDesk, geo: TrackGeo, shown: Timeline, timelin
     LaneScroll(desk, rows, overlay, timeline.overlays.size)
     RowScroll(desk, rows, voicePick, look, textPick)
     val aimed = rows.aimed(overlay, voicePick, fxPick, look, textPick)
-    SideEffect { onLow(if (aimed == null) 0f else RULER + rows.yOf(aimed) + AUDIO) }
-    Box(Modifier.offset(y = RULER.dp).fillMaxWidth().height((region - lift).coerceAtLeast(0f).dp).clipToBounds()) { Box(Modifier.offset(y = (-lift).dp).fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(region.dp)) {
+    SideEffect { onLow(if (aimed == null) 0f else (if (only) desk.videoY + VIDEO + 4f else RULER) + rows.yOf(aimed) + AUDIO) }
+    if (only) Box(Modifier.offset(y = (desk.videoY + VIDEO + 4f - lift).dp).fillMaxWidth().height(region.dp).clipToBounds()) {
+        Box(geo.shift.fillMaxSize()) { if (mode == ONLY_FX) FxTracks(desk, geo, rows) else WordTracks(desk, geo, rows, starts, selected) }
+        TrackHeads(desk, rows, timeline, laneLift)
+    }
+    else Box(Modifier.offset(y = RULER.dp).fillMaxWidth().height((region - lift).coerceAtLeast(0f).dp).clipToBounds()) { Box(Modifier.offset(y = (-lift).dp).fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(region.dp)) {
         Box(geo.shift.fillMaxSize()) {
             AudioTracks(desk, geo, rows, voicePick)
             WordTracks(desk, geo, rows, starts, selected)
@@ -135,6 +148,7 @@ private fun RowScroll(desk: TrackDesk, rows: TrackRows, voicePick: Int, look: In
     val top = rows.aimed(-1, voicePick, -1, look, word)   // overlay aur effect ka apna scroll
     LaunchedEffect(top, rows.region) {
         if (top == null) return@LaunchedEffect
+        if (rows.only) { val y = rows.yOf(top); if (y < 0f) desk.vscroll = desk.scrolled - y else if (y + AUDIO > rows.region - FLOAT) desk.vscroll = desk.scrolled - (y + AUDIO - rows.region + FLOAT); return@LaunchedEffect }
         val from = desk.scrolled
         val to = if (top - from > rows.region - TOP_GAP) top - rows.region + TOP_GAP else if (top - AUDIO_STEP < from) maxOf(0f, top - AUDIO_STEP) else return@LaunchedEffect
         animate(from, to, animationSpec = tween(180)) { v, _ -> desk.vscroll = v }

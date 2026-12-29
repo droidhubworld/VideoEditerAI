@@ -74,7 +74,7 @@ private fun ColumnScope.Sliders(it: Subject, picture: ImageBitmap?, edits: Edits
 }
 
 /** Tasveer ke ~1500 pixel. */
-private fun sample(picture: ImageBitmap): FloatArray {
+internal fun sample(picture: ImageBitmap): FloatArray {
     val map = picture.toPixelMap()
     val step = maxOf(1, kotlin.math.sqrt(map.width * map.height / 1500.0).toInt())
     val out = ArrayList<Float>()
@@ -127,9 +127,9 @@ internal fun ColumnScope.CurveEditor(it: Subject, edits: Edits, shape: Float = 1
     Note(s.prop(Prop.CURVE_NOTE))
 }
 
-private fun DrawScope.trace(line: Grade.Line, color: Color) {
-    val path = Path()
-    for (k in 0..64) { val x = k / 64.0; val at = Offset(size.width * x.toFloat(), size.height * (1 - line.at(x).toFloat())); if (k == 0) path.moveTo(at.x, at.y) else path.lineTo(at.x, at.y) }
+internal fun DrawScope.trace(line: Grade.Line, color: Color, edge: Float = 0f) {
+    val path = Path(); val wide = size.width - 2 * edge; val tall = size.height - 2 * edge
+    for (k in 0..64) { val x = k / 64.0; val at = Offset(edge + wide * x.toFloat(), edge + tall * (1 - line.at(x).toFloat())); if (k == 0) path.moveTo(at.x, at.y) else path.lineTo(at.x, at.y) }
     drawPath(path, color, style = Stroke(2.dp.toPx()))
 }
 
@@ -158,7 +158,7 @@ internal fun ColumnScope.Wheels(it: Subject, edits: Edits) {
 }
 
 /** Rang ka ghera: laal upar, wahan se ulti ghadi (peela, hara, cyan, neela, magenta), beech saada; bindu = kidhar khincha. */
-private fun DrawScope.pad(w: Wheel) {
+internal fun DrawScope.pad(w: Wheel) {
     val r = size.minDimension / 2
     // sweep daayen se ghadi ki disha me chalta hai
     val ring = List(13) { k -> Color.hsv(((270 - k * 30) % 360 + 360) % 360f, .85f, .95f) }

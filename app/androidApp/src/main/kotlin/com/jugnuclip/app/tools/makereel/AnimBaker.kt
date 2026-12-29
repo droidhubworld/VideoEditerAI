@@ -17,11 +17,51 @@ import org.droidhubworld.timeline.preview.fxGroup
  */
 @OptIn(UnstableApi::class)
 internal class AnimBaker {
-    private var program: GlProgram? = null
+    private val programs = HashMap<Int, GlProgram>()   // har shader (`fxGroup`) ka ek
+    private var bodyProgram: GlProgram? = null
+    private var matte: Pair<String, Int>? = null   // kaunsi file, uska texture
     private var out: Bitmap? = null
 
     /** Nateeja agli baar tak hi sahi (wahi Bitmap dobara likha jata hai). */
-    fun bake(picture: Bitmap, pass: FxPass): Bitmap {
+    fun bake(picture: Bitmap, pass: FxPass): Bitmap = through(picture) { from, w, h ->
+        val p = programs.getOrPut(fxGroup(pass.kind)) { GlProgram(VERTEX, fxGlsl(fxGroup(pass.kind), bare = true)) }
+        p.use()
+        p.setSamplerTexIdUniform("uTex", from, 0); p.put("uKind", pass.code); p.put("uTime", pass.seconds); p.put("uMix", pass.mix)
+        p.put("uSize", w.toFloat(), h.toFloat()); p.rows(pass)
+        p
+    }
+
+    /**
+     * Body effect (`Effects.BODY`): `file` = is pal ka insaan ka mask, `cut` = tasveer ka dikhta hissa (mask poori tasveer ka hota hai).
+     * Mask na mile to pichhla hi; ek bhi na ho to null.
+     */
+    fun body(picture: Bitmap, kind: Int, seconds: Float, mix: Float, source: String, file: String, cut: org.droidhubworld.timeline.model.CropRect): Bitmap? {
+        if (matte?.first != file) matteBitmap(source, file)?.let { b -> matte?.let { GlUtil.deleteTexture(it.second) }; matte = file to GlUtil.createTexture(b); b.recycle() }
+        val mask = matte?.second ?: return null
+        return through(picture) { from, w, h ->
+            val p = bodyProgram ?: GlProgram(VERTEX, org.droidhubworld.timeline.preview.bodyGlsl(bare = true)).also { bodyProgram = it }
+            p.use(); p.setSamplerTexIdUniform("uTex", from, 0); p.setSamplerTexIdUniform("uMatte", mask, 1)
+            p.setFloatUniform("uKind", kind.toFloat()); p.setFloatUniform("uTime", seconds); p.setFloatUniform("uMix", mix); p.setFloatsUniform("uSize", floatArrayOf(w.toFloat(), h.toFloat()))
+            p.setFloatsUniform("uCrop", floatArrayOf(cut.x.toFloat(), cut.y.toFloat(), cut.w.toFloat(), cut.h.toFloat()))
+            p
+        }
+    }
+
+    private var smear: org.droidhubworld.timeline.preview.MotionBlurGl? = null
+    private var plain: GlProgram? = null
+    private var smeared = -1L
+    /** Overlay video ka Motion blur (main clip wala hi engine). `stamp` = file ka frame, `timeUs` = parde ka samay; wahi frame dobara aaye to pichhla nateeja. */
+    fun smear(picture: Bitmap, blur: org.droidhubworld.timeline.model.MotionBlur, stamp: Long, timeUs: Long): Bitmap {
+        out?.takeIf { stamp == smeared && it.width == picture.width && it.height == picture.height }?.let { return it }
+        smeared = stamp
+        return through(picture) { from, w, h ->
+            val soft = (smear ?: org.droidhubworld.timeline.preview.MotionBlurGl().also { smear = it }).draw(from, false, null, w, h, timeUs, true, blur)
+            val p = plain ?: GlProgram(VERTEX, "precision mediump float;\nuniform sampler2D uTex;\nvarying vec2 vUv;\nvoid main() { gl_FragColor = texture2D(uTex, vUv); }\n").also { plain = it }
+            p.use(); p.setSamplerTexIdUniform("uTex", soft, 0); p
+        }
+    }
+
+    private fun through(picture: Bitmap, ready: (Int, Int, Int) -> GlProgram): Bitmap {
         val w = picture.width; val h = picture.height
         val old = IntArray(6)
         GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, old, 0); GLES20.glGetIntegerv(GLES20.GL_VIEWPORT, old, 1); GLES20.glGetIntegerv(GLES20.GL_CURRENT_PROGRAM, old, 5)
@@ -30,10 +70,7 @@ internal class AnimBaker {
         try {
             GLES20.glDisable(GLES20.GL_BLEND)
             GlUtil.focusFramebufferUsingCurrentContext(fbo, w, h); GlUtil.clearFocusedBuffers()
-            val p = program ?: GlProgram(VERTEX, fxGlsl(fxGroup(pass.kind), bare = true)).also { program = it }
-            p.use()
-            p.setSamplerTexIdUniform("uTex", from, 0); p.setFloatUniform("uKind", pass.kind.toFloat()); p.setFloatUniform("uTime", pass.seconds); p.setFloatUniform("uMix", pass.mix)
-            p.setFloatsUniform("uSize", floatArrayOf(w.toFloat(), h.toFloat()))
+            val p = ready(from, w, h)
             p.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
             p.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -51,5 +88,5 @@ internal class AnimBaker {
         }
     }
 
-    fun release() { runCatching { program?.delete() }; program = null; out?.recycle(); out = null }
+    fun release() { runCatching { programs.values.forEach { it.delete() }; bodyProgram?.delete(); plain?.delete(); smear?.release(); matte?.let { GlUtil.deleteTexture(it.second) } }; programs.clear(); bodyProgram = null; matte = null; out?.recycle(); out = null }
 }

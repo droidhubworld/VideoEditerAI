@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.model.AnimPro
 import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -107,15 +108,16 @@ internal fun AnimationSheet(
     }
 }
 
-/** `Prop.ANIM_NAMES` ka kram: `ClipAnim.IN_OUT`, `COMBO`, `Reveal.IDS`, phir `ShaderAnim.IDS`, `Drawing.IDS` (test ginti dekhta hai). */
-internal fun animationName(s: EditorLabels, id: String) = if (id.isEmpty()) s.keyNone else s.prop(Prop.ANIM_NAMES).split(',').getOrElse((ClipAnim.IN_OUT + ClipAnim.COMBO + Reveal.IDS + ShaderAnim.IDS + Drawing.IDS).indexOf(id)) { id }
+/** `Prop.ANIM_NAMES` ka kram: `ClipAnim.IN_OUT`, `COMBO`, `Reveal.IDS`, phir `ShaderAnim.NAMED`, `Drawing.IDS` (test ginti dekhta hai). */
+internal fun animationName(s: EditorLabels, id: String) = if (id.isEmpty()) s.keyNone else if (AnimPro.has(id)) AnimPro.name(id) else s.prop(Prop.ANIM_NAMES).split(',').getOrElse((ClipAnim.IN_OUT + ClipAnim.COMBO + Reveal.IDS + ShaderAnim.NAMED + Drawing.IDS).indexOf(id)) { id }
 
 private val TURNING = listOf("spin", "swing", "spinfly", "spinfade", "spincw", "tilt", "tiltl", "swingl", "wobble", "shake", "jelly", "heartbeat", "vshake", "rubber", "swirl", "whirl", "slideturnl", "slideturnr", "bounce", "bounceup", "bouncel", "zoomspin", "thump")
 /** In / Out ke samooh, `Prop.ANIM_TABS` ke kram me: pehla = roz wale. Har animation (pehle ke alawa) theek ek samooh me (test dekhta hai). */
 internal val ANIM_TABS: List<List<String>> = listOf(
-    listOf("fade", "zoom", "left", "right", "up", "down", "stepstrip", "crossopen", "eyeopen", "smoke", "unfold", "cube", "flashshake", "lensfocus", "pop", "bounce", "softright", "typestrip"),
-    ClipAnim.IN_OUT - TURNING.toSet(), TURNING, Reveal.IDS.take(8), Reveal.IDS.drop(8) - Reveal.SMOKE.toSet() + ShaderAnim.MASKS, Reveal.SMOKE + ShaderAnim.SMOKES, ShaderAnim.UNFOLD + ShaderAnim.FOLDS,
-    ShaderAnim.LIGHT + (ShaderAnim.MORE - (ShaderAnim.FOLDS + ShaderAnim.MASKS + ShaderAnim.SMOKES).toSet()),
+    listOf("fade", "zoom", "left", "right", "up", "down", "stepstrip", "crossopen", "eyeopen", "smoke", "unfold", "cube", "flashshake", "lensfocus", "pop", "bounce", "softright", "typestrip", "a_origami", "a_goldswirl", "a_photowall", "a_tornpaper", "a_electricring", "a_cardslide", "a_mosaicpop", "a_marbleflow"),
+    ClipAnim.IN_OUT - TURNING.toSet(), TURNING, Reveal.IDS.take(8), Reveal.IDS.drop(8) - Reveal.SMOKE.toSet() + ShaderAnim.MASKS + AnimPro.tab("mask"), Reveal.SMOKE + ShaderAnim.SMOKES + AnimPro.tab("smoke"), ShaderAnim.UNFOLD + ShaderAnim.FOLDS + AnimPro.tab("fold"),
+    ShaderAnim.LIGHT + (ShaderAnim.MORE - (ShaderAnim.FOLDS + ShaderAnim.MASKS + ShaderAnim.SMOKES).toSet()) + AnimPro.tab("light"),
+    AnimPro.tab("cards"), AnimPro.tab("sparkle"), AnimPro.tab("motion"),
 )
 
 /** Phone: wahi chalti tiles ek khisakti qataar me, timeline upar khuli; In / Out / Combo sabse neeche. */
@@ -130,9 +132,9 @@ internal fun PhoneAnimationSheet(
     val clock = rememberInfiniteTransition().animateFloat(0f, 2f, infiniteRepeatable(tween(2000, easing = LinearEasing)))
     val timed = animIn == Drawing.LOOP || !combo && (animIn.isNotEmpty() || animOut.isNotEmpty())   // Combo poori clip me chalta hai
     if (tab == 3 && !timed) tab = 0
-    val find = remember { TileFind() }; val hide = hideKeys()
+    val find = remember { TileFind(Saved.ANIM) }; val hide = hideKeys()
     var group by remember { mutableStateOf(0) }
-    LaunchedEffect(tab) { find.query = null; val on = if (tab == 1) animOut else animIn; group = if (on.isEmpty() || on in ANIM_TABS[0]) 0 else ANIM_TABS.indexOfFirst { on in it }.coerceAtLeast(0) }   // chuni hui ka samooh samne
+    LaunchedEffect(tab) { find.query = null; find.saved = false; val on = if (tab == 1) animOut else animIn; group = if (on.isEmpty() || on in ANIM_TABS[0]) 0 else ANIM_TABS.indexOfFirst { on in it }.coerceAtLeast(0) }   // chuni hui ka samooh samne
     ToolSheet(s.animation.replace('\n', ' '), onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll, on = all, onToggle = onAll) {
         if (tab == 3) Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Center) {
             RulerPick(listOf(RulerValue(s.prop(Prop.LY_DURATION), (seconds * 10).roundToInt(), (ClipAnim.RANGE.start * 10).roundToInt(), (ClipAnim.RANGE.endInclusive * 10).roundToInt(), show = { "${it / 10.0}s" }) { onSeconds(it / 10.0) }))
@@ -145,9 +147,9 @@ internal fun PhoneAnimationSheet(
             val every = own + if (tab == 2) ClipAnim.COMBO else ANIM_TABS.drop(1).flatten()
             val names = remember(s, find.on, tab) { if (!find.on) emptyMap() else { val en = EditorLabels(); val enChips = en.prop(Prop.ANIM_TABS).split(','); val mine = every.associateWith { animationName(s, it) }
                 every.associateWith { id -> listOf(mine.getValue(id), animationName(en, id)) + ANIM_TABS.indices.filter { it > 0 && id in ANIM_TABS[it] }.flatMap { listOf(chips[it], enChips[it]) } } } }
-            val shown = find.query?.let { q -> Finder.match(q, every) { names[it] ?: listOf(it) } } ?: (listOf("") + if (tab == 2) every else (if (group == 0) own else emptyList()) + ANIM_TABS[group])
-            if (shown.isEmpty()) FindNone()
-            else TileRow(shown, when (tab) { 0 -> if (combo) "" else animIn; 1 -> animOut; else -> if (combo) animIn else "" }, "$tab-$group-${find.query}", { animationName(s, it) },
+            val shown = find.query?.let { q -> Finder.match(q, every) { names[it] ?: listOf(it) } } ?: if (find.saved) Saved.of(Saved.ANIM).filter { it in every } else (listOf("") + if (tab == 2) every else (if (group == 0) own else emptyList()) + ANIM_TABS[group])
+            if (shown.isEmpty()) FindNone(find)
+            else Tiles(shown, when (tab) { 0 -> if (combo) "" else animIn; 1 -> animOut; else -> if (combo) animIn else "" }, "$tab-$group-${find.query}-${find.saved}", { animationName(s, it) }, save = Saved.ANIM, crown = AnimPro::has, grid = true,
                 // In / Out chuno to Combo hatta hai, Combo chuno to In / Out
                 onPick = { id -> hide(); when (tab) { 0 -> onPick(id, if (combo) "" else animOut); 1 -> onPick(if (combo) "" else animIn, id); else -> onPick(id, "") } }) { id ->
                 if (id.isEmpty()) NoneMark() else if (id in Drawing.IDS) OrderThumb(id, tab, clock) else if (picture != null) AnimThumb(picture, id, tab, clock)

@@ -4,6 +4,7 @@ import kotlin.math.*
 
 /** Tasveer ka kaun sa hissa dikhe. `x`,`y` beech (tasveer ka hissa 0..1); `w`,`h` naap (chhoti bhuja ka guna);
  * `turn` degree; `feather` 0..1 naram kinara; `reverse` = ulta; `round` 0..1 kone kitne gol (sirf `CORNERS` wale aakar).
+ * Apna aakar (Pen): `shape` me hi bindu, "pen~<u>x<v>_<u>x<v>..", ikaai naap me; isliye khiskana, ghumana, keyframe aur export sab wahi chalte hain. 3 se kam bindu = abhi poori tasveer.
  * String: "shape:x,y,w,h,turn,feather,reverse[,round]"; `round` sirf tab jab apne aakar ke shuru wale maan se alag ho. */
 data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w: Double = .6, val h: Double = .6,
                 val turn: Double = 0.0, val feather: Double = 0.0, val reverse: Boolean = false, val round: Double = corner(shape)) {
@@ -14,7 +15,30 @@ data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w
     fun to(id: String) = copy(shape = id, round = if (round == corner(shape)) corner(id) else round)
 
     /** Aakar ke kone, ikaai naap me (-1..1); line aur mirror dono taraf bahut door tak. */
-    fun unit() = if (shape !in CORNERS || round == corner(shape)) sharp() else rounded(sharp0())
+    fun unit() = if (pen) nodes.takeIf { it.size > 2 }?.let { rounded(it) }.orEmpty() else if (shape !in CORNERS || round == corner(shape)) sharp() else rounded(sharp0())
+
+    val pen get() = shape.startsWith(PEN)
+    /** Pen ke bindu, ikaai naap me. */
+    val nodes: List<Pair<Double, Double>> by lazy { if (!pen) emptyList() else shape.substring(PEN.length).split('_').mapNotNull { p -> val u = p.substringBefore('x').toDoubleOrNull(); val v = p.substringAfter('x', "").toDoubleOrNull(); if (u == null || v == null) null else u to v } }
+    /** Tasveer ke pixel me Pen ke bindu (gol kiye bina), aur ulta: pixel -> ikaai naap. */
+    fun nodesAt(width: Double, height: Double) = nodes.map { (u, v) -> place(u, v, width, height) }
+    fun nodeOf(px: Double, py: Double, width: Double, height: Double): Pair<Double, Double> {
+        val m = min(width, height); val a = turn * PI / 180; val dx = px - x * width; val dy = py - y * height
+        return (dx * cos(a) + dy * sin(a)) / (max(w, .01) * m / 2) to (dy * cos(a) - dx * sin(a)) / (max(h, .01) * m / 2)
+    }
+    private fun place(ux: Double, uy: Double, width: Double, height: Double): Pair<Double, Double> {
+        val m = min(width, height); val a = turn * PI / 180; val px = ux * w * m / 2; val py = uy * h * m / 2
+        return x * width + px * cos(a) - py * sin(a) to y * height + px * sin(a) + py * cos(a)
+    }
+    /** Naye bindu. `fit` = beech aur naap bhi unhi ke hisaab se (tasveer par kuchh nahi hilta); keyframe hon to nahi, warna baaki keyframe khisak jate. */
+    fun with(list: List<Pair<Double, Double>>, width: Double, height: Double, fit: Boolean = true): Mask {
+        fun named(l: List<Pair<Double, Double>>) = PEN + l.joinToString("_") { "${r(it.first)}x${r(it.second)}" }
+        val u0 = list.minOfOrNull { it.first } ?: 0.0; val u1 = list.maxOfOrNull { it.first } ?: 0.0; val v0 = list.minOfOrNull { it.second } ?: 0.0; val v1 = list.maxOfOrNull { it.second } ?: 0.0
+        val sx = (u1 - u0) / 2; val sy = (v1 - v0) / 2
+        if (!fit || list.size < 3 || sx * w < .02 || sy * h < .02) return copy(shape = named(list))
+        val mu = (u0 + u1) / 2; val mv = (v0 + v1) / 2; val (cx, cy) = place(mu, mv, width, height)
+        return copy(shape = named(list.map { (it.first - mu) / sx to (it.second - mv) / sy }), x = cx / width, y = cy / height, w = w * sx, h = h * sy)
+    }
 
     private fun sharp0() = if (shape == "rounded") copy(shape = "rectangle").sharp() else sharp()
 
@@ -24,7 +48,7 @@ data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w
         val q = p.map { it.first * w to it.second * h }
         return q.indices.flatMap { i ->
             val (px, py) = q[i]; val (ax, ay) = q[(i + q.size - 1) % q.size]; val (bx, by) = q[(i + 1) % q.size]
-            val la = hypot(ax - px, ay - py); val lb = hypot(bx - px, by - py)
+            val la = hypot(ax - px, ay - py).coerceAtLeast(TINY); val lb = hypot(bx - px, by - py).coerceAtLeast(TINY)
             val cut = round.coerceAtMost(1.0) * min(la, lb) / 2
             val sx = px + (ax - px) / la * cut; val sy = py + (ay - py) / la * cut
             val ex = px + (bx - px) / lb * cut; val ey = py + (by - py) / lb * cut
@@ -111,6 +135,9 @@ data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w
         val SHAPES = listOf("line", "mirror", "circle", "rectangle", "rounded", "heart", "star", "diamond", "triangle", "hexagon", "cross", "flower")
         /** Jinke kone gol ho sakte hain. */
         val CORNERS = setOf("rectangle", "rounded", "diamond", "triangle", "hexagon", "star", "cross")
+        const val PEN = "pen~"
+        /** Kone gol ho sakte hain? */
+        fun bends(shape: String) = shape in CORNERS || shape.startsWith(PEN)
         private val OPEN = setOf("line", "mirror")
         private const val TINY = 1e-6
         /** Aakar ka apna `round`. */
@@ -123,7 +150,7 @@ data class Mask(val shape: String, val x: Double = .5, val y: Double = .5, val w
         fun parse(text: String): Mask? {
             val shape = text.substringBefore(':')
             val n = text.substringAfter(':', "").substringBefore('|').split(',').mapNotNull(String::toDoubleOrNull)
-            return if (shape !in SHAPES || n.size < 7) null else Mask(shape, n[0], n[1], n[2], n[3], n[4], n[5], n[6] > 0, n.getOrNull(7)?.coerceIn(0.0, 1.0) ?: corner(shape))
+            return if (shape !in SHAPES && !shape.startsWith(PEN) || n.size < 7) null else Mask(shape, n[0], n[1], n[2], n[3], n[4], n[5], n[6] > 0, n.getOrNull(7)?.coerceIn(0.0, 1.0) ?: corner(shape))
         }
     }
 }

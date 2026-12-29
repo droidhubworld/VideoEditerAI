@@ -33,7 +33,7 @@ private const val THUMB_SIDE = 280
  * Video ke frame yaad (ffmpeg / retriever baar-baar na chale). Timeline ki chhoti tasveerein chhoti karke rakhi
  * jati hain (poore size ki sainkdon tasveerein phone ko atka deti hain); preview wali thodi si, poore size ki.
  */
-private object FrameCache {
+internal object FrameCache {
     private val small = LinkedHashMap<String, ImageBitmap>()
     private val big = LinkedHashMap<String, ImageBitmap>()
     private val slots = Semaphore(2)   // ek saath zyada decoder kholne se video atakti hai

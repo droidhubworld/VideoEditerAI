@@ -42,7 +42,8 @@ internal fun PhoneWorkSheet(desk: WorkDesk, kind: Int, host: TimelineHost, timel
                 when (kind) {
                     11 -> PhoneCleanupSheet(fx, host, path, span.first, span.second, desk.compared != null, desk.everyOne, onAll = desk::spreadSound,
                         onChange = { strength, hz, clarity -> desk.retune(desk.everyOne) { it.copy(clean = strength, highpass = hz, enhance = clarity) } },
-                        onRemove = { desk.retune(desk.everyOne) { it.copy(clean = null, highpass = AudioFx.HIGHPASS, enhance = false) } },
+                        onRemove = { desk.retune(desk.everyOne) { it.copy(clean = null, highpass = AudioFx.HIGHPASS, enhance = false, isolate = false) } },
+                        onIsolate = { desk.retune(desk.everyOne) { it.copy(isolate = !it.isolate) } },
                         onCompare = desk::compare, onCancel = { desk.closeWork(false) }, onDone = { desk.closeWork(true) })
                     12 -> PhoneVoiceSheet(fx, desk.everyOne, onAll = desk::spreadSound,
                         onPick = { id -> if (fx.voice == id) desk.hear(open.kind, open.index) else desk.retune(desk.everyOne) { it.copy(voice = id) } },
@@ -71,7 +72,7 @@ internal fun PhoneWorkSheet(desk: WorkDesk, kind: Int, host: TimelineHost, timel
             PhoneReplaceSheet(host, items, desk.media, desk.keepEffects, desk.keepAudio,
                 onKeepEffects = { desk.swapMedia(effects = it) }, onKeepAudio = { desk.swapMedia(audio = it) },
                 onPick = { src -> desk.swapMedia(src, t.clips.filter { it.source == src }.maxOfOrNull { it.start + it.duration * it.speed } ?: 0.0) },
-                onBrowse = { scope.launch { val picked = host.pickClips(timeline); if (picked == null) desk.browsing = true else picked.firstOrNull()?.let { desk.swapMedia(it.source, it.duration) } } },
+                onBrowse = { scope.launch { val picked = host.choose(timeline, 1); if (picked == null) desk.browsing = true else picked.firstOrNull()?.let { desk.swapMedia(it.source, it.duration) } } },
                 onCancel = { desk.closeWork(false) }, onDone = { desk.closeWork(true) })
         }
         16 -> desk.job?.let { open ->

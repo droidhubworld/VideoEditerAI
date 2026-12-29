@@ -95,6 +95,7 @@ internal fun PhoneDrawSheet(desk: DrawDesk, host: TimelineHost, onCancel: () -> 
     }) {
         Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.SpaceEvenly) {
             if (desk.custom) {
+                org.droidhubworld.timeline.preview.PanelBackHandler(true) { desk.custom = false }
                 var hsv by remember { mutableStateOf(hsvOf(desk.color)) }
                 if (hexOf(Color.hsv(hsv.first, hsv.second, hsv.third)) != desk.color) hsv = hsvOf(desk.color)
                 fun put(h: Float, a: Float, v: Float) { hsv = Triple(h, a, v); pick(hexOf(Color.hsv(h, a, v))) }

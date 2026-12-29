@@ -106,6 +106,7 @@ private fun ColorPage(desk: ProDesk, link: ProLink, back: CanvasBack?, set: (Str
     val s = LocalEditorLabels.current
     val hex = back?.base ?: "#0D9488"
     val opacity = back?.opacity ?: 100
+    org.droidhubworld.timeline.preview.PanelBackHandler(true) { desk.custom = false; desk.dropping = false }
     var hsv by remember { mutableStateOf(hsvOf(hex)) }
     // bahar se badla (hex, dropper): surmai rang par hue yaad rehta hai
     if (hexOf(Color.hsv(hsv.first, hsv.second, hsv.third)) != hex) hsv = hsvOf(hex)

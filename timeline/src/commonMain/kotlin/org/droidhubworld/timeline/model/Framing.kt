@@ -55,6 +55,9 @@ object Framing {
         }
     }
 
+    /** `spot` ka sirf dikhne wala (kata) hissa: chaukhata aur chipakna isi par. */
+    fun box(at: Spot, cut: CropRect?): Spot = if (cut == null) at else at.point(cut.x + cut.w / 2, cut.y + cut.h / 2).let { (x, y) -> Spot(x, y, (at.w * cut.w).toFloat(), (at.h * cut.h).toFloat(), at.turn, at.flipX, at.flipY) }
+
     /** Mukhya clip (`shape` = asli chaudai / unchai) `width` x `height` ke frame me; `key` = is pal ka keyframe. Preview ke `Framed` wala hi hisaab. */
     fun spot(c: Clip, shape: Float, width: Float, height: Float, key: Key = Key(0.0)): Spot {
         val p = Place.parse(c.place)
@@ -73,6 +76,17 @@ object Framing {
         val a = key.turn * PI / 180; val k = key.scale.toFloat(); val co = cos(a).toFloat(); val si = sin(a).toFloat()
         return Spot(width / 2 + (x * co - y * si) * k + (key.x * width).toFloat(), height / 2 + (x * si + y * co) * k + (key.y * height).toFloat(),
             w * c.zoom.toFloat() * k, h * c.zoom.toFloat() * k, turn + key.turn.toFloat(), p.flipX, p.flipY)
+    }
+
+    /**
+     * Mukhya clip frame ke kis hisse me dikhti hai (0..1), jaise collage ka khaana. null = poore frame me, ya ghumi hui (tab animation poore frame par).
+     */
+    fun box(c: Clip, shape: Float?, width: Float, height: Float, key: Key = Key(0.0)): CropRect? {
+        if (shape == null || c.rotate % 360 != 0 || Place.parse(c.place).turn != 0.0 || key.turn != 0.0 || c.crop == null && c.place.isEmpty() && c.zoom >= 1) return null
+        val at = spot(c, shape, width, height, key); val cut = c.crop ?: CropRect()
+        val (ax, ay) = at.point(cut.x, cut.y); val (bx, by) = at.point(cut.x + cut.w, cut.y + cut.h)
+        val x0 = (min(ax, bx) / width).coerceIn(0f, 1f); val x1 = (max(ax, bx) / width).coerceIn(0f, 1f); val y0 = (min(ay, by) / height).coerceIn(0f, 1f); val y1 = (max(ay, by) / height).coerceIn(0f, 1f)
+        return if (x1 - x0 < .02f || y1 - y0 < .02f || x1 - x0 > .995f && y1 - y0 > .995f) null else CropRect(x0.toDouble(), y0.toDouble(), (x1 - x0).toDouble(), (y1 - y0).toDouble())
     }
 
     fun spot(o: Overlay, shape: Float, width: Float, height: Float, key: Key = Key(0.0)): Spot {

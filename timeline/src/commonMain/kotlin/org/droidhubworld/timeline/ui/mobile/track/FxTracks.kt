@@ -26,6 +26,8 @@ import org.droidhubworld.timeline.ui.mobile.Mo
 import org.droidhubworld.timeline.ui.mobile.PhoneFeel
 
 private val Fill = Color(0xFF5B45E0); private val Line = Color(0xFF8F7BFF)
+/** Filter / Adjust ki patti: alag rang, taaki effect se turant alag dikhe. */
+private val LookFill = Color(0xFF0E7C86); private val LookLine = Color(0xFF3FC1C9)
 
 /** Effects ki pattiyan: dabao = chuno, dabakar khincho = khiskao, kinare = lambai. */
 @Composable
@@ -33,6 +35,7 @@ internal fun FxTracks(desk: TrackDesk, geo: TrackGeo, rows: TrackRows) {
     // chuna hua (naya joda) saamne aaye
     LaunchedEffect(desk.fxPick, rows.shown.fx.size, rows.region) {
         val top = rows.fxTop(rows.fxRow.getOrNull(desk.fxPick) ?: return@LaunchedEffect)
+        if (rows.only) { val y = rows.yOf(top); if (y < 0f) desk.vscroll = desk.scrolled - y else if (y + AUDIO > rows.region - FLOAT) desk.vscroll = desk.scrolled - (y + AUDIO - rows.region + FLOAT); return@LaunchedEffect }
         if (top - desk.vscroll > rows.region - TOP_GAP) desk.vscroll = top - rows.region + TOP_GAP
     }
     rows.shown.fx.indices.sortedBy { if (it == desk.fxPick) 1 else 0 }.forEach { i -> key("fx$i") { FxBlock(desk, geo, rows, i) } }
@@ -48,14 +51,14 @@ private fun FxBlock(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, i: Int) {
     val lifted = desk.fxDrag?.let { it.index == i && it.mode == MOVE } == true
     val part = geo.strip(left, w)
     val shape = if (on) RectangleShape else RoundedCornerShape(7.dp)
-    Row(Modifier.zIndex(if (lifted) 2f else 0f).offset(part.x.dp, top.dp).wide(part.w.dp).height(AUDIO.dp).lifted(lifted).clip(shape).background(Fill).border(if (on) 3.dp else 1.dp, if (on) Mo.Pick else Line, shape)
-        .clickable { desk.calls.fx(if (on) -1 else i) }
-        .holdMove(i, lift = { PhoneFeel.buzz(desk.host); if (desk.fxPick != i) desk.calls.fx(i); desk.fxDrag = OverlayDrag(i, MOVE, 0f) },
+    Row(Modifier.zIndex(if (lifted) 2f else 0f).offset(part.x.dp, top.dp).wide(part.w.dp).height(AUDIO.dp).lifted(lifted).clip(shape).background(if (f.isLook) LookFill else Fill).border(if (on) PICK_EDGE else 1.dp, if (on) Mo.Pick else if (f.isLook) LookLine else Line, shape)
+        .clickable { desk.calls.fx(if (on) -1 else i, true) }
+        .holdMove(i, lift = { PhoneFeel.buzz(desk.host); if (desk.fxPick != i) desk.calls.fx(i, false); desk.fxDrag = OverlayDrag(i, MOVE, 0f) },
             move = { by -> desk.fxDrag = desk.fxDrag?.copy(px = by.x) }, drop = desk::finishFx, cancel = { desk.fxDrag = null })
         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         // kis par laga hai: chhota sa nishan
         Text(s.prop(if (f.all) Prop.FX_ALL else Prop.FX_MAIN), Modifier.clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = .25f)).padding(horizontal = 4.dp), color = Color.White, fontSize = 9.sp, maxLines = 1)
-        Text(s.effectName(f.id) + if (on) " · ${TimelineModel.round1(f.duration)}s" else "", color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text((if (!f.isLook) s.effectName(f.id) else if (f.filter.isEmpty()) s.adjust else org.droidhubworld.timeline.ui.mobile.filterTitle(s, f.filter) + if (f.adjust.isEmpty()) "" else " + " + s.adjust) + if (on) " · ${TimelineModel.round1(f.duration)}s" else "", color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (on) listOf(LEFT to left - HANDLE, RIGHT to left + w).forEach { (mode, at) -> key(mode) {
         PullEdge(mode == LEFT, at, top.dp, HANDLE, AUDIO.dp, w, i, mode, start = { desk.fxDrag = OverlayDrag(i, mode, 0f) }, move = { dx -> desk.fxDrag = desk.fxDrag?.let { it.copy(px = it.px + dx) } },

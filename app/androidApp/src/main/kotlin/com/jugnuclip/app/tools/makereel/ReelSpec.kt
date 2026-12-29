@@ -21,7 +21,8 @@ typealias Pose = TextPose
 data class SpecLine(val text: String, val size: Int, val color: String, val anim: String, val rule: Boolean = false, val look: String = "")
 
 /** Samay poori video ka. */
-data class SpecWord(val line: SpecLine, val start: Double, val duration: Double)
+/** `pivot` = text ka beech (frame ke hisse): keyframe ki dhuri aur mask ka beech. */
+data class SpecWord(val line: SpecLine, val start: Double, val duration: Double, val keys: String = "", val mask: String = "", val pivot: Pair<Double, Double> = .5 to .5, val blend: String = "")
 
 data class SpecScene(val video: String, val start: Double, val speed: Double, val motion: String, val duration: Double, val lines: List<SpecLine>,
                      val volume: Double = 1.0, val filter: String = "", val transition: String = "", val transitionSeconds: Double = 0.5,
@@ -43,7 +44,7 @@ data class SpecPicture(val image: String, val start: Double, val duration: Doubl
     val motion: String = "", val from: Double = 0.0, val speed: Double = 1.0, val volume: Double = 1.0, val crop: CropRect? = null,
     val chroma: String = "",
     val fadeIn: Double = 0.0, val fadeOut: Double = 0.0, val curve: String = "",
-    val mask: String = "", val keys: String = "", val place: String = "", val strength: Double = 1.0, val blend: String = "", val sound: String = "", val animSeconds: Double = 0.5)
+    val mask: String = "", val keys: String = "", val place: String = "", val strength: Double = 1.0, val blend: String = "", val sound: String = "", val animSeconds: Double = 0.5, val grade: String = "")
 
 data class ReelSpec(val format: String, val raw: String, val music: String?, val scenes: List<SpecScene>, val overlays: List<SpecPicture> = emptyList(),
     val captions: List<Caption> = emptyList(), val captionStyle: String = "",
@@ -64,7 +65,7 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                 val s = e.jsonObject
                 SpecScene(
                     s.str("video").orEmpty(), maxOf(0.0, s.num("start") ?: 0.0), (s.num("speed") ?: 1.0).coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST),
-                    s.str("motion") ?: "in", (s.num("duration") ?: 3.0).coerceIn(TimelineModel.MIN, TimelineModel.MAX),
+                    s.str("motion") ?: "in", (s.num("duration") ?: 3.0).coerceIn(.05, TimelineModel.MAX),
                     s["lines"]?.jsonArray.orEmpty().map { it.jsonObject }.map { l ->
                         SpecLine(l.str("text").orEmpty(), (l.num("size") ?: 90.0).toInt(), l.str("color") ?: "white", l.str("anim") ?: "zin",
                             (l["rule"] as? JsonPrimitive)?.booleanOrNull == true, l.str("look").orEmpty())
@@ -88,12 +89,14 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                     p.str("filter").orEmpty(), (p["adjust"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it.coerceIn(-1.0, 1.0) } }.toMap(),
                     p.str("animIn").orEmpty(), p.str("animOut").orEmpty(),
                     (p.num("zoom") ?: 1.0).coerceIn(1.0, 4.0), (p.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (p.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
-                    p.str("motion").orEmpty(), maxOf(0.0, p.num("from") ?: 0.0), (p.num("speed") ?: 1.0).coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST), (p.num("volume") ?: 1.0).coerceIn(0.0, 2.0), p.crop(), p.str("chroma").orEmpty(), p.num("fadeIn") ?: 0.0, p.num("fadeOut") ?: 0.0, p.str("curve").orEmpty(), p.str("mask").orEmpty(), p.str("keys").orEmpty(), p.str("place").orEmpty(), strength = (p.num("strength") ?: 1.0).coerceIn(0.0, 1.0), blend = p.str("blend").orEmpty(), sound = p.str("sound").orEmpty(), animSeconds = p.num("animSeconds") ?: 0.5)
+                    p.str("motion").orEmpty(), maxOf(0.0, p.num("from") ?: 0.0), (p.num("speed") ?: 1.0).coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST), (p.num("volume") ?: 1.0).coerceIn(0.0, 2.0), p.crop(), p.str("chroma").orEmpty(), p.num("fadeIn") ?: 0.0, p.num("fadeOut") ?: 0.0, p.str("curve").orEmpty(), p.str("mask").orEmpty(), p.str("keys").orEmpty(), p.str("place").orEmpty(), strength = (p.num("strength") ?: 1.0).coerceIn(0.0, 1.0), blend = p.str("blend").orEmpty(), sound = p.str("sound").orEmpty(), animSeconds = p.num("animSeconds") ?: 0.5, grade = p.str("grade").orEmpty())
             }
             val fx = (o["fx"] as? kotlinx.serialization.json.JsonArray).orEmpty().map { it.jsonObject }.map { f ->
-                org.droidhubworld.timeline.model.Fx(f.str("id").orEmpty(), f.num("start") ?: 0.0, f.num("duration") ?: 3.0, (f.num("strength") ?: 1.0).coerceIn(0.0, 1.0), (f["all"] as? JsonPrimitive)?.booleanOrNull == true) }
+                org.droidhubworld.timeline.model.Fx(f.str("id").orEmpty(), f.num("start") ?: 0.0, f.num("duration") ?: 3.0, (f.num("strength") ?: 1.0).coerceIn(0.0, 1.0), (f["all"] as? JsonPrimitive)?.booleanOrNull == true,
+                    (f["adjust"] as? kotlinx.serialization.json.JsonObject).orEmpty().mapNotNull { (k, _) -> f["adjust"]!!.jsonObject.num(k)?.let { k to it } }.toMap()) }
             val words = (o["words"] as? kotlinx.serialization.json.JsonArray).orEmpty().takeIf { Rows.TEXT !in rows }.orEmpty().map { it.jsonObject }.map { w ->
-                SpecWord(SpecLine(w.str("text").orEmpty(), (w.num("size") ?: 110.0).toInt(), w.str("color") ?: "white", w.str("anim") ?: "zin", false, w.str("look").orEmpty()), w.num("start") ?: 0.0, (w.num("duration") ?: 3.0).coerceAtLeast(.1))
+                SpecWord(SpecLine(w.str("text").orEmpty(), (w.num("size") ?: 110.0).toInt(), w.str("color") ?: "white", w.str("anim") ?: "zin", false, w.str("look").orEmpty()), w.num("start") ?: 0.0, (w.num("duration") ?: 3.0).coerceAtLeast(.1), w.str("keys").orEmpty(), w.str("mask").orEmpty(),
+                    (w["pivot"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }?.takeIf { it.size == 2 }?.let { it[0] to it[1] } ?: (.5 to .5), w.str("blend").orEmpty())
             }.filter { it.line.text.isNotBlank() }
             return ReelSpec(o.str("format") ?: "9:16", o.str("raw").orEmpty(), o.str("music")?.takeIf { it.isNotBlank() }, scenes, overlays,
                 (o["captions"] as? JsonObject)?.takeIf { Rows.CAPTIONS !in rows }?.get("lines")?.jsonArray.orEmpty().map { it.jsonObject }.map { Caption(it.num("start") ?: 0.0, it.num("end") ?: 0.0, it.str("text").orEmpty()) },

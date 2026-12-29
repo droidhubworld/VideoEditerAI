@@ -23,7 +23,8 @@ internal fun tenths(seconds: Double): String {
 
 /** Text ki harkat ke naam: 0 aana, 1 jaana, 2 baar-baar (`TextRich.INS`, `OUTS`, `LOOPS` ke kram me). */
 internal fun EditorLabels.textMoves(part: Int) = when (part) {
-    0 -> prop(Prop.A_FADE, TextRich.INS.size - 1) + prop(Prop.TX_BLUR_IN)
-    1 -> prop(Prop.O_ZOOM, TextRich.OUTS.size)
-    else -> prop(Prop.L_NONE, TextRich.LOOPS.size)
+    0 -> prop(Prop.A_FADE, TextRich.INS_OLD.size - 1) + prop(Prop.TX_BLUR_IN) + newMoves(TextRich.INS.drop(TextRich.INS_OLD.size))
+    1 -> prop(Prop.O_ZOOM, TextRich.OUTS_OLD.size) + newMoves(TextRich.OUTS.drop(TextRich.OUTS_OLD.size))
+    else -> prop(Prop.L_NONE, TextRich.LOOPS_OLD.size) + newMoves(TextRich.LOOPS.drop(TextRich.LOOPS_OLD.size))
 }
+private fun EditorLabels.newMoves(ids: List<String>) = prop(Prop.MOVE_NAMES).split(',').let { n -> ids.map { n.getOrElse(TextRich.NAMED.indexOf(it)) { _ -> it } } }

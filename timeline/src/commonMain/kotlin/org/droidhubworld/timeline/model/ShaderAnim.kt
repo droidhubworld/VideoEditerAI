@@ -12,9 +12,11 @@ object ShaderAnim {
         "jammedshutter", "quakingflash", "dimension", "slidingshaft", "curselifted", "smokedevelop", "smokediffuse", "heartpetals", "bouncyunfold", "sakura")
     /** `MORE` popup ke kis samooh me (baaki roshni / glitch me). */
     val FOLDS = listOf("zoomflip", "fold", "dimension", "bouncyunfold"); val MASKS = listOf("jammedshutter", "slidingshaft", "heartpetals"); val SMOKES = listOf("curselifted", "smokedevelop", "smokediffuse", "sakura")
-    val IDS = UNFOLD + LIGHT + MORE
-/** Shader me kram: `MORE`, phir purane (unke naam pehle se bane the). */
-    fun kind(id: String) = org.droidhubworld.timeline.preview.ANIM_FIRST + (MORE + UNFOLD + LIGHT).indexOf(id)
+    /** Naam ki soochi (`Prop.ANIM_NAMES`) inhi ki; `AnimPro` apne naam khud rakhta hai. */
+    val NAMED = UNFOLD + LIGHT + MORE
+    val IDS = NAMED + AnimPro.IDS
+    /** Shader me kram: `MORE`, phir purane (unke naam pehle se bane the). */
+    fun kind(id: String) = if (AnimPro.has(id)) org.droidhubworld.timeline.preview.ANIM_PRO_FIRST + AnimPro.index(id) else org.droidhubworld.timeline.preview.ANIM_FIRST + (MORE + UNFOLD + LIGHT).indexOf(id)
 
     /** null = is pal poora khula hai. */
     fun at(animIn: String, animOut: String, t: Double, duration: Double, animSeconds: Double = ClipAnim.SECONDS): FxPass? {

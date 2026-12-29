@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.*
+import org.droidhubworld.timeline.ui.editor.*
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.*
 import org.droidhubworld.timeline.ui.editor.EditClipboard
@@ -23,7 +25,7 @@ internal class ToolRun(
     val copy: () -> Unit, val paste: () -> Unit, val freeze: () -> Unit,
     val filters: () -> Unit, val effects: () -> Unit, val adjust: (String) -> Unit, val opacity: () -> Unit, val animations: () -> Unit,
     val background: () -> Unit, val mask: () -> Unit, val transition: () -> Unit, val canJoin: Boolean,
-    val volume: () -> Unit, val work: (Work) -> Unit, val speed: () -> Unit, val steady: () -> Unit, val track: () -> Unit,
+    val volume: () -> Unit, val fade: () -> Unit, val work: (Work) -> Unit, val speed: () -> Unit, val steady: () -> Unit, val track: () -> Unit,
     val crop: () -> Unit, val rotate: () -> Unit, val replace: () -> Unit, val muted: Boolean, val mute: () -> Unit,
     /** (sirf titles?, nayi line?) */
     val text: (Boolean, Boolean) -> Unit,
@@ -104,7 +106,7 @@ internal fun OverlayToolbar(scroll: ScrollState, run: ToolRun, sticker: Boolean,
     if (video) MobileTool(Icon.Gauge, s.speedLabel, onClick = run.speed)
     if (video) MobileTool(Icon.Speaker, s.volumeLabel, onClick = run.volume)
     MobileTool(Icon.Motion, s.animation, onClick = run.animations)
-    if (!sticker) MobileTool(Icon.Mask, names[OV_MASK - 1], onClick = run.mask)
+    MobileTool(Icon.Mask, s.maskTitle, onClick = run.mask)
     MobileTool(Icon.Opacity, s.opacity) { run.layers(kind, if (sticker) ST_OPACITY else OV_OPACITY) }
     MobileTool(Icon.Keyframe, s.prop(Prop.KF_TITLE)) { run.pro(PRO_KEYS, 0) }
     MobileTool(Icon.Sparkle, s.effects, onClick = run.effects)
@@ -113,8 +115,8 @@ internal fun OverlayToolbar(scroll: ScrollState, run: ToolRun, sticker: Boolean,
     if (!sticker) {
         MobileTool(Icon.NoBackground, s.removeBackground, onClick = run.background)
         MobileTool(Icon.Screen, names[OV_CHROMA - 1]) { run.layers(kind, OV_CHROMA) }
-        MobileTool(Icon.Join, names[OV_BLEND - 1]) { run.layers(kind, OV_BLEND) }
     }
+    MobileTool(Icon.Join, s.prop(Prop.LY_OV_TABS).split(',')[OV_BLEND - 1]) { run.layers(kind, if (sticker) ST_BLEND else OV_BLEND) }
     ToolDivider()
     if (!sticker) MobileTool(Icon.Film, s.prop(Prop.TO_MAIN), onClick = run.swap)
     MobileTool(Icon.Sort, s.prop(Prop.ARRANGE)) { run.pro(PRO_LAYERS, 0) }
@@ -130,6 +132,7 @@ internal fun OverlayToolbar(scroll: ScrollState, run: ToolRun, sticker: Boolean,
     MobileTool(Icon.Pin, look[3], onClick = run.track)
     MobileTool(Icon.Palette, more[MORE_PRESETS]) { run.pro(PRO_MORE, MORE_PRESETS) }
     MobileTool(Icon.User, look[1]) { run.adjust("retouch") }
+    if (video) MobileTool(Icon.Wave, look[2]) { run.adjust("motionBlur") }
     if (video) MobileTool(Icon.Camera, look[0], onClick = run.steady)
     ProMark()
     MobileTool(Icon.Flag, more[MORE_MARKERS]) { run.pro(PRO_MORE, MORE_MARKERS) }
@@ -161,7 +164,7 @@ internal fun VoiceToolbar(scroll: ScrollState, run: ToolRun, take: Boolean, onCo
     MobileTool(Icon.Trash, s.delete, onClick = run.delete)
     MobileTool(Icon.Speaker, s.volumeLabel, onClick = run.volume)
     MobileTool(if (run.muted) Icon.Speaker else Icon.Mute, if (run.muted) s.unmute else s.mute, onClick = run.mute)
-    MobileTool(Icon.Motion, s.fade, onClick = run.volume)
+    MobileTool(Icon.Motion, s.fade, onClick = run.fade)
     MobileTool(Icon.Cleanup, s.audioCleanup) { run.work(Work.CLEAN) }
     MobileTool(Icon.VoiceFx, s.voiceEffects) { run.work(Work.VOICE) }
     MobileTool(Icon.Magnet, s.prop(Prop.BT_TOOL)) { run.pro(PRO_BEATS, 0) }
@@ -178,29 +181,50 @@ internal fun VoiceToolbar(scroll: ScrollState, run: ToolRun, take: Boolean, onCo
     MobileTool(Icon.Mic, s.voiceover) { run.audio(AUDIO_VOICEOVER, 0) }
 }
 
-/** Chuna hua text: uske saare option seedhe patti me. */
+/** Text mode ki patti: naya jodo; chuna ho to likhna, Style, Font, Template, Art, Animation (sab ek hi popup ke tab). */
 @Composable
-internal fun TextToolbar(scroll: ScrollState, desk: org.droidhubworld.timeline.ui.editor.TextDesk, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
+internal fun TextToolbar(scroll: ScrollState, desk: TextDesk, onCaptions: () -> Unit, onKeys: () -> Unit, onMask: () -> Unit, onTrack: () -> Unit, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
     val s = LocalEditorLabels.current
-    val names = s.prop(Prop.TX_TABS).split(',')
-    MobileTool(Icon.Trash, s.delete, onClick = desk::remove)
-    MobileTool(Icon.Pencil, s.prop(Prop.TX_EDIT)) { desk.openTab(org.droidhubworld.timeline.ui.editor.TEXT_ALL) }
-    listOf(Icon.Letter, Icon.Titles, Icon.Palette, Icon.Motion, Icon.Captions, Icon.Sparkle, Icon.Opacity).forEachIndexed { i, icon -> MobileTool(icon, names[i]) { desk.openTab(i) } }
+    val names = s.prop(Prop.TEXT_NAMES).split(',')
+    MobileTool(Icon.Plus, s.addLabel()) { desk.openText() }
+    if (desk.picked == null) return@PickedToolbar MobileTool(Icon.Captions, s.captions, onClick = onCaptions)
+    MobileTool(Icon.Pencil, s.prop(Prop.TX_EDIT)) { desk.openTab(TAB_STYLE, type = true) }
+    listOf(Icon.Palette, Icon.Letter, Icon.Titles, Icon.Sparkle, Icon.Motion).forEachIndexed { i, icon -> MobileTool(icon, names[i]) { desk.openTab(i) } }
     ToolDivider()
-    MobileTool(Icon.Copy, s.duplicate, onClick = desk::copyLine)
+    MobileTool(Icon.Keyframe, s.prop(Prop.KF_TITLE), onClick = onKeys)
+    MobileTool(Icon.Mask, s.maskTitle, onClick = onMask)
+    MobileTool(Icon.Join, s.prop(Prop.LY_OV_TABS).split(',')[OV_BLEND - 1]) { desk.part = PART_BLEND; desk.openTab(TAB_STYLE) }
+    MobileTool(Icon.Pin, s.soonClip.split(',')[3], onClick = onTrack)
     MobileTool(Icon.Sort, s.prop(Prop.TX_UNDER).split(',')[if (desk.under) 1 else 0], onClick = { desk.flipUnder() })
 }
 
-/** Effects ki patti ka chuna effect. */
+/** Effects mode ki patti: naya jodo; chuna ho to badlo, kitna gehra, aur kis par lage. */
 @Composable
-internal fun FxToolbar(scroll: ScrollState, run: ToolRun, all: Boolean, onObject: () -> Unit, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
+internal fun FxToolbar(scroll: ScrollState, run: ToolRun, picked: Boolean, /** Chuni patti filter / Adjust ki hai. */ look: Boolean, onLook: (Boolean) -> Unit, all: Boolean, onAdjust: () -> Unit, onObject: () -> Unit, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
     val s = LocalEditorLabels.current
-    MobileTool(Icon.Trash, s.delete, onClick = run.delete)
-    MobileTool(Icon.Tune, s.adjust, onClick = run.effects)
-    MobileTool(Icon.Replace, s.replace, onClick = run.effects)
-    MobileTool(Icon.Pip, s.prop(Prop.FX_OBJECT) + ": " + s.prop(if (all) Prop.FX_ALL else Prop.FX_MAIN), onClick = onObject)
-    MobileTool(Icon.Copy, s.duplicate, onClick = run.duplicate)
+    MobileTool(Icon.Plus, s.addLabel(), onClick = run.addFx)
+    // kuchh na chuna ho: rang ki nayi patti
+    if (!picked) { MobileTool(Icon.Filters, s.filterLabel) { onLook(false) }; MobileTool(Icon.Tune, s.adjust) { onLook(true) }; return@PickedToolbar }
+    if (look) { MobileTool(Icon.Filters, s.filterLabel) { onLook(false) }; MobileTool(Icon.Tune, s.adjust) { onLook(true) }; MobileTool(Icon.Pip, s.prop(Prop.FX_OBJECT) + ": " + s.prop(if (all) Prop.FX_ALL else Prop.FX_MAIN), onClick = onObject); return@PickedToolbar }
+    MobileTool(Icon.Replace, s.replace, picked, onClick = run.effects)
+    MobileTool(Icon.Pip, s.prop(Prop.FX_OBJECT) + if (picked) ": " + s.prop(if (all) Prop.FX_ALL else Prop.FX_MAIN) else "", picked, onClick = onObject)
+    MobileTool(Icon.Tune, s.adjust, picked, onClick = onAdjust)
 }
+private fun EditorLabels.addLabel() = prop(Prop.FX_ADD)
+
+/** Chune effect ya text ke liye timeline par tairti chhoti patti: kram, baayan kaato, do tukde, daayan kaato, copy, hatao. */
+@Composable
+internal fun FxStrip(cut: Boolean, order: Boolean, onOrder: () -> Unit, onLeft: () -> Unit, onSplit: () -> Unit, onRight: () -> Unit, onCopy: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) =
+    Row(modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xF226262E)).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        IconBtn(Icon.Sort, onOrder, order, size = 19.dp, tint = Mo.Text)
+        Box(Modifier.width(1.dp).height(18.dp).background(Mo.Dim.copy(alpha = .5f)))
+        IconBtn(Icon.Prev, onLeft, cut, size = 17.dp, tint = Mo.Text)
+        IconBtn(Icon.Cut, onSplit, cut, size = 19.dp, tint = Mo.Text)
+        IconBtn(Icon.Next, onRight, cut, size = 17.dp, tint = Mo.Text)
+        Box(Modifier.width(1.dp).height(18.dp).background(Mo.Dim.copy(alpha = .5f)))
+        IconBtn(Icon.Copy, onCopy, size = 19.dp, tint = Mo.Text)
+        IconBtn(Icon.Trash, onDelete, size = 19.dp, tint = Mo.Text)
+    }
 
 /** Kuch chuna na ho: poore project ke tool. */
 @Composable

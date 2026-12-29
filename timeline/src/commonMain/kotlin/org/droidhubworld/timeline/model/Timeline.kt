@@ -103,6 +103,7 @@ data class Overlay(
     val animSeconds: Double = ClipAnim.SECONDS,   // `Clip` jaisa
     val remade: String = "",
     val under: String = "",   // `Clip.under` jaisa
+    val grade: String = "",   // `Grade`: Graphs aur rang ke pahiye
 ) {
     fun shows(t: Double) = t >= start - 1e-6 && t < start + duration - 1e-6
 }

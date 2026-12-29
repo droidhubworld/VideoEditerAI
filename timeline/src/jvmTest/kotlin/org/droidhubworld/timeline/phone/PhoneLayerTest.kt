@@ -13,7 +13,7 @@ class PhoneLayerTest {
     private fun Desk.overlay() { click(122f, 808f); wait(400) }
     private fun Desk.sticker() { tool("Sticker"); wait(400) }
     /** Sheet ke neeche ki patti ka i-wan tool. */
-    private fun Desk.strip(i: Int) { click(32.5f + 65f * i, popupBottom()!! - 30f); wait(300) }
+    private fun Desk.strip(i: Int, of: Int = 6) { click(390f / of * (i + .5f), popupBottom()!! - 30f); wait(300) }
 
     @Test fun overlayLook() = desk(two, w = 390, h = 844) {
         overlay(); save("m7-ov-main")
@@ -39,11 +39,11 @@ class PhoneLayerTest {
     @Test fun stickerTools() = desk(one.copy(overlays = listOf(Overlay("sticker:fire", 0.0, 4.0, width = 0.45))), w = 390, h = 844) {
         val row = place("Add audio")!!.center; click(row.x, row.y - 35f); wait(300)
         tool("Opacity"); wait(300); save("m7-st-opacity"); check("chhota popup", popupTop()!! > 500f, popupTop())
-        strip(1); save("m7-st-animation")
-        strip(3); save("m7-st-transform")
-        strip(4); save("m7-st-duplicate")
+        strip(1, 7); save("m7-st-animation")
+        strip(3, 7); save("m7-st-transform")
+        strip(4, 7); save("m7-st-duplicate")
         check("copy bani", now.overlays.size == 2, now.overlays)
-        strip(5); save("m7-st-deleted")
+        strip(5, 7); save("m7-st-deleted")
         check("ek hati", now.overlays.size == 1, now.overlays)
     }
 
@@ -82,9 +82,9 @@ class PhoneLayerTest {
         check("juda", now.overlays.size == 1 && now.overlays[0].source == "sticker:like", now.overlays)
         check("popup band, wahi chuna", popupTop() == null && shows("Animation"), popupTop()); save("m7-st-picked")
         check("ek undo", history.past.size == 1, history.past.size)
-        tool("Opacity"); wait(300); strip(1); click(240f, near("Pop", -23f)); check("pop", now.overlays[0].animIn == "pop", now.overlays[0])
+        tool("Opacity"); wait(300); strip(1, 7); click(240f, near("Pop", -23f)); check("pop", now.overlays[0].animIn == "pop", now.overlays[0])
         wait(1500)
-        strip(5); check("hata", now.overlays.isEmpty(), now.overlays)
+        strip(5, 7); check("hata", now.overlays.isEmpty(), now.overlays)
         save("m7-st-deleted-empty")
         click(132f, near("↺  Undo", -2f)); check("wapas", now.overlays.size == 1 && now.overlays[0].animIn == "pop", now.overlays)
         done()

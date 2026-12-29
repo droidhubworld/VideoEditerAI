@@ -346,14 +346,19 @@ vec4 fx(vec2 uv) {
 }
 """
 
-/** SkSL / AGSL: `vec` -> `float`. `S` aadha pixel andar rukta hai: theek kinare par bahar ka khaali (kaala) rang mil jata tha. */
+/** SkSL / AGSL: `vec` -> `float`. `uAt` se `uSize` = asar ka dabba (pixel): uske bahar tasveer jaisi ki taisi, warna Android par kinare ka rang poore parde par khinch jata tha. `S` aadha pixel andar rukta hai: theek kinare par bahar ka khaali (kaala) rang mil jata tha. */
 internal fun fxSksl(group: Int = 0): String = """
 uniform shader content;
-uniform float uKind; uniform float uTime; uniform float uMix; uniform float2 uSize;
+uniform float uKind; uniform float uTime; uniform float uMix; uniform float2 uSize; uniform float2 uAt;
 uniform float3 uRow0; uniform float3 uRow1; uniform float3 uRow2; uniform float3 uAdd;
-float4 S(float2 uv) { return float4(content.eval(clamp(uv * uSize, float2(0.5), uSize - 0.5))); }
+float4 S(float2 uv) { return float4(content.eval(clamp(uv * uSize, float2(0.5), uSize - 0.5) + uAt)); }
 """ + fxCore(group).replace("vec2", "float2").replace("vec3", "float3").replace("vec4", "float4") + """
-half4 main(float2 p) { return half4(fx(p / uSize)); }
+half4 main(float2 p) {
+  float2 q = (p - uAt) / uSize;
+  if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return content.eval(p);
+  float4 c = fx(q);
+  return half4(min(c.rgb, c.a), c.a);
+}
 """
 
 /**
@@ -366,18 +371,43 @@ uniform sampler2D uTex;
 uniform float uKind; uniform float uTime; uniform float uMix; uniform vec2 uSize;
 uniform vec3 uRow0; uniform vec3 uRow1; uniform vec3 uRow2; uniform vec3 uAdd;
 varying vec2 vUv;
-vec4 S(vec2 uv) { uv = clamp(uv, 0.0, 1.0); return texture2D(uTex, """ + (if (bare) "uv" else "vec2(uv.x, 1.0 - uv.y)") + """); }
-""" + fxCore(group) + if (bare) """
-void main() { gl_FragColor = fx(vUv); }
-""" else if (group == 2) """
+""" + (if (!bare) """uniform vec4 uBox;
+vec4 S(vec2 uv) { uv = uBox.xy + clamp(uv, 0.5 / uSize, 1.0 - 0.5 / uSize) * uBox.zw; return texture2D(uTex, vec2(uv.x, 1.0 - uv.y)); }
+""" else """vec4 S(vec2 uv) { uv = clamp(uv, 0.0, 1.0); return texture2D(uTex, uv); }
+""") + """""" + fxCore(group) + if (bare) """
+void main() { vec4 c = fx(vUv); gl_FragColor = vec4(min(c.rgb, vec3(c.a)), c.a); }
+""" else if (opens(group)) """
 uniform sampler2D uBack;
 uniform float uHasBack;
-void main() { vec2 p = vec2(vUv.x, 1.0 - vUv.y); vec4 c = fx(p); gl_FragColor = vec4(c.rgb + texture2D(uBack, p).rgb * (1.0 - c.a) * uHasBack, 1.0); }
+void main() { vec2 p = vec2(vUv.x, 1.0 - vUv.y); vec2 q = (p - uBox.xy) / uBox.zw;
+  if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) { gl_FragColor = vec4(texture2D(uTex, vUv).rgb, 1.0); return; }
+  vec4 c = fx(q); gl_FragColor = vec4(c.rgb + texture2D(uBack, p).rgb * (1.0 - c.a) * uHasBack, 1.0); }
 """ else """
-void main() { gl_FragColor = fx(vec2(vUv.x, 1.0 - vUv.y)); }
+void main() { vec2 q = (vec2(vUv.x, 1.0 - vUv.y) - uBox.xy) / uBox.zw;
+  if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) gl_FragColor = texture2D(uTex, vUv); else gl_FragColor = fx(q); }
+"""
+
+/** Phone export me naye transition ka parda: `uTex` = chalti tasveer (y neeche se), `uOther` = doosri clip ka ruka frame (bitmap, y upar se). `uLeaving` = chalti wali jaati clip hai. */
+fun veilGlsl(group: Int): String = """
+precision highp float;
+uniform sampler2D uTex; uniform sampler2D uOther; uniform float uLeaving; uniform float uOn;
+uniform float uKind; uniform float uTime; uniform float uMix; uniform vec2 uSize;
+uniform vec3 uRow0; uniform vec3 uRow1; uniform vec3 uRow2; uniform vec3 uAdd;
+varying vec2 vUv;
+vec4 S(vec2 uv) { uv = clamp(uv, 0.5 / uSize, 1.0 - 0.5 / uSize); return uLeaving > 0.5 ? texture2D(uTex, vec2(uv.x, 1.0 - uv.y)) : texture2D(uOther, uv); }
+""" + fxCore(group) + """
+void main() {
+  vec3 now = texture2D(uTex, vUv).rgb;
+  if (uOn < 0.5) { gl_FragColor = vec4(now, 1.0); return; }
+  vec2 p = vec2(vUv.x, 1.0 - vUv.y);
+  vec4 v = fx(p);
+  vec3 under = uLeaving > 0.5 ? texture2D(uOther, p).rgb : now;
+  gl_FragColor = vec4(min(v.rgb, vec3(v.a)) + under * (1.0 - v.a), 1.0);
+}
 """
 
 /** Preview me pixel effect; null = is platform / Android version par nahi dikhta (export me lagta hai). */
-internal fun fxEffect(kind: Int, seconds: Float, width: Float, height: Float, strength: Float = 1f): RenderEffect? = passEffect(FxPass(kind, seconds, strength), width, height)
+internal fun fxEffect(kind: Int, seconds: Float, width: Float, height: Float, strength: Float = 1f, left: Float = 99f): RenderEffect? =
+    passEffect(org.droidhubworld.timeline.model.Pro.of(kind)?.let { FxPass(kind, seconds, strength, it.values, left = left) } ?: FxPass(kind, seconds, strength), width, height)
 
 internal expect fun passEffect(pass: FxPass, width: Float, height: Float): RenderEffect?
