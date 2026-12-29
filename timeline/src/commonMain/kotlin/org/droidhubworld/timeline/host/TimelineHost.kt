@@ -159,7 +159,7 @@ interface TimelineHost {
     /** Chhoti text file (subtitles) ka matn; na padhi jaye to null. */
     suspend fun readText(path: String): String? = null
     /** Chhoti project (`Compound.inner`) ko ek video banao; null = nahi bani. `unfold` = us video ke andar ki project. */
-    suspend fun fold(inner: Timeline, onProgress: (Int) -> Unit): String? = null
+    suspend fun fold(inner: Timeline, /** Hamesha isi naam ki jagah (dobara = purani ke upar); khali = har cheez apni. */ name: String = "", onProgress: (Int) -> Unit): String? = null
     suspend fun unfold(source: String): Timeline? = null
     val canFold: Boolean get() = false
 

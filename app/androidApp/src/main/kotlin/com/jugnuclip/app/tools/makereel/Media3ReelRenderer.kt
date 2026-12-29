@@ -100,7 +100,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
                 .apply { if (v.start > 0.01) addGap((v.start * 1_000_000).toLong()) }.addItem(said).build()
         }
-        exportComposition(context, Composition.Builder(sequences).setEffects(ExportFinish.effects(spec.export, spec.format, spec.width, spec.height, spec.limiter)).build(), out, progress, spec.export)
+        exportComposition(context, Composition.Builder(sequences).setEffects(ExportFinish.effects(spec.export, spec.format, spec.width, spec.height, spec.limiter, if (spec.coverFirst && spec.cover.isNotEmpty()) loadPicture(File(spec.cover), 2160) else null)).build(), out, progress, spec.export)
     }
 
     private fun item(spec: ReelSpec, s: SpecScene, c: SceneClip, quiet: Boolean, before: Pair<SpecScene, SceneClip>?, after: Pair<SpecScene, SceneClip>?, from: Double, sheets: Map<String, Bitmap>): EditedMediaItem {

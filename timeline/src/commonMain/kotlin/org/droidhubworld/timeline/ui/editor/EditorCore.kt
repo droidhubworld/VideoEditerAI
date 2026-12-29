@@ -1107,6 +1107,7 @@ internal fun EditorCore(args: EditorArgs) {
                 }
                 // desktop: Inspector ka Mask tab khula ho to rekhayein; har khinchna apna ek Undo
                 val masks = if (wide) aimMask.isNotEmpty() && DeskLayout.inspector && DeskLayout.inspect == Inspect.MASK && !playing && !voice && panel == null else tools.masking != null
+                if (pro.open == PRO_COVER) CoverStage(pro, timeline.format)
                 if (pro.open == PRO_COLLAGE && !playing && (pro.span.second == 0.0 || time in pro.span.first..pro.span.first + pro.span.second)) CollageStage(pro, timeline.format, ExportSettings.parse(timeline.export).shape(timeline.format)) { fillBlock(it) }
                 if (!playing && (pro.open == PRO_RATIO || pro.open == PRO_BEATS || pro.open == PRO_COLLAGE)) ToolFrame(ExportSettings.parse(timeline.export).shape(timeline.format))
                 else if ((toolNow() in 1..16 || pro.open == PRO_KEYS) && aim?.first == 0 && !playing) ToolFrame(if (timeline.format == "16:9") 16f / 9f else 9f / 16f, boxed())
@@ -1253,6 +1254,7 @@ internal fun EditorCore(args: EditorArgs) {
         caption = { i -> timeline.captions.getOrNull(i)?.let { if (pro.open != PRO_CAPTIONS) finishTool(); onSeek(it.start + .01); openPro(PRO_CAPTIONS, CP_EDIT_TAB); pro.line = i } },
         voice = { i -> voicePick = if (voicePick == i) -1 else i; if (voicePick >= 0) { onPicked(-1); onOverlay(-1) } },
         moveVoice = { i, start -> freeWork(); edit(Voices.move(current.present, i, start)) }, trimVoice = { i, v -> freeWork(); setVoice(i, v) },
+        cover = { finishTool(); openPro(PRO_COVER) },
         fx = { i, tap -> fxs.pick = i; if (i >= 0 && tap) fxs.mode = true; if (i >= 0) { voicePick = -1; onPicked(-1); onOverlay(-1) } },
     )
     val tracks: @Composable (Modifier) -> Unit = { m ->
@@ -1399,7 +1401,7 @@ internal fun EditorCore(args: EditorArgs) {
             31 -> FxSheet(fxs, history, onHistory, time, rememberFrame(host, timeline.clips.getOrNull(TimelineModel.sceneAt(timeline, time))?.let { host.resolve(timeline, it.source) }, 0.0), ::soon, onClose = { back -> replay = Triple(0.0, 0.0, 0); stopAt = null; if (isPlaying) { onPlay(); scope.launch { delay(120); if (!isPlaying) seekTo(back) } } else onSeek(back) }   // shuru hone wala hi ho to wo bhi ruke; player ka aakhri pal der se aata hai, isliye rukne ke baad hi laut kar
                ) { f -> replay = Triple(f.start, minOf(f.start + minOf(3.0, f.duration), timeline.totalSeconds) - .02, replay.third + 1) }
             36 -> FxAimSheet(fxs, history, onHistory, rememberFrame(host, timeline.clips.getOrNull(TimelineModel.sceneAt(timeline, time))?.let { host.resolve(timeline, it.source) }, 0.0))
-            in 23..30, 22 + PRO_COLLAGE -> PhoneProSheet(pro, ProLink(host, history, onHistory, time, onSeek, aim?.takeIf { it.first != AIM_WORD || pro.open == PRO_KEYS }, onClip = { i -> onOverlay(-1); onPicked(i) }, onOverlay, addLayer = { choosePicture(-1) }, ::soon, jobs, ::lookOut), kind - 22)
+            in 23..30, 22 + PRO_COLLAGE, 22 + PRO_COVER -> PhoneProSheet(pro, ProLink(host, history, onHistory, time, onSeek, aim?.takeIf { it.first != AIM_WORD || pro.open == PRO_KEYS }, onClip = { i -> onOverlay(-1); onPicked(i) }, onOverlay, addLayer = { choosePicture(-1) }, ::soon, jobs, ::lookOut), kind - 22)
             19, 20 -> {
                 val link = AudioLink(host, history, onHistory, time, playing, onPlay, onSeek, onRecording, prompter) { k -> hear(1, k) }
                 if (kind == 19) PhoneVoiceoverSheet(audio, link)

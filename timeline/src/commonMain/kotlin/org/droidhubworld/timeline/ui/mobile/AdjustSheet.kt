@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
 
 private val ITEM = 72.dp
 private val GREY = Color(0xFF5F5F5F)
-internal val TRACKS = mapOf(
+private val TRACKS = mapOf(
     "warmth" to listOf(Color(0xFF4A7BF0), Color.White, Color(0xFFE5B52E)),
     "tint" to listOf(Color(0xFF4FC83C), Color.White, Color(0xFFC333D6)),
     "blueTone" to listOf(Color.White, Color(0xFF9DB7F5), Color(0xFF4A7BF0)),

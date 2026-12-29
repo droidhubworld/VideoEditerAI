@@ -50,7 +50,8 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
     val captions: List<Caption> = emptyList(), val captionStyle: String = "",
     val voices: List<Voice> = emptyList(), val canvas: String = "", val export: org.droidhubworld.timeline.model.ExportSettings = org.droidhubworld.timeline.model.ExportSettings(), val limiter: Boolean = false, val fx: List<org.droidhubworld.timeline.model.Fx> = emptyList(),
     /** Apni patti wale text (`Timeline.words`). */
-    val words: List<SpecWord> = emptyList()) {
+    val words: List<SpecWord> = emptyList(),
+    /** Cover ki tasveer, aur wo video ke shuru me dikhe ya nahi. */ val cover: String = "", val coverFirst: Boolean = false) {
     val width: Int get() = if (format == "16:9") 1920 else 1080
     val height: Int get() = if (format == "16:9") 1080 else 1920
 
@@ -103,7 +104,8 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                 (o["captions"] as? JsonObject)?.str("style").orEmpty(),
                 o["voices"]?.jsonArray.orEmpty().map { it.jsonObject }.filter { it["mute"]?.jsonPrimitive?.booleanOrNull != true }.map { Voice(it.str("audio").orEmpty(), it.num("start") ?: 0.0, it.num("duration") ?: 1.0, it.num("volume") ?: 1.0, it.num("from") ?: 0.0, fadeIn = it.num("fadeIn") ?: 0.0, fadeOut = it.num("fadeOut") ?: 0.0, fade = (it.num("fade") ?: 0.0).toInt(), sound = it.str("sound").orEmpty()) } +
                     // video overlay ki apni aawaz bhi voiceover ki tarah milti hai
-                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed, fadeIn = it.fadeIn, fadeOut = it.fadeOut, curve = it.curve, sound = it.sound) }, canvas = o.str("canvas").orEmpty(), export = org.droidhubworld.timeline.model.ExportSettings.parse(o.str("export").orEmpty()), limiter = o["limiter"] != null).copy(fx = fx, words = words)
+                    overlays.filter { it.volume > 0 && Overlay(it.image).isVideo }.map { Voice(it.image, it.start, it.duration, it.volume, it.from, speed = it.speed, fadeIn = it.fadeIn, fadeOut = it.fadeOut, curve = it.curve, sound = it.sound) }, canvas = o.str("canvas").orEmpty(), export = org.droidhubworld.timeline.model.ExportSettings.parse(o.str("export").orEmpty()), limiter = o["limiter"] != null,
+                cover = (o["cover"] as? kotlinx.serialization.json.JsonObject)?.str("image").orEmpty(), coverFirst = (o["cover"] as? kotlinx.serialization.json.JsonObject)?.str("show") == "1").copy(fx = fx, words = words)
         }
     }
 }

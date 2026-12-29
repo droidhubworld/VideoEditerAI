@@ -29,7 +29,7 @@ internal class TrackCalls(
     val caption: (Int) -> Unit, val voice: (Int) -> Unit, val moveVoice: (Int, Double) -> Unit, val trimVoice: (Int, Voice) -> Unit,
     /** (kaunsa, dabaya?): dabakar khinchne par false. */ val fx: (Int, Boolean) -> Unit = { _, _ -> },
     /** Apni patti wala text. */
-    val word: (Int) -> Unit = {},
+    val word: (Int) -> Unit = {}, val cover: () -> Unit = {},
 )
 
 /** Hamesha wahi `TrackCalls`, andar naya kaam: taaki poori timeline har badlav par bekaar me dobara na bane. */
@@ -38,7 +38,7 @@ internal fun rememberCalls(fresh: TrackCalls): TrackCalls {
     val now by rememberUpdatedState(fresh)
     return remember {
         TrackCalls({ now.zoom(it) }, { now.seek(it) }, { now.select(it) }, { now.commit(it) }, { now.moved(it) }, { now.text(it) }, { now.sound() }, { now.transition(it) }, { now.add() }, { now.overlay() },
-            { now.pickOverlay(it) }, { now.caption(it) }, { now.voice(it) }, { i, at -> now.moveVoice(i, at) }, { i, v -> now.trimVoice(i, v) }, { i, tap -> now.fx(i, tap) }, { now.word(it) })
+            { now.pickOverlay(it) }, { now.caption(it) }, { now.voice(it) }, { i, at -> now.moveVoice(i, at) }, { i, v -> now.trimVoice(i, v) }, { i, tap -> now.fx(i, tap) }, { now.word(it) }, cover = { now.cover() })
     }
 }
 

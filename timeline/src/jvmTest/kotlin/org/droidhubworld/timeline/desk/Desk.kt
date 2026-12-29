@@ -52,6 +52,9 @@ internal class FakeHost : TimelineHost {
     var picked: List<String>? = listOf("/v/dhol.mp3"); var folder = listOf("/v/voice-100.wav", "/v/voice-200.wav")
     val mic = FakeMic()
     override fun canRemake(how: String) = true
+    /** Cover banna: `folds` ho to jo timeline banne gayi wo `folded` me. */
+    var folds = false; var folded: Timeline? = null; override val canFold get() = folds
+    override suspend fun fold(inner: Timeline, name: String, onProgress: (Int) -> Unit): String? { folded = inner; return "/v/compound/c1/final.mp4" }
     override suspend fun remake(path: String, start: Double, seconds: Double, how: String, onProgress: (Int) -> Unit): String? { said += "$how $start $seconds"; return "/v/a_rev_1700000000000.mp4" }
     override val recorder get() = mic
     private val pics = mutableMapOf<String, ByteArray>()
@@ -186,8 +189,8 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         val r = at() ?: error("'$name' qataar me nahi"); click(r.center.x, r.center.y - 30)
     }
     /** Chhote popup ka ruler `by` ank aage: dabane par utna hi khiskata hai (7 dp = 1). `one` = popup me ek hi maan (upar naam ki qataar nahi). */
-    /** Adjust ka slider: `name` wale icon / chip ke neeche `v` par chhuo. */
-    fun slide(name: String, v: Int, low: Int = -100, top: Int = 100) { val r = place(name)!!; click(25f + (scene.constraints.maxWidth - 50f) * (v - low) / (top - low), r.bottom + if (r.height < 14f) 36f else 40f) }
+    /** Adjust: beech wale icon `name` ke neeche ka ruler 0 se `v` tak (ek baar me 25). */
+    fun slide(name: String, v: Int) { var left = v; val y = place(name)!!.bottom + 46f; while (left != 0) { val k = left.coerceIn(-25, 25); click(195f + k * 7f, y); left -= k } }
     fun ruler(by: Int, one: Boolean = false) {
         var left = by; val y = near("Done", if (one) 68f else 90f)
         while (left != 0) { val k = left.coerceIn(-25, 25); click(195f + k * 7f, y); left -= k }

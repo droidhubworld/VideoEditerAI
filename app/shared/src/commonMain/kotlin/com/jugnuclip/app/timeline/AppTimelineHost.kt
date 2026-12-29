@@ -110,9 +110,9 @@ class AppTimelineHost(private val engine: Engine, private val folder: String, pr
     }
 
     override val canFold get() = folder.isNotBlank()
-    override suspend fun fold(inner: Timeline, onProgress: (Int) -> Unit): String? {
+    override suspend fun fold(inner: Timeline, name: String, onProgress: (Int) -> Unit): String? {
         if (!canFold) return null
-        val dir = "${folder.trimEnd('/')}/${Compound.FOLDER}/c${inner.toReel().toJson().hashCode().toUInt().toString(16)}"
+        val dir = "${folder.trimEnd('/')}/${Compound.FOLDER}/${name.ifEmpty { "c" + inner.toReel().toJson().hashCode().toUInt().toString(16) }}"
         // apna folder alag hai: adhoore naam poore pate me
         fun full(source: String) = resolve(inner, source) ?: source
         val whole = inner.copy(clips = inner.clips.map { it.copy(source = full(it.source)) }, overlays = inner.overlays.map { it.copy(source = full(it.source)) })

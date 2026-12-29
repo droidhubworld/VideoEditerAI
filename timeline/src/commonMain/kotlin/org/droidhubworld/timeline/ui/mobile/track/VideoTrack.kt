@@ -60,6 +60,9 @@ internal fun VideoTrack(desk: TrackDesk, geo: TrackGeo, shown: Timeline, starts:
             val w = geo.wide(c.duration)
             if (left <= geo.width + LEAP + PRELOAD && left + w >= -PRELOAD) key(i) { ClipBlock(desk, geo, shown, c, i, starts[i], left, w, i == selected, videoY, time) }
         }
+        // cover ka dabba: pehli clip se itna baayen ki uska kinara (handle) khula rahe
+        val door = geo.x(0.0) - HANDLE - 50f
+        if (shown.clips.isNotEmpty() && door > -60f) org.droidhubworld.timeline.ui.mobile.CoverTile(desk.host, shown, Modifier.offset(door.dp, videoY.dp).size(44.dp, VIDEO.dp)) { desk.calls.cover() }
         // do clips ke beech: transition ka button (chuni clip ke dono kinaron par handle hote hain)
         for (i in 1..shown.clips.lastIndex) {
             val at = geo.x(starts[i])

@@ -158,6 +158,7 @@ data class Timeline(
     val cams: Map<String, Double> = emptyMap(),
     val fx: List<Fx> = emptyList(),   // Effects ki apni patti
     val words: List<TextBlock> = emptyList(),   // text apni patti par (`Words`)
+    val cover: Cover? = null,
 ) {
     val totalSeconds get() = clips.sumOf { it.duration }
 }

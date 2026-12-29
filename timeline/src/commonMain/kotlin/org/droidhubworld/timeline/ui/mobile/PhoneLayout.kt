@@ -30,7 +30,7 @@ internal fun popupHeight(tool: Int, adding: Boolean = true) = when (tool) {
     20 -> TALL
     22 -> if (adding) TALL else 264f
     1, 2, 3, 4, 5, 31, 32 -> OVER   // Filters, Transitions, Effects, Animation: hamesha poori timeline ke upar, chunne ke baad bhi (user, 29 disambar)
-    17, 19, 23, 24, 25, 27, 28, 29, 35 -> OVER
+    17, 19, 23, 24, 25, 27, 28, 29, 35, 37 -> OVER
     21 -> if (adding) OVER else 264f
     6 -> if (adding) OVER else 256f   // icon, slider aur "sab par" teeno
     12 -> 238f

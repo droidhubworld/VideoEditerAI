@@ -309,11 +309,11 @@ private fun TemplatePane(desk: TextDesk, modifier: Modifier) {
 
 /** Art aur Template ki jaali: 4 khane, sirf dikhne wale bante hain; samooh badle to upar se. */
 @Composable
-private fun LookGrid(top: Any, count: Int, onGrid: (androidx.compose.foundation.lazy.grid.LazyGridState) -> Unit = {}, tile: @Composable (Int) -> Unit) =
+internal fun LookGrid(top: Any, count: Int, onGrid: (androidx.compose.foundation.lazy.grid.LazyGridState) -> Unit = {}, tile: @Composable (Int) -> Unit) =
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(4), Modifier.fillMaxSize(), remember(top) { androidx.compose.foundation.lazy.grid.LazyGridState().also(onGrid) },
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { items(count) { tile(it) } }
 @Composable
-private fun LookTile(on: Boolean, crown: Boolean, onClick: () -> Unit, name: String = "", inside: @Composable BoxScope.() -> Unit) {
+internal fun LookTile(on: Boolean, crown: Boolean, onClick: () -> Unit, name: String = "", inside: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Box(Modifier.fillMaxWidth().height(58.dp).clip(shape).background(PaneFill).border(if (on) 2.dp else 0.dp, if (on) Mo.Pick else Color.Transparent, shape).semantics { if (name.isNotEmpty()) contentDescription = name }.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         inside(); if (crown) Crown(Modifier.align(Alignment.TopEnd).padding(3.dp).size(13.dp))

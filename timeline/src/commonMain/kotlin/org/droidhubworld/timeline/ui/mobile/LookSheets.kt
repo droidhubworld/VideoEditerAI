@@ -273,6 +273,6 @@ private fun HslPane(values: Map<String, Double>, onValue: (String, Double) -> Un
                 Box(Modifier.padding(top = 3.dp).size(4.dp).background(if ("hsl".any { (values[Hsl.key(i, it)] ?: 0.0) != 0.0 }) Mo.Pick else Color.Transparent, androidx.compose.foundation.shape.CircleShape))
             } }
         }
-        ChipSlides("hsl".mapIndexed { k, what -> val id = Hsl.key(at, what); val v = ((values[id] ?: 0.0) * 100).roundToInt(); RulerValue(names.getOrElse(k) { "" }, v, -100, 100, "", v != 0) { onValue(id, it / 100.0) } })
+        RulerPick("hsl".mapIndexed { k, what -> val id = Hsl.key(at, what); val v = ((values[id] ?: 0.0) * 100).roundToInt(); RulerValue(names.getOrElse(k) { "" }, v, -100, 100, "", v != 0) { onValue(id, it / 100.0) } })
     }
 }

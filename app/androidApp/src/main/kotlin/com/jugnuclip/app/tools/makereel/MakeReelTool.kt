@@ -87,7 +87,8 @@ class MakeReelTool(
             back.image != null -> resolve(back.image!!, spec.raw, proj)?.let { "img:" + it.path } ?: ""
             else -> spec.canvas
         }
-        renderer.render(spec.copy(overlays = pictures, voices = voices, canvas = canvas), clips, music, final) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) }
+        val cover = spec.cover.takeIf { it.isNotEmpty() }?.let { resolve(it, spec.raw, proj) }
+        renderer.render(spec.copy(overlays = pictures, voices = voices, canvas = canvas, cover = cover?.path.orEmpty()), clips, music, final) { f -> ctx.emit(EngineEvent.Progress("render", (f * 100).toInt().coerceIn(0, 100), 100, "", 0)) }
         if (!final.isFile || final.length() == 0L) { ctx.emit(EngineEvent.Error(tr("The video was not created.", "वीडियो नहीं बनी।", "वीडियो बनी नहीं।"))); return 1 }
 
         // compound clip editor ke andar ki cheez hai: gallery me nahi
@@ -99,6 +100,8 @@ class MakeReelTool(
         val named = File(ctx.workDir.apply { mkdirs() }, "${ImportFile.safeName(title?.replace('/', '-') ?: proj.name)}.${made.extension}")
         val saved = runCatching { made.copyTo(named, overwrite = true); exporter(named) }.getOrDefault(false)
         named.delete()
+        // cover ki alag photo bhi, usi naam se
+        if (cover != null) File(ctx.workDir, "${named.nameWithoutExtension} cover.jpg").let { c -> runCatching { cover.copyTo(c, overwrite = true); exporter(c) }; c.delete() }
         ctx.emit(EngineEvent.Log(if (saved) tr("Done: saved to gallery, ${GalleryExporter.folder(named)}/JugnuClip/${named.name}", "हो गया: गैलरी में ${GalleryExporter.folder(named)}/JugnuClip/${named.name}", "Done: gallery में ${GalleryExporter.folder(named)}/JugnuClip/${named.name}") else tr("Done: final.mp4 (could not save to gallery)", "हो गया: final.mp4 (गैलरी में नहीं रख पाया)", "Done: final.mp4 (gallery में save नहीं हुआ)")))
         return 0
     }

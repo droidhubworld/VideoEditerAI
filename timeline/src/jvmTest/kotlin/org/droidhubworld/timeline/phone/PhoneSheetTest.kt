@@ -25,7 +25,7 @@ class PhoneSheetTest {
 
     /** Filters, Presets, Adjust ek popup: tab badalne par sab bacha rahe, Done ek Undo, ✕ sab wapas; Compare dabane tak pehle jaisa. */
     @Test fun lookTabs() = desk(two, w = 390, h = 844) {
-        pick("Filters"); warm(); tap("Adjust"); wait(300); save("m3-look-adjust"); check("filter raha", now.clips[1].filter == "warm", now.clips[1].filter); tap("Contrast"); wait(100); slide("Contrast", 30); check("contrast", now.clips[1].adjust["contrast"] == .3, now.clips[1].adjust)
+        pick("Filters"); warm(); tap("Adjust"); wait(300); save("m3-look-adjust"); check("filter raha", now.clips[1].filter == "warm", now.clips[1].filter); tap("Contrast"); wait(500); slide("Contrast", 30); check("contrast", now.clips[1].adjust["contrast"] == .3, now.clips[1].adjust)
         tap("Presets"); wait(300); save("m3-look-presets"); check("dono rahe", now.clips[1].filter == "warm" && now.clips[1].adjust["contrast"] == .3, now.clips[1]); tap("Filters"); wait(300); check("chuna hua samooh khula", shows("Golden"))
         tap("Done"); wait(200); check("ek Undo", history.past.size == 1 && now.clips[1].filter == "warm", history.past.size); check("popup band", !shows("Done"))
         tool("Adjust"); wait(300); tap("Filters"); wait(300); tap("Cool"); wait(200); click(121f, near("Cool") + 55f); wait(200); check("cool", now.clips[1].filter == "cool"); tap("Adjust"); wait(200); click(26f, near("Done")); wait(200)
@@ -90,7 +90,11 @@ class PhoneSheetTest {
 
     @Test fun adjustAndOpacity() = desk(two, w = 390, h = 844) {
         pick("Adjust"); save("m3-adjust")
-        tap("Contrast"); wait(100); slide("Contrast", 30); check("contrast 30", now.clips[1].adjust["contrast"] == .3, now.clips[1].adjust)
+        // chuna hua icon beech me; doosra chuno to pehla baayen; ungli se khiskao to beech wala chuna
+        fun mid(n: String) = kotlin.math.abs(place(n)!!.center.x - 195f) < 2f
+        check("pehla beech me", mid("Brightness"), place("Brightness")); tap("Contrast"); wait(500); check("doosra beech me, pehla baayen", mid("Contrast") && place("Brightness")!!.center.x < 150f, place("Contrast")); save("m3-adjust-centre")
+        wheel(195f, place("Contrast")!!.top - 20f, 8f); wait(900); check("khiskane par koi ek theek beech me", listOf("Saturation", "Brilliance", "Sharpen", "Clarity", "Highlights", "Shadows", "Whites", "Blacks").any { place(it) != null && mid(it) }); save("m3-adjust-swiped"); wheel(195f, place("Contrast")!!.top - 20f, -60f); wait(900); check("wapas pehla", mid("Brightness"), place("Brightness"))
+        tap("Contrast"); wait(500); slide("Contrast", 30); check("contrast 30", now.clips[1].adjust["contrast"] == .3, now.clips[1].adjust)
         tap("Apply to all"); check("sab par", now.clips[0].adjust["contrast"] == .3, now.clips[0].adjust); tap("Apply to all"); check("sab par hataya", now.clips[0].adjust.isEmpty(), now.clips[0].adjust)
         save("m3-adjust-set"); tap("↺"); check("reset", now.clips == two.clips, now.clips[1].adjust)
         click(340f, near("Done", -1f))
@@ -123,7 +127,7 @@ class PhoneSheetTest {
     /** Popup khula rehte timeline se doosri clip chuni: ab tak ka badlav rahe, popup band, agla badlav use na mitaye. */
     @Test fun switchClipWhileOpen() = desk(two, w = 390, h = 844) {
         // Filters poori timeline dhakta hai; Adjust chhota popup hai: doosri clip chuno to pehli ka badlav rahe, popup nayi par
-        pick("Adjust"); tap("Contrast"); wait(100); slide("Contrast", 30); check("pehle", now.clips[1].adjust["contrast"] == .3, now.clips[1].adjust)
+        pick("Adjust"); tap("Contrast"); wait(500); slide("Contrast", 30); check("pehle", now.clips[1].adjust["contrast"] == .3, now.clips[1].adjust)
         click(160f, mainY); wait(400); check("badlav bacha", now.clips.map { it.adjust["contrast"] } == listOf(null, .3), now.clips.map { it.adjust })
         if (shows("Done")) { tap("Done"); wait(200) }; check("popup band", !shows("Done")); check("ek Undo", history.past.size == 1, history.past.size)
     }

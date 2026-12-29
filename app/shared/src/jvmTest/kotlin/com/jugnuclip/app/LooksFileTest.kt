@@ -129,6 +129,9 @@ class LooksFileTest {
         val dark = Overlay("@1.jpg", 3.0, 1.5, x = .5, y = .5, width = .5, lane = 8, adjust = mapOf("blackPoint" to 1.0), grade = org.droidhubworld.timeline.model.Grade().withCurve(0, listOf(org.droidhubworld.timeline.model.Dot(0.0, 0.0), org.droidhubworld.timeline.model.Dot(1.0, 0.0))).write())
         out.resolve("bands.json").writeText(Timeline(format = "9:16", clips = listOf(Clip("@0.jpg", duration = 3.0, motion = "none", adjust = mapOf("brightness" to -.5)), Clip("@1.jpg", duration = 2.0, motion = "none", rotate = 180)), overlays = bands + dark).toReel().toJson())
         out.resolve("bands.txt").writeText("s0 0.0 1.2\ns1 1.2 1.2\nshort 2.4 0.6\njoint 2.88 0.24\ndark 3.2 1.2\nend 4.5 0.4")
+        // cover: export ke pehle 0.1 second me, phir asli video
+        out.resolve("cover.json").writeText(Timeline(format = "9:16", clips = listOf(Clip("@0.jpg", duration = 2.0, motion = "none")), cover = org.droidhubworld.timeline.model.Cover("@1.jpg", 1.0)).toReel().toJson())
+        out.resolve("cover.txt").writeText("cover 0.0 0.1\nbaad 0.12 1.0")
         // sticker par mask (thehra, ulta, chalta) aur blend
         val stuck = listOf(Overlay("sticker:fire", 0.0, 1.5, width = .7, mask = round.copy(w = .8, h = .8).write()), Overlay("sticker:crown", 1.5, 1.5, width = .7, mask = slab.copy(reverse = true, turn = 30.0).write()),
             Overlay("sticker:fire", 3.0, 1.5, width = .7, mask = MaskKeys.add(MaskKeys.add(slab.write(), 0.0, slab.copy(w = .1)), 1.2, slab.copy(w = 1.5))), Overlay("sticker:crown", 4.5, 1.5, width = .7, blend = "multiply"), Overlay("sticker:bell", 6.0, 1.5, width = .7, blend = "screen"))

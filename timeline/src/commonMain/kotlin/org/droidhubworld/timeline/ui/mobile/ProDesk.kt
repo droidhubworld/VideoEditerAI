@@ -23,6 +23,7 @@ internal const val PRO_TRACKS = 5
 internal const val PRO_BEATS = 6
 internal const val PRO_MORE = 7
 internal const val PRO_LAYERS = 8
+internal const val PRO_COVER = 15
 internal const val PRO_COLLAGE = 12   // 9..11 ki jagah doosre popup ke ank (31..33) hain
 
 internal const val CP_EDIT_TAB = 3
@@ -42,12 +43,14 @@ internal class ProDesk : SheetDesk() {
     /** Bana hua collage timeline par kab se kab tak. */
     var span by mutableStateOf(0.0 to 0.0)
     var shape by mutableStateOf("")
+    /** Khule Cover popup ka haal, aur preview se badlav. */
+    var cover by mutableStateOf<org.droidhubworld.timeline.model.Cover?>(null); var onCover by mutableStateOf<((org.droidhubworld.timeline.model.Cover) -> Unit)?>(null)
     var gap by mutableStateOf(.01)
     var from = 0.0
     var onto: Timeline? = null
 
     fun show(kind: Int, history: History, at: Int = 0) {
-        custom = false; dropping = false; fit = null; line = -1
+        custom = false; dropping = false; fit = null; line = -1; cover = null
         history.present.captionStyle.takeIf { it.isNotEmpty() }?.let { style = it }
         begin(kind, history, at)
     }
@@ -89,5 +92,6 @@ internal fun PhoneProSheet(desk: ProDesk, link: ProLink, kind: Int) = when (kind
     PRO_MORE -> PhoneMoreSheet(desk, link)
     PRO_LAYERS -> PhoneArrangeSheet(desk, link)
     PRO_COLLAGE -> PhoneCollageSheet(desk, link)
+    PRO_COVER -> PhoneCoverSheet(desk, link)
     else -> PhoneBeatSheet(desk, link)
 }

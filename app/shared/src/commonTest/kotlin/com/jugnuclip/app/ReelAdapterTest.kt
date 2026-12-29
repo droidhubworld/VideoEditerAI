@@ -203,6 +203,13 @@ class ReelAdapterTest {
         val json = t.toReel().toJson(); assertEquals(t.fx, Reel.parse(json).toTimeline().fx); assertTrue("\"look\"" in json && "\"matrix\"" in json)
     }
 
+    @Test
+    fun coverStays() {
+        val c = org.droidhubworld.timeline.model.Cover("/p/cover.jpg", 3.2, "/p/x.jpg", listOf(TextItem("Puja", "#FFD60A", "pop", 140, look = "x=0.5")), false)
+        val t = Timeline(clips = listOf(Clip("a.mp4", duration = 4.0)), cover = c); val back = Reel.parse(t.toReel().toJson()).toTimeline()
+        assertEquals(c, back.cover); assertEquals(null, Reel.parse(t.copy(cover = null).toReel().toJson()).toTimeline().cover)
+    }
+
     /** Overlay ke Graphs, pahiye aur Motion blur project file me jayen aur wahi lauten. */
     @Test
     fun overlayGrade() {

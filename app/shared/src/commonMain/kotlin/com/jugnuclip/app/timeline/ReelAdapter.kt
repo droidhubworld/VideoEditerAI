@@ -28,7 +28,7 @@ import com.jugnuclip.app.model.Scene
 private fun lookOf(f: Fx): JsonObject { val a = FxTrack.tuned(f); val (black, white, gain) = Filters.tone(a)
     return JsonObject(mapOf("matrix" to JsonArray(Filters.grade(f.filter, a).map { JsonPrimitive(it) }), "add" to JsonArray(Filters.shift(f.filter, a).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain))) }
 
-private val OWN = setOf("canvas", "export", "unlinked", "markers", "markerNames", "videoLock", "names", "shelf", "limiter", "hiddenRows", "cams", "fx", "words")
+private val OWN = setOf("canvas", "export", "unlinked", "markers", "markerNames", "videoLock", "names", "shelf", "limiter", "hiddenRows", "cams", "fx", "words", "cover")
 
 /** reel.json ↔ editor ka model. Jo editor nahi jaanta (`raw`, anjaan fields) wo `extra` me saath chalta hai. */
 internal data class ReelMeta(val raw: String?, val fields: Map<String, JsonElement>)
@@ -64,6 +64,12 @@ fun Reel.toTimeline() = Timeline(format, music, scenes.map { s ->
         fun str(k: String, d: String) = (o[k] as? JsonPrimitive)?.contentOrNull ?: d
         TextBlock(TextItem(str("text", ""), str("color", "white"), str("anim", "zin"), num("size", 110.0).toInt(), look = str("look", "")), num("start", 0.0), num("duration", 3.0), num("lane", 0.0).toInt(), str("group", ""), str("keys", ""), str("mask", ""), str("blend", ""))
     },
+    cover = (extra["cover"] as? JsonObject)?.let { o ->
+        fun str(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        org.droidhubworld.timeline.model.Cover(str("image"), (o["at"] as? JsonPrimitive)?.doubleOrNull ?: 0.0, str("photo"), (o["words"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.map { w ->
+            fun of(k: String, d: String) = (w[k] as? JsonPrimitive)?.contentOrNull ?: d
+            TextItem(of("text", ""), of("color", "white"), of("anim", "zin"), of("size", "110").toDoubleOrNull()?.toInt() ?: 110, look = of("look", "")) }, str("show") != "0")
+    }?.takeIf { it.image.isNotEmpty() },
     cams = (extra["cams"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it } }.toMap(),
     shelf = (extra["shelf"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap())
 
@@ -81,6 +87,8 @@ fun Timeline.toReel(): Reel {
     }, (meta?.fields ?: emptyMap()) - OWN + (if (linked) emptyMap() else mapOf("unlinked" to JsonPrimitive("1"))) +
         (if (markers.isEmpty()) emptyMap() else mapOf("markers" to JsonPrimitive(markers.joinToString(",")))) + (if (videoLocked) mapOf("videoLock" to JsonPrimitive("1")) else emptyMap()) + (if (limiter) mapOf("limiter" to JsonPrimitive("1")) else emptyMap()) + (if (hiddenRows.isEmpty()) emptyMap() else mapOf("hiddenRows" to JsonPrimitive(hiddenRows))) +
         (if (fx.isEmpty()) emptyMap() else mapOf("fx" to JsonArray(fx.map { f -> JsonObject(mapOf("id" to JsonPrimitive(f.id), "start" to JsonPrimitive(f.start), "duration" to JsonPrimitive(f.duration), "strength" to JsonPrimitive(f.strength), "all" to JsonPrimitive(f.all)) + (if (!f.isLook) emptyMap() else mapOf("adjust" to JsonObject(f.adjust.mapValues { JsonPrimitive(it.value) }), "look" to lookOf(f)))) }))) +
+        (cover?.let { c -> mapOf("cover" to JsonObject(mapOf("image" to JsonPrimitive(c.image), "at" to JsonPrimitive(c.at), "photo" to JsonPrimitive(c.photo), "show" to JsonPrimitive(if (c.show) "1" else "0"),
+            "words" to JsonArray(c.words.map { w -> JsonObject(mapOf("text" to JsonPrimitive(w.text), "color" to JsonPrimitive(w.color), "anim" to JsonPrimitive(w.anim), "size" to JsonPrimitive(w.size), "look" to JsonPrimitive(w.look))) })))) } ?: emptyMap()) +
         (if (words.isEmpty()) emptyMap() else mapOf("words" to JsonArray(words.mapIndexed { at, w -> JsonObject(mapOf("text" to JsonPrimitive(w.item.text), "color" to JsonPrimitive(w.item.color), "anim" to JsonPrimitive(w.item.anim), "size" to JsonPrimitive(w.item.size), "look" to JsonPrimitive(w.item.look), "start" to JsonPrimitive(w.start), "duration" to JsonPrimitive(w.duration), "lane" to JsonPrimitive(w.lane)) + (if (w.group.isEmpty()) emptyMap() else mapOf("group" to JsonPrimitive(w.group))) + (if (w.blend.isEmpty()) emptyMap() else mapOf("blend" to JsonPrimitive(w.blend))) + poseOf(this, at)) }))) +
         (if (cams.isEmpty()) emptyMap() else mapOf("cams" to JsonObject(cams.mapValues { JsonPrimitive(it.value) }))) +
         (if (shelf.isEmpty()) emptyMap() else mapOf("shelf" to JsonObject(shelf.mapValues { JsonPrimitive(it.value) }))) +

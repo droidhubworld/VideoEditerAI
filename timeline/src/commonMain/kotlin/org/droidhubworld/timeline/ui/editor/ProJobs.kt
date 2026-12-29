@@ -186,6 +186,16 @@ internal class ProJobs(private val host: TimelineHost, private val scope: Corout
         }
     }
 
+    /** Cover ki tasveer export wale engine se (overlay, text, effect sab waise hi). `t` = `Covers.dress` ke baad ki timeline. */
+    fun cover(t: Timeline, at: Double, onMade: (String) -> Unit) {
+        if (!host.canFold) return host.message(s.comingSoon)
+        work(Prop.COVER_MAKE, Prop.COVER_FAILED) {
+            val (part, local) = Covers.part(t, at)
+            val made = host.fold(part, "cover") { percent = it.coerceIn(0, 99) } ?: error("video")
+            onMade(host.still(made, local) ?: error("frame"))
+        }
+    }
+
     /** Mukhya patti ki pehli 2 se 4 video = camere; aawaz se milao. */
     fun cameras() {
         val t = now(); val all = t.clips.filter { mediaType(it.source) == MediaType.VIDEO }.distinctBy { it.source }.take(Multicam.MOST)

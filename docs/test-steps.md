@@ -6,7 +6,7 @@
 
 **`हाल` के मान:** `जाँच बाक़ी` (app में है, phone पर देखना है) · `install बाक़ी` (बन गया, phone के app में नहीं) · `ठीक` (user ने phone पर देख लिया) · `गड़बड़` (नीचे वजह)।
 
-**Phone पर अभी:** 29 दिसंबर 2026, 23:11 पर install किया JugnuClip (Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
+**Phone पर अभी:** 30 दिसंबर 2026, 00:03 पर install किया JugnuClip (Cover, full screen में play, Arrange layers में सारी layers, पट्टी पर layer का नंबर, किनारा clip के जोड़ पर, 0.1 second तक की पट्टी, घुमी clip की सीधी झलक, Adjust का चुना icon बीच में; इस build की पूरी जाँच बाक़ी, सिर्फ़ इस session के test और emulator चले, Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
 
 ---
 
@@ -1741,7 +1741,7 @@
   6. Timeline में हर overlay पट्टी पर तस्वीर के बगल में नंबर देखें: 1 = सबसे आगे, popup वाला ही नंबर।
   7. **काली परछाईं (video जैसा):** नीचे वाली layer चुनकर Adjust → Graphs में सफ़ेद रेखा का दायाँ सिरा सबसे नीचे करें, फिर To front: वह काली होकर सबसे ऊपर दिखे।
 - **दिखना चाहिए:** चुनी हुई layer हमेशा सामने; छिपी हुई layer फीकी; समय किसी का न बदले।
-- **हाल:** install बाक़ी
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 00:03 को install)
 - **Test:** `PhoneLayersTest.arrange`, `PhoneLayersTest.arrangeShowsAll`, `PhoneLayersTest.frontShowsInPreview`, `LayersTest.arrangeOrder`
 
 ## B96 · पट्टी का किनारा clip के जोड़ पर
@@ -1754,8 +1754,8 @@
   3. किनारा जोड़ से दूर ले जाएँ: beat और दूसरी पट्टियों पर अब भी चिपके।
   4. Overlay को छोटा करते जाएँ: 0.5 के बजाय 0.1 second तक जाए। Text पर भी।
 - **Export:** preview जैसा; 0.1 second वाली पट्टी भी दिखे
-- **हाल:** install बाक़ी
-- **Test:** `PhoneEdgeTest.jointFirst`, `PhoneEdgeTest.shortStrip`
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 00:03 को install)
+- **Test:** `PhoneEdgeTest.jointFirst`, `PhoneEdgeTest.shortStrip`; `lk.py … bands` (आपके project जैसा नमूना, 150 frame में phone और desktop का फ़र्क़ 1.6 तक)
 
 ## B97 · घुमी हुई clip की झलक सीधी
 - **समूह:** Timeline, 29 दिसंबर (log 22:19 से)
@@ -1765,7 +1765,7 @@
   2. Overlay को Transform से 180° घुमाएँ या पलटें: उसकी पट्टी की तस्वीर भी वैसी हो।
   3. 90° पर भी देखें।
 - **दिखना चाहिए:** झलक preview जैसी। छोटा तिरछापन (जैसे 10°) झलक में नहीं दिखता।
-- **हाल:** install बाक़ी
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 00:03 को install)
 - **Test:** `PhoneEdgeTest.upright`, `PhoneEdgeTest.look`
 
 ## B98 · Full screen में play
@@ -1778,21 +1778,38 @@
   4. समय की पट्टी खींचकर आगे-पीछे जाएँ।
   5. Back या छोटा करने का निशान दबाएँ: editor वापस।
 - **दिखना चाहिए:** Full screen में छूने से कोई clip या overlay न हिले, न चुना जाए।
-- **हाल:** install बाक़ी
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 00:03 को install)
 - **Test:** `PhoneFullTest.playInFullScreen`
 
-## B99 · Adjust का slider
+## B99 · Adjust: चुना हुआ icon बीच में
 - **समूह:** रंग, 29 दिसंबर
-- **कहाँ:** Clip, overlay या Adjust की पट्टी चुनकर Adjust; HSL tab
+- **कहाँ:** Clip, overlay या Adjust की पट्टी चुनकर Adjust
 - **क़दम:**
-  1. गोल icon की पंक्ति खिसकाएँ और Contrast छुएँ: उसका slider नीचे आए, बीच में 0।
-  2. गोले को दाएँ-बाएँ खींचें: बीच से गोले तक पीली रेखा और ऊपर अंक बदले।
-  3. पट्टी पर कहीं भी छुएँ: गोला वहीं जाए; 0 के पास छोड़ें तो ठीक 0 पर टिके।
-  4. Sharpen, Fade जैसे एक-तरफ़ा मान 0 से शुरू हों।
-  5. Temp और Tint की पट्टी रंगीन हो; HSL में भी slider हो।
-- **दिखना चाहिए:** जिसमें कुछ लगा हो उस icon के नीचे बिंदु।
-- **हाल:** install बाक़ी
-- **Test:** `PhoneColorTest.sheets`, `PhoneSheetTest.adjustAndOpacity`
+  1. Adjust खोलें: गोल icon की पंक्ति में पहला (Brightness) बीच में हो।
+  2. Contrast छुएँ: वह बीच में आए और Brightness बाईं ओर जाए।
+  3. पंक्ति को उँगली से खिसकाकर छोड़ें: जो बीच के सबसे पास हो वह ठीक बीच में रुके और वही चुना जाए।
+  4. नीचे की ruler वाली पट्टी खिसकाएँ: चुने हुए का मान बदले।
+  5. आख़िरी icon तक जाएँ: वह भी बीच तक आए।
+- **दिखना चाहिए:** जिसमें कुछ लगा हो उस icon के नीचे बिंदु। HSL पहले जैसा।
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 00:03 को install)
+- **Test:** `PhoneSheetTest.adjustAndOpacity`, `PhoneColorTest.sheets`
+
+## B100 · Cover
+- **समूह:** Timeline और Export, 29 दिसंबर
+- **कहाँ:** Timeline की शुरुआत में पहली clip के बाईं ओर Cover का डब्बा
+- **पहले:** 2-3 clip, एक overlay और एक text वाला project
+- **क़दम:**
+  1. Playhead शुरू पर लाएँ और Cover दबाएँ।
+  2. Video frame में पट्टी खींचें: preview में वह पल overlay, text और effect समेत दिखे।
+  3. Photo में gallery से photo चुनें: वह पूरे frame में दिखे। Remove photo से हटे।
+  4. Text में शीर्षक लिखें, template चुनें, Size बदलें, और preview पर उँगली से खिसकाएँ।
+  5. Done दबाएँ: "Making the cover" के बाद डब्बे में बनी तस्वीर आए।
+  6. Project बंद करके दोबारा खोलें: cover वहीं रहे; फिर खोलने पर वही पल और text मिलें।
+  7. Remove cover दबाएँ: डब्बा ख़ाली हो।
+- **दिखना चाहिए:** ✕ दबाने पर कुछ न बदले। Cover लगाने से clips और आवाज़ का समय न बदले।
+- **Export:** "Show at start" चालू हो तो video के पहले 0.1 second में cover दिखे; gallery में "<नाम> cover.jpg" अलग से आए। यह शुरुआती 0.1 second app के preview में नहीं दिखता।
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 00:03 को install)
+- **Test:** `PhoneCoverTest`, `ReelAdapterTest.coverStays`; `lk.py … cover`
 
 ---
 

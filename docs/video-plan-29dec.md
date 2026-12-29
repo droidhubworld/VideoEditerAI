@@ -94,6 +94,6 @@ Video में दिखा हर बटन पढ़कर अपने phone
 | Adjust: Graphs, Color wheel, Hue, Fade, Auto adjust, Color match, Color correction | नए (B88); बाक़ी Adjust पहले से |
 | Animation: 🔖 पसंदीदा | नया (B91), Filters / Effects / Transitions में भी |
 | Animation: 44 नाम पढ़े | जो नहीं थीं या अलग दिखती थीं, वे 26 बनीं (B92) |
-| Cover | नहीं है |
+| Cover | बना (B100) |
 | Splice | नहीं है; video में इस्तेमाल नहीं हुआ, इसलिए काम साफ़ नहीं |
 | AI image, AI video, AI remove, AI expand, AI remix, Mimic motion, Change expressions, Lip sync, AI dialogue, Relight, Eye contact, Audio generator, AI clipper | नहीं हैं; बाहर की AI service चाहिए |

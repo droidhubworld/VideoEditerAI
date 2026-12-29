@@ -133,6 +133,7 @@ class LocalEngine(
         val f = paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")
         if (f.name != "reel.json") throw EngineException(tr("Only reel.json can be changed", "सिर्फ़ reel.json बदल सकते हैं", "सिर्फ़ reel.json change कर सकते हैं"), "forbidden")
         val project = com.jugnuclip.app.storage.ProjectScope.projectOf(paths, listOf(f.path))
+        f.parentFile?.mkdirs()   // andar ki chhoti project (`Compound.FOLDER`) pehli baar
         f.writeText(if (project != null) com.jugnuclip.app.storage.ProjectScope.adoptText(paths, project, content) else content)
     }
     override suspend fun thumbnail(path: String, seconds: Double) = frame(path, seconds, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)

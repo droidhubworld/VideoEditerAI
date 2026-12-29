@@ -1349,3 +1349,7 @@ User: "1k–2k templates बनाओ ताकि market में बना �
 - **किनारा चिपकने का क्रम (29 दिसंबर, user का log):** `TrackDesk.stick`: पहले main clips का जोड़ (`joint`), फिर beat / निशान / दूसरी पट्टियों में जो सबसे पास। Overlay और text `TimelineModel.OVER_MIN` (0.1) तक छोटे; main clip की सीमा `MIN` (0.5) वही। `placeOverlay` जोड़ के समय को दसवें हिस्से पर नहीं काटता।
 - **छोटी तस्वीरें:** clip या overlay की झलक दिखानी हो तो `faced(picture, clip / overlay)` (`Faced.kt`) से गुज़ारें, वरना घुमी हुई चीज़ उल्टी दिखती है।
 - **Arrange layers:** `Layers.all` (सारी layers), `Layers.shown` सिर्फ़ उस पल की; `arrange` पूरी सूची के क्रम पर चलता है।
+- **Adjust की पंक्ति (user का फ़ैसला, 29 दिसंबर):** `IconSlides` में चुना हुआ icon हमेशा बीच में; मान बदलने की पट्टी **ruler ही** रहे, slider नहीं।
+- **Full screen:** `FullBar` (play, समय, वापस); preview छूने से पट्टी छिपती / आती है, clip नहीं हिलती।
+- **Desktop export का आख़िरी frame:** shader वाली overlay की file में `tpad` से 3 frame ज़्यादा, वरना जोड़ से ठीक पहले वह एक frame गायब रहती थी। नमूना: `lk.py … bands`।
+- **Cover (29 दिसंबर):** `Timeline.cover` (`Cover`); popup `CoverSheet.kt` (`PRO_COVER`) preview के लिए `Covers.dress` वाली अस्थायी timeline दिखाता है। तस्वीर `ProJobs.cover` से: `Covers.part` (उस पल के आसपास का छोटा हिस्सा) → `host.fold` (असली export) → `host.still`। Export में पहले `Covers.SECONDS` तक सबसे ऊपर (`ExportFinish`, desktop `makereel.py`), इसलिए timing नहीं बदलती।

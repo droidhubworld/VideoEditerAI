@@ -92,7 +92,7 @@
 | 8.1 | Adjust: Brightness, Contrast, Saturation, Sharpen, Highlights, Shadows, White | 20@72, 23@82 | ✅ |
 | 8.2 | **Brilliance, Clarity, HSL, Graphs** (एक ही Adjust पट्टी में) | 20@73–77 | ✅ 28 दिसंबर: Brilliance, Clarity, HSL (8 रंग); Curves अलग है. सिर्फ़ main clip पर |
 | 8.3 | **और filters:** लाल (Red, Dark Crimson, Cyan Red, Red Lips), Film, Retro Print, Lavender, Soft Olive, Golden, Backlight, Vivid, Sunset | 16@26, 25@13 | ✅ 28 दिसंबर: 16 नए (कुल 23) |
-| 8.4 | Filter / Adjust की पट्टी पूरे project पर, Apply to all | 6, 15, 21@64 | ☐ |
+| 8.4 | Filter / Adjust की पट्टी पूरे project पर, Apply to all | 6, 15, 21@64 | ✅ (B75) |
 
 ## 9. कटा हुआ व्यक्ति (Remove BG)
 

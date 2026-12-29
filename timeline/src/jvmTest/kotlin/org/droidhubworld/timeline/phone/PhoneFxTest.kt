@@ -35,11 +35,11 @@ class PhoneFxTest {
         tool("Effects"); wait(300); save("v11-look-mode"); check("bina chune: Filters aur Adjust", shows("Filters") && shows("Adjust") && !shows("Replace"))
         tool("Filters"); wait(400); save("v11-look-sheet"); check("Presets yahan nahi", !shows("Presets") && shows("Compare")); tap("Warm"); wait(200); click(196f, near("Warm") + 55f); wait(200)
         check("patti bani", now.fx.size == 2 && now.fx[1].let { it.isLook && it.filter == "golden" && it.start == 0.0 && it.duration == 6.0 && !it.all }, now.fx); check("clip wahi", now.clips == t.clips)
-        tap("Adjust"); wait(300); tap("Contrast"); wait(100); slide("Contrast", 30); check("sudhaar usi patti par", now.fx.size == 2 && now.fx[1].adjust == mapOf("contrast" to .3), now.fx); tap(EditorLabels().prop(Prop.FX_EVERY)); check("sab layer", now.fx[1].all, now.fx)
+        tap("Adjust"); wait(300); tap("Contrast"); wait(500); slide("Contrast", 30); check("sudhaar usi patti par", now.fx.size == 2 && now.fx[1].adjust == mapOf("contrast" to .3), now.fx); tap(EditorLabels().prop(Prop.FX_EVERY)); check("sab layer", now.fx[1].all, now.fx)
         tap("Done"); wait(300); save("v11-look-track"); check("ek Undo", history.past.size == 1, history.past.size); check("apni qataar", FxTrack.rows(now.fx) == listOf(0, 1)); check("naam", shows("Golden + Adjust · 6.0s"))
         check("patti ke tool", shows("Filters") && shows("Adjust") && shows("Applies to: All") && !shows("Replace"))
         click(255f, 757f); wait(300); check("nakal", now.fx.size == 3 && now.fx[2].isLook, now.fx); click(292f, 757f); wait(300); check("hati", now.fx.size == 2, now.fx)
-        tool("Adjust"); wait(300); tap("Contrast"); wait(100); slide("Contrast", 20); click(26f, near("Done")); wait(300); check("✕ = kuchh nahi bana", now.fx.size == 2, now.fx)
+        tool("Adjust"); wait(300); tap("Contrast"); wait(500); slide("Contrast", 20); click(26f, near("Done")); wait(300); check("✕ = kuchh nahi bana", now.fx.size == 2, now.fx)
         tool("Adjust"); wait(300); tap("Done"); wait(300); check("bina badle Done: khaali patti nahi", now.fx.size == 2, now.fx)
     }
 

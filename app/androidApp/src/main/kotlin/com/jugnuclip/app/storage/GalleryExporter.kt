@@ -10,9 +10,9 @@ import java.io.File
 
 /** Sirf final video ko gallery (Movies/JugnuClip; GIF ko Pictures/JugnuClip) me rakhta hai. Android 10+ (API 29+) par kisi permission ke bina. */
 object GalleryExporter {
-    private fun gif(f: File) = f.extension.lowercase() == "gif"
+    private fun gif(f: File) = f.extension.lowercase() in setOf("gif", "jpg", "jpeg", "png")   // tasveerein (cover bhi)
     fun folder(f: File) = if (gif(f)) "Pictures" else "Movies"
-    private fun mime(f: File) = when (f.extension.lowercase()) { "gif" -> "image/gif"; "mov" -> "video/quicktime"; else -> "video/mp4" }
+    private fun mime(f: File) = when (f.extension.lowercase()) { "gif" -> "image/gif"; "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "mov" -> "video/quicktime"; else -> "video/mp4" }
 
     fun save(c: Context, video: File, displayName: String = video.name): Uri? {
         if (!video.isFile) return null
