@@ -1,5 +1,10 @@
 package org.droidhubworld.timeline.ui.mobile.track
 
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import org.droidhubworld.timeline.host.LocalEditorLabels
+import org.droidhubworld.timeline.ui.mobile.easeLine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,9 +45,19 @@ internal fun marksOf(keys: String, mask: String, sound: String): String {
 }
 
 @Composable
-internal fun BoxScope.KeyMarks(keys: String, dpPerSec: Float, origin: Double, time: () -> Double, cut: Float = 0f) {
+internal fun BoxScope.KeyMarks(keys: String, dpPerSec: Float, origin: Double, time: () -> Double, cut: Float = 0f, /** Do ◆ ke beech ka graph dabaya: us beech ka samay. */ onGraph: ((Double) -> Unit)? = null) {
     if (keys.isEmpty()) return
-    remember(keys) { Keys.parse(keys) }.forEach { key ->
+    val list = remember(keys) { Keys.parse(keys) }
+    if (onGraph != null) list.zipWithNext().forEach { (a, b) ->
+        val gap = ((b.t - a.t) * dpPerSec).toFloat(); val wide = if (gap >= 96f) 72f else 22f
+        // seedhi chaal par kuchh nahi (video jaisa); jagah kam ho to sirf chitra
+        if (a.ease.isNotEmpty() && gap >= 40f) Row(Modifier.align(Alignment.BottomStart).offset((((a.t + b.t) / 2 * dpPerSec).toFloat() - cut - wide / 2).dp, (-3).dp).size(wide.dp, 16.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xCC000000)).border(1.dp, Mo.Pick, RoundedCornerShape(4.dp))
+            .clickable { onGraph(origin + (a.t + b.t) / 2) }.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            androidx.compose.foundation.Canvas(Modifier.size(15.dp, 12.dp)) { easeLine(a.ease, Mo.Pick, androidx.compose.ui.geometry.Rect(1.dp.toPx(), 3.dp.toPx(), size.width - 1.dp.toPx(), size.height - 3.dp.toPx())) }
+            if (wide > 30f) Text(org.droidhubworld.timeline.ui.mobile.easeName(LocalEditorLabels.current, a.ease), color = Color.White, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    list.forEach { key ->
         // playhead isi keyframe par ho to peela
         val here by remember { derivedStateOf { abs(time() - (origin + key.t)) <= Keys.NEAR } }
         if (key.t >= -0.01) Box(Modifier.align(Alignment.BottomStart).offset(((key.t * dpPerSec).toFloat() - cut).dp - (if (here) 7.9f else 7.5f).dp, (-3).dp).size((if (here) 15.75f else 15f).dp).rotate(45f).background(if (here) Mo.Pick else Color.White).border(1.dp, Color.Black))

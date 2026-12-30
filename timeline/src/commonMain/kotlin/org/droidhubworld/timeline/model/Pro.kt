@@ -516,4 +516,5 @@ Green Pink Flip|tone|none|duo .36 .6 .7 1.3|none|FL47
 Colour Riot|glitch|glitch 7 .2 8 .5|swap 8 .02 0 0|none|FL48
 Mirror Swap|glitch|mirror 0 0 0 0|swap 3 0 0 0|none|FL49
 Thermal Flash|tone|none|spectrum .5 .6 1.5 1|none|FL51
+Background Fit|frame|frame .74 6 0 0|none|none|
 """

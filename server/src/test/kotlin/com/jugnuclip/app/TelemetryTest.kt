@@ -33,7 +33,8 @@ class TelemetryTest {
             assertEquals("vm_testkey", key)
             assertEquals(2L, j["counts"]!!.jsonObject["job:text2reel"]!!.jsonPrimitive.long)
             assertEquals(setOf("heartbeat", "job:text2reel"), j["counts"]!!.jsonObject.keys) // gandi script nahi gayi
-            assertEquals(setOf("installId", "platform", "appVersion", "counts"), j.keys)    // path/video/text ka koi field nahi
+            j["deviceId"]?.let { assertTrue(Regex("[0-9a-f]{64}").matches(it.jsonPrimitive.content)) }   // sirf chhaap
+            assertEquals(setOf("installId", "platform", "appVersion", "counts"), j.keys - "deviceId")    // path/video/text ka koi field nahi
 
             // Settings me band karo to kuch nahi jaata
             got = null; AppSettings.apply(buildJsonObject { put("shareUsage", false) })

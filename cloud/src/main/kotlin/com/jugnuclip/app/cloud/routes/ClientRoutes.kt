@@ -27,7 +27,7 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), ed
         val b = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull() ?: return@post call.error(HttpStatusCode.BadRequest, "JSON chahiye")
         val counts = b["counts"]?.jsonObject?.mapValues { it.value.jsonPrimitive.longOrNull ?: 0L }.orEmpty()
         val report = UsageRules.clean(UsageReport(b["installId"]?.jsonPrimitive?.contentOrNull.orEmpty(), b["platform"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-            b["appVersion"]?.jsonPrimitive?.contentOrNull.orEmpty(), counts)) ?: return@post call.error(HttpStatusCode.BadRequest, "installId galat")
+            b["appVersion"]?.jsonPrimitive?.contentOrNull.orEmpty(), counts, b["deviceId"]?.jsonPrimitive?.contentOrNull.orEmpty())) ?: return@post call.error(HttpStatusCode.BadRequest, "installId galat")
         platform.recordUsage(call.attributes.getOrNull(OwnerKey)?.id ?: "anon", report)
         call.json(buildJsonObject { put("recorded", true) }, HttpStatusCode.Created)
     }
@@ -74,7 +74,17 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), ed
     get("/v1/plan") {
         val plan = planOf(call.attributes.getOrNull(OwnerKey)?.userId)
         val ads = platform.adSettings()
-        call.json(buildJsonObject { put("plan", plan); put("ads", plan == "free" && ads.enabled); put("adWaitSec", ads.waitSec) })
+        call.json(buildJsonObject { put("plan", plan); put("ads", plan == "free" && ads.enabled); put("adWaitSec", ads.waitSec); put("lookLog", platform.setting("look_log") != "off") })
+    }
+
+    // "Video dekhkar banao" ne kya samjha aur kya nahi. Maalik band kare to yahan kuchh darj nahi hota.
+    post("/v1/look") {
+        if ((call.request.contentLength() ?: 0L) > 65_536L) return@post call.error(HttpStatusCode.PayloadTooLarge, "bahut bada")
+        if (platform.setting("look_log") == "off") return@post call.json(buildJsonObject { put("recorded", false) })
+        val owner = call.attributes.getOrNull(OwnerKey)?.id ?: "anon"
+        if (!logLimit.allow(owner)) return@post call.error(HttpStatusCode.TooManyRequests, "bahut report")
+        val body = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull()?.let(LookRules::clean) ?: return@post call.error(HttpStatusCode.BadRequest, "log galat")
+        platform.addLook(owner, body.toString()); call.json(buildJsonObject { put("recorded", true) }, HttpStatusCode.Created)
     }
 
     get("/v1/notifications") {

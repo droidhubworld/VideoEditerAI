@@ -138,7 +138,7 @@ fun Application.cloudModule(
     routing {
         cloudRoutes(catalog, suggestions, adminToken, signer, platform, dailyLimit)
         clientRoutes(platform, hub, editorLogs) { id -> id?.let { users.get(it)?.plan } ?: "free" }
-        adminRoutes(admin, users, keys, platform, hub, secureCookie, trustProxy, mailer, publicUrl, editorLogs)
+        adminRoutes(admin, users, keys, platform, hub, secureCookie, trustProxy, mailer, publicUrl, editorLogs, com.jugnuclip.app.cloud.platform.GuideStore(File(dataDir, "guide-media")), vault)
         keyRoutes(keys, adminToken)
         accountRoutes(users, sessions, keys, resets, mailer, publicUrl, secureCookie, trustProxy, maxDevices, onDelete = { platform.deleteOwner(it); links.deleteOwner(it); vault.deleteOwner(it) })
         projectRoutes(vault, platform, dailyLimit)

@@ -117,6 +117,9 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
             FxStack(FxTrack.live(timeline.fx, time, true), time, playing = playing) {
             // dhundhla transition: jaati clip ke ant me aur aati clip ke shuru me, poori main tasveer par
             val joining = if (leaving != null) Transitions.fx(after!!.transition, ((lead - (sc!!.duration - local)) / leave).toFloat(), after.ease) else if (sc != null && changing && length > 0) Transitions.fx(sc.transition, ((done + local) / length).toFloat(), sc.ease) else null
+            val levels = remember(timeline.fx) { FxTrack.levels(timeline.fx) }
+            /** Overlay ke neeche ka sab: main video (apne effects samet) aur neeche wala text. */
+            val floor: @Composable () -> Unit = {
             FxStack(FxTrack.live(timeline.fx, time, false), time, joining, playing) {
             back?.let { BackgroundLayer(host, timeline, it) }
             if (back?.blur != null) {
@@ -162,14 +165,16 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
                 Shade(pose)
             }
             }
+            }
             /** Text overlay ke upar (`TextRich.onTop`) ya neeche. */
             val written: @Composable (Boolean) -> Unit = { top -> sc?.let { c -> TextCard(c.texts.filter { TextRich.onTop(it.look) == top }, timeline.format, local, c.duration, animate = playing, modifier = Modifier.fillMaxSize()) }
                 timeline.words.forEachIndexed { k, w -> if (w.shows(time) && TextRich.onTop(w.item.look) == top) key("word$k") { WordPose(timeline, k, time - w.start) { TextCard(listOf(w.item), timeline.format, time - w.start, w.duration, animate = playing, modifier = Modifier.fillMaxSize()) } } } }
-            written(false)
+            val ground: @Composable () -> Unit = { floor(); written(false) }
+            if (levels.isEmpty()) ground()
             // bilkul ant par bhi aakhri frame wale overlay dikhein (main clip ka bhi aakhri frame hi dikhta hai)
             OverlayLayer(host, timeline, minOf(time, maxOf(0.0, timeline.totalSeconds - .02)), if (playing) -1 else selectedOverlay, onPickOverlay,
                 // OFF wali tasveer khiskao to uske chhupe badlav na khoyen
-                onChangeOverlay?.let { change -> { k, o -> change(k, if (o.off) project.overlays[k].copy(x = o.x, y = o.y, width = o.width, place = o.place) else o) } }, Modifier.fillMaxSize(), playing)
+                onChangeOverlay?.let { change -> { k, o -> change(k, if (o.off) project.overlays[k].copy(x = o.x, y = o.y, width = o.width, place = o.place) else o) } }, Modifier.fillMaxSize(), playing, levels, ground)
             written(true)
             }
             if (timeline.captionStyle.isNotEmpty()) Captions.style(timeline.captionStyle).let { CaptionLayer(Captions.frame(timeline.captions, it, time), it, Modifier.fillMaxSize()) }

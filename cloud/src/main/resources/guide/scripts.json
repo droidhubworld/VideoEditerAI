@@ -1,0 +1,1502 @@
+{
+ "groups": [
+  {
+   "id": "run",
+   "color": "#ffd60a",
+   "title": {
+    "hi": "रोज़ के काम",
+    "en": "Every day"
+   },
+   "about": {
+    "hi": "App और website चलाना",
+    "en": "Running the app and website"
+   }
+  },
+  {
+   "id": "guide",
+   "color": "#ff8d80",
+   "title": {
+    "hi": "Tutorial और गाइड",
+    "en": "Tutorials and guide"
+   },
+   "about": {
+    "hi": "कच्चे video से tutorial, और गाइड की screens",
+    "en": "Tutorials from raw video, and the guide's screens"
+   }
+  },
+  {
+   "id": "video",
+   "color": "#7ab8ff",
+   "title": {
+    "hi": "Video बनाने वाले tools",
+    "en": "Video tools"
+   },
+   "about": {
+    "hi": "Desktop app के पीछे यही चलते हैं; सीधे भी चला सकते हैं",
+    "en": "These power the desktop app and also run on their own"
+   }
+  },
+  {
+   "id": "check",
+   "color": "#7fd6ac",
+   "title": {
+    "hi": "जाँच",
+    "en": "Checks"
+   },
+   "about": {
+    "hi": "कुछ बदलने के बाद देखना कि सब ठीक है",
+    "en": "Making sure all is well after a change"
+   }
+  },
+  {
+   "id": "match",
+   "color": "#c3a6ff",
+   "title": {
+    "hi": "Preview और export का मिलान",
+    "en": "Preview against export"
+   },
+   "about": {
+    "hi": "Effect या रंग बदला हो तभी",
+    "en": "Only after changing effects or colours"
+   }
+  },
+  {
+   "id": "make",
+   "color": "#ffb067",
+   "title": {
+    "hi": "App की चीज़ें बनाना",
+    "en": "Making the app's assets"
+   },
+   "about": {
+    "hi": "Icon, आवाज़ें, sticker, सूचियाँ",
+    "en": "Icon, sounds, stickers, lists"
+   }
+  },
+  {
+   "id": "cloud",
+   "color": "#8fe0e8",
+   "title": {
+    "hi": "Cloud और रिलीज़",
+    "en": "Cloud and release"
+   },
+   "about": {
+    "hi": "Online भेजने से जुड़े। सोचकर चलाएँ",
+    "en": "For going online. Run with care"
+   }
+  }
+ ],
+ "scripts": [
+  {
+   "group": "run",
+   "name": {
+    "hi": "Website और server",
+    "en": "Website and server"
+   },
+   "file": "gradlew :cloud:run",
+   "what": {
+    "hi": "Website, owner के page और app का server इसी Mac पर चलाता है।",
+    "en": "Runs the website, the owner pages and the app's server on this Mac."
+   },
+   "use": {
+    "hi": "जब website देखनी हो, या debug app से login करना हो",
+    "en": "To see the website, or log in from the debug app"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "./gradlew :cloud:run"
+    }
+   ],
+   "out": {
+    "hi": "Browser में localhost:8090",
+    "en": "localhost:8090 in the browser"
+   },
+   "time": {
+    "hi": "10-40 s",
+    "en": "10-40 s"
+   },
+   "needs": {
+    "hi": "PostgreSQL चालू हो, और cloud/.env भरी हो",
+    "en": "PostgreSQL running and cloud/.env filled in"
+   },
+   "warn": {
+    "hi": "कोई बदलाव दिखाने के लिए इसे बंद करके दोबारा चलाना पड़ता है।",
+    "en": "Stop and start it again to see any change."
+   }
+  },
+  {
+   "group": "run",
+   "name": {
+    "hi": "Desktop app",
+    "en": "Desktop app"
+   },
+   "file": "gradlew :app:desktopApp:run",
+   "what": {
+    "hi": "Mac वाला JugnuClip खोलता है।",
+    "en": "Opens JugnuClip for Mac."
+   },
+   "use": {
+    "hi": "Desktop app परखना हो",
+    "en": "To try the desktop app"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "./gradlew :app:desktopApp:run"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "20-60 s",
+    "en": "20-60 s"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "run",
+   "name": {
+    "hi": "Android app बनाना",
+    "en": "Build the Android app"
+   },
+   "file": "gradlew :app:androidApp:assembleDebug",
+   "what": {
+    "hi": "Phone के लिए debug APK बनाता है।",
+    "en": "Builds the debug APK for a phone."
+   },
+   "use": {
+    "hi": "Phone पर नया app डालने से पहले",
+    "en": "Before putting a new version on a phone"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "बनाएँ",
+      "en": "Build"
+     },
+     "cmd": "./gradlew :app:androidApp:assembleDebug"
+    }
+   ],
+   "out": {
+    "hi": "app/androidApp/build/outputs/apk/debug/",
+    "en": "app/androidApp/build/outputs/apk/debug/"
+   },
+   "time": {
+    "hi": "1-3 min",
+    "en": "1-3 min"
+   },
+   "needs": null,
+   "warn": {
+    "hi": "Debug app इसी Mac के server से जुड़ता है, इसलिए phone उसी WiFi पर हो।",
+    "en": "The debug app talks to the server on this Mac, so keep the phone on the same WiFi."
+   }
+  },
+  {
+   "group": "run",
+   "name": {
+    "hi": "Emulator पर app",
+    "en": "App on the emulator"
+   },
+   "file": "scripts/android_app.sh",
+   "what": {
+    "hi": "App बनाकर चल रहे emulator पर डालता है। असली phone को नहीं छूता।",
+    "en": "Builds the app and installs it on the running emulator, never on a real phone."
+   },
+   "use": {
+    "hi": "Phone को छुए बिना परखना हो",
+    "en": "To try it without touching your phone"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "bash scripts/android_app.sh"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "2 min",
+    "en": "2 min"
+   },
+   "needs": {
+    "hi": "Emulator पहले से खुला हो",
+    "en": "The emulator already open"
+   },
+   "warn": null
+  },
+  {
+   "group": "guide",
+   "name": {
+    "hi": "Tutorial video बनाना",
+    "en": "Make a tutorial video"
+   },
+   "file": "scripts/tutorial_video.sh",
+   "what": {
+    "hi": "आपके कच्चे video या photo से tutorial बनाता है: असली app ख़ुद चलती है, उँगली और पीला घेरा दिखता है, क़दम लिखे आते हैं।",
+    "en": "Turns your raw video or photo into a tutorial: the real app runs by itself, with a finger, a yellow ring and written steps."
+   },
+   "use": {
+    "hi": "गाइड के किसी option में video डालना हो। अभी सिर्फ़ Adjust के options",
+    "en": "To add a video to a guide option. Adjust options only for now"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "एक option, तीनों भाषा",
+      "en": "One option, all languages"
+     },
+     "cmd": "bash scripts/tutorial_video.sh ~/Desktop/shaam.mp4 brightness"
+    },
+    {
+     "label": {
+      "hi": "कई options, सिर्फ़ हिंदी",
+      "en": "Several options, Hindi only"
+     },
+     "cmd": "bash scripts/tutorial_video.sh ~/Desktop/shaam.mp4 shadows,smart hi"
+    },
+    {
+     "label": {
+      "hi": "Page पर डाली सारी files से",
+      "en": "From every file added on the page"
+     },
+     "cmd": "bash scripts/tutorial_video.sh page"
+    },
+    {
+     "label": {
+      "hi": "Options के नाम",
+      "en": "List the option names"
+     },
+     "cmd": "bash scripts/tutorial_video.sh list"
+    }
+   ],
+   "out": {
+    "hi": "tutorials/ folder में, और गाइड page पर अपने आप",
+    "en": "In tutorials/, and on the guide page by itself"
+   },
+   "time": {
+    "hi": "एक option क़रीब 1 min",
+    "en": "About 1 min per option"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "guide",
+   "name": {
+    "hi": "गाइड की तस्वीरें चुनना",
+    "en": "Pick the guide's pictures"
+   },
+   "file": "scripts/guide_media.sh",
+   "what": {
+    "hi": "आपके ImageVideo folder से मंदिर, पेड़ और portrait की तस्वीरें निकालता है। असली files सिर्फ़ पढ़ी जाती हैं।",
+    "en": "Pulls the temple, trees and portrait pictures from your ImageVideo folder. The originals are only read."
+   },
+   "use": {
+    "hi": "Folder में नई चीज़ें डाली हों, या दूसरे Mac पर",
+    "en": "After adding to the folder, or on another Mac"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "bash scripts/guide_media.sh"
+    },
+    {
+     "label": {
+      "hi": "दूसरा folder",
+      "en": "Another folder"
+     },
+     "cmd": "bash scripts/guide_media.sh /path/to/folder"
+    }
+   ],
+   "out": {
+    "hi": "tutorials/guide-media/",
+    "en": "tutorials/guide-media/"
+   },
+   "time": {
+    "hi": "10 s",
+    "en": "10 s"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "guide",
+   "name": {
+    "hi": "गाइड की screens बनाना",
+    "en": "Make the guide's screens"
+   },
+   "file": "scripts/guide_shots.sh",
+   "what": {
+    "hi": "असली app चलाकर गाइड की सारी screens, बटनों के निशान और लिखाई दोबारा बनाता है।",
+    "en": "Runs the real app to remake every guide screen, button mark and text."
+   },
+   "use": {
+    "hi": "App का कोई screen बदला हो, या लिखाई सुधारी हो",
+    "en": "After an app screen or the wording changes"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "सब कुछ",
+      "en": "Everything"
+     },
+     "cmd": "bash scripts/guide_shots.sh"
+    },
+    {
+     "label": {
+      "hi": "सिर्फ़ Text वाला हिस्सा",
+      "en": "Only the Text section"
+     },
+     "cmd": "bash scripts/guide_shots.sh GuideText"
+    },
+    {
+     "label": {
+      "hi": "सिर्फ़ लिखाई",
+      "en": "Only the wording"
+     },
+     "cmd": "bash scripts/guide_shots.sh samagri"
+    }
+   ],
+   "out": {
+    "hi": "cloud/src/main/resources/guide/",
+    "en": "cloud/src/main/resources/guide/"
+   },
+   "time": {
+    "hi": "सब 6 min, लिखाई 5 s",
+    "en": "All 6 min, wording 5 s"
+   },
+   "needs": null,
+   "warn": {
+    "hi": "ये screens git में नहीं जातीं, क्योंकि उनमें परिवार की photo है और repo public है।",
+    "en": "These screens stay out of git: they show your family and the repo is public."
+   }
+  },
+  {
+   "group": "guide",
+   "name": {
+    "hi": "गाइड की लिखाई",
+    "en": "The guide's wording"
+   },
+   "file": "scripts/guide_content.py",
+   "what": {
+    "hi": "हर option की तीन भाषाओं वाली लिखाई और दूसरी apps के नामों की सूची यहीं है। ऊपर वाली script इसे ख़ुद चलाती है।",
+    "en": "Holds every option's text in three languages and the list of names other apps use. The script above runs it for you."
+   },
+   "use": {
+    "hi": "लिखाई बदलनी हो: file खोलकर बदलें, फिर ऊपर वाली script samagri के साथ",
+    "en": "To change wording: edit the file, then run the script above with samagri"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "बदलने के बाद",
+      "en": "After editing"
+     },
+     "cmd": "bash scripts/guide_shots.sh samagri"
+    }
+   ],
+   "out": null,
+   "time": null,
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "guide",
+   "name": {
+    "hi": "नमूने की तस्वीरें",
+    "en": "Sample pictures"
+   },
+   "file": "scripts/guide_art.py",
+   "what": {
+    "hi": "लालटेन, आतिशबाज़ी जैसी हमारी बनाई तस्वीरें बनाता है।",
+    "en": "Draws our own sample pictures, such as the lantern and fireworks."
+   },
+   "use": {
+    "hi": "कम ही ज़रूरत पड़ती है",
+    "en": "Rarely needed"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python scripts/guide_art.py"
+    }
+   ],
+   "out": null,
+   "time": null,
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "guide",
+   "name": {
+    "hi": "यह Scripts page",
+    "en": "This Scripts page"
+   },
+   "file": "scripts/scripts_page.py",
+   "what": {
+    "hi": "इसी page की सूची बनाता है। कोई नई script छूट जाए तो बता देता है।",
+    "en": "Builds the list on this page and tells you if a new script is missing."
+   },
+   "use": {
+    "hi": "नई script जोड़ी हो",
+    "en": "After adding a script"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "python3 scripts/scripts_page.py"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "1 s",
+    "en": "1 s"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "video",
+   "name": {
+    "hi": "Text से reel",
+    "en": "Reel from text"
+   },
+   "file": "text2reel.py",
+   "what": {
+    "hi": "आपकी लिखी बात को cards में बाँटकर reel की योजना बनाता है।",
+    "en": "Splits your writing into cards and plans a reel."
+   },
+   "use": {
+    "hi": "Story या जानकारी से reel बनानी हो",
+    "en": "To make a reel from a story"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "Menu से",
+      "en": "From a menu"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python /Volumes/MyExternalDrive/VideoEditor/Tools/text2reel.py"
+    },
+    {
+     "label": {
+      "hi": "File से",
+      "en": "From a file"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python /Volumes/MyExternalDrive/VideoEditor/Tools/text2reel.py story.txt --raw /path/to/videos"
+    }
+   ],
+   "out": {
+    "hi": "reel.json, जिसे नीचे वाला tool video बनाता है",
+    "en": "reel.json, which the next tool turns into a video"
+   },
+   "time": {
+    "hi": "कुछ second",
+    "en": "Seconds"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "video",
+   "name": {
+    "hi": "Reel की video बनाना",
+    "en": "Render a reel"
+   },
+   "file": "makereel.py",
+   "what": {
+    "hi": "reel.json से पूरा video बनाता है। Desktop app का export यही है।",
+    "en": "Makes the finished video from reel.json. This is the desktop app's export."
+   },
+   "use": {
+    "hi": "Project folder से सीधे video चाहिए",
+    "en": "To export a project folder directly"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python /Volumes/MyExternalDrive/VideoEditor/Tools/makereel.py /path/to/project"
+    }
+   ],
+   "out": {
+    "hi": "Project folder में final.mp4",
+    "en": "final.mp4 in the project folder"
+   },
+   "time": {
+    "hi": "Video की लंबाई के हिसाब से",
+    "en": "Depends on the video"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "video",
+   "name": {
+    "hi": "सबसे अच्छे हिस्से",
+    "en": "Best clips"
+   },
+   "file": "bestclips.py",
+   "what": {
+    "hi": "कई कच्चे video देखकर सबसे अच्छे पल काटता है और सबकी एक तस्वीर बनाता है।",
+    "en": "Watches several raw videos, cuts the best moments and makes one contact sheet."
+   },
+   "use": {
+    "hi": "बहुत सारे video हों और छाँटने का समय न हो",
+    "en": "When there is too much footage to sort"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python /Volumes/MyExternalDrive/VideoEditor/Tools/bestclips.py /path/to/folder --len 3 --top 8 --yes"
+    }
+   ],
+   "out": {
+    "hi": "clips/ folder और contact_sheet.jpg",
+    "en": "A clips/ folder and contact_sheet.jpg"
+   },
+   "time": {
+    "hi": "Video की लंबाई के हिसाब से",
+    "en": "Depends on the video"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "video",
+   "name": {
+    "hi": "ख़ामोशी काटना",
+    "en": "Cut silences"
+   },
+   "file": "autocut.py",
+   "what": {
+    "hi": "बोलने वाले video से चुप्पी, अटकना और दोहराई बात काटता है। असली file नहीं बदलती।",
+    "en": "Cuts silences, stumbles and repeats from a talking video. The original stays untouched."
+   },
+   "use": {
+    "hi": "बोलने वाला video छोटा करना हो",
+    "en": "To tighten a talking video"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python /Volumes/MyExternalDrive/VideoEditor/Tools/autocut.py video.mp4 --yes"
+    }
+   ],
+   "out": {
+    "hi": "चुने हुए folder में नया video",
+    "en": "A new video in the folder you choose"
+   },
+   "time": {
+    "hi": "बोली पढ़ने में सबसे ज़्यादा समय",
+    "en": "Mostly spent on listening"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "video",
+   "name": {
+    "hi": "कहाँ काटना है, इसकी सूची",
+    "en": "List what to cut"
+   },
+   "file": "deadair.py",
+   "what": {
+    "hi": "Subtitle पढ़कर बताता है कि कहाँ चुप्पी, अटकना या दोहराव है। ख़ुद कुछ नहीं काटता।",
+    "en": "Reads subtitles and lists silences, fillers and repeats. It cuts nothing itself."
+   },
+   "use": {
+    "hi": "काटने से पहले देखना हो",
+    "en": "To look before cutting"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "python3 /Volumes/MyExternalDrive/VideoEditor/Tools/deadair.py transcript.srt"
+    }
+   ],
+   "out": null,
+   "time": null,
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "video",
+   "name": {
+    "hi": "Tools लगे हैं या नहीं",
+    "en": "Are the tools installed?"
+   },
+   "file": "doctor.py",
+   "what": {
+    "hi": "देखता है कि सब ज़रूरी चीज़ें लगी हैं, और न हों तो क्या करना है।",
+    "en": "Checks that everything needed is installed and says what to do if not."
+   },
+   "use": {
+    "hi": "कोई tool न चले",
+    "en": "When a tool will not run"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python /Volumes/MyExternalDrive/VideoEditor/Tools/doctor.py"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "कुछ second",
+    "en": "Seconds"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "video",
+   "name": {
+    "hi": "Tools लगाना",
+    "en": "Install the tools"
+   },
+   "file": "setup_tools.py",
+   "what": {
+    "hi": "Python, packages, ffmpeg और आवाज़ वाला model एक बार लगाता है।",
+    "en": "Installs Python packages, ffmpeg and the speech model once."
+   },
+   "use": {
+    "hi": "नए Mac पर, या doctor.py कहे तब",
+    "en": "On a new Mac, or when doctor.py says so"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "पहले देखें क्या लगेगा",
+      "en": "See what it would do"
+     },
+     "cmd": "python3 /Volumes/MyExternalDrive/VideoEditor/Tools/setup_tools.py --dry-run"
+    },
+    {
+     "label": {
+      "hi": "लगाएँ",
+      "en": "Install"
+     },
+     "cmd": "python3 /Volumes/MyExternalDrive/VideoEditor/Tools/setup_tools.py"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "5-20 min",
+    "en": "5-20 min"
+   },
+   "needs": {
+    "hi": "Internet",
+    "en": "Internet"
+   },
+   "warn": {
+    "hi": "कई सौ MB download होता है।",
+    "en": "Downloads several hundred MB."
+   }
+  },
+  {
+   "group": "video",
+   "name": {
+    "hi": "Captions, clip मिलाना, background हटाना, चुनने का menu",
+    "en": "Captions, clip matching, background removal, file menu"
+   },
+   "file": "captions.py, clipmatch.py, cutout.py, picker.py",
+   "what": {
+    "hi": "इन्हें ऊपर वाले tools और desktop app ख़ुद बुलाते हैं।",
+    "en": "The tools above and the desktop app call these by themselves."
+   },
+   "use": {
+    "hi": "अलग से चलाने की ज़रूरत नहीं",
+    "en": "No need to run them yourself"
+   },
+   "cmds": [],
+   "out": null,
+   "time": null,
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "check",
+   "name": {
+    "hi": "जल्दी जाँच",
+    "en": "Quick check"
+   },
+   "file": "scripts/check.sh",
+   "what": {
+    "hi": "Project की अलग copy में test चलाता है, इसलिए आपका खुला app या server नहीं रुकता।",
+    "en": "Runs tests in a separate copy, so your open app or server is not disturbed."
+   },
+   "use": {
+    "hi": "कोई छोटा बदलाव किया हो",
+    "en": "After a small change"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "एक-दो test",
+      "en": "One or two tests"
+     },
+     "cmd": "bash scripts/check.sh PhoneTextTest BlueprintTest"
+    },
+    {
+     "label": {
+      "hi": "सारे test",
+      "en": "All tests"
+     },
+     "cmd": "bash scripts/check.sh"
+    }
+   ],
+   "out": {
+    "hi": "आख़िर में tests / failed की गिनती",
+    "en": "A count of tests and failures at the end"
+   },
+   "time": {
+    "hi": "कुछ test 30 s, सब 15+ min",
+    "en": "A few 30 s, all 15+ min"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "check",
+   "name": {
+    "hi": "पूरी जाँच",
+    "en": "Full check"
+   },
+   "file": "scripts/check_all.sh",
+   "what": {
+    "hi": "सारे test तीन हिस्सों में एक साथ चलाता है और Android app भी बनाता है।",
+    "en": "Runs every test in three parts at once and builds the Android app."
+   },
+   "use": {
+    "hi": "Release से पहले, या बड़ा बदलाव पूरा होने पर",
+    "en": "Before a release or after a big change"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "bash scripts/check_all.sh"
+    },
+    {
+     "label": {
+      "hi": "Mac पर कम जगह या memory हो",
+      "en": "Low on space or memory"
+     },
+     "cmd": "bash scripts/check_all.sh calm"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "5-9 min",
+    "en": "5-9 min"
+   },
+   "needs": null,
+   "warn": {
+    "hi": "उस समय भारी काम न चलाएँ, समय वाले test ग़लत फ़ेल होते हैं।",
+    "en": "Avoid heavy work meanwhile; timing tests fail falsely."
+   }
+  },
+  {
+   "group": "check",
+   "name": {
+    "hi": "APK phone पर चलेगा या नहीं",
+    "en": "Will the APK run on the phone?"
+   },
+   "file": "scripts/verify_apk.sh",
+   "what": {
+    "hi": "APK को phone के अपने जाँचने वाले से परखता है, install नहीं करता।",
+    "en": "Checks the APK with the phone's own verifier without installing it."
+   },
+   "use": {
+    "hi": "Install से पहले",
+    "en": "Before installing"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "bash scripts/verify_apk.sh app/androidApp/build/outputs/apk/debug/androidApp-debug.apk"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "20 s",
+    "en": "20 s"
+   },
+   "needs": {
+    "hi": "Phone cable से जुड़ा हो",
+    "en": "Phone connected by cable"
+   },
+   "warn": null
+  },
+  {
+   "group": "check",
+   "name": {
+    "hi": "Editor के REC log पढ़ना",
+    "en": "Read editor REC logs"
+   },
+   "file": "scripts/analyze_editor_log.py",
+   "what": {
+    "hi": "Debug app में REC से बना log और आपकी बोली सुनकर बताता है कि कहाँ गड़बड़ हुई।",
+    "en": "Reads a REC log from the debug app, listens to your voice note and points out where things went wrong."
+   },
+   "use": {
+    "hi": "App में गड़बड़ दिखे और REC किया हो",
+    "en": "When you recorded a problem with REC"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "Phone से नया log लाकर",
+      "en": "Pull the newest log from the phone"
+     },
+     "cmd": "python3 scripts/analyze_editor_log.py --pull"
+    },
+    {
+     "label": {
+      "hi": "रखी हुई file से",
+      "en": "From a saved file"
+     },
+     "cmd": "python3 scripts/analyze_editor_log.py debug-logs/LOG.txt"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "1 min",
+    "en": "1 min"
+   },
+   "needs": {
+    "hi": "--pull के लिए phone जुड़ा हो",
+    "en": "--pull needs the phone connected"
+   },
+   "warn": null
+  },
+  {
+   "group": "check",
+   "name": {
+    "hi": "Design से मिलान",
+    "en": "Compare with the design"
+   },
+   "file": "scripts/design_compare.py",
+   "what": {
+    "hi": "Design की तस्वीर और हमारी screen साथ-साथ एक तस्वीर में रखता है।",
+    "en": "Puts the design and our screen side by side in one picture."
+   },
+   "use": {
+    "hi": "Desktop editor का रूप बदला हो",
+    "en": "After changing the desktop editor's look"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "python3 scripts/design_compare.py D19=p3-text0"
+    }
+   ],
+   "out": {
+    "hi": "timeline/build/shots/compare.png",
+    "en": "timeline/build/shots/compare.png"
+   },
+   "time": null,
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "match",
+   "name": {
+    "hi": "Export का code ताज़ा करना",
+    "en": "Refresh the export code"
+   },
+   "file": "scripts/fx_to_python.py",
+   "what": {
+    "hi": "App के effects का हिसाब desktop export (makereel.py) में लिखता है।",
+    "en": "Writes the app's effect formulas into the desktop export."
+   },
+   "use": {
+    "hi": "कोई effect या transition जोड़ा या बदला हो",
+    "en": "After adding or changing an effect or transition"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "सिर्फ़ देखें",
+      "en": "Only check"
+     },
+     "cmd": "python3 scripts/fx_to_python.py --check"
+    },
+    {
+     "label": {
+      "hi": "लिखें",
+      "en": "Write"
+     },
+     "cmd": "python3 scripts/fx_to_python.py"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "5 s",
+    "en": "5 s"
+   },
+   "needs": null,
+   "warn": {
+    "hi": "makereel.py बदलता है, जो git में नहीं है। पहले उसकी copy रख लें।",
+    "en": "Changes makereel.py, which is not in git. Keep a copy first."
+   }
+  },
+  {
+   "group": "match",
+   "name": {
+    "hi": "रंग सही हैं?",
+    "en": "Are the colours right?"
+   },
+   "file": "scripts/colour_check.py",
+   "what": {
+    "hi": "जाने-पहचाने रंगों का export बनाकर नापता है।",
+    "en": "Exports known colours and measures them."
+   },
+   "use": {
+    "hi": "रंग या filter का हिसाब बदला हो",
+    "en": "After changing colour maths"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python scripts/colour_check.py"
+    }
+   ],
+   "out": {
+    "hi": "औसत फ़र्क़ 3 से कम = ठीक",
+    "en": "Average difference under 3 is fine"
+   },
+   "time": {
+    "hi": "2 min",
+    "en": "2 min"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "match",
+   "name": {
+    "hi": "Effects का मिलान",
+    "en": "Compare effects"
+   },
+   "file": "scripts/fx_compare.py, scripts/fx_extra_compare.py, scripts/pro_compare.py",
+   "what": {
+    "hi": "Preview और export में effect एक जैसा दिखता है या नहीं, यह नापता है।",
+    "en": "Measures whether effects look the same in preview and export."
+   },
+   "use": {
+    "hi": "Effect बदलने के बाद",
+    "en": "After changing effects"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "पहले preview के frame",
+      "en": "First the preview frames"
+     },
+     "cmd": "bash scripts/check.sh FxShaderTest ProShaderTest"
+    },
+    {
+     "label": {
+      "hi": "फिर मिलान",
+      "en": "Then compare"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python scripts/fx_compare.py"
+    },
+    {
+     "label": {
+      "hi": "बाक़ी effects",
+      "en": "More effects"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python scripts/fx_extra_compare.py"
+    },
+    {
+     "label": {
+      "hi": "Premium effects, चार में से पहला हिस्सा",
+      "en": "Premium effects, first of four parts"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python scripts/pro_compare.py 0 4"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "2-6 min",
+    "en": "2-6 min"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "match",
+   "name": {
+    "hi": "Transitions का मिलान",
+    "en": "Compare transitions"
+   },
+   "file": "scripts/join_compare.py, scripts/joinpro_compare.py",
+   "what": {
+    "hi": "Transitions दोनों जगह एक जैसे हैं या नहीं।",
+    "en": "Checks that transitions match in both places."
+   },
+   "use": {
+    "hi": "Transition बदलने के बाद",
+    "en": "After changing transitions"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "पहले frame",
+      "en": "First the frames"
+     },
+     "cmd": "bash scripts/check.sh JoinFramesTest JoinShaderTest"
+    },
+    {
+     "label": {
+      "hi": "फिर",
+      "en": "Then"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python scripts/join_compare.py"
+    },
+    {
+     "label": {
+      "hi": "नए transitions",
+      "en": "Newer transitions"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python scripts/joinpro_compare.py 0 4"
+    }
+   ],
+   "out": {
+    "hi": "6 से ऊपर का अंक = फ़र्क़ दिखता है",
+    "en": "Above 6 means a visible difference"
+   },
+   "time": {
+    "hi": "1-4 min",
+    "en": "1-4 min"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "match",
+   "name": {
+    "hi": "Fade और keyframe का नाप",
+    "en": "Measure fades and keyframes"
+   },
+   "file": "scripts/fade_check.py, scripts/key_size_check.py",
+   "what": {
+    "hi": "Desktop export में fade की चाल और keyframe का आकार नापता है।",
+    "en": "Measures fades and keyframe sizes in the desktop export."
+   },
+   "use": {
+    "hi": "Animation या keyframe बदला हो",
+    "en": "After changing animation or keyframes"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "Fade",
+      "en": "Fade"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python scripts/fade_check.py"
+    },
+    {
+     "label": {
+      "hi": "Keyframe",
+      "en": "Keyframe"
+     },
+     "cmd": "/Volumes/MyExternalDrive/VideoEditor/Tools/venv/bin/python scripts/key_size_check.py"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "10 s",
+    "en": "10 s"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "make",
+   "name": {
+    "hi": "App के सारे नामों की सूची",
+    "en": "List of every name in the app"
+   },
+   "file": "scripts/app_options.py",
+   "what": {
+    "hi": "App के हर effect, animation, transition और filter का नाम app से ही निकालता है। नाम खोज भी सकते हैं।",
+    "en": "Lists every effect, animation, transition and filter straight from the app. You can search it too."
+   },
+   "use": {
+    "hi": "Reel log में कोई नाम आए और देखना हो कि हमारे पास है या नहीं",
+    "en": "When a name appears in the Reel log and you want to see if we have it"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "नाम खोजें",
+      "en": "Search a name"
+     },
+     "cmd": "python3 scripts/app_options.py glitter"
+    },
+    {
+     "label": {
+      "hi": "सूची ताज़ा करें",
+      "en": "Refresh the list"
+     },
+     "cmd": "bash scripts/check.sh CountTest && python3 scripts/app_options.py"
+    }
+   ],
+   "out": {
+    "hi": "docs/app-options-names.md",
+    "en": "docs/app-options-names.md"
+   },
+   "time": null,
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "make",
+   "name": {
+    "hi": "Premium effects की सूची",
+    "en": "Premium effects list"
+   },
+   "file": "scripts/premium_list.py",
+   "what": {
+    "hi": "Recordings में दिखे effects में से कितने बने और कितने बाक़ी, इसकी सूची।",
+    "en": "Lists which effects seen in recordings are done and which remain."
+   },
+   "use": {
+    "hi": "नया effect बनाने के बाद",
+    "en": "After making a new effect"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "python3 scripts/premium_list.py"
+    }
+   ],
+   "out": {
+    "hi": "docs/premium-effects.md",
+    "en": "docs/premium-effects.md"
+   },
+   "time": {
+    "hi": "1 s",
+    "en": "1 s"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "make",
+   "name": {
+    "hi": "Icon",
+    "en": "Icon"
+   },
+   "file": "scripts/make_icon.py",
+   "what": {
+    "hi": "JugnuClip का icon बनाता है।",
+    "en": "Draws the JugnuClip icon."
+   },
+   "use": {
+    "hi": "Icon बदलना हो",
+    "en": "To change the icon"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "पहले देखें",
+      "en": "Preview first"
+     },
+     "cmd": "python3 scripts/make_icon.py preview /tmp/icon"
+    },
+    {
+     "label": {
+      "hi": "App में लगाएँ",
+      "en": "Apply to the app"
+     },
+     "cmd": "python3 scripts/make_icon.py apply ."
+    }
+   ],
+   "out": null,
+   "time": null,
+   "needs": null,
+   "warn": {
+    "hi": "apply app के सारे icon बदल देता है।",
+    "en": "apply replaces every icon in the app."
+   }
+  },
+  {
+   "group": "make",
+   "name": {
+    "hi": "आवाज़ें, sticker, background",
+    "en": "Sounds, stickers, backgrounds"
+   },
+   "file": "scripts/make_sounds.py, scripts/make_stickers.py, scripts/make_backgrounds.py",
+   "what": {
+    "hi": "App के अपने sound effects, चलते sticker और background बनाते हैं। बाहर की कोई चीज़ नहीं, इसलिए copyright की चिंता नहीं।",
+    "en": "Make the app's own sound effects, moving stickers and backgrounds. Nothing comes from outside, so there is no copyright worry."
+   },
+   "use": {
+    "hi": "नया sound या sticker जोड़ना हो",
+    "en": "To add a sound or sticker"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "Sound",
+      "en": "Sound"
+     },
+     "cmd": "python3 scripts/make_sounds.py"
+    },
+    {
+     "label": {
+      "hi": "Sticker",
+      "en": "Sticker"
+     },
+     "cmd": "python3 scripts/make_stickers.py"
+    },
+    {
+     "label": {
+      "hi": "Background",
+      "en": "Background"
+     },
+     "cmd": "python3 scripts/make_backgrounds.py"
+    }
+   ],
+   "out": null,
+   "time": null,
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "make",
+   "name": {
+    "hi": "Android के लिए ffmpeg",
+    "en": "ffmpeg for Android"
+   },
+   "file": "scripts/build-ffmpeg-android.sh",
+   "what": {
+    "hi": "Phone app के अंदर वाला छोटा ffmpeg बनाता है।",
+    "en": "Builds the small ffmpeg inside the phone app."
+   },
+   "use": {
+    "hi": "सिर्फ़ ffmpeg का version बदलते समय",
+    "en": "Only when changing the ffmpeg version"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "sh scripts/build-ffmpeg-android.sh /path/to/ffmpeg /path/to/lame"
+    }
+   ],
+   "out": null,
+   "time": {
+    "hi": "10+ min",
+    "en": "10+ min"
+   },
+   "needs": {
+    "hi": "Android NDK, और ffmpeg का source पहले से उतारा हुआ",
+    "en": "Android NDK and the ffmpeg source already downloaded"
+   },
+   "warn": null
+  },
+  {
+   "group": "cloud",
+   "name": {
+    "hi": "Website का नया रूप बनाना",
+    "en": "Rebuild the website"
+   },
+   "file": "cloud/web-app: vite build",
+   "what": {
+    "hi": "Website के pages में किए बदलाव server में डालता है।",
+    "en": "Puts website page changes into the server."
+   },
+   "use": {
+    "hi": "cloud/web-app में कुछ बदला हो",
+    "en": "After changing cloud/web-app"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "बनाएँ",
+      "en": "Build"
+     },
+     "cmd": "cd cloud/web-app && npm run build"
+    }
+   ],
+   "out": {
+    "hi": "cloud/src/main/resources/web/",
+    "en": "cloud/src/main/resources/web/"
+   },
+   "time": {
+    "hi": "5 s",
+    "en": "5 s"
+   },
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "cloud",
+   "name": {
+    "hi": "Tools को server पर रखना",
+    "en": "Put the tools on the server"
+   },
+   "file": "cloud/publish-tools.sh",
+   "what": {
+    "hi": "Desktop app जो tools उतारता है, उनकी नई copy server के folder में रखता है।",
+    "en": "Places a fresh copy of the tools the desktop app downloads into the server's folder."
+   },
+   "use": {
+    "hi": "Tools की कोई file बदली हो",
+    "en": "After changing any tool"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "cloud/publish-tools.sh /Volumes/MyExternalDrive/VideoEditor/Tools"
+    },
+    {
+     "label": {
+      "hi": "आवाज़ वाले model के साथ",
+      "en": "With the speech models"
+     },
+     "cmd": "PUBLISH_MODELS=1 cloud/publish-tools.sh /Volumes/MyExternalDrive/VideoEditor/Tools"
+    }
+   ],
+   "out": {
+    "hi": "cloud-data/",
+    "en": "cloud-data/"
+   },
+   "time": null,
+   "needs": null,
+   "warn": {
+    "hi": "इसके बाद desktop app वाले सभी users को यही tools मिलेंगे। पहले पूरी जाँच चला लें।",
+    "en": "Every desktop user then gets these tools. Run the full check first."
+   }
+  },
+  {
+   "group": "cloud",
+   "name": {
+    "hi": "Tools को बंद रूप में बनाना",
+    "en": "Compile the tools"
+   },
+   "file": "cloud/compile-tools.sh",
+   "what": {
+    "hi": "क़ीमती Python tools को ऐसे रूप में बनाता है जिसे कोई पढ़ न सके।",
+    "en": "Compiles the valuable Python tools so they cannot be read."
+   },
+   "use": {
+    "hi": "publish-tools से पहले",
+    "en": "Before publish-tools"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "NUITKA_PY=/path/to/python3.11 cloud/compile-tools.sh /Volumes/MyExternalDrive/VideoEditor/Tools"
+    }
+   ],
+   "out": {
+    "hi": "cloud-data/tools-arm64/",
+    "en": "cloud-data/tools-arm64/"
+   },
+   "time": {
+    "hi": "5+ min",
+    "en": "5+ min"
+   },
+   "needs": {
+    "hi": "Nuitka वाला Python 3.11",
+    "en": "Python 3.11 with Nuitka"
+   },
+   "warn": null
+  },
+  {
+   "group": "cloud",
+   "name": {
+    "hi": "हस्ताक्षर की कुंजी",
+    "en": "Signing key"
+   },
+   "file": "cloud/gen-signing-key.sh",
+   "what": {
+    "hi": "Tools असली हैं, यह पहचानने वाली कुंजी बनाता है। पहले से हो तो मना कर देता है।",
+    "en": "Makes the key that proves the tools are genuine. It refuses if one exists."
+   },
+   "use": {
+    "hi": "सिर्फ़ एक बार, शुरू में",
+    "en": "Once, at the very start"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "cloud/gen-signing-key.sh"
+    }
+   ],
+   "out": {
+    "hi": "cloud/.env",
+    "en": "cloud/.env"
+   },
+   "time": null,
+   "needs": null,
+   "warn": {
+    "hi": "निजी कुंजी किसी को न दें और git में न डालें।",
+    "en": "Never share the private key or put it in git."
+   }
+  }
+ ]
+}

@@ -1,0 +1,5171 @@
+{
+ "sections": [
+  {
+   "id": "start",
+   "color": "#6ee7a0",
+   "title": {
+    "hi": "शुरुआत",
+    "hl": "Shuruaat",
+    "en": "Getting started"
+   },
+   "about": {
+    "hi": "Project बनाना, media जोड़ना, सेव करना",
+    "hl": "Project banana, media jodna, save karna",
+    "en": "New project, adding media, saving"
+   },
+   "items": []
+  },
+  {
+   "id": "timeline",
+   "color": "#00e5ff",
+   "title": {
+    "hi": "Timeline",
+    "hl": "Timeline",
+    "en": "Timeline"
+   },
+   "about": {
+    "hi": "काटना, खींचना, layer का नंबर",
+    "hl": "Kaatna, kheenchna, layer ka number",
+    "en": "Cutting, trimming, layer numbers"
+   },
+   "items": []
+  },
+  {
+   "id": "layers",
+   "color": "#a78bfa",
+   "title": {
+    "hi": "Overlay और Layers",
+    "hl": "Overlay aur Layers",
+    "en": "Overlays and layers"
+   },
+   "about": {
+    "hi": "ऊपर-नीचे करना, mask, blend, background हटाना",
+    "hl": "Upar-neeche karna, mask, blend, background hatana",
+    "en": "Order, masks, blending, removing backgrounds"
+   },
+   "items": [
+    {
+     "id": "overlay-add",
+     "name": "Add overlay",
+     "about": {
+      "hi": "Main video के ऊपर दूसरा video या photo रखता है।",
+      "hl": "Main video ke upar doosra video ya photo rakhta hai.",
+      "en": "Puts a second video or photo on top of the main one."
+     },
+     "use": {
+      "hi": "Reaction video, logo, या एक साथ दो जगह दिखाना",
+      "hl": "Reaction video, logo, ya ek saath do jagah dikhana",
+      "en": "Reaction videos, a logo, or showing two places at once"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "Timeline → Add overlay",
+     "shot": "o-add",
+     "before": "o-add-before",
+     "words": "ऊपर photo upar photo dalna video ke upar video pip picture in picture reaction logo watermark layer jodna ओवरले ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर **Add overlay** वाली पट्टी दबाएँ।",
+        "hl": "Timeline par **Add overlay** wali patti dabayein.",
+        "en": "Tap the **Add overlay** row on the timeline."
+       },
+       "mark": "row",
+       "shot": "o-add-before"
+      },
+      {
+       "text": {
+        "hi": "**From phone** दबाकर photo या video चुनें। Project में पहले से लगी चीज़ें भी यहीं दिखती हैं।",
+        "hl": "**From phone** dabakar photo ya video chunein. Project me pehle se lagi cheezein bhi yahin dikhti hain.",
+        "en": "Tap **From phone** and choose a photo or video. Media already in the project is listed here too."
+       },
+       "mark": "phone",
+       "shot": "o-add-pick"
+      },
+      {
+       "text": {
+        "hi": "Preview में उँगली से खिसकाएँ, दो उँगलियों से छोटा-बड़ा करें।",
+        "hl": "Preview me ungli se khiskayein, do ungliyon se chhota-bada karein.",
+        "en": "Drag it in the preview, and pinch to resize."
+       },
+       "mark": "stage"
+      },
+      {
+       "text": {
+        "hi": "कितनी देर दिखे, यह पट्टी के पीले किनारे खींचकर तय करें।",
+        "hl": "Kitni der dikhe, ye patti ke peele kinare kheenchkar tay karein.",
+        "en": "Drag the yellow ends of the strip to set how long it stays."
+       },
+       "mark": "strip"
+      }
+     ],
+     "peek": 9
+    },
+    {
+     "id": "overlay-swap",
+     "name": "To overlay / To main track",
+     "about": {
+      "hi": "Main clip को overlay बनाता है, और overlay को वापस main clip।",
+      "hl": "Main clip ko overlay banata hai, aur overlay ko wapas main clip.",
+      "en": "Turns a main clip into an overlay, and back again."
+     },
+     "use": {
+      "hi": "Main में लगा video दूसरे के ऊपर चाहिए हो",
+      "hl": "Main me laga video doosre ke upar chahiye ho",
+      "en": "When a main clip should sit on top of another"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → To overlay",
+     "shot": "o-swap",
+     "before": "o-swap-before",
+     "words": "main se overlay upar le jana neeche lana maintrack patti badalna मेन ट्रैक ",
+     "tip": {
+      "hi": "Main track में कम से कम एक clip रहनी चाहिए, आख़िरी clip ऊपर नहीं जाती।",
+      "hl": "Main track me kam se kam ek clip rehni chahiye, aakhri clip upar nahi jati.",
+      "en": "The main track must keep at least one clip, so the last one cannot move up."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Main track की clip दबाएँ, फिर नीचे **To overlay** दबाएँ।",
+        "hl": "Main track ki clip dabayein, phir neeche **To overlay** dabayein.",
+        "en": "Tap a clip on the main track, then tap **To overlay** below."
+       },
+       "mark": "tool",
+       "shot": "o-swap-before"
+      },
+      {
+       "text": {
+        "hi": "Clip ऊपर की पट्टी में आ जाती है और अगली clip उसके नीचे चलती है। शुरू में पूरा पर्दा ढका रहता है।",
+        "hl": "Clip upar ki patti me aa jati hai aur agli clip uske neeche chalti hai. Shuru me poora parda dhaka rehta hai.",
+        "en": "The clip moves up to its own strip and the next clip plays under it. At first it covers the whole screen."
+       },
+       "shot": "o-swap-over"
+      },
+      {
+       "text": {
+        "hi": "दो उँगलियों से छोटा करें, नीचे वाला video दिखने लगेगा।",
+        "hl": "Do ungliyon se chhota karein, neeche wala video dikhne lagega.",
+        "en": "Pinch it smaller and the video underneath appears."
+       }
+      },
+      {
+       "text": {
+        "hi": "वापस भेजना हो तो overlay चुनकर **To main track** दबाएँ।",
+        "hl": "Wapas bhejna ho to overlay chunkar **To main track** dabayein.",
+        "en": "To send it back, pick the overlay and tap **To main track**."
+       },
+       "mark": "tool",
+       "shot": "o-swap-over"
+      }
+     ],
+     "peek": 9
+    },
+    {
+     "id": "overlay-transform",
+     "name": "Transform",
+     "about": {
+      "hi": "Overlay का आकार, घुमाव और जगह ठीक नाप से बदलता है।",
+      "hl": "Overlay ka aakaar, ghumaav aur jagah theek naap se badalta hai.",
+      "en": "Sets size, rotation and position precisely."
+     },
+     "use": {
+      "hi": "तिरछी photo, दो overlay एक बराबर, या बिल्कुल बीच में रखना",
+      "hl": "Tirchhi photo, do overlay ek barabar, ya bilkul beech me rakhna",
+      "en": "A tilted photo, two equal overlays, or exact centring"
+     },
+     "on": {
+      "hi": "Overlay और sticker पर",
+      "hl": "Overlay aur sticker par",
+      "en": "On overlays and stickers"
+     },
+     "where": "Overlay → Transform",
+     "shot": "o-transform",
+     "before": "o-transform-before",
+     "words": "chhota bada size ghumana rotate jagah position beech center ulta mirror flip आकार घुमाना ट्रांसफ़ॉर्म ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर overlay की पट्टी दबाएँ, फिर नीचे **Transform** दबाएँ।",
+        "hl": "Timeline par overlay ki patti dabayein, phir neeche **Transform** dabayein.",
+        "en": "Tap the overlay's strip on the timeline, then tap **Transform** below."
+       },
+       "mark": "tool",
+       "shot": "o-transform-before"
+      },
+      {
+       "text": {
+        "hi": "क्या बदलना है चुनें: **Size**, **Rotation**, **Left / right** या **Up / down**।",
+        "hl": "Kya badalna hai chunein: **Size**, **Rotation**, **Left / right** ya **Up / down**.",
+        "en": "Pick what to change: **Size**, **Rotation**, **Left / right** or **Up / down**."
+       },
+       "mark": "part"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी को उँगली से खिसकाएँ।",
+        "hl": "Naap-patti ko ungli se khiskayein.",
+        "en": "Slide the ruler with your finger."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "जल्दी के लिए नीचे के बटन: **Fill** पूरा पर्दा भरता है, **Centre** बीच में लाता है, **Mirror** उलटा करता है।",
+        "hl": "Jaldi ke liye neeche ke button: **Fill** poora parda bharta hai, **Centre** beech me lata hai, **Mirror** ulta karta hai.",
+        "en": "For speed, use the buttons: **Fill** covers the screen, **Centre** centres it, **Mirror** reverses it."
+       },
+       "mark": "quick"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 5
+    },
+    {
+     "id": "arrange-layers",
+     "name": "Arrange layers",
+     "about": {
+      "hi": "कौन सी चीज़ सबसे ऊपर दिखे, यह तय करता है।",
+      "hl": "Kaun si cheez sabse upar dikhe, ye tay karta hai.",
+      "en": "Decides which item shows on top."
+     },
+     "use": {
+      "hi": "जब एक photo दूसरी के पीछे छिप जाए",
+      "hl": "Jab ek photo doosri ke peechhe chhip jaye",
+      "en": "When one photo hides behind another"
+     },
+     "on": {
+      "hi": "Overlay, sticker, effect और text पर",
+      "hl": "Overlay, sticker, effect aur text par",
+      "en": "On overlays, stickers, effects and text"
+     },
+     "where": "Overlay → Arrange layers",
+     "shot": "o-arrange",
+     "before": "o-arrange-before",
+     "words": "upar neeche aage peechhe layer kram order front back number ऊपर नीचे आगे पीछे लेयर ",
+     "tip": {
+      "hi": "Timeline की पट्टी पर भी यही नंबर दिखता है।",
+      "hl": "Timeline ki patti par bhi yahi number dikhta hai.",
+      "en": "The same number shows on the timeline strip."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर overlay की पट्टी दबाएँ, फिर नीचे **Arrange layers** दबाएँ।",
+        "hl": "Timeline par overlay ki patti dabayein, phir neeche **Arrange layers** dabayein.",
+        "en": "Tap the overlay's strip on the timeline, then tap **Arrange layers** below."
+       },
+       "mark": "tool",
+       "shot": "o-arrange-before"
+      },
+      {
+       "text": {
+        "hi": "सारी layers एक क़तार में दिखती हैं। नंबर **1** सबसे ऊपर है। जिसे हिलाना है उसे दबाएँ।",
+        "hl": "Saari layers ek kataar me dikhti hain. Number **1** sabse upar hai. Jise hilana hai use dabayein.",
+        "en": "All layers sit in one row. Number **1** is on top. Tap the one to move."
+       },
+       "mark": "row"
+      },
+      {
+       "text": {
+        "hi": "**To front** सबसे ऊपर ले जाता है, दूसरी ओर **To back** सबसे नीचे।",
+        "hl": "**To front** sabse upar le jata hai, doosri or **To back** sabse neeche.",
+        "en": "**To front** brings it to the top. **To back**, on the other side, sends it to the bottom."
+       },
+       "mark": "front"
+      },
+      {
+       "text": {
+        "hi": "एक-एक क़दम के लिए **Forward** और **Backward**।",
+        "hl": "Ek-ek kadam ke liye **Forward** aur **Backward**.",
+        "en": "Use **Forward** and **Backward** to move one step."
+       },
+       "mark": "step"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 5
+    },
+    {
+     "id": "overlay-opacity",
+     "name": "Opacity",
+     "about": {
+      "hi": "चीज़ को आर-पार दिखने लायक बनाता है।",
+      "hl": "Cheez ko aar-paar dikhne layak banata hai.",
+      "en": "Makes an item see-through."
+     },
+     "use": {
+      "hi": "हल्का logo, या यादों वाला धुँधला रूप",
+      "hl": "Halka logo, ya yaadon wala dhundhla roop",
+      "en": "A faint logo, or a dreamy memory look"
+     },
+     "on": {
+      "hi": "Main clip, overlay और sticker पर",
+      "hl": "Main clip, overlay aur sticker par",
+      "en": "On main clips, overlays and stickers"
+     },
+     "where": "Overlay → Opacity",
+     "shot": "o-opacity",
+     "before": "o-opacity-before",
+     "words": "halka karna aar paar transparent fade dhundhla logo watermark पारदर्शी हल्का ओपेसिटी ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर overlay की पट्टी दबाएँ, फिर नीचे **Opacity** दबाएँ।",
+        "hl": "Timeline par overlay ki patti dabayein, phir neeche **Opacity** dabayein.",
+        "en": "Tap the overlay's strip on the timeline, then tap **Opacity** below."
+       },
+       "mark": "tool",
+       "shot": "o-opacity-before"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी खिसकाएँ। 100% यानी पूरा, 0% यानी ग़ायब।",
+        "hl": "Naap-patti khiskayein. 100% yaani poora, 0% yaani gayab.",
+        "en": "Slide the ruler. 100% is solid, 0% is invisible."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "या सीधे **25%**, **50%**, **75%** दबाएँ।",
+        "hl": "Ya seedhe **25%**, **50%**, **75%** dabayein.",
+        "en": "Or tap **25%**, **50%** or **75%**."
+       },
+       "mark": "level"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 5
+    },
+    {
+     "id": "overlay-mask",
+     "name": "Mask",
+     "about": {
+      "hi": "चीज़ का सिर्फ़ एक आकार जितना हिस्सा दिखाता है।",
+      "hl": "Cheez ka sirf ek aakaar jitna hissa dikhata hai.",
+      "en": "Shows only the part inside a shape."
+     },
+     "use": {
+      "hi": "गोल photo, आधा-आधा पर्दा, दिल में चेहरा",
+      "hl": "Gol photo, aadha-aadha parda, dil me chehra",
+      "en": "A round photo, a split screen, a face in a heart"
+     },
+     "on": {
+      "hi": "Main clip, overlay, sticker और text पर",
+      "hl": "Main clip, overlay, sticker aur text par",
+      "en": "On main clips, overlays, stickers and text"
+     },
+     "where": "Overlay → Mask",
+     "shot": "o-mask",
+     "before": "o-mask-before",
+     "words": "gol photo circle dil heart aakaar shape kaatna split aadha pen मास्क गोल दिल ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर overlay की पट्टी दबाएँ, फिर नीचे **Mask** दबाएँ।",
+        "hl": "Timeline par overlay ki patti dabayein, phir neeche **Mask** dabayein.",
+        "en": "Tap the overlay's strip on the timeline, then tap **Mask** below."
+       },
+       "mark": "tool",
+       "shot": "o-mask-before"
+      },
+      {
+       "text": {
+        "hi": "आकार चुनें, जैसे **Circle**। और आकार दाईं ओर हैं; **Pen** से अपना आकार बनता है।",
+        "hl": "Aakaar chunein, jaise **Circle**. Aur aakaar daayin or hain; **Pen** se apna aakaar banta hai.",
+        "en": "Pick a shape such as **Circle**. More are to the right, and **Pen** draws your own."
+       },
+       "mark": "shape"
+      },
+      {
+       "text": {
+        "hi": "Preview में आकार को खिसकाएँ, और उसके गोल बिंदुओं से छोटा-बड़ा करें।",
+        "hl": "Preview me aakaar ko khiskayein, aur uske gol binduon se chhota-bada karein.",
+        "en": "Drag the shape in the preview, and use its round handles to resize it."
+       }
+      },
+      {
+       "text": {
+        "hi": "**Invert** चालू करें तो आकार के बाहर का हिस्सा दिखेगा।",
+        "hl": "**Invert** chalu karein to aakaar ke bahar ka hissa dikhega.",
+        "en": "Turn on **Invert** to show what is outside the shape."
+       },
+       "mark": "invert"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 5
+    },
+    {
+     "id": "blend-mode",
+     "name": "Blend mode",
+     "about": {
+      "hi": "Overlay के रंग नीचे वाले video में मिला देता है।",
+      "hl": "Overlay ke rang neeche wale video me mila deta hai.",
+      "en": "Mixes the overlay's colours into the video below."
+     },
+     "use": {
+      "hi": "काले background वाली आग, बारिश, आतिशबाज़ी या रोशनी लगाना",
+      "hl": "Kaale background wali aag, baarish, aatishbaazi ya roshni lagana",
+      "en": "Fire, rain, fireworks or light clips on black"
+     },
+     "on": {
+      "hi": "Overlay, sticker और text पर",
+      "hl": "Overlay, sticker aur text par",
+      "en": "On overlays, stickers and text"
+     },
+     "where": "Overlay → Blend mode",
+     "shot": "o-blend",
+     "before": "o-blend-before",
+     "words": "kaala background hatana black background aag baarish roshni milana screen multiply lighten splice ब्लेंड काला हटाना लाइट ब्लैक",
+     "tip": {
+      "hi": "हर तरीक़े की छोटी झलक आपके ही video पर बनी होती है।",
+      "hl": "Har tareeke ki chhoti jhalak aapke hi video par bani hoti hai.",
+      "en": "Each small preview is made from your own video."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर overlay की पट्टी दबाएँ, फिर नीचे **Blend mode** दबाएँ।",
+        "hl": "Timeline par overlay ki patti dabayein, phir neeche **Blend mode** dabayein.",
+        "en": "Tap the overlay's strip on the timeline, then tap **Blend mode** below."
+       },
+       "mark": "tool",
+       "shot": "o-blend-before"
+      },
+      {
+       "text": {
+        "hi": "काला हटाना हो तो **Screen** चुनें। सफ़ेद हटाना हो तो **Multiply**।",
+        "hl": "Kaala hatana ho to **Screen** chunein. Safed hatana ho to **Multiply**.",
+        "en": "Choose **Screen** to drop black, or **Multiply** to drop white."
+       },
+       "mark": "mode"
+      },
+      {
+       "text": {
+        "hi": "असर तेज़ लगे तो नीचे **Opacity** घटाएँ।",
+        "hl": "Asar tez lage to neeche **Opacity** ghatayein.",
+        "en": "If it looks too strong, lower the **Opacity** below."
+       }
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 5
+    },
+    {
+     "id": "remove-background",
+     "name": "Remove background",
+     "about": {
+      "hi": "इंसान को रखकर उसके पीछे का सब हटा देता है।",
+      "hl": "Insaan ko rakhkar uske peechhe ka sab hata deta hai.",
+      "en": "Keeps the person and removes everything behind."
+     },
+     "use": {
+      "hi": "ख़ुद को किसी और जगह दिखाना, या text के आगे खड़ा करना",
+      "hl": "Khud ko kisi aur jagah dikhana, ya text ke aage khada karna",
+      "en": "Placing yourself somewhere else, or in front of text"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Overlay → Remove background",
+     "shot": "o-cutout",
+     "before": "o-cutout-before",
+     "words": "background hatana peechhe ka hatana cutout cut out insaan kaatna bg remove png कटआउट बैकग्राउंड हटाना ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर overlay की पट्टी दबाएँ, फिर नीचे **Remove background** दबाएँ।",
+        "hl": "Timeline par overlay ki patti dabayein, phir neeche **Remove background** dabayein.",
+        "en": "Tap the overlay's strip on the timeline, then tap **Remove background** below."
+       },
+       "mark": "tool",
+       "shot": "o-cutout-before"
+      },
+      {
+       "text": {
+        "hi": "**Cutout** दबाएँ। App इंसान को ख़ुद ढूँढता है। Video हो तो थोड़ा समय लगता है।",
+        "hl": "**Cutout** dabayein. App insaan ko khud dhoondhta hai. Video ho to thoda samay lagta hai.",
+        "en": "Tap **Cutout**. The app finds the person by itself. A video takes a little longer."
+       },
+       "mark": "cut",
+       "shot": "o-cutout-pick"
+      },
+      {
+       "text": {
+        "hi": "इंसान की जगह कोई और चीज़ चाहिए तो **Custom** से उँगली फेरकर चुनें।",
+        "hl": "Insaan ki jagah koi aur cheez chahiye to **Custom** se ungli pherkar chunein.",
+        "en": "For something other than a person, use **Custom** and paint over it."
+       },
+       "mark": "custom",
+       "shot": "o-cutout-pick"
+      },
+      {
+       "text": {
+        "hi": "किनारे पर लकीर चाहिए तो नीचे **Solid**, **Offset** या **Dotted** चुनें।",
+        "hl": "Kinare par lakeer chahiye to neeche **Solid**, **Offset** ya **Dotted** chunein.",
+        "en": "For an outline, choose **Solid**, **Offset** or **Dotted** below."
+       },
+       "mark": "stroke",
+       "shot": "o-cutout-pick"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से background वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se background wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings the background back."
+       },
+       "mark": "done",
+       "shot": "o-cutout-pick"
+      }
+     ],
+     "peek": 5
+    },
+    {
+     "id": "chroma-key",
+     "name": "Chroma key",
+     "about": {
+      "hi": "एक रंग को हटाता है, जैसे हरा पर्दा।",
+      "hl": "Ek rang ko hatata hai, jaise hara parda.",
+      "en": "Removes one colour, such as a green screen."
+     },
+     "use": {
+      "hi": "हरे पर्दे वाला video, या एक रंग के background वाला sticker",
+      "hl": "Hare parde wala video, ya ek rang ke background wala sticker",
+      "en": "Green-screen clips, or art on a plain colour"
+     },
+     "on": {
+      "hi": "Overlay पर",
+      "hl": "Overlay par",
+      "en": "On overlays"
+     },
+     "where": "Overlay → Chroma key",
+     "shot": "o-chroma",
+     "before": "o-chroma-before",
+     "words": "green screen hara parda rang hatana neela parda ग्रीन स्क्रीन हरा पर्दा क्रोमा ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर overlay की पट्टी दबाएँ, फिर नीचे **Chroma key** दबाएँ।",
+        "hl": "Timeline par overlay ki patti dabayein, phir neeche **Chroma key** dabayein.",
+        "en": "Tap the overlay's strip on the timeline, then tap **Chroma key** below."
+       },
+       "mark": "tool",
+       "shot": "o-chroma-before"
+      },
+      {
+       "text": {
+        "hi": "हटाने वाला रंग दबाएँ। रंग थोड़ा अलग हो तो पहले बटन (dropper) से video में से ही उठाएँ।",
+        "hl": "Hatane wala rang dabayein. Rang thoda alag ho to pehle button (dropper) se video me se hi uthayein.",
+        "en": "Tap the colour to remove. If yours is a little different, use the first button (dropper) to pick it from the video."
+       },
+       "mark": "colour"
+      },
+      {
+       "text": {
+        "hi": "किनारे पर रंग बचे तो नीचे **Strength** बढ़ाएँ। किनारा कड़ा लगे तो **Soft edge**।",
+        "hl": "Kinare par rang bache to neeche **Strength** badhayein. Kinara kada lage to **Soft edge**.",
+        "en": "If colour is left at the edges, raise **Strength** below. If the edge looks hard, use **Soft edge**."
+       }
+      },
+      {
+       "text": {
+        "hi": "पर्दा एक रंग का न हो तो **Auto remove background** आज़माएँ।",
+        "hl": "Parda ek rang ka na ho to **Auto remove background** aazmayein.",
+        "en": "If the backdrop is not one colour, try **Auto remove background**."
+       },
+       "mark": "auto"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 5
+    },
+    {
+     "id": "overlay-crop",
+     "name": "Crop",
+     "about": {
+      "hi": "किनारे काटकर सिर्फ़ ज़रूरी हिस्सा रखता है।",
+      "hl": "Kinare kaatkar sirf zaroori hissa rakhta hai.",
+      "en": "Trims the edges and keeps the part you need."
+     },
+     "use": {
+      "hi": "फ़ालतू किनारे हटाना, या चौकोर photo",
+      "hl": "Faltu kinare hatana, ya chaukor photo",
+      "en": "Removing extra edges, or a square photo"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Overlay → Crop",
+     "shot": "o-crop",
+     "before": "o-crop-before",
+     "words": "kaatna kinare chaukor square ratio frame क्रॉप काटना किनारे ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर overlay की पट्टी दबाएँ, फिर नीचे **Crop** दबाएँ।",
+        "hl": "Timeline par overlay ki patti dabayein, phir neeche **Crop** dabayein.",
+        "en": "Tap the overlay's strip on the timeline, then tap **Crop** below."
+       },
+       "mark": "tool",
+       "shot": "o-crop-before"
+      },
+      {
+       "text": {
+        "hi": "नाप चुनें, जैसे **4:5** या **1:1**। अपनी मर्ज़ी का काटना हो तो **Free**।",
+        "hl": "Naap chunein, jaise **4:5** ya **1:1**. Apni marzi ka kaatna ho to **Free**.",
+        "en": "Choose a shape such as **4:5** or **1:1**, or **Free** for any size."
+       },
+       "mark": "ratio",
+       "shot": "o-crop-pick"
+      },
+      {
+       "text": {
+        "hi": "डिब्बे के अंदर photo को खिसकाएँ, दो उँगलियों से पास लाएँ।",
+        "hl": "Dibbe ke andar photo ko khiskayein, do ungliyon se paas layein.",
+        "en": "Move the picture inside the box, and pinch to zoom in."
+       },
+       "mark": "frame",
+       "shot": "o-crop-pick"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। Crop दोबारा खोलकर कभी भी बदल सकते हैं।",
+        "hl": "**Done** dabayein. Crop dobara kholkar kabhi bhi badal sakte hain.",
+        "en": "Tap **Done**. You can open Crop again and change it any time."
+       },
+       "mark": "done",
+       "shot": "o-crop-pick"
+      }
+     ],
+     "peek": 5
+    },
+    {
+     "id": "overlay-replace",
+     "name": "Replace",
+     "about": {
+      "hi": "Photo या video बदलता है, बाक़ी सब वैसा ही रहता है।",
+      "hl": "Photo ya video badalta hai, baaki sab waisa hi rehta hai.",
+      "en": "Swaps the photo or video and keeps everything else."
+     },
+     "use": {
+      "hi": "Animation और जगह बनी रहे, बस photo नई हो",
+      "hl": "Animation aur jagah bani rahe, bas photo nayi ho",
+      "en": "A new photo with the same place and animation"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Overlay → Replace",
+     "shot": "o-replace",
+     "before": "o-replace-before",
+     "words": "photo badalna video badalna doosri photo change swap रिप्लेस बदलना ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर overlay की पट्टी दबाएँ, फिर नीचे **Replace** दबाएँ।",
+        "hl": "Timeline par overlay ki patti dabayein, phir neeche **Replace** dabayein.",
+        "en": "Tap the overlay's strip on the timeline, then tap **Replace** below."
+       },
+       "mark": "tool",
+       "shot": "o-replace-before"
+      },
+      {
+       "text": {
+        "hi": "Project की दूसरी photo या video चुनें।",
+        "hl": "Project ki doosri photo ya video chunein.",
+        "en": "Pick another photo or video from the project."
+       },
+       "mark": "project",
+       "shot": "o-replace-pick"
+      },
+      {
+       "text": {
+        "hi": "नई चाहिए तो **Choose from phone** दबाएँ।",
+        "hl": "Nayi chahiye to **Choose from phone** dabayein.",
+        "en": "For a new one, tap **Choose from phone**."
+       },
+       "mark": "phone",
+       "shot": "o-replace-pick"
+      },
+      {
+       "text": {
+        "hi": "पीला **Replace** दबाएँ।",
+        "hl": "Peela **Replace** dabayein.",
+        "en": "Tap the yellow **Replace** button."
+       },
+       "mark": "go",
+       "shot": "o-replace-set"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 5
+    },
+    {
+     "id": "motion-tracking",
+     "name": "Motion tracking",
+     "about": {
+      "hi": "Overlay को video में चलती चीज़ से चिपका देता है।",
+      "hl": "Overlay ko video me chalti cheez se chipka deta hai.",
+      "en": "Sticks the overlay to something moving in the video."
+     },
+     "use": {
+      "hi": "चलते इंसान पर नाम, चेहरे पर emoji, गाड़ी पर निशान",
+      "hl": "Chalte insaan par naam, chehre par emoji, gaadi par nishaan",
+      "en": "A name over a walking person, an emoji on a face, a label on a car"
+     },
+     "on": {
+      "hi": "Overlay, sticker और text पर",
+      "hl": "Overlay, sticker aur text par",
+      "en": "On overlays, stickers and text"
+     },
+     "where": "Overlay → Motion tracking",
+     "shot": "o-track",
+     "before": "o-track-before",
+     "words": "track chipkana saath chale peechha chehra chhupana emoji naam follow ट्रैक चिपकाना साथ चलना ",
+     "tip": {
+      "hi": "धुँधली, बहुत तेज़ या पर्दे से बाहर जाती चीज़ छूट सकती है।",
+      "hl": "Dhundhli, bahut tez ya parde se bahar jati cheez chhoot sakti hai.",
+      "en": "Blurry or very fast things, or ones that leave the screen, can be lost."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Playhead वहाँ रखें जहाँ चीज़ साफ़ दिखे, और overlay को ठीक उसके ऊपर रखें।",
+        "hl": "Playhead wahan rakhein jahan cheez saaf dikhe, aur overlay ko theek uske upar rakhein.",
+        "en": "Put the playhead where the thing is clear, and place the overlay right over it."
+       },
+       "mark": "face",
+       "shot": "o-track-start"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Motion tracking** दबाएँ और थोड़ा रुकें।",
+        "hl": "Neeche **Motion tracking** dabayein aur thoda rukein.",
+        "en": "Tap **Motion tracking** below and wait a moment."
+       },
+       "mark": "tool",
+       "shot": "o-track-start"
+      },
+      {
+       "text": {
+        "hi": "अब video चलाएँ। Overlay उसी चीज़ के साथ चलेगा।",
+        "hl": "Ab video chalayein. Overlay usi cheez ke saath chalega.",
+        "en": "Now play the video. The overlay moves with it."
+       },
+       "mark": "moved"
+      },
+      {
+       "text": {
+        "hi": "कहीं छूट जाए तो वहाँ हाथ से ठीक करें। पट्टी पर बने ◆ उसकी चाल हैं।",
+        "hl": "Kahin chhoot jaye to wahan haath se theek karein. Patti par bane ◆ uski chaal hain.",
+        "en": "If it slips, correct it by hand there. The ◆ marks on the strip are its path."
+       },
+       "mark": "path"
+      }
+     ],
+     "peek": 32
+    }
+   ]
+  },
+  {
+   "id": "text",
+   "color": "#f472b6",
+   "title": {
+    "hi": "Text",
+    "hl": "Text",
+    "en": "Text"
+   },
+   "about": {
+    "hi": "Style, template, animation",
+    "hl": "Style, template, animation",
+    "en": "Styles, templates, animation"
+   },
+   "items": [
+    {
+     "id": "text-add",
+     "name": "Add text",
+     "about": {
+      "hi": "Video पर कुछ भी लिखता है।",
+      "hl": "Video par kuchh bhi likhta hai.",
+      "en": "Writes anything on the video."
+     },
+     "use": {
+      "hi": "नाम, जगह, शुभकामना, या बात का शीर्षक",
+      "hl": "Naam, jagah, shubhkamna, ya baat ka sheershak",
+      "en": "A name, a place, a greeting or a title"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "Text → Add",
+     "shot": "t-add",
+     "before": "t-add-before",
+     "words": "likhna naam likhna title heading लिखना नाम टेक्स्ट ",
+     "tip": {
+      "hi": "कितनी देर दिखे, यह timeline पर पट्टी के पीले किनारे से तय होता है।",
+      "hl": "Kitni der dikhe, ye timeline par patti ke peele kinare se tay hota hai.",
+      "en": "Drag the yellow ends of its strip on the timeline to set how long it stays."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "नीचे **Text** दबाएँ।",
+        "hl": "Neeche **Text** dabayein.",
+        "en": "Tap **Text** below."
+       },
+       "mark": "tool",
+       "shot": "t-add-before"
+      },
+      {
+       "text": {
+        "hi": "**Add** दबाएँ।",
+        "hl": "**Add** dabayein.",
+        "en": "Tap **Add**."
+       },
+       "mark": "add",
+       "shot": "t-add-mode"
+      },
+      {
+       "text": {
+        "hi": "ऊपर के खाने में लिखें। हिंदी, अंग्रेज़ी और emoji सब चलते हैं।",
+        "hl": "Upar ke khane me likhein. Hindi, English aur emoji sab chalte hain.",
+        "en": "Type in the box at the top. Hindi, English and emoji all work."
+       },
+       "mark": "write"
+      },
+      {
+       "text": {
+        "hi": "Preview में उँगली से खिसकाएँ। दाएँ-नीचे वाले पीले गोले से बड़ा करें और घुमाएँ।",
+        "hl": "Preview me ungli se khiskayein. Daayein-neeche wale peele gole se bada karein aur ghumayein.",
+        "en": "Drag it in the preview. Use the yellow handle at the lower right to resize and rotate."
+       },
+       "mark": "box"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 14
+    },
+    {
+     "id": "text-template",
+     "name": "Text template",
+     "about": {
+      "hi": "सजा-सजाया text लगाता है, उसकी चाल के साथ।",
+      "hl": "Saja-sajaya text lagata hai, uski chaal ke saath.",
+      "en": "Adds a ready-made design, motion included."
+     },
+     "use": {
+      "hi": "जल्दी से पेशेवर रूप: त्योहार, news, vlog, जन्मदिन",
+      "hl": "Jaldi se professional roop: tyohar, news, vlog, janamdin",
+      "en": "A quick polished look for festivals, news, vlogs or birthdays"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Template",
+     "shot": "t-template",
+     "before": "t-pick-style",
+     "words": "taiyar design ready tyohar diwali holi birthday news vlog lower third त्योहार दिवाली होली जन्मदिन टेम्पलेट ",
+     "tip": {
+      "hi": "कुछ templates में दो पंक्तियाँ होती हैं। Preview में जिस पंक्ति को छुएँगे वही बदलेगी।",
+      "hl": "Kuchh templates me do panktiyan hoti hain. Preview me jis pankti ko chhuyenge wahi badlegi.",
+      "en": "Some designs have two lines. Tap a line in the preview to edit that one."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Template** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Template** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Template** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-template"
+      },
+      {
+       "text": {
+        "hi": "मौक़ा चुनें: Trending, Festival, Birthday, News और बहुत से। Lens वाले निशान से खोज भी सकते हैं।",
+        "hl": "Mauka chunein: Trending, Festival, Birthday, News aur bahut se. Lens wale nishaan se khoj bhi sakte hain.",
+        "en": "Pick an occasion: Trending, Festival, Birthday, News and more. The lens icon searches."
+       },
+       "mark": "groups"
+      },
+      {
+       "text": {
+        "hi": "कोई design दबाएँ, वह तुरंत चलकर दिखता है।",
+        "hl": "Koi design dabayein, wo turant chalkar dikhta hai.",
+        "en": "Tap a design and it plays at once."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "ऊपर के खाने में अपने शब्द लिखें।",
+        "hl": "Upar ke khane me apne shabd likhein.",
+        "en": "Type your own words in the box at the top."
+       }
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 14
+    },
+    {
+     "id": "text-style",
+     "name": "Style",
+     "about": {
+      "hi": "एक दबाव में text का पूरा रूप बदलता है।",
+      "hl": "Ek dabav me text ka poora roop badalta hai.",
+      "en": "Changes the whole look of the text in one tap."
+     },
+     "use": {
+      "hi": "जब रंग और किनारा अलग-अलग चुनने का समय न हो",
+      "hl": "Jab rang aur kinara alag-alag chunne ka samay na ho",
+      "en": "When you have no time to pick colour and outline separately"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Style",
+     "shot": "t-style",
+     "before": "t-pick-style",
+     "words": "roop look sundar design taiyar स्टाइल रूप ",
+     "tip": {
+      "hi": "**Apply to all text** चालू करें तो यही रूप project के सारे text पर लग जाता है।",
+      "hl": "**Apply to all text** chalu karein to yahi roop project ke saare text par lag jata hai.",
+      "en": "Turn on **Apply to all text** to use the same look on every text in the project."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Style** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Style** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Style** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-style"
+      },
+      {
+       "text": {
+        "hi": "**A** वाली क़तार में से रूप चुनें, और रूप दाईं ओर हैं।",
+        "hl": "**A** wali kataar me se roop chunein, aur roop daayin or hain.",
+        "en": "Pick a look from the row of **A** tiles. More are to the right."
+       },
+       "mark": "looks"
+      },
+      {
+       "text": {
+        "hi": "उसके बाद नीचे से रंग, किनारा या छाया अपनी पसंद से बदल सकते हैं।",
+        "hl": "Uske baad neeche se rang, kinara ya chhaya apni pasand se badal sakte hain.",
+        "en": "Then adjust the colour, border or shadow below to taste."
+       }
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-color",
+     "name": "Text color",
+     "about": {
+      "hi": "अक्षरों का रंग, बड़े-छोटे अक्षर और मोटाई बदलता है।",
+      "hl": "Aksharon ka rang, bade-chhote akshar aur motai badalta hai.",
+      "en": "Changes letter colour, case and weight."
+     },
+     "use": {
+      "hi": "Video के रंग से मेल खाता text",
+      "hl": "Video ke rang se mel khata text",
+      "en": "Text that matches the video"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Style → Text",
+     "shot": "t-color",
+     "before": "t-pick-style",
+     "words": "rang laal peela gradient capital bada akshar bold italic मोटा रंग बदलना कलर कलर",
+     "tip": {
+      "hi": "**Apply to all text** चालू करें तो यही रूप project के सारे text पर लग जाता है।",
+      "hl": "**Apply to all text** chalu karein to yahi roop project ke saare text par lag jata hai.",
+      "en": "Turn on **Apply to all text** to use the same look on every text in the project."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Style** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Style** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Style** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-style"
+      },
+      {
+       "text": {
+        "hi": "**Text** वाला हिस्सा खुला रहता है। रंग का गोला दबाएँ।",
+        "hl": "**Text** wala hissa khula rehta hai. Rang ka gola dabayein.",
+        "en": "The **Text** part is already open. Tap a colour."
+       },
+       "mark": "colours"
+      },
+      {
+       "text": {
+        "hi": "पहले बटन (dropper) से video में से रंग उठाएँ। रंगीन पहिये से अपना रंग बनाएँ।",
+        "hl": "Pehle button (dropper) se video me se rang uthayein. Rangeen pahiye se apna rang banayein.",
+        "en": "The first button (dropper) picks a colour from the video. The colour wheel mixes your own."
+       },
+       "mark": "drop"
+      },
+      {
+       "text": {
+        "hi": "दो रंगों वाला text चाहिए तो नीचे की पट्टियाँ दबाएँ।",
+        "hl": "Do rangon wala text chahiye to neeche ki pattiyan dabayein.",
+        "en": "For two-colour text, tap one of the strips below."
+       },
+       "mark": "blend"
+      },
+      {
+       "text": {
+        "hi": "अंग्रेज़ी के सारे अक्षर बड़े करने हों तो **Uppercase**।",
+        "hl": "English ke saare akshar bade karne hon to **Uppercase**.",
+        "en": "For all capitals, tap **Uppercase**."
+       },
+       "mark": "case"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-border",
+     "name": "Text border",
+     "about": {
+      "hi": "अक्षरों के चारों ओर लकीर बनाता है।",
+      "hl": "Aksharon ke chaaron or lakeer banata hai.",
+      "en": "Draws an outline around the letters."
+     },
+     "use": {
+      "hi": "उजले या रंग-बिरंगे video पर text साफ़ पढ़ाना",
+      "hl": "Ujle ya rang-birange video par text saaf padhana",
+      "en": "Keeping text readable on bright or busy video"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Style → Border",
+     "shot": "t-border",
+     "before": "t-pick-style",
+     "words": "kinara outline stroke lakeer kaali border किनारा लकीर बॉर्डर ",
+     "tip": {
+      "hi": "हटाना हो तो पहला गोला ⊘ दबाएँ।",
+      "hl": "Hatana ho to pehla gola ⊘ dabayein.",
+      "en": "To remove it, tap the first circle, ⊘."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Style** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Style** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Style** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-style"
+      },
+      {
+       "text": {
+        "hi": "ऊपर की क़तार में **Border** चुनें।",
+        "hl": "Upar ki kataar me **Border** chunein.",
+        "en": "Choose **Border** in the row above."
+       },
+       "mark": "part"
+      },
+      {
+       "text": {
+        "hi": "लकीर का रंग चुनें। सफ़ेद text पर काला सबसे साफ़ दिखता है।",
+        "hl": "Lakeer ka rang chunein. Safed text par kaala sabse saaf dikhta hai.",
+        "en": "Pick the outline colour. Black on white text reads best."
+       },
+       "mark": "colours"
+      },
+      {
+       "text": {
+        "hi": "**Thickness** से मोटाई तय करें।",
+        "hl": "**Thickness** se motai tay karein.",
+        "en": "Set how thick it is with **Thickness**."
+       },
+       "mark": "thick"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-background",
+     "name": "Text background",
+     "about": {
+      "hi": "Text के पीछे रंगीन डिब्बा रखता है।",
+      "hl": "Text ke peechhe rangeen dibba rakhta hai.",
+      "en": "Puts a coloured box behind the text."
+     },
+     "use": {
+      "hi": "Price, नाम की पट्टी, या बातचीत वाला बुलबुला",
+      "hl": "Price, naam ki patti, ya baatcheet wala bulbula",
+      "en": "A price tag, a name strip or a speech bubble"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Style → Background",
+     "shot": "t-background",
+     "before": "t-pick-style",
+     "words": "peechhe dibba patti box plate bubble price डिब्बा पट्टी बैकग्राउंड ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Style** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Style** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Style** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-style"
+      },
+      {
+       "text": {
+        "hi": "ऊपर की क़तार में **Background** चुनें।",
+        "hl": "Upar ki kataar me **Background** chunein.",
+        "en": "Choose **Background** in the row above."
+       },
+       "mark": "part"
+      },
+      {
+       "text": {
+        "hi": "डिब्बे का रंग चुनें।",
+        "hl": "Dibbe ka rang chunein.",
+        "en": "Pick the box colour."
+       },
+       "mark": "colours"
+      },
+      {
+       "text": {
+        "hi": "आकार चुनें: गोल कोने, बुलबुला, तारा या फ़ीता।",
+        "hl": "Aakaar chunein: gol kone, bulbula, taara ya feeta.",
+        "en": "Pick a shape: rounded, bubble, burst or ribbon."
+       },
+       "mark": "shapes"
+      },
+      {
+       "text": {
+        "hi": "**Radius** कोने गोल करता है, **Opacity** हल्का। नीचे **Width** और **Height** भी हैं।",
+        "hl": "**Radius** kone gol karta hai, **Opacity** halka. Neeche **Width** aur **Height** bhi hain.",
+        "en": "**Radius** rounds the corners and **Opacity** fades it. **Width** and **Height** are further down."
+       },
+       "mark": "sizes"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-shadow",
+     "name": "Text shadow",
+     "about": {
+      "hi": "अक्षरों के पीछे छाया डालता है।",
+      "hl": "Aksharon ke peechhe chhaya dalta hai.",
+      "en": "Drops a shadow behind the letters."
+     },
+     "use": {
+      "hi": "Text को पर्दे से उठा हुआ दिखाना",
+      "hl": "Text ko parde se utha hua dikhana",
+      "en": "Making text lift off the screen"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Style → Shadow",
+     "shot": "t-shadow",
+     "before": "t-pick-style",
+     "words": "chhaya parchhai 3d gehrai छाया परछाईं शैडो ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Style** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Style** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Style** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-style"
+      },
+      {
+       "text": {
+        "hi": "ऊपर की क़तार में **Shadow** चुनें।",
+        "hl": "Upar ki kataar me **Shadow** chunein.",
+        "en": "Choose **Shadow** in the row above."
+       },
+       "mark": "part"
+      },
+      {
+       "text": {
+        "hi": "छाया का रंग चुनें।",
+        "hl": "Chhaya ka rang chunein.",
+        "en": "Pick the shadow colour."
+       },
+       "mark": "colours"
+      },
+      {
+       "text": {
+        "hi": "**Distance** दूरी, **Blur** नरमी और **Angle** दिशा बदलता है।",
+        "hl": "**Distance** doori, **Blur** narmi aur **Angle** disha badalta hai.",
+        "en": "**Distance** moves it, **Blur** softens it, **Angle** turns it."
+       },
+       "mark": "sizes"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-glow",
+     "name": "Text glow",
+     "about": {
+      "hi": "अक्षरों के चारों ओर चमक फैलाता है।",
+      "hl": "Aksharon ke chaaron or chamak phailata hai.",
+      "en": "Spreads light around the letters."
+     },
+     "use": {
+      "hi": "रात का video, neon board जैसा रूप",
+      "hl": "Raat ka video, neon board jaisa roop",
+      "en": "Night videos and neon-sign looks"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Style → Glow",
+     "shot": "t-glow",
+     "before": "t-pick-style",
+     "words": "chamak neon roshni चमक नियॉन ग्लो ",
+     "tip": {
+      "hi": "गहरे background पर चमक सबसे अच्छी दिखती है।",
+      "hl": "Gehre background par chamak sabse achchhi dikhti hai.",
+      "en": "Glow looks best on a dark background."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Style** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Style** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Style** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-style"
+      },
+      {
+       "text": {
+        "hi": "ऊपर की क़तार में **Glow** चुनें।",
+        "hl": "Upar ki kataar me **Glow** chunein.",
+        "en": "Choose **Glow** in the row above."
+       },
+       "mark": "part"
+      },
+      {
+       "text": {
+        "hi": "**Strength** बढ़ाएँ, चमक दिखने लगेगी।",
+        "hl": "**Strength** badhayein, chamak dikhne lagegi.",
+        "en": "Raise **Strength** and the glow appears."
+       },
+       "mark": "sizes"
+      },
+      {
+       "text": {
+        "hi": "चमक का रंग चुनें।",
+        "hl": "Chamak ka rang chunein.",
+        "en": "Pick the glow colour."
+       },
+       "mark": "colours"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-align",
+     "name": "Text align & curve",
+     "about": {
+      "hi": "पंक्तियाँ सीध में लाता है, दूरी बदलता है और text को गोलाई में मोड़ता है।",
+      "hl": "Panktiyan seedh me lata hai, doori badalta hai aur text ko golai me modta hai.",
+      "en": "Lines text up, changes spacing and bends it into a curve."
+     },
+     "use": {
+      "hi": "Logo जैसा गोल text, या कई पंक्तियों की बात",
+      "hl": "Logo jaisa gol text, ya kai panktiyon ki baat",
+      "en": "Curved logo text, or several lines of writing"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Style → Align",
+     "shot": "t-align",
+     "before": "t-pick-style",
+     "words": "gol text curve modna doori beech baayen daayen gap spacing गोल मोड़ना दूरी ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Style** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Style** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Style** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-style"
+      },
+      {
+       "text": {
+        "hi": "ऊपर की क़तार में **Align** चुनें।",
+        "hl": "Upar ki kataar me **Align** chunein.",
+        "en": "Choose **Align** in the row above."
+       },
+       "mark": "part"
+      },
+      {
+       "text": {
+        "hi": "कई पंक्तियाँ हों तो बायाँ, बीच, दायाँ या बराबर चुनें।",
+        "hl": "Kai panktiyan hon to baayan, beech, daayan ya barabar chunein.",
+        "en": "With several lines, choose left, centre, right or justified."
+       },
+       "mark": "sides"
+      },
+      {
+       "text": {
+        "hi": "**Letter gap** अक्षरों के बीच और **Line gap** पंक्तियों के बीच की दूरी है।",
+        "hl": "**Letter gap** aksharon ke beech aur **Line gap** panktiyon ke beech ki doori hai.",
+        "en": "**Letter gap** spaces letters and **Line gap** spaces lines."
+       },
+       "mark": "gaps"
+      },
+      {
+       "text": {
+        "hi": "**Curve** से text गोलाई में मुड़ता है।",
+        "hl": "**Curve** se text golai me mudta hai.",
+        "en": "**Curve** bends the text into an arc."
+       },
+       "mark": "curve"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-position",
+     "name": "Text position",
+     "about": {
+      "hi": "Text को पर्दे की तय जगह पर बैठाता है।",
+      "hl": "Text ko parde ki tay jagah par baithata hai.",
+      "en": "Places text at a fixed spot on screen."
+     },
+     "use": {
+      "hi": "हर clip में text ठीक एक ही जगह रखना",
+      "hl": "Har clip me text theek ek hi jagah rakhna",
+      "en": "Keeping text in the same spot across clips"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Style → Position",
+     "shot": "t-position",
+     "before": "t-pick-style",
+     "words": "jagah neeche upar beech kona bottom top center जगह नीचे ऊपर कोना ",
+     "tip": {
+      "hi": "हाथ से रखी जगह पर लौटना हो तो **Free** दबाएँ।",
+      "hl": "Haath se rakhi jagah par lautna ho to **Free** dabayein.",
+      "en": "Tap **Free** to go back to where you had placed it."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Style** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Style** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Style** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-style"
+      },
+      {
+       "text": {
+        "hi": "ऊपर की क़तार खिसकाकर **Position** चुनें।",
+        "hl": "Upar ki kataar khiskakar **Position** chunein.",
+        "en": "Swipe the row above and choose **Position**."
+       },
+       "mark": "part"
+      },
+      {
+       "text": {
+        "hi": "जगह दबाएँ, जैसे **Bottom** या **Top left**।",
+        "hl": "Jagah dabayein, jaise **Bottom** ya **Top left**.",
+        "en": "Tap a place such as **Bottom** or **Top left**."
+       },
+       "mark": "places"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 36
+    },
+    {
+     "id": "text-font",
+     "name": "Font",
+     "about": {
+      "hi": "लिखावट का ढंग बदलता है।",
+      "hl": "Likhawat ka dhang badalta hai.",
+      "en": "Changes the lettering."
+     },
+     "use": {
+      "hi": "मोटे शीर्षक, हाथ की लिखावट, या शादी का card",
+      "hl": "Mote sheershak, haath ki likhawat, ya shaadi ka card",
+      "en": "Bold titles, handwriting or a wedding card"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Font",
+     "shot": "t-font",
+     "before": "t-pick-style",
+     "words": "likhawat akshar hindi font handwriting mota फ़ॉन्ट लिखावट ",
+     "tip": {
+      "hi": "हर font में हिंदी अक्षर नहीं होते, इसलिए हिंदी के लिए नमूना देखकर चुनें।",
+      "hl": "Har font me Hindi akshar nahi hote, isliye Hindi ke liye namoona dekhkar chunein.",
+      "en": "Not every font has Hindi letters, so check the sample first."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Font** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Font** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Font** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-font"
+      },
+      {
+       "text": {
+        "hi": "नाम पता हो तो **Search fonts** में लिखें।",
+        "hl": "Naam pata ho to **Search fonts** me likhein.",
+        "en": "If you know the name, type it in **Search fonts**."
+       },
+       "mark": "find",
+       "shot": "t-font-list"
+      },
+      {
+       "text": {
+        "hi": "सूची में से font दबाएँ। हर नाम के आगे हिंदी और अंग्रेज़ी का नमूना है।",
+        "hl": "Soochi me se font dabayein. Har naam ke aage Hindi aur English ka namoona hai.",
+        "en": "Tap a font. Each row shows a sample in Hindi and English."
+       },
+       "mark": "list"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-art",
+     "name": "Text art",
+     "about": {
+      "hi": "सोना, आग, neon या काग़ज़ जैसे बने-बनाए अक्षर लगाता है।",
+      "hl": "Sona, aag, neon ya kaagaz jaise bane-banaye akshar lagata hai.",
+      "en": "Applies ready lettering such as gold, fire, neon or torn paper."
+     },
+     "use": {
+      "hi": "शीर्षक को सबसे अलग दिखाना",
+      "hl": "Sheershak ko sabse alag dikhana",
+      "en": "Making a title stand out"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Text art",
+     "shot": "t-art",
+     "before": "t-pick-style",
+     "words": "sona gold sunehra neon aag kaagaz word art सुनहरा सोना आर्ट ",
+     "tip": {
+      "hi": "बाद में रंग बदलेंगे तो Art हट जाता है।",
+      "hl": "Baad me rang badlenge to Art hat jata hai.",
+      "en": "Changing the colour afterwards removes the art."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Art** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Art** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Art** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-art"
+      },
+      {
+       "text": {
+        "hi": "समूह चुनें: India, New year, Neon, Horror और दूसरे।",
+        "hl": "Samooh chunein: India, New year, Neon, Horror aur doosre.",
+        "en": "Pick a group: India, New year, Neon, Horror and others."
+       },
+       "mark": "groups"
+      },
+      {
+       "text": {
+        "hi": "रूप दबाएँ। झलक आपके ही शब्दों से बनी है।",
+        "hl": "Roop dabayein. Jhalak aapke hi shabdon se bani hai.",
+        "en": "Tap a look. The previews use your own words."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-animation",
+     "name": "Text animation",
+     "about": {
+      "hi": "Text के आने, जाने और टिके रहने की चाल।",
+      "hl": "Text ke aane, jaane aur tike rehne ki chaal.",
+      "en": "Motion for text coming in, going out and staying."
+     },
+     "use": {
+      "hi": "Typewriter जैसा text, या एक-एक अक्षर का गिरना",
+      "hl": "Typewriter jaisa text, ya ek-ek akshar ka girna",
+      "en": "A typewriter effect, or letters dropping one by one"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Text animation",
+     "shot": "t-animation",
+     "before": "t-pick-style",
+     "words": "chaal aana jaana typewriter bounce uchhalna hilna loop letters चाल टाइपराइटर एनिमेशन ",
+     "tip": {
+      "hi": "“Letters” वाली चालें एक-एक अक्षर पर चलती हैं, “Words” वाली एक-एक शब्द पर।",
+      "hl": "“Letters” wali chaalein ek-ek akshar par chalti hain, “Words” wali ek-ek shabd par.",
+      "en": "“Letters” moves one letter at a time, “Words” one word at a time."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text की पट्टी दबाएँ, फिर नीचे **Animation** दबाएँ।",
+        "hl": "Timeline par text ki patti dabayein, phir neeche **Animation** dabayein.",
+        "en": "Tap the text strip on the timeline, then tap **Animation** below."
+       },
+       "mark": "tool",
+       "shot": "t-pick-animation"
+      },
+      {
+       "text": {
+        "hi": "**In** आने की चाल है, **Out** जाने की, **Loop** बीच में चलती रहती है।",
+        "hl": "**In** aane ki chaal hai, **Out** jaane ki, **Loop** beech me chalti rehti hai.",
+        "en": "**In** is for arriving, **Out** for leaving, **Loop** keeps going in between."
+       },
+       "mark": "when"
+      },
+      {
+       "text": {
+        "hi": "चाल दबाएँ, preview तुरंत चलकर दिखाता है।",
+        "hl": "Chaal dabayein, preview turant chalkar dikhata hai.",
+        "en": "Tap one and the preview plays it at once."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-behind",
+     "name": "Text behind person",
+     "about": {
+      "hi": "Text को इंसान के पीछे भेजता है।",
+      "hl": "Text ko insaan ke peechhe bhejta hai.",
+      "en": "Sends text behind the person."
+     },
+     "use": {
+      "hi": "बड़ा शीर्षक जो सिर के पीछे से झाँके",
+      "hl": "Bada sheershak jo sir ke peechhe se jhaanke",
+      "en": "A big title peeking out from behind the head"
+     },
+     "on": {
+      "hi": "हर text पर",
+      "hl": "Har text par",
+      "en": "On any text"
+     },
+     "where": "Text → Put behind",
+     "shot": "t-behind",
+     "before": "t-behind-before",
+     "words": "peechhe insaan ke peechhe put behind depth chehre ke peechhe पीछे इंसान ",
+     "tip": {
+      "hi": "Main clip के इंसान के लिए: clip को Duplicate करें, नक़ल को To overlay करें, फिर Remove background।",
+      "hl": "Main clip ke insaan ke liye: clip ko Duplicate karein, nakal ko To overlay karein, phir Remove background.",
+      "en": "For a person in the main clip: duplicate it, move the copy To overlay, then Remove background."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "इंसान background हटाकर overlay में होना चाहिए। फिर text की पट्टी दबाकर नीचे **Put behind** दबाएँ।",
+        "hl": "Insaan background hatakar overlay me hona chahiye. Phir text ki patti dabakar neeche **Put behind** dabayein.",
+        "en": "The person must be an overlay with the background removed. Then tap the text strip and **Put behind** below."
+       },
+       "mark": "tool",
+       "shot": "t-behind-before"
+      },
+      {
+       "text": {
+        "hi": "Text इंसान के पीछे चला जाता है।",
+        "hl": "Text insaan ke peechhe chala jata hai.",
+        "en": "The text slips behind the person."
+       },
+       "mark": "stage"
+      },
+      {
+       "text": {
+        "hi": "वापस आगे लाना हो तो वहीं **Bring to front** दबाएँ।",
+        "hl": "Wapas aage lana ho to wahin **Bring to front** dabayein.",
+        "en": "To bring it forward again, tap **Bring to front**."
+       },
+       "mark": "tool"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "text-captions",
+     "name": "Auto captions",
+     "about": {
+      "hi": "Video में बोली गई बात सुनकर ख़ुद लिख देता है।",
+      "hl": "Video me boli gayi baat sunkar khud likh deta hai.",
+      "en": "Listens to the video and writes what is said."
+     },
+     "use": {
+      "hi": "बोलने वाली reel, ताकि बिना आवाज़ के भी समझ आए",
+      "hl": "Bolne wali reel, taaki bina aawaz ke bhi samajh aaye",
+      "en": "Talking reels that make sense with the sound off"
+     },
+     "on": {
+      "hi": "जिस video में कोई बोल रहा हो",
+      "hl": "Jis video me koi bol raha ho",
+      "en": "On videos where someone is speaking"
+     },
+     "where": "Text → Captions",
+     "shot": "t-captions",
+     "before": "t-add-before",
+     "words": "subtitle caption boli hui baat likhna apne aap aawaz se srt सबटाइटल कैप्शन बोली हुई बात लिखना अपने आप आवाज़ से ऑटो",
+     "tip": {
+      "hi": "पहली बार आवाज़ वाले tools (क़रीब 190 MB) उतारने पड़ सकते हैं।",
+      "hl": "Pehli baar aawaz wale tools (kareeb 190 MB) utaarne pad sakte hain.",
+      "en": "The first time, the voice tools (about 190 MB) may need downloading."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "नीचे **Text**, फिर **Captions** दबाएँ।",
+        "hl": "Neeche **Text**, phir **Captions** dabayein.",
+        "en": "Tap **Text** below, then **Captions**."
+       },
+       "mark": "captions",
+       "shot": "t-add-mode"
+      },
+      {
+       "text": {
+        "hi": "भाषा चुनें, या **Auto-detect** रहने दें।",
+        "hl": "Bhasha chunein, ya **Auto-detect** rehne dein.",
+        "en": "Choose the language, or leave it on **Auto-detect**."
+       },
+       "mark": "lang",
+       "shot": "t-captions-open"
+      },
+      {
+       "text": {
+        "hi": "**Generate captions** दबाएँ और रुकें।",
+        "hl": "**Generate captions** dabayein aur rukein.",
+        "en": "Tap **Generate captions** and wait."
+       },
+       "mark": "make",
+       "shot": "t-captions-open"
+      },
+      {
+       "text": {
+        "hi": "ग़लत सुना हो तो शब्द यहीं ठीक करें।",
+        "hl": "Galat suna ho to shabd yahin theek karein.",
+        "en": "Fix any words it heard wrongly here."
+       },
+       "mark": "edit",
+       "shot": "t-captions-made"
+      },
+      {
+       "text": {
+        "hi": "हाथ से लिखना हो या .SRT file हो, तो नीचे के दो बटन।",
+        "hl": "Haath se likhna ho ya .SRT file ho, to neeche ke do button.",
+        "en": "To type them yourself or use an .SRT file, use the two buttons below."
+       },
+       "mark": "hand",
+       "shot": "t-captions-open"
+      }
+     ],
+     "peek": 27
+    }
+   ]
+  },
+  {
+   "id": "adjust",
+   "color": "#ffd60a",
+   "title": {
+    "hi": "Adjust: रंग और रोशनी",
+    "hl": "Adjust: rang aur roshni",
+    "en": "Adjust: colour and light"
+   },
+   "about": {
+    "hi": "हर slider, HSL, Graphs, Wheels",
+    "hl": "Har slider, HSL, Graphs, Wheels",
+    "en": "Every slider, HSL, Graphs, Wheels"
+   },
+   "items": [
+    {
+     "id": "smart",
+     "name": "Smart",
+     "about": {
+      "hi": "App ख़ुद रंग और रोशनी ठीक करता है।",
+      "hl": "App khud rang aur roshni theek karta hai.",
+      "en": "The app corrects colour and light by itself."
+     },
+     "use": {
+      "hi": "जब समझ न आए कि कहाँ से शुरू करें",
+      "hl": "Jab samajh na aaye ki kahan se shuru karein",
+      "en": "When you are not sure where to start"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Adjust → Smart",
+     "shot": "smart",
+     "before": "before-trees",
+     "words": "अपने आप auto apne aap automatic match correction रंग ठीक ऑटो",
+     "tip": {
+      "hi": "इसके बाद भी कोई भी slider हाथ से बदल सकते हैं।",
+      "hl": "Iske baad bhi koi bhi slider haath se badal sakte hain.",
+      "en": "You can still change any slider afterwards."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Smart** चुनें।",
+        "hl": "Neeche **Smart** chunein.",
+        "en": "Pick **Smart** at the bottom."
+       },
+       "mark": "tab"
+      },
+      {
+       "text": {
+        "hi": "**Auto adjust** दबाएँ। सिर्फ़ रंग ठीक करने हों तो Color correction, और किसी दूसरी photo जैसे रंग चाहिए हों तो Color match।",
+        "hl": "**Auto adjust** dabayein. Sirf rang theek karne hon to Color correction, aur kisi doosri photo jaise rang chahiye hon to Color match.",
+        "en": "Tap **Auto adjust**. For colours only use Color correction; to copy another photo's colours use Color match."
+       },
+       "mark": "auto"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "brightness",
+     "name": "Brightness",
+     "about": {
+      "hi": "पूरी तस्वीर को उजला या गहरा करता है।",
+      "hl": "Poori tasveer ko ujla ya gehra karta hai.",
+      "en": "Makes the whole picture lighter or darker."
+     },
+     "use": {
+      "hi": "शाम या कमरे में बना गहरा video",
+      "hl": "Shaam ya kamre me bana gehra video",
+      "en": "A dark video shot indoors or in the evening"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Brightness",
+     "shot": "a-brightness",
+     "before": "before-dark",
+     "words": "रोशनी उजाला चमक roshni ujala chamak light bright andhera अँधेरा dark लाइट डार्क",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Brightness** चुनें।",
+        "hl": "Icons ki patti khiskakar **Brightness** chunein.",
+        "en": "Swipe the row of icons and pick **Brightness**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: उजला। दाईं ओर: गहरा।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: ujla. Daayin or: gehra.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: lighter. Right: darker."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "contrast",
+     "name": "Contrast",
+     "about": {
+      "hi": "गहरे और उजले हिस्सों का फ़र्क़ बढ़ाता या घटाता है।",
+      "hl": "Gehre aur ujle hisson ka farak badhata ya ghatata hai.",
+      "en": "Widens or narrows the gap between dark and light parts."
+     },
+     "use": {
+      "hi": "फीका, धुला हुआ video",
+      "hl": "Pheeka, dhula hua video",
+      "en": "A flat, washed-out video"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Contrast",
+     "shot": "a-contrast",
+     "before": "before-trees",
+     "words": "फ़र्क़ गहरा रंग farak rang color colour punch pheeka फीका कलर कॉन्ट्रास्ट",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Contrast** चुनें।",
+        "hl": "Icons ki patti khiskakar **Contrast** chunein.",
+        "en": "Swipe the row of icons and pick **Contrast**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: फ़र्क़ ज़्यादा, तेज़। दाईं ओर: फ़र्क़ कम, नरम।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: farak zyada, tez. Daayin or: farak kam, naram.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: punchier. Right: softer."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "saturation",
+     "name": "Saturation",
+     "about": {
+      "hi": "सारे रंग एक साथ गाढ़े या फीके करता है।",
+      "hl": "Saare rang ek saath gaadhe ya pheeke karta hai.",
+      "en": "Makes every colour stronger or weaker together."
+     },
+     "use": {
+      "hi": "फीके रंग, या black & white करना",
+      "hl": "Pheeke rang, ya black & white karna",
+      "en": "Dull colours, or going black and white"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Saturation",
+     "shot": "a-saturation",
+     "before": "before",
+     "words": "रंग गाढ़ा rang gaadha color colour black white काला सफ़ेद bw कलर ब्लैक",
+     "tip": {
+      "hi": "चेहरा नारंगी लगने लगे तो इसकी जगह Vibrance लें।",
+      "hl": "Chehra narangi lagne lage to iski jagah Vibrance lein.",
+      "en": "If skin turns orange, use Vibrance instead."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Saturation** चुनें।",
+        "hl": "Icons ki patti khiskakar **Saturation** chunein.",
+        "en": "Swipe the row of icons and pick **Saturation**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: गाढ़े रंग। दाईं ओर: फीके, आख़िर में black & white।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: gaadhe rang. Daayin or: pheeke, aakhir me black & white.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: richer colours. Right: weaker, down to black and white."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "brilliance",
+     "name": "Brilliance",
+     "about": {
+      "hi": "छाया खोलता है, तेज़ रोशनी सँभालता है और बारीकी बढ़ाता है, एक ही बार में।",
+      "hl": "Chhaya kholta hai, tez roshni sambhalta hai aur bareeki badhata hai, ek hi baar me.",
+      "en": "Opens shadows, calms bright spots and adds detail in one go."
+     },
+     "use": {
+      "hi": "जल्दी से अच्छा दिखाना",
+      "hl": "Jaldi se achha dikhana",
+      "en": "A quick overall lift"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Brilliance",
+     "shot": "a-brilliance",
+     "before": "before-dark",
+     "words": "निखार nikhar jaldi quick auto shine ऑटो",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Brilliance** चुनें।",
+        "hl": "Icons ki patti khiskakar **Brilliance** chunein.",
+        "en": "Swipe the row of icons and pick **Brilliance**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: निखरा हुआ। दाईं ओर: सपाट।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: nikhra hua. Daayin or: sapaat.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: livelier. Right: flatter."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "sharpen",
+     "name": "Sharpen",
+     "about": {
+      "hi": "किनारे तेज़ करता है, तस्वीर साफ़ दिखती है।",
+      "hl": "Kinare tez karta hai, tasveer saaf dikhti hai.",
+      "en": "Crisps the edges so the picture looks clearer."
+     },
+     "use": {
+      "hi": "थोड़ा धुँधला video",
+      "hl": "Thoda dhundhla video",
+      "en": "A slightly soft video"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Sharpen",
+     "shot": "a-sharpen",
+     "before": "before-stones",
+     "words": "साफ़ तेज़ saaf tez clear blur धुँधला dhundhla hd quality ब्लर",
+     "tip": {
+      "hi": "ज़्यादा करने पर दाने दिखने लगते हैं।",
+      "hl": "Zyada karne par daane dikhne lagte hain.",
+      "en": "Too much brings out grain."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Sharpen** चुनें।",
+        "hl": "Icons ki patti khiskakar **Sharpen** chunein.",
+        "en": "Swipe the row of icons and pick **Sharpen**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: ज़्यादा साफ़। दाईं ओर: कोई असर नहीं।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: zyada saaf. Daayin or: koi asar nahi.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: crisper. Right: no effect."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "clarity",
+     "name": "Clarity",
+     "about": {
+      "hi": "बीच के रंगों में गहराई देता है, चीज़ें उभरकर दिखती हैं।",
+      "hl": "Beech ke rangon me gehrai deta hai, cheezein ubharkar dikhti hain.",
+      "en": "Adds depth to the midtones so things stand out."
+     },
+     "use": {
+      "hi": "इमारत, पहाड़, कपड़े की बनावट",
+      "hl": "Imarat, pahaad, kapde ki banawat",
+      "en": "Buildings, hills, fabric texture"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Clarity",
+     "shot": "a-clarity",
+     "before": "before-stones",
+     "words": "बनावट गहराई banawat gehrai texture detail saaf साफ़ ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Clarity** चुनें।",
+        "hl": "Icons ki patti khiskakar **Clarity** chunein.",
+        "en": "Swipe the row of icons and pick **Clarity**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: उभरा हुआ। दाईं ओर: नरम।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: ubhra hua. Daayin or: naram.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: more texture. Right: softer."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "highlights",
+     "name": "Highlights",
+     "about": {
+      "hi": "सिर्फ़ सबसे उजले हिस्से बदलता है।",
+      "hl": "Sirf sabse ujle hisse badalta hai.",
+      "en": "Changes only the brightest parts."
+     },
+     "use": {
+      "hi": "सफ़ेद हो गया आसमान वापस लाना",
+      "hl": "Safed ho gaya aasmaan wapas lana",
+      "en": "Bringing back a blown-out sky"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Highlights",
+     "shot": "a-highlights",
+     "before": "before",
+     "words": "आसमान उजला aasmaan ujla sky bright safed सफ़ेद लाइट",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Highlights** चुनें।",
+        "hl": "Icons ki patti khiskakar **Highlights** chunein.",
+        "en": "Swipe the row of icons and pick **Highlights**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: और उजले। दाईं ओर: उजले हिस्से दबते हैं।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: aur ujle. Daayin or: ujle hisse dabte hain.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: brighter still. Right: bright parts calm down."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "shadows",
+     "name": "Shadows",
+     "about": {
+      "hi": "सिर्फ़ गहरे हिस्से बदलता है।",
+      "hl": "Sirf gehre hisse badalta hai.",
+      "en": "Changes only the dark parts."
+     },
+     "use": {
+      "hi": "पीछे से रोशनी वाले video में चेहरा दिखाना",
+      "hl": "Peechhe se roshni wale video me chehra dikhana",
+      "en": "Showing a face lit from behind"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Shadows",
+     "shot": "a-shadows",
+     "before": "before-dark",
+     "words": "छाया परछाई chhaya parchhai shadow dark chehra चेहरा andhera डार्क",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Shadows** चुनें।",
+        "hl": "Icons ki patti khiskakar **Shadows** chunein.",
+        "en": "Swipe the row of icons and pick **Shadows**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: छाया खुलती है। दाईं ओर: छाया और गहरी।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: chhaya khulti hai. Daayin or: chhaya aur gehri.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: shadows open up. Right: deeper shadows."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "whites",
+     "name": "Whites",
+     "about": {
+      "hi": "सबसे सफ़ेद बिंदु कितना सफ़ेद हो, यह तय करता है।",
+      "hl": "Sabse safed bindu kitna safed ho, ye tay karta hai.",
+      "en": "Sets how white the whitest point is."
+     },
+     "use": {
+      "hi": "मटमैला सफ़ेद साफ़ करना",
+      "hl": "Matmaila safed saaf karna",
+      "en": "Cleaning up a grey-looking white"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Whites",
+     "shot": "a-whites",
+     "before": "before-trees",
+     "words": "सफ़ेद safed white point ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Whites** चुनें।",
+        "hl": "Icons ki patti khiskakar **Whites** chunein.",
+        "en": "Swipe the row of icons and pick **Whites**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: सफ़ेद चमकता है। दाईं ओर: सफ़ेद दबता है।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: safed chamakta hai. Daayin or: safed dabta hai.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: cleaner whites. Right: duller whites."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "blacks",
+     "name": "Blacks",
+     "about": {
+      "hi": "सबसे काला बिंदु कितना काला हो, यह तय करता है।",
+      "hl": "Sabse kaala bindu kitna kaala ho, ye tay karta hai.",
+      "en": "Sets how black the blackest point is."
+     },
+     "use": {
+      "hi": "cinematic गहरा रूप",
+      "hl": "Cinematic gehra roop",
+      "en": "A deep, cinematic look"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Blacks",
+     "shot": "a-blacks",
+     "before": "before-trees",
+     "words": "काला kaala black point cinematic सिनेमैटिक सिनेमैटिक ब्लैक",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Blacks** चुनें।",
+        "hl": "Icons ki patti khiskakar **Blacks** chunein.",
+        "en": "Swipe the row of icons and pick **Blacks**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: काला हल्का। दाईं ओर: काला और गहरा।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: kaala halka. Daayin or: kaala aur gehra.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: lifted blacks. Right: deeper blacks."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "temp",
+     "name": "Temp",
+     "about": {
+      "hi": "तस्वीर को गरम (पीला) या ठंडा (नीला) करता है।",
+      "hl": "Tasveer ko garam (peela) ya thanda (neela) karta hai.",
+      "en": "Warms the picture to yellow or cools it to blue."
+     },
+     "use": {
+      "hi": "शाम की सुनहरी धूप, या सर्दी का रूप",
+      "hl": "Shaam ki sunehri dhoop, ya sardi ka roop",
+      "en": "Golden evening light, or a winter feel"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Temp",
+     "shot": "a-temp",
+     "before": "before",
+     "words": "warmth गरम ठंडा पीला नीला garam thanda peela neela warm cool temperature golden सुनहरा ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Temp** चुनें।",
+        "hl": "Icons ki patti khiskakar **Temp** chunein.",
+        "en": "Swipe the row of icons and pick **Temp**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: पीला, गरम। दाईं ओर: नीला, ठंडा।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: peela, garam. Daayin or: neela, thanda.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: warmer, yellower. Right: cooler, bluer."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "tint",
+     "name": "Tint",
+     "about": {
+      "hi": "हरे और गुलाबी के बीच संतुलन करता है।",
+      "hl": "Hare aur gulabi ke beech santulan karta hai.",
+      "en": "Balances between green and pink."
+     },
+     "use": {
+      "hi": "tube light का हरापन हटाना",
+      "hl": "Tube light ka harapan hatana",
+      "en": "Removing a green cast from tube lights"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Tint",
+     "shot": "a-tint",
+     "before": "before",
+     "words": "हरा गुलाबी hara gulabi green pink tube light लाइट",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Tint** चुनें।",
+        "hl": "Icons ki patti khiskakar **Tint** chunein.",
+        "en": "Swipe the row of icons and pick **Tint**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: गुलाबी। दाईं ओर: हरा।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: gulabi. Daayin or: hara.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: pinker. Right: greener."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "hue",
+     "name": "Hue",
+     "about": {
+      "hi": "सारे रंगों को एक साथ घुमा देता है।",
+      "hl": "Saare rangon ko ek saath ghuma deta hai.",
+      "en": "Rotates every colour at once."
+     },
+     "use": {
+      "hi": "अजीब, सपने जैसा रूप",
+      "hl": "Ajeeb, sapne jaisa roop",
+      "en": "An odd, dreamlike look"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Hue",
+     "shot": "a-hue",
+     "before": "before",
+     "words": "रंग बदलना rang badalna color colour change shift कलर",
+     "tip": {
+      "hi": "एक ही रंग बदलना हो तो HSL लें।",
+      "hl": "Ek hi rang badalna ho to HSL lein.",
+      "en": "To change just one colour, use HSL."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Hue** चुनें।",
+        "hl": "Icons ki patti khiskakar **Hue** chunein.",
+        "en": "Swipe the row of icons and pick **Hue**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: दूसरी ओर। दाईं ओर: एक ओर घूमते हैं।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: doosri or. Daayin or: ek or ghoomte hain.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: turn the other way. Right: turn one way."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "fade",
+     "name": "Fade",
+     "about": {
+      "hi": "काले को हल्का करके पुरानी film जैसा रूप देता है।",
+      "hl": "Kaale ko halka karke purani film jaisa roop deta hai.",
+      "en": "Lifts the blacks for an old-film feel."
+     },
+     "use": {
+      "hi": "vintage, यादों वाला video",
+      "hl": "Vintage, yaadon wala video",
+      "en": "A vintage, memory-like video"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Fade",
+     "shot": "a-fade",
+     "before": "before",
+     "words": "पुराना फीका purana pheeka vintage old film retro फ़िल्म",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Fade** चुनें।",
+        "hl": "Icons ki patti khiskakar **Fade** chunein.",
+        "en": "Swipe the row of icons and pick **Fade**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: ज़्यादा पुराना रूप। दाईं ओर: कोई असर नहीं।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: zyada purana roop. Daayin or: koi asar nahi.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: more faded. Right: no effect."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "vibrance",
+     "name": "Vibrance",
+     "about": {
+      "hi": "फीके रंग बढ़ाता है और चेहरे का रंग बचाता है।",
+      "hl": "Pheeke rang badhata hai aur chehre ka rang bachata hai.",
+      "en": "Boosts weak colours while protecting skin."
+     },
+     "use": {
+      "hi": "इंसान वाला video, जिसमें रंग बढ़ाने हों",
+      "hl": "Insaan wala video, jisme rang badhane hon",
+      "en": "People videos that need more colour"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Adjust → Vibrance",
+     "shot": "a-vibrance",
+     "before": "before-portrait",
+     "words": "रंग rang color colour skin चेहरा chehra कलर",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Vibrance** चुनें।",
+        "hl": "Icons ki patti khiskakar **Vibrance** chunein.",
+        "en": "Swipe the row of icons and pick **Vibrance**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: रंगीन। दाईं ओर: फीके।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: rangeen. Daayin or: pheeke.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: more colour. Right: weaker."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "skin-tone",
+     "name": "Skin tone",
+     "about": {
+      "hi": "सिर्फ़ त्वचा जैसे रंग बदलता है।",
+      "hl": "Sirf twacha jaise rang badalta hai.",
+      "en": "Changes only skin-like colours."
+     },
+     "use": {
+      "hi": "चेहरा ज़्यादा लाल या पीला हो",
+      "hl": "Chehra zyada laal ya peela ho",
+      "en": "Faces that look too red or yellow"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Skin tone",
+     "shot": "a-skin-tone",
+     "before": "before-portrait",
+     "words": "त्वचा चेहरा twacha chehra face skin gora गोरा फ़ेस",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Skin tone** चुनें।",
+        "hl": "Icons ki patti khiskakar **Skin tone** chunein.",
+        "en": "Swipe the row of icons and pick **Skin tone**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: सुनहरा। दाईं ओर: गुलाबी।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: sunehra. Daayin or: gulabi.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: more golden. Right: pinker."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "blue-tone",
+     "name": "Blue tone",
+     "about": {
+      "hi": "सिर्फ़ नीले रंग बदलता है: आसमान, पानी।",
+      "hl": "Sirf neele rang badalta hai: aasmaan, paani.",
+      "en": "Changes only the blues: sky and water."
+     },
+     "use": {
+      "hi": "आसमान को गहरा नीला करना",
+      "hl": "Aasmaan ko gehra neela karna",
+      "en": "A deeper blue sky"
+     },
+     "on": {
+      "hi": "Clip, overlay और filter की पट्टी पर",
+      "hl": "Clip, overlay aur filter ki patti par",
+      "en": "On clips, overlays and the filter strip"
+     },
+     "where": "Adjust → Blue tone",
+     "shot": "a-blue-tone",
+     "before": "before",
+     "words": "नीला आसमान पानी neela aasmaan paani blue sky water ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Blue tone** चुनें।",
+        "hl": "Icons ki patti khiskakar **Blue tone** chunein.",
+        "en": "Swipe the row of icons and pick **Blue tone**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: गहरा नीला। दाईं ओर: फीका नीला।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: gehra neela. Daayin or: pheeka neela.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: deeper blue. Right: paler blue."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "vignette",
+     "name": "Vignette",
+     "about": {
+      "hi": "चारों कोने गहरे करता है, नज़र बीच में जाती है।",
+      "hl": "Chaaron kone gehre karta hai, nazar beech me jati hai.",
+      "en": "Darkens the corners so eyes go to the middle."
+     },
+     "use": {
+      "hi": "बीच में खड़े इंसान पर ध्यान लाना",
+      "hl": "Beech me khade insaan par dhyan lana",
+      "en": "Drawing attention to someone in the centre"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Vignette",
+     "shot": "a-vignette",
+     "before": "before-portrait",
+     "words": "कोने गहरे kone gehre corner dark edges डार्क",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Vignette** चुनें।",
+        "hl": "Icons ki patti khiskakar **Vignette** chunein.",
+        "en": "Swipe the row of icons and pick **Vignette**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: कोने गहरे। दाईं ओर: कोई असर नहीं।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: kone gehre. Daayin or: koi asar nahi.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: darker corners. Right: no effect."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "softness",
+     "name": "Softness",
+     "about": {
+      "hi": "तस्वीर को नरम, हल्का धुँधला करता है।",
+      "hl": "Tasveer ko naram, halka dhundhla karta hai.",
+      "en": "Softens the picture with a light blur."
+     },
+     "use": {
+      "hi": "शादी, प्यार वाला video",
+      "hl": "Shaadi, pyaar wala video",
+      "en": "Weddings and romantic videos"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Softness",
+     "shot": "a-softness",
+     "before": "before-portrait",
+     "words": "नरम धुँधला naram dhundhla blur soft shaadi शादी ब्लर",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Softness** चुनें।",
+        "hl": "Icons ki patti khiskakar **Softness** chunein.",
+        "en": "Swipe the row of icons and pick **Softness**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: ज़्यादा नरम। दाईं ओर: कोई असर नहीं।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: zyada naram. Daayin or: koi asar nahi.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: softer. Right: no effect."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "glow",
+     "name": "Glow",
+     "about": {
+      "hi": "उजले हिस्सों के आसपास चमक फैलाता है।",
+      "hl": "Ujle hisson ke aaspaas chamak phailata hai.",
+      "en": "Spreads a glow around bright parts."
+     },
+     "use": {
+      "hi": "सपने जैसा, त्योहार की रोशनी",
+      "hl": "Sapne jaisa, tyohar ki roshni",
+      "en": "Dreamy shots and festival lights"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Glow",
+     "shot": "a-glow",
+     "before": "before-night",
+     "words": "चमक रोशनी chamak roshni shine bloom diwali दीपावली ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Glow** चुनें।",
+        "hl": "Icons ki patti khiskakar **Glow** chunein.",
+        "en": "Swipe the row of icons and pick **Glow**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: ज़्यादा चमक। दाईं ओर: कोई असर नहीं।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: zyada chamak. Daayin or: koi asar nahi.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: more glow. Right: no effect."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "film-grain",
+     "name": "Film grain",
+     "about": {
+      "hi": "पुरानी film जैसे बारीक दाने डालता है।",
+      "hl": "Purani film jaise bareek daane dalta hai.",
+      "en": "Adds fine grain like old film."
+     },
+     "use": {
+      "hi": "cinematic या पुराना रूप",
+      "hl": "Cinematic ya purana roop",
+      "en": "A cinematic or old look"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Film grain",
+     "shot": "a-film-grain",
+     "before": "before-stones",
+     "words": "दाने film purana daane noise old vintage पुराना फ़िल्म",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Film grain** चुनें।",
+        "hl": "Icons ki patti khiskakar **Film grain** chunein.",
+        "en": "Swipe the row of icons and pick **Film grain**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: ज़्यादा दाने। दाईं ओर: कोई असर नहीं।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: zyada daane. Daayin or: koi asar nahi.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: more grain. Right: no effect."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "retouch",
+     "name": "Retouch",
+     "about": {
+      "hi": "त्वचा के दाग़ और दाने हल्के करता है।",
+      "hl": "Twacha ke daag aur daane halke karta hai.",
+      "en": "Smooths marks and spots on skin."
+     },
+     "use": {
+      "hi": "पास से लिया चेहरा",
+      "hl": "Paas se liya chehra",
+      "en": "Close-up faces"
+     },
+     "on": {
+      "hi": "सिर्फ़ main clip पर",
+      "hl": "Sirf main clip par",
+      "en": "On main clips only"
+     },
+     "where": "Adjust → Retouch",
+     "shot": "a-retouch",
+     "before": "before-portrait",
+     "words": "चेहरा त्वचा दाग़ chehra twacha daag beauty face smooth फ़ेस",
+     "tip": {
+      "hi": "40 तक असली लगता है, उससे ज़्यादा पर बनावटी।",
+      "hl": "40 tak asli lagta hai, us se zyada par banawati.",
+      "en": "It looks natural up to about 40, artificial beyond that."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "Icons की पट्टी खिसकाकर **Retouch** चुनें।",
+        "hl": "Icons ki patti khiskakar **Retouch** chunein.",
+        "en": "Swipe the row of icons and pick **Retouch**."
+       },
+       "mark": "icon"
+      },
+      {
+       "text": {
+        "hi": "नीचे की नापपट्टी को उँगली से खिसकाएँ। बाईं ओर ले जाएँ तो संख्या बढ़ती है: ज़्यादा चिकनी त्वचा। दाईं ओर: कोई असर नहीं।",
+        "hl": "Neeche ki naap-patti ko ungli se khiskayein. Baayin or le jayein to number badhta hai: zyada chikni twacha. Daayin or: koi asar nahi.",
+        "en": "Slide the ruler with your finger. Moving it left raises the number: smoother skin. Right: no effect."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "hsl",
+     "name": "HSL",
+     "about": {
+      "hi": "एक-एक रंग को अलग बदलता है, बाक़ी रंग वैसे ही रहते हैं।",
+      "hl": "Ek-ek rang ko alag badalta hai, baaki rang waise hi rehte hain.",
+      "en": "Changes one colour at a time and leaves the rest alone."
+     },
+     "use": {
+      "hi": "सिर्फ़ दीवार या कपड़े का रंग बदलना, चेहरा वैसा ही रहे",
+      "hl": "Sirf deewar ya kapde ka rang badalna, chehra waisa hi rahe",
+      "en": "Changing only a wall or a dress while the face stays the same"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Adjust → HSL",
+     "shot": "hsl",
+     "before": "before-portrait",
+     "words": "रंग लाल हरा नीला rang laal hara neela color colour ek rang selective single कलर",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **HSL** चुनें।",
+        "hl": "Neeche **HSL** chunein.",
+        "en": "Pick **HSL** at the bottom."
+       },
+       "mark": "tab"
+      },
+      {
+       "text": {
+        "hi": "ऊपर के गोलों में से वह रंग चुनें जिसे बदलना है।",
+        "hl": "Upar ke golon me se wo rang chunein jise badalna hai.",
+        "en": "Pick the colour you want to change from the dots."
+       },
+       "mark": "colour"
+      },
+      {
+       "text": {
+        "hi": "**Hue** रंग बदलता है, **Saturation** गाढ़ापन, **Lightness** उजाला।",
+        "hl": "**Hue** rang badalta hai, **Saturation** gaadhapan, **Lightness** ujala.",
+        "en": "**Hue** changes the colour, **Saturation** its strength, **Lightness** its brightness."
+       },
+       "mark": "kind"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी खिसकाएँ। सिर्फ़ चुना हुआ रंग बदलेगा, बाक़ी सब वैसा ही रहेगा।",
+        "hl": "Naap-patti khiskayein. Sirf chuna hua rang badlega, baaki sab waisa hi rahega.",
+        "en": "Slide the ruler. Only the colour you picked changes; everything else stays."
+       },
+       "mark": "ruler"
+      }
+     ]
+    },
+    {
+     "id": "graphs",
+     "name": "Graphs",
+     "about": {
+      "hi": "रेखा खींचकर रोशनी और रंग बदलता है। सबसे ज़्यादा काबू इसी में है।",
+      "hl": "Rekha kheenchkar roshni aur rang badalta hai. Sabse zyada kaabu isi me hai.",
+      "en": "Shapes light and colour by bending a line. It gives the most control."
+     },
+     "use": {
+      "hi": "cinematic रंग, या चीज़ को काली परछाईं बनाना",
+      "hl": "Cinematic rang, ya cheez ko kaali parchhai banana",
+      "en": "Cinematic colour, or turning something into a black silhouette"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Adjust → Graphs",
+     "shot": "graphs",
+     "before": "before",
+     "words": "curve रेखा काली परछाई rekha kaali parchhai silhouette curves shadow black rang रंग cinematic सिनेमैटिक ब्लैक",
+     "tip": {
+      "hi": "काली परछाईं के लिए रेखा का दायाँ सिरा सबसे नीचे ले जाएँ।",
+      "hl": "Kaali parchhai ke liye rekha ka daayan sira sabse neeche le jayein.",
+      "en": "For a black silhouette, drag the right end of the line all the way down."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Graphs** चुनें।",
+        "hl": "Neeche **Graphs** chunein.",
+        "en": "Pick **Graphs** at the bottom."
+       },
+       "mark": "tab"
+      },
+      {
+       "text": {
+        "hi": "**सफ़ेद गोला** सब पर चलता है। लाल, हरा, नीला सिर्फ़ उस रंग पर।",
+        "hl": "**Safed gola** sab par chalta hai. Laal, hara, neela sirf us rang par.",
+        "en": "The **white dot** affects everything. Red, green and blue affect only that colour."
+       },
+       "mark": "colour"
+      },
+      {
+       "text": {
+        "hi": "रेखा को ऊपर खींचें तो उजला, नीचे खींचें तो गहरा। बायाँ हिस्सा छाया का है, दायाँ रोशनी का।",
+        "hl": "Rekha ko upar kheenchein to ujla, neeche kheenchein to gehra. Baayan hissa chhaya ka hai, daayan roshni ka.",
+        "en": "Drag the line up to lighten, down to darken. The left side is shadows, the right side is highlights."
+       },
+       "mark": "line"
+      },
+      {
+       "text": {
+        "hi": "ग़लत हो जाए तो **↺** से सीधी रेखा वापस।",
+        "hl": "Galat ho jaye to **↺** se seedhi rekha wapas.",
+        "en": "If it goes wrong, **↺** brings the straight line back."
+       },
+       "mark": "reset"
+      }
+     ]
+    },
+    {
+     "id": "wheels",
+     "name": "Wheels",
+     "about": {
+      "hi": "छाया, बीच के हिस्से और रोशनी में अलग-अलग रंग डालता है।",
+      "hl": "Chhaya, beech ke hisse aur roshni me alag-alag rang dalta hai.",
+      "en": "Tints shadows, midtones and highlights separately."
+     },
+     "use": {
+      "hi": "नीली छाया और नारंगी रोशनी वाला film का रूप",
+      "hl": "Neeli chhaya aur narangi roshni wala film ka roop",
+      "en": "The film look with blue shadows and orange light"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Adjust → Wheels",
+     "shot": "wheels",
+     "before": "before",
+     "words": "पहिया pahiya color wheel teal orange film cinematic रंग rang कलर फ़िल्म सिनेमैटिक",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Wheels** चुनें।",
+        "hl": "Neeche **Wheels** chunein.",
+        "en": "Pick **Wheels** at the bottom."
+       },
+       "mark": "tab"
+      },
+      {
+       "text": {
+        "hi": "हर पहिये का अपना हिस्सा है: Shadows, Midtones, Highlights।",
+        "hl": "Har pahiye ka apna hissa hai: Shadows, Midtones, Highlights.",
+        "en": "Each wheel has its own part: Shadows, Midtones, Highlights."
+       },
+       "mark": "part"
+      },
+      {
+       "text": {
+        "hi": "पहिये के बीच से उस रंग की ओर खींचें जो डालना है।",
+        "hl": "Pahiye ke beech se us rang ki or kheenchein jo dalna hai.",
+        "en": "Drag from the centre of the wheel toward the colour you want."
+       }
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    },
+    {
+     "id": "apply-all",
+     "name": "Apply to all",
+     "about": {
+      "hi": "यही सुधार project की सारी clips पर लगाता है।",
+      "hl": "Yahi sudhaar project ki saari clips par lagata hai.",
+      "en": "Puts the same changes on every clip in the project."
+     },
+     "use": {
+      "hi": "सारी clips के रंग एक जैसे करना",
+      "hl": "Saari clips ke rang ek jaise karna",
+      "en": "Making all clips match"
+     },
+     "on": {
+      "hi": "Main clips पर",
+      "hl": "Main clips par",
+      "en": "On main clips"
+     },
+     "where": "Adjust → Apply to all",
+     "shot": "all",
+     "before": "before",
+     "words": "सब पर sab par sabhi every clip same ek jaisa एक जैसा ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip या overlay चुनें और नीचे **Adjust** दबाएँ।",
+        "hl": "Timeline par clip ya overlay chunein aur neeche **Adjust** dabayein.",
+        "en": "Pick a clip or overlay on the timeline, then tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "clip"
+      },
+      {
+       "text": {
+        "hi": "पहले रंग ठीक करें, फिर **Apply to all** चालू करें।",
+        "hl": "Pehle rang theek karein, phir **Apply to all** chalu karein.",
+        "en": "Set the colours first, then turn on **Apply to all**."
+       },
+       "mark": "all"
+      },
+      {
+       "text": {
+        "hi": "बंद करेंगे तो बाक़ी clips पहले जैसी हो जाएँगी।",
+        "hl": "Band karenge to baaki clips pehle jaisi ho jayengi.",
+        "en": "Turn it off and the other clips go back as they were."
+       },
+       "mark": "all"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "effects",
+   "color": "#fb923c",
+   "title": {
+    "hi": "Effects और Filters",
+    "hl": "Effects aur Filters",
+    "en": "Effects and filters"
+   },
+   "about": {
+    "hi": "Effect की पट्टी, filter, body effects",
+    "hl": "Effect ki patti, filter, body effects",
+    "en": "Effect strip, filters, body effects"
+   },
+   "items": []
+  },
+  {
+   "id": "animation",
+   "color": "#38bdf8",
+   "title": {
+    "hi": "Animation",
+    "hl": "Animation",
+    "en": "Animation"
+   },
+   "about": {
+    "hi": "आना, जाना, चलते रहना",
+    "hl": "Aana, jaana, chalte rehna",
+    "en": "In, out and loop"
+   },
+   "items": []
+  },
+  {
+   "id": "keyframe",
+   "color": "#c084fc",
+   "title": {
+    "hi": "Keyframe और Graphs",
+    "hl": "Keyframe aur Graphs",
+    "en": "Keyframes and graphs"
+   },
+   "about": {
+    "hi": "चाल और उसकी रफ़्तार",
+    "hl": "Chaal aur uski raftaar",
+    "en": "Motion and its pace"
+   },
+   "items": []
+  },
+  {
+   "id": "sound",
+   "color": "#4ade80",
+   "title": {
+    "hi": "Sound",
+    "hl": "Sound",
+    "en": "Sound"
+   },
+   "about": {
+    "hi": "गाना, आवाज़, beats",
+    "hl": "Gaana, aawaz, beats",
+    "en": "Music, voice, beats"
+   },
+   "items": []
+  },
+  {
+   "id": "export",
+   "color": "#f87171",
+   "title": {
+    "hi": "Cover, Template, Export",
+    "hl": "Cover, Template, Export",
+    "en": "Cover, template, export"
+   },
+   "about": {
+    "hi": "Cover, अपना template, video बनाना",
+    "hl": "Cover, apna template, video banana",
+    "en": "Cover, your own template, making the video"
+   },
+   "items": []
+  }
+ ],
+ "wanted": [
+  {
+   "id": "raw-brightness",
+   "section": "adjust",
+   "what": {
+    "hi": "Brightness, Brilliance, Shadows, Smart",
+    "hl": "Brightness, Brilliance, Shadows, Smart",
+    "en": "Brightness, Brilliance, Shadows, Smart"
+   },
+   "how": {
+    "hi": "शाम या कमरे में लिया थोड़ा गहरा video या photo",
+    "hl": "Shaam ya kamre me liya thoda gehra video ya photo",
+    "en": "A slightly dark video or photo, taken indoors or in the evening"
+   },
+   "covers": [
+    "brightness",
+    "brilliance",
+    "shadows",
+    "smart"
+   ]
+  },
+  {
+   "id": "raw-vibrance",
+   "section": "adjust",
+   "what": {
+    "hi": "Saturation, Vibrance, Skin tone, Retouch",
+    "hl": "Saturation, Vibrance, Skin tone, Retouch",
+    "en": "Saturation, Vibrance, Skin tone, Retouch"
+   },
+   "how": {
+    "hi": "एक इंसान, चेहरा साफ़ और पास से",
+    "hl": "Ek insaan, chehra saaf aur paas se",
+    "en": "One person, face clear and close"
+   },
+   "covers": [
+    "saturation",
+    "vibrance",
+    "skin-tone",
+    "retouch"
+   ]
+  },
+  {
+   "id": "raw-highlights",
+   "section": "adjust",
+   "what": {
+    "hi": "Highlights, Blue tone, Temp, Tint, Apply to all",
+    "hl": "Highlights, Blue tone, Temp, Tint, Apply to all",
+    "en": "Highlights, Blue tone, Temp, Tint, Apply all"
+   },
+   "how": {
+    "hi": "खुला आसमान और नीचे कोई जगह, दिन की रोशनी में",
+    "hl": "Khula aasmaan aur neeche koi jagah, din ki roshni me",
+    "en": "Open sky above a place, in daylight"
+   },
+   "covers": [
+    "highlights",
+    "blue-tone",
+    "temp",
+    "tint",
+    "apply-all"
+   ]
+  },
+  {
+   "id": "raw-hsl",
+   "section": "adjust",
+   "what": {
+    "hi": "HSL और Hue",
+    "hl": "HSL aur Hue",
+    "en": "HSL and Hue"
+   },
+   "how": {
+    "hi": "जिसमें कोई एक चीज़ तेज़ लाल या पीली हो, जैसे कपड़े या गाड़ी",
+    "hl": "Jisme koi ek cheez tez laal ya peeli ho, jaise kapde ya gaadi",
+    "en": "Something with one bold red or yellow item, like clothes or a car"
+   },
+   "covers": [
+    "hsl",
+    "hue"
+   ]
+  },
+  {
+   "id": "raw-graphs",
+   "section": "adjust",
+   "what": {
+    "hi": "Graphs, Wheels, Contrast, Blacks, Whites",
+    "hl": "Graphs, Wheels, Contrast, Blacks, Whites",
+    "en": "Graphs, Wheels, Contrast, Blacks, Whites"
+   },
+   "how": {
+    "hi": "इंसान जिसका background हटाया जा सके, पूरा शरीर दिखे",
+    "hl": "Insaan jiska background hataya ja sake, poora shareer dikhe",
+    "en": "A person who can be cut out, full body visible"
+   },
+   "covers": [
+    "graphs",
+    "wheels",
+    "contrast",
+    "blacks",
+    "whites"
+   ]
+  },
+  {
+   "id": "raw-clarity",
+   "section": "adjust",
+   "what": {
+    "hi": "Clarity, Sharpen, Film grain",
+    "hl": "Clarity, Sharpen, Film grain",
+    "en": "Clarity, Sharpen, Film grain"
+   },
+   "how": {
+    "hi": "इमारत, मंदिर, पहाड़ या कपड़े की बनावट",
+    "hl": "Imarat, mandir, pahaad ya kapde ki banawat",
+    "en": "A building, temple, hills or fabric texture"
+   },
+   "covers": [
+    "clarity",
+    "sharpen",
+    "film-grain"
+   ]
+  },
+  {
+   "id": "raw-glow",
+   "section": "adjust",
+   "what": {
+    "hi": "Glow, Softness, Fade, Vignette",
+    "hl": "Glow, Softness, Fade, Vignette",
+    "en": "Glow, Softness, Fade, Vignette"
+   },
+   "how": {
+    "hi": "त्योहार की रोशनी, दीये या शादी का पल",
+    "hl": "Tyohar ki roshni, deeye ya shaadi ka pal",
+    "en": "Festival lights, lamps or a wedding moment"
+   },
+   "covers": [
+    "glow",
+    "softness",
+    "fade",
+    "vignette"
+   ]
+  }
+ ],
+ "marks": {
+  "o-add": {
+   "strip": [
+    0.5718,
+    0.6996,
+    0.2103,
+    0.0391
+   ],
+   "stage": [
+    0.1641,
+    0.0,
+    0.6718,
+    0.5498
+   ]
+  },
+  "o-add-before": {
+   "row": [
+    0.5051,
+    0.7014,
+    0.4795,
+    0.0344
+   ]
+  },
+  "o-add-pick": {
+   "phone": [
+    0.0,
+    0.0391,
+    0.3641,
+    0.064
+   ]
+  },
+  "o-arrange": {
+   "row": [
+    0.1538,
+    0.7867,
+    0.6923,
+    0.1161
+   ],
+   "front": [
+    0.0103,
+    0.8009,
+    0.1538,
+    0.0758
+   ],
+   "step": [
+    0.0359,
+    0.8981,
+    0.9282,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7494,
+    0.2,
+    0.0326
+   ]
+  },
+  "o-arrange-before": {
+   "tool": [
+    0.5122,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "o-blend": {
+   "mode": [
+    0.4077,
+    0.7707,
+    0.1846,
+    0.1066
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "o-blend-before": {
+   "tool": [
+    0.5122,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "o-chroma": {
+   "colour": [
+    0.0256,
+    0.8507,
+    0.641,
+    0.0521
+   ],
+   "auto": [
+    0.0359,
+    0.7583,
+    0.9282,
+    0.0634
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "o-chroma-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "o-crop": {},
+  "o-crop-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "o-crop-pick": {
+   "ratio": [
+    0.0256,
+    0.8069,
+    0.959,
+    0.0794
+   ],
+   "frame": [
+    0.041,
+    0.1126,
+    0.9179,
+    0.5273
+   ],
+   "done": [
+    0.7744,
+    0.7707,
+    0.2,
+    0.0326
+   ]
+  },
+  "o-cutout": {},
+  "o-cutout-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "o-cutout-pick": {
+   "cut": [
+    0.2724,
+    0.8246,
+    0.2154,
+    0.077
+   ],
+   "custom": [
+    0.5128,
+    0.8246,
+    0.2154,
+    0.077
+   ],
+   "stroke": [
+    0.2564,
+    0.9028,
+    0.7282,
+    0.0782
+   ],
+   "done": [
+    0.7744,
+    0.7944,
+    0.2,
+    0.0326
+   ]
+  },
+  "o-mask": {
+   "shape": [
+    0.0256,
+    0.8472,
+    0.959,
+    0.0829
+   ],
+   "invert": [
+    0.5526,
+    0.798,
+    0.2141,
+    0.0391
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "o-mask-before": {
+   "tool": [
+    0.6295,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "o-opacity": {
+   "level": [
+    0.0359,
+    0.8584,
+    0.9333,
+    0.0569
+   ],
+   "ruler": [
+    0.0513,
+    0.7921,
+    0.8974,
+    0.0616
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "o-opacity-before": {
+   "tool": [
+    0.7865,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "o-replace": {
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "o-replace-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "o-replace-pick": {
+   "project": [
+    0.0308,
+    0.8075,
+    0.9538,
+    0.0782
+   ],
+   "phone": [
+    0.0615,
+    0.8892,
+    0.3949,
+    0.045
+   ]
+  },
+  "o-replace-set": {
+   "go": [
+    0.7282,
+    0.8916,
+    0.2256,
+    0.0427
+   ]
+  },
+  "o-swap": {},
+  "o-swap-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "o-swap-over": {
+   "tool": [
+    0.5135,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "o-track": {
+   "moved": [
+    0.2832,
+    0.3459,
+    0.2051,
+    0.0853
+   ],
+   "path": [
+    0.5128,
+    0.6967,
+    0.4769,
+    0.0403
+   ]
+  },
+  "o-track-before": {},
+  "o-track-start": {
+   "tool": [
+    0.5122,
+    0.9171,
+    0.1026,
+    0.077
+   ],
+   "face": [
+    0.5788,
+    0.3614,
+    0.2051,
+    0.0853
+   ]
+  },
+  "o-transform": {
+   "part": [
+    0.0308,
+    0.7743,
+    0.8154,
+    0.0521
+   ],
+   "ruler": [
+    0.0513,
+    0.8264,
+    0.8974,
+    0.0498
+   ],
+   "quick": [
+    0.0359,
+    0.8797,
+    0.9385,
+    0.0521
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "o-transform-before": {
+   "tool": [
+    0.3141,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "all": {
+   "all": [
+    0.6372,
+    0.9171,
+    0.3167,
+    0.0355
+   ],
+   "reset": [
+    0.8872,
+    0.9597,
+    0.0667,
+    0.0355
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "graphs": {
+   "colour": [
+    0.2769,
+    0.6748,
+    0.4462,
+    0.0474
+   ],
+   "line": [
+    0.0615,
+    0.7411,
+    0.8769,
+    0.1374
+   ],
+   "tab": [
+    0.4705,
+    0.9514,
+    0.1974,
+    0.0521
+   ],
+   "reset": [
+    0.8872,
+    0.9597,
+    0.0667,
+    0.0355
+   ]
+  },
+  "hsl": {
+   "colour": [
+    0.0256,
+    0.7767,
+    0.9487,
+    0.0427
+   ],
+   "kind": [
+    0.0256,
+    0.8288,
+    0.5538,
+    0.0403
+   ],
+   "ruler": [
+    0.1026,
+    0.8809,
+    0.7949,
+    0.045
+   ],
+   "tab": [
+    0.3385,
+    0.9514,
+    0.1526,
+    0.0521
+   ]
+  },
+  "smart": {
+   "auto": [
+    0.034,
+    0.7879,
+    0.2974,
+    0.0995
+   ],
+   "tab": [
+    0.1795,
+    0.9514,
+    0.1795,
+    0.0521
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "wheels": {
+   "part": [
+    0.4128,
+    0.6759,
+    0.1756,
+    0.0355
+   ],
+   "tab": [
+    0.6474,
+    0.9514,
+    0.2,
+    0.0521
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-blacks": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-blue-tone": {
+   "icon": [
+    0.4494,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-brightness": {
+   "icon": [
+    0.4494,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-brilliance": {
+   "icon": [
+    0.4494,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-clarity": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-contrast": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-fade": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-film-grain": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-glow": {
+   "icon": [
+    0.4494,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-highlights": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-hue": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-retouch": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-saturation": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-shadows": {
+   "icon": [
+    0.4494,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-sharpen": {
+   "icon": [
+    0.4494,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-skin-tone": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-softness": {
+   "icon": [
+    0.4494,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-temp": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-tint": {
+   "icon": [
+    0.4494,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-vibrance": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-vignette": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "a-whites": {
+   "icon": [
+    0.4487,
+    0.7767,
+    0.1026,
+    0.0616
+   ],
+   "ruler": [
+    0.1538,
+    0.8549,
+    0.6923,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "base": {},
+  "before": {},
+  "before-dark": {},
+  "before-night": {},
+  "before-portrait": {},
+  "before-stones": {},
+  "before-trees": {},
+  "clip": {
+   "tool": [
+    0.7872,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "t-add": {
+   "write": [
+    0.1179,
+    0.6303,
+    0.641,
+    0.0474
+   ],
+   "box": [
+    0.3282,
+    0.237,
+    0.3436,
+    0.0735
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-add-before": {
+   "tool": [
+    0.0115,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "t-add-mode": {
+   "add": [
+    0.1564,
+    0.9171,
+    0.1026,
+    0.0622
+   ],
+   "captions": [
+    0.3141,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "t-align": {
+   "part": [
+    0.5603,
+    0.7204,
+    0.1628,
+    0.0498
+   ],
+   "sides": [
+    0.0205,
+    0.7642,
+    0.9641,
+    0.0474
+   ],
+   "gaps": [
+    0.0205,
+    0.8164,
+    0.9641,
+    0.0782
+   ],
+   "curve": [
+    0.0205,
+    0.8981,
+    0.959,
+    0.0355
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-animation": {
+   "when": [
+    0.0205,
+    0.7168,
+    0.3897,
+    0.0427
+   ],
+   "one": [
+    0.2686,
+    0.859,
+    0.2256,
+    0.077
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-art": {
+   "groups": [
+    0.0205,
+    0.7168,
+    0.959,
+    0.0427
+   ],
+   "one": [
+    0.0256,
+    0.8389,
+    0.2256,
+    0.0735
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-background": {
+   "part": [
+    0.2372,
+    0.7678,
+    0.2679,
+    0.0498
+   ],
+   "colours": [
+    0.0205,
+    0.8092,
+    0.9641,
+    0.0474
+   ],
+   "shapes": [
+    0.0205,
+    0.8637,
+    0.9641,
+    0.0474
+   ],
+   "sizes": [
+    0.0205,
+    0.9218,
+    0.959,
+    0.077
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-behind": {
+   "tool": [
+    0.8699,
+    0.9171,
+    0.1026,
+    0.077
+   ],
+   "stage": [
+    0.1692,
+    0.1422,
+    0.6615,
+    0.2133
+   ]
+  },
+  "t-behind-before": {
+   "tool": [
+    0.8705,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "t-border": {
+   "part": [
+    0.0974,
+    0.7678,
+    0.1885,
+    0.0498
+   ],
+   "colours": [
+    0.0205,
+    0.8092,
+    0.9641,
+    0.0474
+   ],
+   "thick": [
+    0.0205,
+    0.8626,
+    0.959,
+    0.0355
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-captions": {},
+  "t-captions-made": {
+   "edit": [
+    0.0256,
+    0.6884,
+    0.9487,
+    0.1339
+   ]
+  },
+  "t-captions-open": {
+   "make": [
+    0.0359,
+    0.779,
+    0.9282,
+    0.0788
+   ],
+   "lang": [
+    0.0308,
+    0.7382,
+    0.9385,
+    0.0474
+   ],
+   "hand": [
+    0.0308,
+    0.8555,
+    0.9333,
+    0.0675
+   ]
+  },
+  "t-color": {
+   "part": [
+    -0.0051,
+    0.7678,
+    0.1487,
+    0.0498
+   ],
+   "colours": [
+    0.0205,
+    0.814,
+    0.9641,
+    0.0474
+   ],
+   "drop": [
+    0.0308,
+    0.814,
+    0.1846,
+    0.0474
+   ],
+   "blend": [
+    0.0205,
+    0.8637,
+    0.7897,
+    0.0332
+   ],
+   "case": [
+    0.0205,
+    0.9088,
+    0.959,
+    0.0557
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-font": {
+   "list": [
+    0.0205,
+    0.9052,
+    0.9641,
+    0.0474
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-font-list": {
+   "find": [
+    0.0308,
+    0.718,
+    0.9385,
+    0.0468
+   ]
+  },
+  "t-glow": {
+   "part": [
+    0.609,
+    0.7678,
+    0.159,
+    0.0498
+   ],
+   "colours": [
+    0.0205,
+    0.8092,
+    0.9641,
+    0.0474
+   ],
+   "sizes": [
+    0.0205,
+    0.8626,
+    0.959,
+    0.0355
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-pick-animation": {
+   "tool": [
+    0.6712,
+    0.9171,
+    0.1026,
+    0.0622
+   ],
+   "text": [
+    0.2051,
+    0.0995,
+    0.5641,
+    0.1114
+   ]
+  },
+  "t-pick-art": {
+   "tool": [
+    0.5135,
+    0.9171,
+    0.1026,
+    0.0622
+   ],
+   "text": [
+    0.2051,
+    0.0995,
+    0.5641,
+    0.1114
+   ]
+  },
+  "t-pick-edit": {
+   "tool": [
+    0.3141,
+    0.9171,
+    0.1026,
+    0.0622
+   ],
+   "text": [
+    0.2051,
+    0.0995,
+    0.5641,
+    0.1114
+   ]
+  },
+  "t-pick-font": {
+   "tool": [
+    0.6288,
+    0.9171,
+    0.1026,
+    0.0622
+   ],
+   "text": [
+    0.2051,
+    0.0995,
+    0.5641,
+    0.1114
+   ]
+  },
+  "t-pick-style": {
+   "tool": [
+    0.4718,
+    0.9171,
+    0.1026,
+    0.0622
+   ],
+   "text": [
+    0.2051,
+    0.0995,
+    0.5641,
+    0.1114
+   ]
+  },
+  "t-pick-template": {
+   "tool": [
+    0.7865,
+    0.9171,
+    0.1026,
+    0.0622
+   ],
+   "text": [
+    0.2051,
+    0.0995,
+    0.5641,
+    0.1114
+   ]
+  },
+  "t-position": {
+   "part": [
+    0.6731,
+    0.7275,
+    0.2077,
+    0.0498
+   ],
+   "places": [
+    0.0205,
+    0.7713,
+    0.9641,
+    0.1475
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-shadow": {
+   "part": [
+    0.4526,
+    0.7204,
+    0.2051,
+    0.0498
+   ],
+   "colours": [
+    0.0205,
+    0.7618,
+    0.9641,
+    0.0474
+   ],
+   "sizes": [
+    0.0205,
+    0.814,
+    0.9641,
+    0.1185
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-style": {
+   "looks": [
+    0.0256,
+    0.718,
+    0.959,
+    0.0592
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "t-template": {
+   "groups": [
+    0.0205,
+    0.7168,
+    0.959,
+    0.0427
+   ],
+   "one": [
+    0.5026,
+    0.8389,
+    0.2256,
+    0.0735
+   ],
+   "find": [
+    0.0308,
+    0.7192,
+    0.0923,
+    0.0379
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  }
+ }
+}

@@ -21,6 +21,8 @@ data class Project(val name: String, val path: String, val hasFinal: Boolean, va
 data class CleanupInfo(val count: Int, val bytes: Long, val keeps: List<String>)
 
 data class AppProject(val id: String, val name: String, val path: String, val raw: String, val createdAt: Long, val updatedAt: Long)
+/** `slots` ka `source` = `Molds.name`; `pictures` = unki chhoti tasveerein, usi kram me. */
+data class SavedTemplate(val id: String, val name: String, val seconds: Double, val slots: List<org.droidhubworld.timeline.model.Molds.Slot>, val pictures: List<String>, val createdAt: Long)
 data class FileListing(val path: String, val parent: String?, val items: List<FileEntry>)
 
 /**
@@ -31,6 +33,9 @@ data class FileListing(val path: String, val parent: String?, val items: List<Fi
 data class AdConfig(val enabled: Boolean = true, val waitSec: Int = DEFAULT_WAIT) {
     companion object { const val DEFAULT_WAIT = 5 }
 }
+
+/** `faces` = (second, sabse bade chehre ki unchai 0..1). */
+class Look(val frames: List<org.droidhubworld.timeline.model.Blueprint.Frame>, val faces: List<Pair<Double, Double>>)
 
 /** `temp` = asthayi files; `unused` = app ki banayi files jinhe koi project istemal nahi karta. */
 data class StorageUse(val temp: Long, val unused: Long)
@@ -120,6 +125,19 @@ interface Engine {
     /** `seconds` wale pal ki poore naap ki tasveer `dest` folder me; nayi file ka path, na bane to null. */
     suspend fun still(dest: String, path: String, seconds: Double): String? = null
 
+    /** User ke apne template (`Molds`), naye pehle. Yahan na ho sakein to `canTemplate` = false. */
+    val canTemplate: Boolean get() = false
+    suspend fun templates(): List<SavedTemplate> = emptyList()
+    /** `reel` = project ki reel.json; `slots` ka `source` asli file, `reel` me unki jagah pehle se `Molds.name`. Baaki files template ke saath rakhi jati hain. */
+    suspend fun saveTemplate(project: String, name: String, reel: String, seconds: Double, slots: List<org.droidhubworld.timeline.model.Molds.Slot>): Boolean = false
+    /** Template ki rakhi files `project` me; lautti hai us project ki reel.json (badalne wali jagah abhi khali). */
+    suspend fun useTemplate(id: String, project: String): String? = null
+    suspend fun deleteTemplate(id: String) {}
+
+    /** Wahi tasveer seedhe phone ki gallery me (`TimelineHost.saveFrame`). */
+    val canSaveFrame: Boolean get() = false
+    suspend fun saveFrame(path: String, seconds: Double): Boolean = false
+
     suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? = null
 
     /** Ek halka vibration; sirf phone par. */
@@ -130,6 +148,14 @@ interface Engine {
 
     /** Gaane ke beat (second me); khali = is platform par nahi. */
     suspend fun beatLevels(path: String): List<Float> = emptyList()
+    /** "Video dekhkar banao" is device par hai? */
+    val canLook: Boolean get() = false
+    /** Maalik ke "reel log" ke liye: kya samjha, kya nahi. Maalik ne band rakha ho ya user ne ginti bhejna band kiya ho to kuchh nahi jata. */
+    suspend fun lookReport(body: kotlinx.serialization.json.JsonObject) {}
+    /** Project ka `input/ref` folder (reference ki copy) hatao; aur koi folder nahi. */
+    suspend fun dropReference(path: String) {}
+    /** Chhote frame aur chehre (`Blueprint`); `spans` khali = photo. */
+    suspend fun look(path: String, spans: List<Pair<Double, Double>>, step: Double, facesEvery: Double, onProgress: (Int) -> Unit = {}): Look = throw EngineException("unsupported")
 
     suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? = null
     suspend fun cutoutDownload(): Boolean = false

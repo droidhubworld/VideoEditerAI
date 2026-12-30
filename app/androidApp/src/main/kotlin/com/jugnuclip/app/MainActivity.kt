@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
         com.jugnuclip.app.logging.CrashReporter.install(applicationContext, key, AppConfig.cloudUrl)
         com.jugnuclip.app.cutout.Ffmpeg.file = java.io.File(applicationInfo.nativeLibraryDir, "libffmpeg.so")
         val keywordSync = com.jugnuclip.app.usage.KeywordSync(paths.config)
-        com.jugnuclip.app.usage.BackgroundSync.start(key, keywordSync, AppConfig.cloudUrl)
+        com.jugnuclip.app.usage.BackgroundSync.start(key, keywordSync, AppConfig.cloudUrl, com.jugnuclip.app.usage.DeviceId.of(applicationContext))
         val registry = ToolRegistry(mapOf(
             "autocut" to AutocutTool(paths, AndroidAudioEnergy(), AndroidAudioEnergy::durationSeconds, Media3Cutter(applicationContext),
                 AndroidWhisperTranscriber(paths, whisper), exporter = { f -> com.jugnuclip.app.storage.GalleryExporter.save(applicationContext, f) != null }),

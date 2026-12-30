@@ -5,6 +5,8 @@ interface UserStore {
     data class User(
         val id: String, val email: String, val salt: String, val hash: String, val iterations: Int,
         val createdAt: Long, val plan: String = "free",
+        /** User ne diya to; warna khali. */
+        val name: String = "",
     )
 
     sealed interface Signup {
@@ -14,7 +16,7 @@ interface UserStore {
     }
 
     fun normalize(email: String) = email.trim().lowercase()
-    fun signup(email: String, password: String, now: Long = System.currentTimeMillis()): Signup
+    fun signup(email: String, password: String, now: Long = System.currentTimeMillis(), name: String = ""): Signup
     fun authenticate(email: String, password: String): User?
     fun get(id: String): User?
     fun byEmail(email: String): User?
@@ -51,6 +53,8 @@ object PasswordRules { fun ok(p: String) = p.length in 8..200 }
 
 internal object SignupRules {
     private val emailRegex = Regex("^[^\\s@]{1,64}@[^\\s@]{1,190}\\.[^\\s@]{2,}$")
+    /** Naam marzi ka hai, isliye galat naam par signup kabhi nahi rukta: ek line, 60 akshar, chhupe akshar (ulti disha wale bhi) hata kar. */
+    fun name(raw: String) = raw.replace(Regex("[\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069\\s]+"), " ").trim().let { it.substring(0, it.offsetByCodePoints(0, minOf(60, it.codePointCount(0, it.length)))) }.trim()
     fun passwordOk(password: String) = PasswordRules.ok(password)
     fun check(email: String, password: String): String? = when {
         email.length > 254 || !emailRegex.matches(email) -> "email"

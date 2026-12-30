@@ -159,7 +159,9 @@ object TimelineModel {
             list[k] = list[k].copy(lane = freeLane(settled, list[k], from), hidden = r.overlays[i].hidden)
             settled += list[k]
         }
-        return r.copy(overlays = if (compact) compactLanes(list) else list)
+        if (!compact) return r.copy(overlays = list)
+        val used = list.map { it.lane }.distinct()   // khaali pattiyan hatin to beech wale effect bhi utne neeche
+        return r.copy(overlays = compactLanes(list), fx = r.fx.map { f -> if (f.level > 0) f.copy(level = used.count { it < f.level }) else f })
     }
 
     private fun clash(a: Overlay, b: Overlay) = a.start < b.start + b.duration - 1e-6 && b.start < a.start + a.duration - 1e-6

@@ -47,7 +47,7 @@ export default function Account() {
   return (
     <main className="auth-page">
       <div className="auth-card wide">
-        <h1>{t.hello}, {user.email}</h1>
+        <h1>{t.hello}, {user.name || user.email}</h1>
         <p className="muted">{t.plan}: <strong>{user.plan}</strong></p>
         {user.blocked && <div className="alert" role="alert">{t.revoked}</div>}
         {error && <div className="alert" role="alert">{t.errors[error] || t.errors.badRequest}</div>}

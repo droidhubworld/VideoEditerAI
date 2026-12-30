@@ -13,7 +13,7 @@ data class Preset(
 ) {
     fun on(c: Clip) = c.copy(filter = filter, adjust = adjust + c.adjust.filterKeys { it == Filters.SPACE }, grade = grade, motion = motion ?: c.motion, strength = if (motion != null) strength else c.strength, animIn = animIn ?: c.animIn, animOut = animOut ?: c.animOut)
     /** Overlay par "none" = khali. */
-    fun on(o: Overlay) = o.copy(filter = filter, adjust = adjust + o.adjust.filterKeys { it == Filters.SPACE }, strength = if (motion != null) strength else o.strength, motion = motion?.let { if (it == "none") "" else it } ?: o.motion, animIn = animIn ?: o.animIn, animOut = animOut ?: o.animOut)
+    fun on(o: Overlay) = o.copy(filter = filter, grade = grade, adjust = adjust + o.adjust.filterKeys { it == Filters.SPACE }, strength = if (motion != null) strength else o.strength, motion = motion?.let { if (it == "none") "" else it } ?: o.motion, animIn = animIn ?: o.animIn, animOut = animOut ?: o.animOut)
     val key get() = if (id.isEmpty()) "my:$name" else "preset:$id"
 }
 
@@ -31,7 +31,7 @@ object Presets {
     )
 
     fun of(name: String, c: Clip) = Preset(name, c.filter, c.adjust.filterValues { it != 0.0 } - Filters.SPACE, c.motion, c.animIn, c.animOut, grade = c.grade, strength = c.strength)
-    fun of(name: String, o: Overlay) = Preset(name, o.filter, o.adjust.filterValues { it != 0.0 } - Filters.SPACE, o.motion.ifEmpty { "none" }, o.animIn, o.animOut, strength = o.strength)
+    fun of(name: String, o: Overlay) = Preset(name, o.filter, o.adjust.filterValues { it != 0.0 } - Filters.SPACE, o.motion.ifEmpty { "none" }, o.animIn, o.animOut, grade = o.grade, strength = o.strength)
 
     // ek line ek preset; naam me tab / nayi line nahi rehti
     fun encode(list: List<Preset>) = list.joinToString("\n") { p ->
@@ -105,7 +105,7 @@ object PresetMark {
         if (keeps(o.under) == on) return o
         if (o.preset.isEmpty()) return o.copy(under = note(on))
         val own = own(o.under) ?: Preset("")
-        return o.copy(under = note(on, own.filter, own.adjust), adjust = plus(o.adjust, mine(own, p), if (on) 1.0 else -1.0),
+        return o.copy(under = note(on, own.filter, own.adjust, own.grade), grade = if (on) o.grade.ifEmpty { own.grade } else if (o.grade == own.grade) graded(p.grade, level(o.preset)) else o.grade, adjust = plus(o.adjust, mine(own, p), if (on) 1.0 else -1.0),
             filter = if (on) o.filter.ifEmpty { own.filter } else if (o.filter == own.filter) p.filter else o.filter)
     }
     private fun moves(p: Preset, motion: String) = !p.motion.isNullOrEmpty() && p.motion != "none" && p.motion == motion
@@ -118,7 +118,7 @@ object PresetMark {
             strength = if (moves(p, c.motion)) p.strength * to else c.strength, grade = if (c.grade == graded(p.grade, from)) graded(p.grade, to) else c.grade)
     }
     fun level(o: Overlay, p: Preset, to: Double): Overlay =
-        o.copy(preset = write(key(o.preset), to), adjust = adjust(o.adjust, p, to - level(o.preset), to, p.filter.isNotEmpty() && o.filter == p.filter), strength = if (moves(p, o.motion)) p.strength * to else o.strength)
+        o.copy(preset = write(key(o.preset), to), adjust = adjust(o.adjust, p, to - level(o.preset), to, p.filter.isNotEmpty() && o.filter == p.filter), strength = if (moves(p, o.motion)) p.strength * to else o.strength, grade = if (o.grade == graded(p.grade, level(o.preset))) graded(p.grade, to) else o.grade)
 
     /** Library se lagao: naya preset poori tezi par, pichhle ka OFF hata kar. */
     fun put(c: Clip, p: Preset, key: String): Clip {
@@ -132,13 +132,13 @@ object PresetMark {
             adjust = if (own == null) made.adjust else plus(made.adjust, mine(own, p)), filter = made.filter.ifEmpty { own?.filter.orEmpty() }, grade = made.grade.ifEmpty { own?.grade.orEmpty() })
     }
     fun put(o: Overlay, p: Preset, key: String): Overlay {
-        val under = under(o.preset, o.under, o.filter, o.adjust, "")
+        val under = under(o.preset, o.under, o.filter, o.adjust, o.grade)
         val rest = Rest.set(o.rest, Rest.PRESET, false)
         if (key.startsWith("filter:")) return o.copy(filter = p.filter, adjust = o.adjust - Filters.MIX, preset = if (p.filter.isEmpty()) "" else key, rest = rest, under = under)
         val own = own(under)?.takeIf { keeps(under) }
         val made = p.on(o)
         return made.copy(preset = key, under = under, rest = if (p.motion != null) Rest.set(rest, Rest.EFFECT, false) else rest,
-            adjust = if (own == null) made.adjust else plus(made.adjust, mine(own, p)), filter = made.filter.ifEmpty { own?.filter.orEmpty() })
+            adjust = if (own == null) made.adjust else plus(made.adjust, mine(own, p)), filter = made.filter.ifEmpty { own?.filter.orEmpty() }, grade = made.grade.ifEmpty { own?.grade.orEmpty() })
     }
 
     /** Preset aur uska rang hatao (usi ka laya effect bhi); clip ki apni setting lautti hai. Preset laga hi na ho to sirf filter hatta hai. */
@@ -152,7 +152,7 @@ object PresetMark {
     fun strip(o: Overlay): Overlay {
         val moved = find(key(o.preset), emptyList())?.let { moves(it, o.motion) } == true
         val own = own(o.under)
-        val bare = if (o.preset.isEmpty()) o.copy(filter = "") else o.copy(filter = own?.filter.orEmpty(), adjust = own?.adjust.orEmpty() + o.adjust.filterKeys { it == Filters.SPACE })
+        val bare = if (o.preset.isEmpty()) o.copy(filter = "") else o.copy(filter = own?.filter.orEmpty(), adjust = own?.adjust.orEmpty() + o.adjust.filterKeys { it == Filters.SPACE }, grade = own?.grade.orEmpty())
         return bare.copy(preset = "", under = "", rest = Rest.set(o.rest, Rest.PRESET, false), motion = if (moved) "" else o.motion, strength = if (moved) 1.0 else o.strength)
     }
 }

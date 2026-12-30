@@ -78,7 +78,7 @@
 | 3.23.49 | Preview पर text: दो उँगली से frame से बाहर तक बड़ा, ✕ और एक गोला, बीच / किनारे / सीधे कोण पर चिपकना | ✅ B73 |
 | 3.27.37 | Dropper खुला हो तब भी text दिखे और रंग साथ-साथ बदले; timeline पर चुने text में ✎ | ✅ B74 |
 
-**अभी बाक़ी (Filters):** Vibrance (Q7), Presets सहेजने का बटन ऊपर (Q4)। किसी photo से रंग मिलाना (Q5) बन गया: Adjust → Smart → Color match।
+**Filters पूरे (30 दिसंबर):** Vibrance (Q7, B101) और Presets सहेजने का बटन ऊपर (Q4, B102) भी बन गए। किसी photo से रंग मिलाना (Q5) बन गया: Adjust → Smart → Color match।
 
 ## 21.19.52 वाला video (29 दिसंबर रात): पूरा मिलान
 

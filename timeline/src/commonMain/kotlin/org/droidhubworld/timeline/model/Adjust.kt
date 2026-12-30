@@ -4,9 +4,11 @@ package org.droidhubworld.timeline.model
 object Adjust {
     val IDS = listOf("brightness", "contrast", "highlights", "shadows", "whitePoint", "blackPoint", "saturation", "warmth", "tint", "skinTone", "blueTone", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur")
     /** Phone ke naye (desktop ki soochi me abhi nahi), Adjust me sabse aage. */
-    val MORE = listOf("brilliance", "clarity", "hue", "fade")
+    val MORE = listOf("brilliance", "clarity", "hue", "fade", "vibrance")
     /** Phone ki qataar: pehle user ke video (21.19.52) wala kram, phir hamare baaki. */
-    val PHONE = listOf("brightness", "contrast", "saturation", "brilliance", "sharpen", "clarity", "highlights", "shadows", "whitePoint", "blackPoint", "warmth", "hue", "fade").let { it + (IDS - it.toSet() - MotionBlur.AMOUNT) }
+    val PHONE = listOf("brightness", "contrast", "saturation", "brilliance", "sharpen", "clarity", "highlights", "shadows", "whitePoint", "blackPoint", "warmth", "hue", "fade", "vibrance").let { it + (IDS - it.toSet() - MotionBlur.AMOUNT) }
+    /** Overlay par: detail wale shader ko chhodkar sab (Vibrance aur HSL rang ki table se aate hain). */
+    val OVER = PHONE.filter { it == Hsl.VIBRANCE || it !in setOf("brilliance", "clarity", "highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch") }
     /** Phone par ulta dikhta hai ("Blacks"): baayen = gehra. Andar ka maan wahi purana. */
     const val FLIPPED = "blackPoint"
     fun known(id: String) = id in IDS || id in MORE || id in MotionBlur.KEYS || Hsl.owns(id)
@@ -25,7 +27,7 @@ object Adjust {
     val ONE_SIDED = setOf("sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur", "fade")
 
     /** Ye color matrix se nahi hote; shader / alag filter. */
-    val DETAIL = setOf("brilliance", "clarity", "highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur", MotionBlur.BLEND, MotionBlur.SIDE, MotionBlur.TIMES)
+    val DETAIL = setOf("vibrance", "brilliance", "clarity", "highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "motionBlur", MotionBlur.BLEND, MotionBlur.SIDE, MotionBlur.TIMES)
 
     /** Color correction: `auto` ka sirf rang wala hissa (safed ko safed), roshni waisi hi. */
     fun balance(pixels: FloatArray, now: Map<String, Double>): Map<String, Double> { val fresh = auto(pixels, emptyMap()); return (now - setOf("warmth", "tint")) + fresh.filterKeys { it == "warmth" || it == "tint" } }

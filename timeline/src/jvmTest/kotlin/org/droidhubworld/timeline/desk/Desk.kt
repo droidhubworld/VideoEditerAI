@@ -62,7 +62,13 @@ internal class FakeHost : TimelineHost {
     override fun message(text: String) { said += text }
     override suspend fun showInFolder(path: String): Boolean { shown += path; return path != "song.mp3" }
     override suspend fun audioLength(path: String) = if ("dhol" in path) 65.0 else 9.0
-    override suspend fun frame(path: String, seconds: Double) = pics.getOrPut(path) {
+    /** Har file ki jagah yahi tasveer (guide ki screens). */
+    var photo: ByteArray? = null
+    /** Kisi file ki apni tasveer, aur uska kata hua hissa (`person = true` ke saath). */
+    val photos = mutableMapOf<String, ByteArray>(); val mattes = mutableMapOf<String, ByteArray>()
+    /** Chalta video: is file ka frame samay se. */
+    var movie: Pair<String, (Double) -> ByteArray>? = null
+    override suspend fun frame(path: String, seconds: Double) = movie?.takeIf { it.first in path }?.second?.invoke(seconds) ?: photos[path.substringAfterLast('/')] ?: photo ?: pics.getOrPut(path) {
         val s = Surface.makeRasterN32Premul(320, 180); val c = s.canvas
         c.clear(if (path.startsWith("a")) 0xFF7FB2D8.toInt() else 0xFFE0A060.toInt())
         for (y in 0 until 180 step 6) c.drawRect(org.jetbrains.skia.Rect.makeXYWH(0f, y.toFloat(), 320f, 6f), Paint().apply { color = 0xFF2A3A2A.toInt(); alpha = y })
@@ -96,10 +102,15 @@ internal class FakeHost : TimelineHost {
     override suspend fun takeSong(song: PhoneSong, keep: Boolean): String? { taken += "${song.name} $keep"; return if (keep) "/p/input/music/${song.name}" else "/cache/${song.name}" }
     override suspend fun sounds() = listOf("Fast Whoosh" to "whoosh", "Soft Click" to "click", "Rising Sweep" to "transition", "Pop" to "pop", "Cinematic Boom" to "impact")
         .mapIndexed { i, (n, k) -> LibrarySound("/app/sounds/$n.wav", k, .4 + i * .5) }
-    var makes = false; val made = mutableListOf<String>(); var found = emptyList<Double>()
+    var makes by androidx.compose.runtime.mutableStateOf(false); val made = mutableListOf<String>(); var found = emptyList<Double>()
     override val canMakeFiles: Boolean get() = makes
     override suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? { made += "$path $effects"; return path.substringBeforeLast('.').substringBefore("_fx") + "_fx${made.size}.m4a" }
     override suspend fun still(path: String, seconds: Double): String? = if (makes) { made += "still $path $seconds"; "/v/a_still_1.jpg" } else null
+    val templates = mutableListOf<Triple<String, Timeline, List<Molds.Slot>>>()
+    override val canTemplate get() = makes
+    override suspend fun saveTemplate(t: Timeline, name: String, slots: List<Molds.Slot>, sound: Boolean): Boolean { templates += Triple(name, t, slots); return true }
+    override val canSaveFrame get() = makes
+    override suspend fun saveFrame(path: String, seconds: Double): Boolean { made += "photo $path $seconds"; return !path.contains("broken") }
     override suspend fun beatLevels(path: String) = levelsOf(found)
     val light = mutableListOf<String>()
     override val lightCopies get() = true
@@ -110,7 +121,7 @@ internal class FakeHost : TimelineHost {
     override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit): Boolean? { cuts += "$path $from $seconds"; onProgress(50); return person }
     val followed = mutableListOf<Marked>()
     override suspend fun follow(path: String, from: Double, seconds: Double, marks: List<Marked>, onProgress: (Int) -> Unit): String? { cuts += "$path $from $seconds"; followed.clear(); followed += marks; onProgress(50); return if (person == true) "c0000000${cuts.size}" else null }
-    override suspend fun matte(path: String, seconds: Double): ByteArray? = if (person != true) null else {
+    override suspend fun matte(path: String, seconds: Double): ByteArray? = if (person != true) null else mattes.entries.firstOrNull { it.key in path }?.value ?: run {
         if (matteDelay > 0) kotlinx.coroutines.delay(matteDelay)
         val s = Surface.makeRasterN32Premul(320, 180); val x = (60 + seconds * 40).toFloat(); val ink = Paint().apply { color = 0xFFFFFFFF.toInt() }
         s.canvas.clear(0); s.canvas.drawCircle(x, 60f, 24f, ink); s.canvas.drawRect(org.jetbrains.skia.Rect.makeXYWH(x - 40, 84f, 80f, 96f), ink)
@@ -124,8 +135,8 @@ internal class FakeHost : TimelineHost {
 }
 
 /** Ek khula editor. Naap dp = pixel (density 1), isliye tasveer ke coordinate hi click ke coordinate hain. */
-internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
-    val host = FakeHost(); val did = mutableListOf<String>()
+internal class Desk(t: Timeline, os: DeskOs, private val w: Int, private val h: Int, /** `big` guna badi tasveer bhi le sakein. */ private val big: Float = 1f, photo: ByteArray? = null, setup: FakeHost.() -> Unit = {}) {
+    val host = FakeHost().also { it.photo = photo; it.setup() }; val did = mutableListOf<String>()
     var history by mutableStateOf(History(t))
     /** Editor ne kitni baar badlav bheja (khali badlav bhi). */
     var edits = 0; private set
@@ -134,7 +145,7 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     init { with(DeskLayout) { reset(); safe = false; frames = true }; DeskSystem.os = os; DeskSystem.version = "1.0.0" }
     private fun note(n: String): () -> Unit = { did += n }
     private val ui = FrameThread()
-    val scene = ImageComposeScene(w, h, Density(1f), coroutineContext = ui) {
+    val scene = ImageComposeScene((w * big).toInt(), (h * big).toInt(), Density(big), coroutineContext = ui) {
         // app ki tarah: har badlav par shabdon ki soochi nayi; tool ki yaad isse na mite
         history.dirty
         CompositionLocalProvider(LocalEditorLabels provides EditorLabels()) {
@@ -145,16 +156,21 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         }
     }
     var ns = 0L
+    /** Poori saaf tasveer (`big` guna). Click aur `place` ke naap hamesha dp me. */
+    fun large(): org.jetbrains.skia.Image { settle(6); return scene.render(ns) }
 
     private fun frame() { ui.run(); scene.render(ns) }
     fun settle(n: Int = 10) = repeat(n) { frame(); ns += 60_000_000L; Thread.sleep(4) }
     /** Asli samay guzarne do (ginti, record ki lambai). */
     fun wait(ms: Int) { val end = System.nanoTime() + ms * 1_000_000L; while (System.nanoTime() < end) { frame(); ns += 16_000_000L; Thread.sleep(12) } }
     private fun event(type: PointerEventType, x: Float, y: Float, down: Boolean = false, right: Boolean = false, ctrl: Boolean = false) {
-        scene.sendPointerEvent(type, position = Offset(x, y), scrollDelta = Offset.Zero, timeMillis = ns / 1_000_000, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = down && !right, isSecondaryPressed = down && right),
+        scene.sendPointerEvent(type, position = Offset(x * big, y * big), scrollDelta = Offset.Zero, timeMillis = ns / 1_000_000, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = down && !right, isSecondaryPressed = down && right),
             keyboardModifiers = PointerKeyboardModifiers(isCtrlPressed = ctrl), button = if (type == PointerEventType.Move) null else if (right) PointerButton.Secondary else PointerButton.Primary)
         ns += 30_000_000L; frame()
     }
+    /** Tutorial video: khud ki chaal se ungli; tasveer `tick` se. */
+    fun finger(type: PointerEventType, x: Float, y: Float, down: Boolean = type == PointerEventType.Press) = scene.sendPointerEvent(type, position = Offset(x * big, y * big), timeMillis = ns / 1_000_000, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = down), button = if (type == PointerEventType.Move) null else PointerButton.Primary)
+    fun tick(): org.jetbrains.skia.Image { ui.run(); val i = scene.render(ns); ns += 33_333_333L; Thread.sleep(2); return i }
     fun move(x: Float, y: Float) { event(PointerEventType.Move, x, y); settle(4) }
     fun click(x: Float, y: Float, right: Boolean = false, ctrl: Boolean = false) { move(x, y); event(PointerEventType.Press, x, y, true, right, ctrl); event(PointerEventType.Release, x, y, false, right, ctrl); settle() }
     /** Der tak dabana. */
@@ -170,7 +186,7 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     /** Aadi patti ko pahiye se khiskao; `by` > 0 = aage ke tool. */
     fun wheel(x: Float, y: Float, by: Float, down: Float = 0f) {
         move(x, y)
-        repeat(10) { scene.sendPointerEvent(PointerEventType.Scroll, position = Offset(x, y), scrollDelta = Offset(by / 10, down / 10), timeMillis = ns / 1_000_000, type = PointerType.Mouse); ns += 30_000_000L; frame() }
+        repeat(10) { scene.sendPointerEvent(PointerEventType.Scroll, position = Offset(x * big, y * big), scrollDelta = Offset(by / 10, down / 10), timeMillis = ns / 1_000_000, type = PointerType.Mouse); ns += 30_000_000L; frame() }
         settle(30)
     }
     /** `text` wali cheez kahan bani hai (nayi line = space); parde ke bahar ho tab bhi. */
@@ -178,13 +194,13 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
         fun walk(n: SemanticsNode): SemanticsNode? = (if (last) n.children.asReversed() else n.children).firstNotNullOfOrNull(::walk)
             ?: n.takeIf { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text.replace('\n', ' ') == text } == true }
         val node = scene.semanticsOwners.toList().asReversed().firstNotNullOfOrNull { walk(it.unmergedRootSemanticsNode) } ?: return null
-        return Rect(node.positionInRoot, Size(node.size.width.toFloat(), node.size.height.toFloat()))
+        return node.positionInRoot.let { Rect(it / big, Size(node.size.width / big, node.size.height / big)) }
     }
     /** Popup ki khisakti qataar se dabba: na dikhe to qataar aage khiskao. */
     fun tile(name: String) {
-        fun at() = place(name, last = true)?.takeIf { it.center.x in 12f..scene.constraints.maxWidth - 12f && it.center.y < scene.constraints.maxHeight - 38f && it.height > 6f }
+        fun at() = place(name, last = true)?.takeIf { it.center.x in 12f..w - 12f && it.center.y < h - 38f && it.height > 6f }
         // qataar (baayen-daayen) lambe kadam se, khadi grid chhote kadam se
-        val grid = popupTop()?.let { scene.constraints.maxHeight - it > 300f } == true
+        val grid = popupTop()?.let { h - it > 300f } == true
         for (k in 0..14) { if (at() != null) break; if (grid) wheel(200f, near("Done", 115f), 0f, 2f) else wheel(200f, near("Done", 115f), 16f) }
         val r = at() ?: error("'$name' qataar me nahi"); click(r.center.x, r.center.y - 30)
     }
@@ -213,7 +229,7 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
             for (k in 0..14) { val was = at(); if (was in top + 8f..done - 79f) break; wheel(200f, (top + done) / 2, 0f, if (was > done - 79f) 4f else -4f); if (at() == was) break }
             return at()
         }
-        val floor = scene.constraints.maxHeight - 60f
+        val floor = h - 60f
         for (k in 0..14) { val was = at(); if (was in done - 20f..floor) break; wheel(200f, done + 110f, 0f, if (was > floor) 4f else -4f); if (at() == was) break }
         return at()
     }
@@ -222,14 +238,16 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     fun popupBottom(): Float? = popupBox()?.bottom
     private fun popupBox(): Rect? {
         fun walk(n: SemanticsNode): SemanticsNode? = n.children.firstNotNullOfOrNull(::walk) ?: n.takeIf { it.config.getOrNull(SemanticsProperties.PaneTitle) != null }
-        return scene.semanticsOwners.toList().asReversed().firstNotNullOfOrNull { walk(it.unmergedRootSemanticsNode) }?.let { Rect(it.positionInRoot, Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        return scene.semanticsOwners.toList().asReversed().firstNotNullOfOrNull { walk(it.unmergedRootSemanticsNode) }?.let { Rect(it.positionInRoot / big, Size(it.size.width / big, it.size.height / big)) }
     }
     /** Phone: main video ki patti ka beech. */
     val mainY: Float get() {
         fun walk(n: SemanticsNode): SemanticsNode? = n.children.firstNotNullOfOrNull(::walk) ?: n.takeIf { it.config.getOrNull(org.droidhubworld.timeline.ui.mobile.track.MainTrack) != null }
-        return scene.semanticsOwners.toList().firstNotNullOf { walk(it.unmergedRootSemanticsNode) }.positionInRoot.y + 25f
+        return scene.semanticsOwners.toList().firstNotNullOf { walk(it.unmergedRootSemanticsNode) }.positionInRoot.y / big + 25f
     }
     fun shows(text: String) = place(text) != null
+    /** Screen par likhe saare naam, kram se. */
+    fun names(): List<String> { val l = mutableListOf<String>(); fun walk(n: SemanticsNode) { n.config.getOrNull(SemanticsProperties.Text)?.forEach { l += it.text }; n.children.forEach(::walk) }; scene.semanticsOwners.toList().forEach { walk(it.unmergedRootSemanticsNode) }; return l }
     /** Yahi likha kitni jagah hai. */
     fun count(text: String): Int { fun walk(n: SemanticsNode): Int = n.children.sumOf(::walk) + if (n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true) 1 else 0
         return scene.semanticsOwners.toList().sumOf { walk(it.unmergedRootSemanticsNode) } }
@@ -237,14 +255,14 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
     fun tap(text: String, last: Boolean = false) {
         var at = place(text, last) ?: error("'$text' screen par nahi")
         // neeche ki patti ke baayen 50 dp par band karne ka button hai
-        fun hidden() = at.center.x > scene.constraints.maxWidth - 12 || at.center.x < 12 || at.center.y > scene.constraints.maxHeight - 70 && at.center.x < 60
+        fun hidden() = at.center.x > w - 12 || at.center.x < 12 || at.center.y > h - 70 && at.center.x < 60
         repeat(4) { if (hidden()) { wheel(200f, at.center.y, (at.center.x - 220f) / 10f); at = place(text, last)!! } }
         click(at.center.x, at.center.y); wait(200)
     }
     /** Phone: chuni cheez ki patti ka tool (zaroorat ho to patti khiska kar). */
     fun tool(name: String) {
-        var at = place(name, last = true)?.takeIf { it.center.y > scene.constraints.maxHeight - 70 } ?: error("'$name' patti me nahi")
-        repeat(4) { if (at.center.x !in 60f..scene.constraints.maxWidth - 12f) { wheel(200f, at.center.y, (at.center.x - 220f) / 10f); at = place(name, last = true)!! } }
+        var at = place(name, last = true)?.takeIf { it.center.y > h - 70 } ?: error("'$name' patti me nahi")
+        repeat(4) { if (at.center.x !in 60f..w - 12f) { wheel(200f, at.center.y, (at.center.x - 220f) / 10f); at = place(name, last = true)!! } }
         click(at.center.x, at.center.y); wait(200)
     }
     fun press(k: Key, ctrl: Boolean = false, meta: Boolean = false, shift: Boolean = false, alt: Boolean = false) {
@@ -264,7 +282,7 @@ internal class Desk(t: Timeline, os: DeskOs, w: Int, h: Int) {
 }
 
 /** Editor kholo, kaam karo, band karke galtiyan batao. */
-internal fun desk(t: Timeline, os: DeskOs = DeskOs.WINDOWS, w: Int = 1280, h: Int = 800, body: Desk.() -> Unit) = onUi { Desk(t, os, w, h).run { settle(20); try { body() } catch (e: Throwable) { runCatching { scene.close() }; throw e }; close() } }
+internal fun desk(t: Timeline, os: DeskOs = DeskOs.WINDOWS, w: Int = 1280, h: Int = 800, big: Float = 1f, photo: ByteArray? = null, setup: FakeHost.() -> Unit = {}, body: Desk.() -> Unit) = onUi { Desk(t, os, w, h, big, photo, setup).run { settle(20); try { body() } catch (e: Throwable) { runCatching { scene.close() }; throw e }; close() } }
 
 /** Aisi bass patti jisme `Beats.find` ko theek isi samay beat milein. */
 internal fun levelsOf(beats: List<Double>): List<Float> =

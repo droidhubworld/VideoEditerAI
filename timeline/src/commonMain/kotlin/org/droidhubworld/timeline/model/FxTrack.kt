@@ -6,7 +6,9 @@ package org.droidhubworld.timeline.model
  */
 data class Fx(val id: String, val start: Double = 0.0, val duration: Double = 3.0, val strength: Double = 1.0, val all: Boolean = false,
     /** Sirf rang wali patti par (`isLook`): Adjust ke maan (`FxTrack.TUNES`). */
-    val adjust: Map<String, Double> = emptyMap()) {
+    val adjust: Map<String, Double> = emptyMap(),
+    /** `all` na ho tab: main video ke saath overlay ki kitni neeche wali pattiyan bhi (`lane` < `level`); 0 = sirf main video. "Arrange layers" isi se effect ko overlay ke neeche rakhta hai. */
+    val level: Int = 0) {
     /** Filter / Adjust ki patti: `id` = "look:" + filter ("look:" akela = sirf Adjust). */
     val isLook get() = id.startsWith(FxTrack.LOOK)
     val filter get() = if (isLook) id.removePrefix(FxTrack.LOOK) else ""
@@ -37,7 +39,9 @@ object FxTrack {
         return out.toList()
     }
     /** `t` par lagne wale, lagne ke kram me. */
-    fun live(list: List<Fx>, t: Double, all: Boolean) = list.filter { it.all == all && it.shows(t) && known(it.id) }.take(DEPTH)
+    fun live(list: List<Fx>, t: Double, all: Boolean, level: Int = 0) = list.filter { it.all == all && (all || it.level == level) && it.shows(t) && known(it.id) }.take(DEPTH)
+    /** Overlay ki pattiyon ke beech jahan-jahan effect hai (`Fx.level`), neeche se upar. Samay nahi dekhte: chalte waqt parat badle to video player naya ban jata. */
+    fun levels(list: List<Fx>) = list.filter { !it.all && it.level > 0 }.map { it.level }.distinct().sorted()
 
     private fun Timeline.with(list: List<Fx>) = copy(fx = list)
     /** Playhead par naya, 3 second ya jitna bacha ho; ant ke paas ho to thoda pehle se. */

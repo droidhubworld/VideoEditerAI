@@ -84,8 +84,8 @@ internal class PixelEffect(private val group: Int = 0, private val back: (() -> 
         fun of(motion: String, strength: Double, duration: Double, room: (Double) -> org.droidhubworld.timeline.model.CropRect? = { null }): PixelEffect? = Effects.kind(motion).takeIf { it > 0 }?.let { kind -> PixelEffect(fxGroup(kind)) { _, local -> FxPass.on(motion, local, duration, strength)?.within(room(local)) } }
 
         /** Effects ki patti: `from` = is scene ka shuru (timeline ka second); scene ke samay me aane wale, lagne ke kram me. */
-        fun track(list: List<Fx>, all: Boolean, from: Double, duration: Double): List<PixelEffect> =
-            list.filter { it.all == all && FxTrack.known(it.id) && it.start < from + duration && it.start + it.duration > from }
+        fun track(list: List<Fx>, all: Boolean, from: Double, duration: Double, level: Int = 0): List<PixelEffect> =
+            list.filter { it.all == all && (all || it.level == level) && FxTrack.known(it.id) && it.start < from + duration && it.start + it.duration > from }
                 .map { f -> PixelEffect(if (f.isLook) 0 else fxGroup(Effects.kind(f.id))) { _, local -> (from + local).let { t -> if (f.shows(t)) FxPass.of(f, t) else null } } }
 
         /** Kuchh na badalne wala pal. */

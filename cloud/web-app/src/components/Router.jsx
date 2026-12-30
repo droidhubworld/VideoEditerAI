@@ -5,8 +5,9 @@ const RouterCtx = createContext(null);
 
 export function RouterProvider({ children }) {
   const [path, setPath] = useState(window.location.pathname);
+  const [search, setSearch] = useState(window.location.search);   // sirf ?query badle to bhi page ko pata chale
   useEffect(() => {
-    const on = () => setPath(window.location.pathname);
+    const on = () => { setPath(window.location.pathname); setSearch(window.location.search); };
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);
   }, []);
@@ -16,10 +17,10 @@ export function RouterProvider({ children }) {
     const { pathname, search, hash } = window.location;
     if (url.pathname + url.search + url.hash === pathname + search + hash) return;
     window.history.pushState({}, "", url.pathname + url.search + url.hash);
-    setPath(url.pathname);
+    setPath(url.pathname); setSearch(url.search);
     window.scrollTo(0, 0);
   };
-  return <RouterCtx.Provider value={{ path, navigate }}>{children}</RouterCtx.Provider>;
+  return <RouterCtx.Provider value={{ path, search, navigate }}>{children}</RouterCtx.Provider>;
 }
 
 export const useRouter = () => useContext(RouterCtx);

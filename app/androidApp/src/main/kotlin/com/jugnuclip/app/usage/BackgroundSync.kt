@@ -10,7 +10,7 @@ object BackgroundSync {
     private var started = false
 
     @Synchronized
-    fun start(settings: SettingsStore, keywords: KeywordSync, cloudUrl: String) {
+    fun start(settings: SettingsStore, keywords: KeywordSync, cloudUrl: String, deviceId: String = "") {
         if (started || cloudUrl.isBlank()) return
         started = true
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -18,13 +18,14 @@ object BackgroundSync {
             while (true) {
                 val key = settings.apiKey
                 if (key.isNotEmpty()) {
-                    runCatching { UsageTelemetry.flush(settings.shareUsage, settings.installId, BuildConfig.VERSION_NAME) { CloudApi(cloudUrl).postUsage(key, it) } }
+                    runCatching { UsageTelemetry.flush(settings.shareUsage, settings.installId, BuildConfig.VERSION_NAME, deviceId) { CloudApi(cloudUrl).postUsage(key, it) } }
                     if (System.currentTimeMillis() - lastKeywords > 60 * 60_000L) {
                         lastKeywords = System.currentTimeMillis()
                         runCatching { sync(keywords, key, cloudUrl) }
                     }
                 }
-                delay(10 * 60_000L)
+                // naya login (ya doosra user) kuchh second me pahunche, agle 10 minute ka intezar nahi
+                for (k in 0 until 60) { delay(10_000L); if (settings.apiKey.let { it.isNotEmpty() && it != key }) break }
             }
         }
     }

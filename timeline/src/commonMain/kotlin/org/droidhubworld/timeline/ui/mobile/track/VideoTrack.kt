@@ -95,7 +95,7 @@ private fun ClipBlock(desk: TrackDesk, geo: TrackGeo, shown: Timeline, c: Clip, 
         if (on) Box(Modifier.matchParentSize().border(PICK_EDGE, Mo.Pick))
         else if (org.droidhubworld.timeline.model.ColorClip.isColor(c.source)) Box(Modifier.matchParentSize().border(1.dp, Color(0x55FFFFFF)))   // kaali clip khali jagah jaisi na lage
         VolumeLine(c.sound, geo.pps, c.duration, part.cut)
-        if (on) KeyMarks(marksOf(c.keys, c.mask, c.sound), geo.pps, start, time, part.cut)
+        if (on) KeyMarks(marksOf(c.keys, c.mask, c.sound), geo.pps, start, time, part.cut, desk.calls.graph)
         if (on) Text("${TimelineModel.round1(c.duration)}s" + if (c.curve.isNotEmpty()) " · ∿ ${TimelineModel.round1(c.speed)}x" else if (c.speed != 1.0) " · ${c.speed}x" else "",
             Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000)).padding(horizontal = 8.dp, vertical = 2.dp), color = Color.White, fontSize = 11.sp)
     }

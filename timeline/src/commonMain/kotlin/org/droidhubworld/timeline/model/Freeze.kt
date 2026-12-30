@@ -9,6 +9,12 @@ object Freeze {
         if (at.first == 1) t.overlays.getOrNull(at.second)?.takeIf { it.isVideo }?.let { it.source to it.sourceAt(time.coerceIn(it.start, it.start + it.duration)) }
         else t.clips.getOrNull(at.second)?.let { it.source to TimelineModel.sourceTime(it, (time - TimelineModel.starts(t)[at.second]).coerceIn(0.0, it.duration)) }
 
+    /** `time` par gallery me rakhne layak (file, second): chuna overlay playhead ke neeche ho to wahi (tasveer bhi), warna main clip. */
+    fun photo(t: Timeline, overlay: Int, time: Double): Pair<String, Double>? =
+        t.overlays.getOrNull(overlay)?.takeIf { time >= it.start - 1e-6 && time <= it.start + it.duration + 1e-6 && !Stickers.isSticker(it.source) }
+            ?.let { it.source to if (it.isVideo) it.sourceAt(time.coerceIn(it.start, it.start + it.duration)) else 0.0 }
+            ?: if (t.clips.isEmpty()) null else moment(t, 0 to TimelineModel.sceneAt(t, time), time)
+
     /** `still` = us pal ki tasveer ki file. Lautata hai (nayi timeline, tasveer ka number); jagah na ho to null. */
     fun put(t: Timeline, at: Pair<Int, Int>, time: Double, still: String): Pair<Timeline, Int>? =
         if (at.first == 1) overlay(t, at.second, time, still) else clip(t, at.second, time, still)

@@ -132,6 +132,18 @@ class LooksFileTest {
         // cover: export ke pehle 0.1 second me, phir asli video
         out.resolve("cover.json").writeText(Timeline(format = "9:16", clips = listOf(Clip("@0.jpg", duration = 2.0, motion = "none")), cover = org.droidhubworld.timeline.model.Cover("@1.jpg", 1.0)).toReel().toJson())
         out.resolve("cover.txt").writeText("cover 0.0 0.1\nbaad 0.12 1.0")
+        // Vibrance, overlay par HSL, Background Fit
+        val shades = listOf(mapOf("vibrance" to 1.0), mapOf("vibrance" to -1.0), mapOf("hsl0h" to .8, "hsl1s" to .7, "hsl5l" to -.6, "vibrance" to .5))
+        out.resolve("four.json").writeText(Timeline(format = "9:16", clips = shades.map { Clip("@1.jpg", duration = 1.0, motion = "none", adjust = it) } + Clip("@0.jpg", duration = 3.0, motion = "none") + Clip("@1.jpg", duration = 1.0, motion = "p_background_fit") + Clip("@0.jpg", duration = 3.0, motion = "none"),
+            overlays = shades.mapIndexed { i, a -> Overlay("@3.jpg", 3.0 + i, 1.0, x = .5, y = .5, width = .7, adjust = a, mask = if (i == 1) round.copy(w = .8, h = .8).write() else "") } + Overlay("@3.jpg", 7.0, 1.0, x = .5, y = .5, width = .7, motion = "p_background_fit") + Overlay("@2.mp4", 8.0, 2.0, x = .5, y = .5, width = .8, adjust = shades[2])).toReel().toJson())
+        out.resolve("four.txt").writeText((0 until 8).joinToString("\n") { "f$it $it.0 1.0" } + "\nvid 8.0 2.0")
+        // Arrange layers: effect overlay ke beech (`Fx.level`); scene ka jod 3.0 par, effect uske paar; video overlay, blend, neeche / upar text
+        val wall = listOf(Overlay("@3.jpg", 0.0, 4.0, width = .9, lane = 0), Overlay("@1.jpg", 0.0, 4.0, x = .3, y = .72, width = .5, lane = 1), Overlay("@0.jpg", 1.0, 3.0, x = .72, y = .3, width = .4, lane = 2, blend = "screen"),
+            Overlay("@2.mp4", 4.0, 4.0, width = .9, lane = 0), Overlay("@1.jpg", 4.0, 4.0, x = .3, y = .72, width = .5, lane = 1))
+        val between = listOf(Fx("wall3d", 0.0, 1.5, level = 1), Fx("vhs", 1.5, 2.5, level = 2), Fx("p_golden_glitter", 2.0, 2.0, level = 1), Fx("waterfloor", 4.0, 2.0, level = 1), Fx("look:bw", 5.0, 3.0, level = 1), Fx("bwclassic", 6.5, 1.5), Fx("vivid", 7.0, 1.0, level = 2))
+        fun name(text: String, y: Double, under: Boolean) = TextBlock(TextItem(text, "yellow", "none", 150).styled { it.copy(x = .5, y = y, under = under) }, 0.0, 8.0)
+        out.resolve("stack.json").writeText(Timeline(format = "9:16", clips = listOf(Clip("@0.jpg", duration = 3.0, motion = "none"), Clip("@1.jpg", duration = 5.0, motion = "none")), overlays = wall, fx = between, words = listOf(name("NEECHE", .4, true), name("UPAR", .9, false))).toReel().toJson())
+        out.resolve("stack.txt").writeText("wall 0.0 1.0\nblend 1.0 0.5\nvhs 1.5 0.5\nglit 2.0 0.95\njod 3.05 0.9\nwater 4.0 1.0\nbw 5.0 1.0\nmain 6.0 1.0\nupar 7.0 1.0")
         // sticker par mask (thehra, ulta, chalta) aur blend
         val stuck = listOf(Overlay("sticker:fire", 0.0, 1.5, width = .7, mask = round.copy(w = .8, h = .8).write()), Overlay("sticker:crown", 1.5, 1.5, width = .7, mask = slab.copy(reverse = true, turn = 30.0).write()),
             Overlay("sticker:fire", 3.0, 1.5, width = .7, mask = MaskKeys.add(MaskKeys.add(slab.write(), 0.0, slab.copy(w = .1)), 1.2, slab.copy(w = 1.5))), Overlay("sticker:crown", 4.5, 1.5, width = .7, blend = "multiply"), Overlay("sticker:bell", 6.0, 1.5, width = .7, blend = "screen"))

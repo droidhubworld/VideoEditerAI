@@ -74,6 +74,19 @@ object Database {
         """
         CREATE TABLE social_links (owner text NOT NULL, provider text NOT NULL, secret text NOT NULL, PRIMARY KEY (owner, provider));
         """,
+        """
+        ALTER TABLE devices ADD COLUMN device_id text;
+        UPDATE devices SET device_id = install_id;
+        ALTER TABLE devices ALTER COLUMN device_id SET NOT NULL;
+        ALTER TABLE devices DROP CONSTRAINT devices_pkey;
+        ALTER TABLE devices ADD PRIMARY KEY (device_id, owner);
+        """,
+        """
+        ALTER TABLE users ADD COLUMN name text NOT NULL DEFAULT '';
+        """,
+        """
+        CREATE TABLE look_logs (id bigserial PRIMARY KEY, owner text NOT NULL, created_at bigint NOT NULL, body text NOT NULL);
+        """,
     )
 
     fun migrate(ds: DataSource) = ds.connection.use { c ->

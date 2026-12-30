@@ -105,7 +105,7 @@ internal fun LookHead(names: List<String>, picked: Int, onPick: (Int) -> Unit) =
 /** Dabaye rakho = filter, preset aur Adjust ke bina (pehle jaisa). Preview isi se poochta hai. */
 internal object Compare {
     var on by mutableStateOf(false)
-    fun plain(t: Timeline) = t.copy(clips = t.clips.map { it.copy(filter = "", adjust = it.adjust.filterKeys { k -> k == Filters.SPACE || k == MotionBlur.AMOUNT }, lut = "", preset = "") }, overlays = t.overlays.map { it.copy(filter = "", adjust = emptyMap()) }, fx = t.fx.filterNot { it.isLook })
+    fun plain(t: Timeline) = t.copy(clips = t.clips.map { it.copy(filter = "", adjust = it.adjust.filterKeys { k -> k == Filters.SPACE || k == MotionBlur.AMOUNT }, lut = "", preset = "", grade = "") }, overlays = t.overlays.map { it.copy(filter = "", grade = "", adjust = emptyMap()) }, fx = t.fx.filterNot { it.isLook })
 }
 @Composable
 internal fun CompareButton(name: String, modifier: Modifier) = Row(modifier.clip(RoundedCornerShape(16.dp)).background(if (Compare.on) Mo.Pick else Color(0xB3000000)).pointerInput(Unit) { detectTapGestures(onPress = { Compare.on = true; tryAwaitRelease(); Compare.on = false }) }

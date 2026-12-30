@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
 /** `KF_EASES` ke kram me: pehle design ke paanch. */
 internal val EASES = listOf("", "cubein", "cubeout", "cubeinout", "bounce", "quadin", "quadout", "quadinout", "back", "overshoot", "elastic", "sinein", "sineout", "sineinout", "expoin", "expoout") + Ease.MORE
 internal const val KEY_VOLUME = 4
-private const val KEY_GRAPHS = 5
+internal const val KEY_GRAPHS = 5
 private val KEY_PHOTOS = setOf("jpg", "jpeg", "png", "webp", "heic", "bmp", "gif")
 
 /** Phone ka Keyframe: ek waqt me ek maan ka ruler; Graphs aur Volume alag tab; ◆ asli timeline par dikhte hain. Slider hilate hi is pal ka keyframe ban jata hai. */
@@ -103,6 +103,9 @@ internal fun PhoneKeySheet(desk: ProDesk, link: ProLink) {
             { if (volume) retune(true) { it.copy(points = emptyList()) } else change(true) { "" } })
     }
 }
+
+/** Chaal ka naam user ki bhasha me; apni khinchi ho to "Custom". */
+internal fun easeName(s: EditorLabels, id: String) = if (id.startsWith("b:")) s.prop(Prop.SAVED_NAMES).split(',')[2] else s.prop(Prop.KF_EASES).split(',').getOrElse(EASES.indexOf(id)) { id }
 
 /** Graphs: har chaal ka chitra aur naam ek khisakne wali patti me; chuni hui dikhti rahe. */
 @Composable

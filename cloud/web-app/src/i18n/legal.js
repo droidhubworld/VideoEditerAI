@@ -4,7 +4,7 @@ export const CONTACT_EMAIL = "support@eduversam.in";
 
 export const LEGAL = {
   en: {
-    updated: "Last updated: 17 December 2026",
+    updated: "Last updated: 30 December 2026",
     contact: "Contact us",
     agree: "By signing up you agree to the",
     privacy: {
@@ -13,10 +13,11 @@ export const LEGAL = {
       sections: [
         ["What stays on your device", "Your videos, photos, audio recordings, scripts, captions and projects are processed on your own phone or computer. We do not upload or receive them."],
         ["What we collect",
-          "Account: your email address and your password (stored only as a salted hash, never as plain text).",
-          "Devices: a name for each signed-in device (for example Android), the date it was added, and a random installation ID.",
+          "Account: your email address, your name if you choose to give it, and your password (stored only as a salted hash, never as plain text).",
+          "Devices: a name for each signed-in device (for example Android), the date it was added, a random installation ID, and a device code. The code is a one-way scramble of your device's own ID: it stays the same if you reinstall the app, and cannot be turned back into that ID. We use it to count each device once and to notice several accounts on one device.",
           "Crash and error reports: sent automatically. They contain the error, app version, platform and installation ID. File names, folder paths and keys are removed before sending.",
           "Usage counts (desktop app): how many jobs ran and how much was downloaded. You can turn this off in Settings.",
+          "Reel notes (Android): when you use “Make one like this”, the number and length of shots found, the app options suggested, and any effect name you typed. Never the video, its pictures, song or file name. Turn off usage counts in Settings to stop this.",
           "Keyword rules (desktop app): words you add to improve background matching. You can turn sharing off in Settings.",
           "Technical data: our servers see your IP address when the app or website connects. We use it for security and to limit abuse."],
         ["Why we use it", "To sign you in, give your devices access to app tools and updates, show service messages, fix crashes, and protect the service from abuse."],
@@ -63,7 +64,7 @@ export const LEGAL = {
       howTitle: "How to delete",
       how: ["Log in on this website with your account email and password.", "Open this page, enter your password and press Delete my account.", "Confirm. The account is deleted immediately."],
       whatTitle: "What is deleted",
-      what: ["Deleted at once: email, password hash, signed-in devices and keys, usage counts, crash reports linked to your account and messages sent only to you.", "Not linked to your account: keyword rules you shared earlier and server backups or logs, which expire on their own.", "Videos and projects stay on your own device; remove them by uninstalling the app or deleting the files."],
+      what: ["Deleted at once: email, name, password hash, signed-in devices and keys, usage counts, crash reports linked to your account and messages sent only to you.", "Not linked to your account: keyword rules you shared earlier and server backups or logs, which expire on their own.", "Videos and projects stay on your own device; remove them by uninstalling the app or deleting the files."],
       loginFirst: "Log in to delete your account",
       button: "Delete my account",
       confirmTitle: "Delete your account?",
@@ -73,7 +74,7 @@ export const LEGAL = {
     },
   },
   hi: {
-    updated: "आख़िरी बदलाव: 17 दिसंबर 2026",
+    updated: "आख़िरी बदलाव: 30 दिसंबर 2026",
     contact: "हमसे संपर्क",
     agree: "खाता बनाकर आप इनसे सहमत होते हैं:",
     privacy: {
@@ -82,10 +83,11 @@ export const LEGAL = {
       sections: [
         ["जो आपके डिवाइस पर ही रहता है", "आपके वीडियो, फ़ोटो, आवाज़ की रिकॉर्डिंग, स्क्रिप्ट, captions और projects आपके ही फ़ोन या कंप्यूटर पर बनते हैं। हम उन्हें न upload करते हैं, न पाते हैं।"],
         ["हम क्या लेते हैं",
-          "खाता: आपका ईमेल और पासवर्ड (पासवर्ड सिर्फ़ salted hash के रूप में, कभी सादा नहीं)।",
-          "डिवाइस: हर लॉगिन डिवाइस का नाम (जैसे Android), जुड़ने की तारीख़ और एक random installation ID।",
+          "खाता: आपका ईमेल, नाम (अगर आप देना चाहें) और पासवर्ड (पासवर्ड सिर्फ़ salted hash के रूप में, कभी सादा नहीं)।",
+          "डिवाइस: हर लॉगिन डिवाइस का नाम (जैसे Android), जुड़ने की तारीख़, एक random installation ID और एक device code। यह code आपके डिवाइस की अपनी ID का एक-तरफ़ा रूप है: ऐप दोबारा लगाने पर भी वही रहता है और इससे असली ID वापस नहीं बनती। इससे हम हर डिवाइस को एक ही बार गिनते हैं और एक डिवाइस पर कई खाते पहचानते हैं।",
           "Crash और गलती की रिपोर्ट: अपने-आप जाती है। इसमें गलती, ऐप का version, platform और installation ID होते हैं। फ़ाइलों के नाम, folder के रास्ते और कुंजियाँ भेजने से पहले हटा दी जाती हैं।",
           "उपयोग की गिनती (desktop ऐप): कितने काम चले और कितना डाउनलोड हुआ। Settings से बंद कर सकते हैं।",
+          "Reel के नोट (Android): “Video देखकर वैसा बनाओ” चलाने पर कितने हिस्से मिले, उनकी लंबाई, सुझाए गए options और आपका लिखा effect का नाम। Video, उसकी तस्वीरें, गाना या file का नाम कभी नहीं। Settings में उपयोग की गिनती बंद करने पर यह भी नहीं जाता।",
           "Keyword नियम (desktop ऐप): background मिलान बेहतर करने के लिए आपके जोड़े शब्द। Settings से भेजना बंद कर सकते हैं।",
           "तकनीकी जानकारी: ऐप या website के जुड़ने पर हमारे server को आपका IP पता दिखता है। इसे सुरक्षा और दुरुपयोग रोकने के लिए इस्तेमाल करते हैं।"],
         ["क्यों लेते हैं", "लॉगिन कराने, आपके डिवाइस को ऐप के औज़ार और update देने, सेवा के संदेश दिखाने, crash ठीक करने और सेवा को दुरुपयोग से बचाने के लिए।"],

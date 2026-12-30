@@ -25,6 +25,10 @@ class SettingsStore(paths: AppPaths) {
     var adWaitSec: Int
         get() = f.read()["adWaitSec"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: AdConfig.DEFAULT_WAIT
         set(v) = f.edit { it["adWaitSec"] = JsonPrimitive(v.toString()) }
+    /** Maalik ne "reel log" chalu rakha hai? (cloud se) */
+    var lookLog: Boolean
+        get() = f.read()["lookLog"]?.jsonPrimitive?.contentOrNull == "true"
+        set(v) = f.edit { it["lookLog"] = JsonPrimitive(v.toString()) }
     var plan: String
         get() = f.read()["plan"]?.jsonPrimitive?.contentOrNull ?: "free"
         set(v) = f.edit { it["plan"] = JsonPrimitive(v) }

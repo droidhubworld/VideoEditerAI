@@ -45,12 +45,14 @@ internal class ProDesk : SheetDesk() {
     var shape by mutableStateOf("")
     /** Khule Cover popup ka haal, aur preview se badlav. */
     var cover by mutableStateOf<org.droidhubworld.timeline.model.Cover?>(null); var onCover by mutableStateOf<((org.droidhubworld.timeline.model.Cover) -> Unit)?>(null)
+    /** Arrange layers: chuna hua effect ya text; null = timeline par chuni overlay. */
+    var spot by mutableStateOf<org.droidhubworld.timeline.model.Layers.Spot?>(null)
     var gap by mutableStateOf(.01)
     var from = 0.0
     var onto: Timeline? = null
 
     fun show(kind: Int, history: History, at: Int = 0) {
-        custom = false; dropping = false; fit = null; line = -1; cover = null
+        custom = false; dropping = false; fit = null; line = -1; cover = null; spot = null
         history.present.captionStyle.takeIf { it.isNotEmpty() }?.let { style = it }
         begin(kind, history, at)
     }

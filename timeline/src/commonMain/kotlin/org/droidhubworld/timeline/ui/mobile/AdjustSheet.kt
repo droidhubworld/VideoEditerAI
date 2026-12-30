@@ -167,6 +167,7 @@ internal fun DrawScope.adjustIcon(id: String, c: Color = Color.White) {
         "brilliance" -> { ring(9f); path(12f, 6.5f, 13.6f, 10.4f, 17.5f, 12f, 13.6f, 13.6f, 12f, 17.5f, 10.4f, 13.6f, 6.5f, 12f, 10.4f, 10.4f, close = true) }
         "clarity" -> { path(12f, 3f, 20f, 12f, 12f, 21f, 4f, 12f, close = true); l(12f, 3f, 12f, 21f); l(12f, 9f, 17.3f, 9f); l(12f, 15f, 17.3f, 15f) }
         "hue" -> { ring(5.2f, x = 12f, y = 8.6f); ring(5.2f, x = 8.6f, y = 14.6f); ring(5.2f, x = 15.4f, y = 14.6f) }
+        "vibrance" -> { ring(9f); drawArc(c, 150f, 120f, true, p(6f, 6f), Size(12f * u, 12f * u)); ring(2f, true, 15.5f, 14.5f) }
         "fade" -> { ring(9f); listOf(7.5f, 10.5f, 13.5f, 16.5f).forEachIndexed { i, y -> for (k in 0..3 - i) ring(.9f, true, 7.5f + k * 3f, y) } }
         "grain" -> { ring(9f); listOf(8f to 9f, 12f to 7.5f, 16f to 9.5f, 9.5f to 13f, 14f to 12.5f, 8.5f to 16f, 12.5f to 16.5f, 16.3f to 15f).forEach { (x, y) -> ring(1f, true, x, y) } }
         "softness" -> { ring(9f); ring(5.5f); ring(2f, true) }

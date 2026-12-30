@@ -259,6 +259,8 @@ if (a2 < 1.5) {
 } else if (a2 < 4.5) {
   vis = box(fx, fy, 0.5 * asp, 0.5, 0.06);
   bk = 0.0;
+} else if (a2 > 5.5) {
+  vis = box(fx, fy, 0.5 * asp, 0.5, 0.03);
 } else {
   wht = (box(fx, fy, 0.5 * asp + 0.05, 0.55, 0.004) - box(fx, fy, 0.5 * asp + 0.035, 0.535, 0.004)) * (1.0 - vis);
 }

@@ -1,0 +1,268 @@
+[
+ {
+  "ours": "Brightness, Contrast, Saturation, White / Black point",
+  "where": "Adjust",
+  "theirs": "Whites, Blacks",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Warmth, Hue, Fade, Vibrance",
+  "where": "Adjust",
+  "theirs": "Temp, Tint",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Graphs",
+  "where": "Adjust → Graphs",
+  "theirs": "Curves",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Wheels",
+  "where": "Adjust → Wheels",
+  "theirs": "Color wheels",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Smart",
+  "where": "Adjust → Smart",
+  "theirs": "Auto adjust",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Filter / Adjust की कई पट्टियाँ एक के ऊपर एक",
+  "where": "Filters → नई पट्टी",
+  "theirs": "Filter layers",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Video quality (4K, साफ़ करना)",
+  "where": "नहीं",
+  "theirs": "Video quality, AI UHD",
+  "state": "no",
+  "note": ""
+ },
+ {
+  "ours": "611 effects, खोज, पसंदीदा",
+  "where": "Effects",
+  "theirs": "Video effects",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Body effects",
+  "where": "Effects → Body",
+  "theirs": "Body effects",
+  "state": "part",
+  "note": "सिर्फ़ 6"
+ },
+ {
+  "ours": "Effect किस पर लगे",
+  "where": "पट्टी → Applies to / Arrange layers; एक overlay पर: overlay → Effects",
+  "theirs": "Object",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Effect को overlay के नीचे रखना",
+  "where": "पट्टी → Arrange layers",
+  "theirs": "Arrange layers में Effect",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Effect के अपने slider (Glow, Speed, Rotate, Size)",
+  "where": "सिर्फ़ Strength",
+  "theirs": "Effect → Adjust",
+  "state": "part",
+  "note": ""
+ },
+ {
+  "ours": "तस्वीरों की तिरछी दीवार",
+  "where": "Effects → 3D wall",
+  "theirs": "Player 3",
+  "state": "part",
+  "note": "किनारों की चमक और अपने slider नहीं"
+ },
+ {
+  "ours": "पानी में परछाईं",
+  "where": "Effects → Water reflection",
+  "theirs": "Wave Reflection",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "चमकते कण",
+  "where": "Golden Glitter, Fairy Sparkles, Fine Grain",
+  "theirs": "Sparkle Grain",
+  "state": "part",
+  "note": ""
+ },
+ {
+  "ours": "214 animations, In / Out / Combo, समय",
+  "where": "Animation",
+  "theirs": "Animations",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "तस्वीर पट्टियों में खुलना",
+  "where": "Step by step, Typing, Wave in, Zip strips, Rise strips",
+  "theirs": "text |||||| + Blend वाली चाल",
+  "state": "yes",
+  "note": "एक ही tap में"
+ },
+ {
+  "ours": "पट्टियाँ गोल ड्रम पर घूमकर जुड़ना",
+  "where": "नहीं",
+  "theirs": "Annular Rolling, Flip and jump",
+  "state": "no",
+  "note": ""
+ },
+ {
+  "ours": "Text की 57 animations",
+  "where": "Text → Animation",
+  "theirs": "Fade In, Typewriter, Slide Up",
+  "state": "part",
+  "note": "videos में कहीं ज़्यादा"
+ },
+ {
+  "ours": "Letter gap, Line gap, Case, Curve",
+  "where": "Text → Style",
+  "theirs": "Spacing",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "AI writer",
+  "where": "नहीं",
+  "theirs": "AI writer",
+  "state": "no",
+  "note": ""
+ },
+ {
+  "ours": "Blend: Overlay, Screen, Multiply, Lighten, Darken",
+  "where": "Blend mode",
+  "theirs": "Splice, Filter (= Screen), Slide (= Multiply)",
+  "state": "part",
+  "note": "Hard light नहीं"
+ },
+ {
+  "ours": "Arrange layers",
+  "where": "overlay या effect की toolbar",
+  "theirs": "Layers",
+  "state": "yes",
+  "note": "text सिर्फ़ सबसे आगे या सबसे पीछे"
+ },
+ {
+  "ours": "Mask: 12 आकार और Pen",
+  "where": "Mask",
+  "theirs": "Polygon node",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Background हटाना",
+  "where": "Remove BG",
+  "theirs": "Auto removal",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Brush से चुनना",
+  "where": "Remove BG → brush",
+  "theirs": "Customized cutout, Quick brush",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "कटे हुए इंसान का किनारा",
+  "where": "Remove BG → Stroke",
+  "theirs": "Stroke, Luminescence",
+  "state": "part",
+  "note": "4 रूप हैं, चमक वाला (Luminescence) नहीं"
+ },
+ {
+  "ours": "Main से overlay और वापस",
+  "where": "To overlay / To main",
+  "theirs": "Overlay, Maintrack",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Building या इंसान मिटाकर background भरना",
+  "where": "नहीं",
+  "theirs": "AI remove",
+  "state": "no",
+  "note": ""
+ },
+ {
+  "ours": "चाल: 23 तैयार और अपनी curve",
+  "where": "Keyframe → Graphs",
+  "theirs": "Smooth the curves",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Split, Trim, Copy, Duplicate, Replace, Reverse, Freeze",
+  "where": "toolbar",
+  "theirs": "Freeze",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Frame को photo बनाकर gallery में save करना",
+  "where": "⋮ → Save frame as photo",
+  "theirs": "Current frame as still, Take a screenshot",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "अपना template: बनाना, नई photo/video डालकर खोलना",
+  "where": "⋮ → Make template; Home → My templates",
+  "theirs": "Template",
+  "state": "yes",
+  "note": "अभी उसी phone पर"
+ },
+ {
+  "ours": "Project media",
+  "where": "⋮ → Project media",
+  "theirs": "Media",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Volume, Fade, आवाज़ साफ़ करना, Voice effects, Beats",
+  "where": "Sound",
+  "theirs": "Extract, Beats",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Text to audio",
+  "where": "नहीं",
+  "theirs": "Text to audio",
+  "state": "no",
+  "note": "phone की अपनी आवाज़ से बन सकता है"
+ },
+ {
+  "ours": "Cover",
+  "where": "Timeline → Cover",
+  "theirs": "Cover",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "Export: 480p से 8K, 24-60 fps, MP4 / MOV / GIF",
+  "where": "Export",
+  "theirs": "720P, AI UHD",
+  "state": "yes",
+  "note": ""
+ }
+]

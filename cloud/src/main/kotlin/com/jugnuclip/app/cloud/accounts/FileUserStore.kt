@@ -14,7 +14,7 @@ class FileUserStore(private val file: File) : UserStore {
             val o = it.jsonObject
             UserStore.User(o["id"]!!.jsonPrimitive.content, o["email"]!!.jsonPrimitive.content, o["salt"]!!.jsonPrimitive.content,
                 o["hash"]!!.jsonPrimitive.content, o["iterations"]!!.jsonPrimitive.int, o["createdAt"]!!.jsonPrimitive.long,
-                o["plan"]?.jsonPrimitive?.contentOrNull ?: "free")
+                o["plan"]?.jsonPrimitive?.contentOrNull ?: "free", o["name"]?.jsonPrimitive?.contentOrNull.orEmpty())
         }
     }.getOrDefault(emptyList())
 
@@ -23,19 +23,19 @@ class FileUserStore(private val file: File) : UserStore {
         file.writeText(JsonArray(users.map {
             buildJsonObject {
                 put("id", it.id); put("email", it.email); put("salt", it.salt); put("hash", it.hash)
-                put("iterations", it.iterations); put("createdAt", it.createdAt); put("plan", it.plan)
+                put("iterations", it.iterations); put("createdAt", it.createdAt); put("plan", it.plan); put("name", it.name)
             }
         }).toString())
     }
 
-    override fun signup(email: String, password: String, now: Long): UserStore.Signup {
+    override fun signup(email: String, password: String, now: Long, name: String): UserStore.Signup {
         val e = normalize(email)
         SignupRules.check(e, password)?.let { return UserStore.Signup.Invalid(it) }
         val salt = Passwords.newSalt()
         val hash = Passwords.hash(password, salt)
         synchronized(lock) {
             if (users.any { it.email == e }) return UserStore.Signup.EmailTaken
-            val u = UserStore.User(UUID.randomUUID().toString().take(12), e, salt, hash, Passwords.ITERATIONS, now)
+            val u = UserStore.User(UUID.randomUUID().toString().take(12), e, salt, hash, Passwords.ITERATIONS, now, name = SignupRules.name(name))
             users = users + u; save(); return UserStore.Signup.Ok(u)
         }
     }

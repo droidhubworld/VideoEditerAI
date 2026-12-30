@@ -24,6 +24,7 @@ import com.jugnuclip.app.ui.components.*
 import com.jugnuclip.app.i18n.Lang
 import com.jugnuclip.app.i18n.LocalLanguage
 import com.jugnuclip.app.i18n.LocalStrings
+import com.jugnuclip.app.i18n.tr
 
 /**
  * Login ki poori screen: login ke bina bhi editing chalti hai, isliye ye sirf tab khulti hai jab koi kaam khata maange. `onClose` = baad me.
@@ -42,10 +43,17 @@ fun LoginScreen(engine: Engine, onClose: () -> Unit, onLoggedIn: () -> Unit) {
     var fixed by remember { mutableStateOf(true) } // cloud ka pata ऐप me bandha ho to field dikhta hi nahi
     var msg by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var fault by remember { mutableStateOf(LoginFault()) }   // phone: galti apne khane ke neeche
     LaunchedEffect(Unit) { runCatching { engine.settings() }.onSuccess { url = it.cloudUrl; fixed = it.cloudUrlFixed } }
 
     val canSubmit = !busy && email.isNotBlank() && password.isNotEmpty()
     fun submit() {
+        if (busy) return
+        if (isPhone) {
+            fault = LoginFault(when { email.isBlank() -> tr("Enter your email", "अपना ईमेल लिखें", "Apna email likhein"); !emailLooksRight(email.trim()) -> tr("This email does not look right. Example: name@gmail.com", "यह ईमेल सही नहीं लगता। जैसे: name@gmail.com", "Ye email sahi nahi lagta. Jaise: name@gmail.com"); else -> null },
+                if (password.isEmpty()) tr("Enter your password", "अपना पासवर्ड लिखें", "Apna password likhein") else null, if (url.isBlank()) s.loginNeedServer else null)
+            if (fault != LoginFault()) return
+        }
         if (!canSubmit) return
         if (url.isBlank()) { msg = s.loginNeedServer; return }
         busy = true; msg = null
@@ -60,11 +68,15 @@ fun LoginScreen(engine: Engine, onClose: () -> Unit, onLoggedIn: () -> Unit) {
                 "tooMany" -> msg = s.loginTooMany
                 else -> msg = r
             }
+            if (r != null) fault = if (r == "badLogin") LoginFault(password = s.loginBad) else LoginFault(other = msg)
         }
     }
     fun open(path: String) { if (url.isNotBlank()) runCatching { uri.openUri(url.trim().trimEnd('/') + path) } }
 
     com.jugnuclip.app.SystemBackHandler(enabled = true, onBack = onClose)
+    if (isPhone) return PhoneLogin(email, { email = it; fault = LoginFault() }, password, { password = it; fault = LoginFault() },
+        if (fixed) null else ({ OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), singleLine = true, shape = FieldShape, colors = fieldColors(), label = { Text(s.loginServer) }, placeholder = { Text("https://…") }) }),
+        fault, busy, url.isNotBlank(), ::submit, { open("/forgot") }, { open("/signup") }, onClose)
     AppBackground {
         DialogX(onClose, Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp))
         Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

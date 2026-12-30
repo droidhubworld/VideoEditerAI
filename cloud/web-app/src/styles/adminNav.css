@@ -1,0 +1,7 @@
+/* Maalik ka upar wala menu (`AdminNav.jsx`) */
+.an { background: #17171c; border-bottom: 1px solid var(--line); }
+.an .container { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; scrollbar-width: none; position: relative; }
+.an .container::-webkit-scrollbar { display: none; }
+.an a { flex: none; padding: 9px 16px; border-radius: 99px; font-size: 14.5px; font-weight: 600; color: var(--c); text-decoration: none; transition: background 160ms var(--ease), color 160ms var(--ease); }
+.an a:hover { background: color-mix(in srgb, var(--c) 18%, transparent); } .an a.on { background: var(--c); color: #17141c; }
+.an .sun { --c: #ffd60a; } .an .leaf { --c: #5fd6a4; } .an .sky { --c: #7cc4ff; } .an .plum { --c: #c5a8ff; } .an .rose { --c: #ff9a8f; } .an .sand { --c: #f1c27b; }

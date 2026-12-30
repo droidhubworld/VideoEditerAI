@@ -293,7 +293,10 @@ internal fun EditorCore(args: EditorArgs) {
     // Opacity: clip ho ya overlay. `dim` = sheet khulte waqt ki halat; har badlav usi par, isliye Undo ek hi kadam
     val onOverlayPick = overlay >= 0
     // phone: har picker pehle hamara chooser (project ki media ke saath). Band hote waqt saaf: khula reh jaye to agle project ke upar aa jata hai
-    DisposableEffect(wide) { MediaAsk.on = !wide; onDispose { MediaAsk.on = false; MediaAsk.open?.answer?.complete(emptyList()); MediaAsk.open = null } }
+    // project khula / badla: uski rakhi media (apna badlav `merged` se aata hai, tab dono barabar)
+    LaunchedEffect(current.present.shelf) { MediaAsk.mine = MediaAsk.shelved(current.present) }
+    SideEffect { MediaAsk.save = { onHistory(current.copy(present = MediaAsk.merged(current.present))) } }
+    DisposableEffect(wide) { MediaAsk.on = !wide; onDispose { MediaAsk.on = false; MediaAsk.save = null; MediaAsk.open?.answer?.complete(emptyList()); MediaAsk.open = null } }
     LaunchedEffect(selected, overlay) { if (tools.dim != null) { if (selected < 0 && overlay < 0) tools.dim = null else { tools.dim = current; tools.dimAll = false } } }
     PanelBackHandler(tools.dim != null) { if (!wide) tools.dim?.let(onHistory); tools.dim = null }
     fun setOpacity(value: Double, all: Boolean) {
@@ -822,6 +825,15 @@ internal fun EditorCore(args: EditorArgs) {
             host.message(s.prop(Prop.FZ_DONE).replace("%s", length.toString().removeSuffix(".0")))
         }
     }
+    /** Playhead wala asli frame (bina effect, text ke) phone ki gallery me photo bankar. */
+    fun saveFrameNow() {
+        val (source, second) = Freeze.photo(timeline, if (overlayPicked) overlay else -1, time) ?: return host.message(s.emptyHint)
+        if (playing) onPlay()
+        scope.launch {
+            val saved = host.resolve(timeline, source)?.let { host.saveFrame(it, second) } == true
+            host.message(s.prop(if (saved) Prop.FRAME_SAVED else Prop.FRAME_FAILED))
+        }
+    }
     fun pasteNow() {
         val now = current.present
         val taken = EditClipboard.take { host.resolve(now, it) }
@@ -1032,6 +1044,7 @@ internal fun EditorCore(args: EditorArgs) {
         val ask = StartPanel.take()
         if (ask?.startsWith(StartPanel.LOOK) == true) makeLook(ask.removePrefix(StartPanel.LOOK)) else when (ask) {
             StartPanel.CAPTIONS -> if (wide) DeskLayout.open(Dock.TEXT, 1) else openPro(PRO_CAPTIONS)
+            StartPanel.PEOPLE -> jobs.people()
             StartPanel.PRESETS -> if (wide) DeskLayout.open(Dock.PRESETS, 1)
             StartPanel.COLLAGE -> if (!wide) openCollage(timeline.clips, timeline.copy(clips = emptyList()))
         }
@@ -1065,7 +1078,9 @@ internal fun EditorCore(args: EditorArgs) {
                 val clear = !voice && !full && panel == null && toolNow() == 0 && !tools.exportOpen && !dismiss.outsideCloses
                 if (!wide) TopSlide(clear, Modifier.align(Alignment.TopEnd).zIndex(1f)) {   // chuni clip ki ungli wali parat ke upar, warna button dabte hi nahi
                     fun after(run: (() -> Unit)?): (() -> Unit)? = run?.let { { finishTool(); it() } }
-                    MobileTopBar(after(onSave), current.dirty, canExport, { finishTool(); if (playing) onPlay(); tools.ratioOnly = false; tools.exportOpen = true }, after(onNew), autoSave, onAutoSave, onBack = after(onBack),
+                    MobileTopBar(after(onSave), current.dirty, canExport, { finishTool(); if (playing) onPlay(); tools.ratioOnly = false; tools.exportOpen = true }, after(onNew), autoSave, onAutoSave, onBack = after(onBack), onMedia = after { scope.launch { host.manageMedia(current.present).takeIf { it.isNotEmpty() }?.let { add(it) } } },
+                        onTemplate = if (host.canTemplate && timeline.clips.isNotEmpty()) after { if (playing) onPlay(); TemplateAsk.open = current.present } else null,
+                        onFrame = if (host.canSaveFrame && timeline.clips.isNotEmpty()) after(::saveFrameNow) else null,
                         onRec = { if (org.droidhubworld.timeline.debug.EditorLog.recording) org.droidhubworld.timeline.debug.EditorLog.stop(timeline) else org.droidhubworld.timeline.debug.EditorLog.start(timeline) })
                 }
                 // popup ke bahar (preview par) dabane se sabse upar wala popup band
@@ -1254,6 +1269,7 @@ internal fun EditorCore(args: EditorArgs) {
         caption = { i -> timeline.captions.getOrNull(i)?.let { if (pro.open != PRO_CAPTIONS) finishTool(); onSeek(it.start + .01); openPro(PRO_CAPTIONS, CP_EDIT_TAB); pro.line = i } },
         voice = { i -> voicePick = if (voicePick == i) -1 else i; if (voicePick >= 0) { onPicked(-1); onOverlay(-1) } },
         moveVoice = { i, start -> freeWork(); edit(Voices.move(current.present, i, start)) }, trimVoice = { i, v -> freeWork(); setVoice(i, v) },
+        graph = { at -> if (pro.open == 0) { finishTool(); openPro(PRO_KEYS, KEY_GRAPHS) } else if (pro.open == PRO_KEYS) pro.tab = KEY_GRAPHS; onSeek(at) },
         cover = { finishTool(); openPro(PRO_COVER) },
         fx = { i, tap -> fxs.pick = i; if (i >= 0 && tap) fxs.mode = true; if (i >= 0) { voicePick = -1; onPicked(-1); onOverlay(-1) } },
     )
@@ -1362,7 +1378,8 @@ internal fun EditorCore(args: EditorArgs) {
                         org.droidhubworld.timeline.debug.EditorLog.event("EXPORT", "tapped, settings=${timeline.export}, ${timeline.clips.size} clip(s), ${timeline.overlays.size} overlay(s)")
                         onExport() }, Modifier.fillMaxSize(), tools.ratioOnly) }
                 else if (words.picked != null || words.mode && !wide) 24 to { TextToolbar(bar, words, { words.leave(); openPro(PRO_CAPTIONS) }, onKeys = { openPro(PRO_KEYS) }, onMask = ::openMask, onTrack = { words.picked?.let { if (playing) onPlay(); jobs.trackWord(it.word, time) } }) { words.leave() } }
-                else if (fxPicked || fxs.mode && !wide) 23 to { FxToolbar(bar, toolRun(), fxPicked, timeline.fx.getOrNull(fxs.pick)?.isLook == true, { tune -> if (playing) onPlay(); fxs.openLook(current, time, tune) }, timeline.fx.getOrNull(fxs.pick)?.all == true, { if (playing) onPlay(); fxs.deep = true; fxs.open(current, time) }, { fxs.aim = current }) { if (fxs.mode) fxs.leave() else fxs.pick = -1 } }
+                else if (fxPicked || fxs.mode && !wide) 23 to { FxToolbar(bar, toolRun(), fxPicked, timeline.fx.getOrNull(fxs.pick)?.isLook == true, { tune -> if (playing) onPlay(); fxs.openLook(current, time, tune) }, timeline.fx.getOrNull(fxs.pick), { if (playing) onPlay(); fxs.deep = true; fxs.open(current, time) }, { fxs.aim = current },
+                    if (timeline.overlays.isEmpty() && timeline.words.isEmpty()) null else ({ val k = fxs.pick; openPro(PRO_LAYERS); pro.spot = Layers.Spot(Layers.Kind.FX, k) })) { if (fxs.mode) fxs.leave() else fxs.pick = -1 } }
                 else if (voicePick in timeline.voices.indices) 18 to { VoiceToolbar(bar, toolRun(), timeline.voices.getOrNull(voicePick)?.let { timeline.shelf[it.file] } == null) { voicePick = -1 } }
                 else if (picture != null) 19 to { OverlayToolbar(bar, toolRun(), Stickers.isSticker(picture.source), picture.isVideo, Drawing.isDrawing(picture.source)) { onOverlay(-1) } }
                 else if (selected < 0) 20 to { MainToolbar(toolRun(), timeline.clips.isNotEmpty()) }
@@ -1437,11 +1454,11 @@ internal fun EditorCore(args: EditorArgs) {
             }
             6 -> if (over != null || clip != null) {
                 val values = over?.adjust ?: clip!!.adjust
-                val ids = if (over != null) Adjust.PHONE - Adjust.DETAIL else Adjust.PHONE   // Motion blur ka apna popup hai
+                val ids = if (over != null) Adjust.OVER else Adjust.PHONE   // Motion blur ka apna popup hai
                 PhoneAdjustSheet(values, ids, tools.dimAll, onAll = { tools.dimAll = it; setAdjust(values, it, over?.grade ?: clip!!.grade) }, onSmartReset = { setAdjust(values - ids.toSet(), tools.dimAll, Grade.parse(over?.grade ?: clip!!.grade).let { g -> g.copy(curves = g.curves.take(1) + List(3) { emptyList() }) }.write()) }, grade = Grade.parse(over?.grade ?: clip!!.grade), onGrade = { setGrade(it.write(), tools.dimAll) }, onSmart = ::smart,
                     onValue = { id, v -> setAdjust(if (v == 0.0) values - id else values + (id to v), tools.dimAll) },
                     onReset = { setAdjust(values - ids.toSet(), tools.dimAll) },
-                    onCancel = { lookOut(false) }, onDone = { lookOut(true) }, hsl = over == null, onHslReset = { setAdjust(values.filterKeys { !Hsl.owns(it) }, tools.dimAll) }, onBlurReset = { setAdjust(values - MotionBlur.KEYS.toSet(), tools.dimAll) })
+                    onCancel = { lookOut(false) }, onDone = { lookOut(true) }, hsl = true, onHslReset = { setAdjust(values.filterKeys { !Hsl.owns(it) }, tools.dimAll) }, onBlurReset = { setAdjust(values - MotionBlur.KEYS.toSet(), tools.dimAll) })
             }
             7 -> if (over != null || clip != null) {
                 val value = (over?.opacity ?: clip!!.opacity) * Keys.value(Keys.parse(aimKeys), local).alpha
@@ -1575,6 +1592,7 @@ internal fun EditorCore(args: EditorArgs) {
             StickerSheet(host, ::placeSticker, { tools.stickers = null }, { val which = tools.stickers ?: -1; tools.stickers = null; choosePicture(which) }, Modifier.fillMaxWidth().fillMaxHeight(0.92f).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)))
         }
         MediaChooser(host)
+        TemplateMaker(host)
         }
     }
     }

@@ -12,7 +12,7 @@
 | 1.2 | Quad Ease, Cubic Ease, **Circular** | बीच में तेज़ | 11@32, 28@63 | ✅ जोड़ा (26 दिसंबर) |
 | 1.3 | **Rebound In / Out** | पहले उल्टी ओर जाकर, या आगे निकलकर लौटना | 5@40, 11@32, 23@71 | ✅ जोड़ा (26 दिसंबर) |
 | 1.4 | **Flow 1, 2, 3, 4** | लहर जैसी: तेज़, धीमी, फिर तेज़ | 5@40, 11@32, 19@60, 23@71 | ✅ जोड़ा (26 दिसंबर) |
-| 1.5 | Timeline पर दो ◆ के बीच graph का निशान; दबाओ तो Graphs | छोटा चित्र और नाम | 5@40, 6@32 | ☐ |
+| 1.5 | Timeline पर दो ◆ के बीच graph का निशान; दबाओ तो Graphs | छोटा चित्र और नाम | 5@40, 6@32 | ✅ (B103) |
 
 ## 2. Mask
 
@@ -184,7 +184,7 @@ User ने पूछा कि video में क्या है जो app �
 | N2 | Mask animations | Jammed Shutter, Quaking Flash, Dimension, Sliding Shaft | 21@42 | ✅ 28 दिसंबर: सब बने |
 | N3 | धुएँ वाली animations | Curse Lifted, Smoke Develop, Smoke Diffuse | 23@90 | ✅ 28 दिसंबर: सब बने |
 | N4 | बाक़ी animations | Heart Petals, Bouncy Unfold, Sakura Memory | 11@35–37, 19@65 | ✅ 28 दिसंबर: सब बने |
-| N5 | Effects | Chalky Sketch, Seamless Page-flip, Background Fit | 29@27–32 | 🟡 28 दिसंबर: Chalky sketch, Page flip बने; Background Fit बाक़ी |
+| N5 | Effects | Chalky Sketch, Seamless Page-flip, Background Fit | 29@27–32 | ✅ Chalky sketch, Page flip (28 दिसंबर), Background Fit (30 दिसंबर, नाम के हिसाब से) |
 | N6 | Body effects | Electric Eyes, Streamer Stroke, Big Head | 14@51 | ☐ |
 | N7 | Player effects | Parts Assembled, Players Enter (5.12 के साथ) | 14@51 | ☐ |
 | N8 | Filters | Blue Sky, Golden Night, Moody Fall, Night Light, Light Boost, Burnt Coffee, Neon Fire, Glam Highlight, Renoir | 25@13–15 | ✅ 28 दिसंबर: सब बने |

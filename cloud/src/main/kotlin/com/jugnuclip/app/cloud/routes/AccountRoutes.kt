@@ -66,7 +66,7 @@ fun Route.accountRoutes(
     fun devicesOf(userId: String) = keys.listForUser(userId).filter { !it.revoked }
 
     fun userJson(u: UserStore.User, csrf: String) = buildJsonObject {
-        put("email", u.email); put("plan", u.plan); put("csrf", csrf); put("blocked", blocked(u.id)); put("devices", devicesOf(u.id).size)
+        put("email", u.email); put("name", u.name); put("plan", u.plan); put("csrf", csrf); put("blocked", blocked(u.id)); put("devices", devicesOf(u.id).size)
     }
 
     /** Naya password lagao: sabhi device-chaabiyan aur login hatao (chori hui chaabi bhi bekaar). */
@@ -81,7 +81,7 @@ fun Route.accountRoutes(
         if (!call.sameOrigin()) return@post call.error(HttpStatusCode.Forbidden, "badRequest")
         if (!signupLimit.allow(call.ip())) return@post call.error(HttpStatusCode.TooManyRequests, "tooMany")
         val b = call.body() ?: return@post call.error(HttpStatusCode.BadRequest, "badRequest")
-        when (val r = users.signup(b.str("email"), b.str("password"))) {
+        when (val r = users.signup(b.str("email"), b.str("password"), name = b.str("name"))) {
             is UserStore.Signup.Ok -> { val s = call.startSession(r.user.id); call.json(userJson(r.user, s.csrf), HttpStatusCode.Created) }
             UserStore.Signup.EmailTaken -> call.error(HttpStatusCode.Conflict, "taken")
             is UserStore.Signup.Invalid -> call.error(HttpStatusCode.BadRequest, if (r.why == "email") "badEmail" else "badPassword")

@@ -200,14 +200,15 @@ internal fun TextToolbar(scroll: ScrollState, desk: TextDesk, onCaptions: () -> 
 
 /** Effects mode ki patti: naya jodo; chuna ho to badlo, kitna gehra, aur kis par lage. */
 @Composable
-internal fun FxToolbar(scroll: ScrollState, run: ToolRun, picked: Boolean, /** Chuni patti filter / Adjust ki hai. */ look: Boolean, onLook: (Boolean) -> Unit, all: Boolean, onAdjust: () -> Unit, onObject: () -> Unit, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
+internal fun FxToolbar(scroll: ScrollState, run: ToolRun, picked: Boolean, /** Chuni patti filter / Adjust ki hai. */ look: Boolean, onLook: (Boolean) -> Unit, fx: org.droidhubworld.timeline.model.Fx?, onAdjust: () -> Unit, onObject: () -> Unit, /** null = koi overlay ya text nahi, kram ka matlab nahi. */ onArrange: (() -> Unit)?, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
     val s = LocalEditorLabels.current
     MobileTool(Icon.Plus, s.addLabel(), onClick = run.addFx)
     // kuchh na chuna ho: rang ki nayi patti
     if (!picked) { MobileTool(Icon.Filters, s.filterLabel) { onLook(false) }; MobileTool(Icon.Tune, s.adjust) { onLook(true) }; return@PickedToolbar }
-    if (look) { MobileTool(Icon.Filters, s.filterLabel) { onLook(false) }; MobileTool(Icon.Tune, s.adjust) { onLook(true) }; MobileTool(Icon.Pip, s.prop(Prop.FX_OBJECT) + ": " + s.prop(if (all) Prop.FX_ALL else Prop.FX_MAIN), onClick = onObject); return@PickedToolbar }
+    if (look) { MobileTool(Icon.Filters, s.filterLabel) { onLook(false) }; MobileTool(Icon.Tune, s.adjust) { onLook(true) }; MobileTool(Icon.Pip, s.prop(Prop.FX_OBJECT) + ": " + s.fxAim(fx), onClick = onObject); if (onArrange != null) MobileTool(Icon.Sort, s.prop(Prop.ARRANGE), onClick = onArrange); return@PickedToolbar }
     MobileTool(Icon.Replace, s.replace, picked, onClick = run.effects)
-    MobileTool(Icon.Pip, s.prop(Prop.FX_OBJECT) + if (picked) ": " + s.prop(if (all) Prop.FX_ALL else Prop.FX_MAIN) else "", picked, onClick = onObject)
+    MobileTool(Icon.Pip, s.prop(Prop.FX_OBJECT) + if (picked) ": " + s.fxAim(fx) else "", picked, onClick = onObject)
+    if (onArrange != null) MobileTool(Icon.Sort, s.prop(Prop.ARRANGE), picked, onClick = onArrange)
     MobileTool(Icon.Tune, s.adjust, picked, onClick = onAdjust)
 }
 private fun EditorLabels.addLabel() = prop(Prop.FX_ADD)

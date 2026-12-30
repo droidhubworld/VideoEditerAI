@@ -6,7 +6,7 @@
 
 **`हाल` के मान:** `जाँच बाक़ी` (app में है, phone पर देखना है) · `install बाक़ी` (बन गया, phone के app में नहीं) · `ठीक` (user ने phone पर देख लिया) · `गड़बड़` (नीचे वजह)।
 
-**Phone पर अभी:** 30 दिसंबर 2026, 00:03 पर install किया JugnuClip (Cover, full screen में play, Arrange layers में सारी layers, पट्टी पर layer का नंबर, किनारा clip के जोड़ पर, 0.1 second तक की पट्टी, घुमी clip की सीधी झलक, Adjust का चुना icon बीच में; इस build की पूरी जाँच बाक़ी, सिर्फ़ इस session के test और emulator चले, Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
+**Phone पर अभी:** 30 दिसंबर 2026, 17:26 पर install किया JugnuClip (Video देखकर वैसा बनाओ, B118; Reel log भेजना, B119; पहले से: login की अलग screen, B115; login के तुरंत बाद device की पहचान, B111; पहले से: अपना template, Layers में video overlay की जगह ठीक, Arrange layers में effects और text, Save frame as photo; पूरी जाँच पास; पहले से: Project media, Vibrance, overlay पर HSL, Preset सहेजने का बटन ऊपर, दो ◆ के बीच graph का निशान, Background Fit; पूरी जाँच पास, Cover, full screen में play, Arrange layers में सारी layers, पट्टी पर layer का नंबर, किनारा clip के जोड़ पर, 0.1 second तक की पट्टी, घुमी clip की सीधी झलक, Adjust का चुना icon बीच में, Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
 
 ---
 
@@ -1811,6 +1811,62 @@
 - **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 00:03 को install)
 - **Test:** `PhoneCoverTest`, `ReelAdapterTest.coverStays`; `lk.py … cover`
 
+## B101 · Vibrance, और overlay पर HSL
+- **समूह:** रंग, 30 दिसंबर
+- **कहाँ:** Clip या overlay → Adjust → Vibrance (Fade के बाद); overlay में HSL tab
+- **क़दम:**
+  1. फीके रंग वाली clip पर Vibrance बढ़ाएँ: फीके रंग ज़्यादा उठें, पहले से गहरे रंग और त्वचा कम बदलें।
+  2. Saturation से मिलाकर देखें: वह सब रंग बराबर बढ़ाता है।
+  3. Vibrance घटाएँ: फीके रंग लगभग स्लेटी हों।
+  4. Overlay चुनकर यही करें, और HSL में एक रंग बदलें।
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 11:31 को install)
+- **Test:** `PhoneFourTest.vibranceMaths`, `overlayColours`; `lk.py … four` (phone और desktop का फ़र्क़ 2.2 तक)
+
+## B102 · Preset सहेजने का बटन ऊपर
+- **समूह:** रंग, 30 दिसंबर
+- **कहाँ:** Filters → Presets
+- **क़दम:**
+  1. Clip पर कुछ Adjust करें, Presets खोलें: ऊपर "Save current as preset" बिना खिसकाए दिखे।
+  2. नाम देकर सहेजें, दूसरी clip पर लगाएँ।
+  3. Overlay पर Graphs लगाकर preset सहेजें और दूसरे overlay पर लगाएँ: Graphs भी साथ आए।
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 11:31 को install)
+- **Test:** `PhoneFourTest.saveOnTop`, `overlayPresetKeepsGraphs`
+
+## B103 · दो ◆ के बीच graph का निशान
+- **समूह:** Keyframe, 30 दिसंबर
+- **कहाँ:** Timeline पर चुनी हुई clip, overlay या text की पट्टी
+- **क़दम:**
+  1. दो keyframe लगाएँ और Graphs में Bounce चुनें।
+  2. Done के बाद पट्टी पर दोनों ◆ के बीच छोटा graph और "Bounce" नाम दिखे।
+  3. उसे दबाएँ: Keyframe popup सीधे Graphs पर खुले।
+- **दिखना चाहिए:** Linear पर निशान नहीं; जगह कम हो तो सिर्फ़ चित्र।
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 11:31 को install)
+- **Test:** `PhoneFourTest.graphMark`
+
+## B104 · Background Fit effect
+- **समूह:** Effects → Frame, 30 दिसंबर
+- **क़दम:** Effects में "Background Fit" खोजकर clip पर लगाएँ।
+- **दिखना चाहिए:** तस्वीर छोटी होकर बीच में, गोल कोने, पीछे उसी की धुँधली तस्वीर। (Demo video में इसका असली रूप नहीं दिखा था, यह नाम के हिसाब से बना है।)
+- **Export:** preview जैसा
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 11:31 को install)
+- **Test:** `PhoneFourTest.fit`, `FxShaderTest`
+
+## B105 · Project media
+- **समूह:** Media, 30 दिसंबर
+- **कहाँ:** Editor में ऊपर ⋮ → Project media
+- **क़दम:**
+  1. "Add photos and videos" दबाएँ। Phone के picker में एक को देर तक दबाकर 5-7 चुनें, फिर Select।
+  2. सब सूची में आएँ, timeline न बदले।
+  3. Done करें, Add (＋) या Overlay दबाएँ: वही media "Used in this project" में मिले।
+  4. किसी clip पर Replace दबाएँ: नीचे की पंक्ति में वही media हो; "Browse gallery" में भी।
+  5. Project media में किसी को चुनकर "Add to timeline" दबाएँ।
+  6. ✕ से एक हटाएँ (timeline पर लगी हुई पर ✕ नहीं)।
+  7. Undo करें, project बंद करके खोलें: सूची वही रहे।
+- **दिखना चाहिए:** किसी भी picker से phone से लाई चीज़ अपने आप इसी सूची में रहे।
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 11:31 को install)
+- **Test:** `PhoneMediaTest`
+
 ---
 
 ## C1 · ReelBox (अलग app)
@@ -1845,3 +1901,216 @@
 - **Export:** नहीं
 - **हाल:** जाँच बाक़ी (27 दिसंबर 2026, 00:09 को install); असली login से कभी नहीं चला
 - **Test:** `PostFinderTest.errorPageMeansLogin`, `signedInPage`, `loginGoesOnlyToInstagram`
+
+## B106 · Frame को photo बनाकर save करना
+
+- **समूह:** Export
+- **कहाँ:** Editor → ⋮ → Save frame as photo
+- **पहले:** video के एक पल को gallery में रखने का रास्ता नहीं था, screenshot लेना पड़ता था।
+- **क़दम:**
+  1. Project खोलें और playhead को चाहे हुए पल पर रखें।
+  2. ऊपर ⋮ दबाएँ, फिर **Save frame as photo**।
+  3. Gallery में Pictures → JugnuClip खोलें।
+  4. किसी overlay को चुनें, playhead उसी पर रखें और दोबारा यही करें।
+- **दिखना चाहिए:** "Photo saved to your gallery" लिखा आए। Photo असली video के नाप की और उसी पल की हो। उसमें effect, text और watermark नहीं होंगे। चौथे क़दम में overlay की photo आए। Timeline में कुछ न बदले।
+- **Export:** फ़र्क़ नहीं पड़ता।
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 12:30 को install)
+- **Test:** `PhoneFrameTest`; emulator पर 1080×1920 video से (30 दिसंबर 2026)
+
+## B107 · Arrange layers में effects और text
+
+- **समूह:** Overlay और Effects
+- **कहाँ:** Effect की पट्टी चुनें → Arrange layers। Overlay चुनकर भी वही popup खुलता है।
+- **पहले:** सूची में सिर्फ़ overlay आते थे। Effect या तो सिर्फ़ main video पर लगता था या सब पर।
+- **क़दम:**
+  1. Main video पर दो overlay रखें: पीछे एक photo, आगे background हटाया हुआ इंसान।
+  2. Effects से **3D wall** जोड़ें और उसकी पट्टी चुनें।
+  3. **Arrange layers** दबाएँ, फिर **Forward** एक बार।
+  4. एक बार और Forward, फिर Backward।
+  5. सूची में इंसान वाली photo चुनकर Backward, फिर Forward दबाएँ।
+  6. कोई text जोड़ें और सूची में उसे चुनकर To back, फिर To front दबाएँ।
+  7. Play करें और export करें।
+- **दिखना चाहिए:** तीसरे क़दम पर effect main video और पीछे की photo पर लगे, इंसान पर नहीं। पट्टी पर "Layers" लिखा आए। चौथे क़दम में पहले सब पर लगे, फिर वापस। Text या तो सब overlay के ऊपर जाता है या सबके नीचे, बीच में नहीं। Done के बाद एक Undo से सब वापस।
+- **Export:** video में वही क्रम हो जो preview में है।
+- **ध्यान:** 13:02 वाले build में, पट्टी पर "Layers" होने पर video overlay preview में खिसक जाता था। 13:50 वाले build में ठीक है।
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 13:50 को install, video overlay वाले सुधार के साथ)
+- **Test:** `StackTest`, `PhoneStackTest`; नमूना `stack` के दोनों export (30 दिसंबर 2026)
+
+## B108 · अपना template बनाना और इस्तेमाल करना
+
+- **समूह:** Template
+- **कहाँ:** Editor → ⋮ → Make template; Home → My templates
+- **पहले:** अपने बनाए edit को दूसरी photo/video के साथ दोबारा इस्तेमाल करने का रास्ता नहीं था।
+- **क़दम:**
+  1. एक project बनाएँ: 2-3 photo/video, एक background हटाई हुई photo, effect, text और गाना।
+  2. ⋮ → **Make template** दबाएँ और नाम लिखें।
+  3. Logo जैसी जो चीज़ वही रहनी है, उसे छूकर **Stays** करें। बाक़ी **Changes** रहें।
+  4. **Save template** दबाएँ, फिर Home पर जाएँ और **My templates** खोलें।
+  5. Template चुनें, **Choose photos / videos** दबाएँ और अपनी चीज़ें चुनें।
+  6. किसी एक डब्बे को छूकर उसकी photo बदलें।
+  7. **Open in editor** दबाएँ, play करें और export करें।
+  8. पुराना असली project हटाकर template दोबारा इस्तेमाल करें।
+  9. एक बार 1 second का छोटा video भी डालकर देखें।
+- **दिखना चाहिए:** समय, जगह, effects, animation, text और गाना वही रहें, सिर्फ़ चुनी photo/video बदले। Background हटाई हुई photo की जगह नई photo का background अपने आप हटे। छोटा video धीमा होकर पूरा समय भरे। कम चीज़ें चुनें तो वही दोहराई जाएँ। असली project न बदले, और उसके हटने पर भी template चले।
+- **Export:** preview जैसा।
+- **हाल:** जाँच बाक़ी (30 दिसंबर 2026, 13:50 को install)
+- **Test:** `MoldsTest`, `PhoneTemplateTest`, `TemplateStoreTest`; emulator पर पूरा रास्ता और दोनों export (30 दिसंबर 2026)
+
+## B109 · Website का App गाइड और tutorial video
+
+- **समूह:** Website, सिर्फ़ owner
+- **कहाँ:** Owner login → Admin → **App guide**
+- **पहले:** cloud server को नए code से दोबारा चलाएँ।
+- **क़दम:**
+  1. Adjust खोलें, फिर HSL। क़दमों पर बारी-बारी जाएँ।
+  2. ऊपर से हिन्दी, Hinglish, English बदलें।
+  3. खोज में "rang", "रंग", "color", "kaali parchhai", "chehra" लिखें।
+  4. "पहले / बाद में" की रेखा खींचें।
+  5. "कच्चा video / photo" में किसी एक पर अपना सादा video डालें (30 MB तक)।
+  6. Terminal में `bash scripts/tutorial_video.sh page hi` चलाएँ, फिर page दोबारा खोलें।
+  7. Log out करके वही पता खोलें।
+- **दिखना चाहिए:** हर क़दम पर app की screen में वही जगह चमके। Video में app चलती दिखे और क़दम चुनी भाषा में लिखे हों। Log out के बाद login page आए।
+- **हाल:** जाँच बाक़ी
+- **Test:** `GuideTest`; page browser में देखा, tutorial 8 options पर बनाकर देखा (30 दिसंबर 2026)
+
+## B110 · Owner dashboard का नया रूप और user की जानकारी
+
+- **समूह:** Website, सिर्फ़ owner
+- **कहाँ:** Owner login → Admin
+- **पहले:** cloud server को नए code से दोबारा चलाएँ।
+- **क़दम:**
+  1. ऊपर का दृश्य देखें: जितने user पिछले 7 दिन में सक्रिय, उतने जुगनू (ज़्यादा से ज़्यादा 60)।
+  2. "नए users" के chart पर mouse ले जाएँ, फिर "तालिका में देखें" खोलें।
+  3. ऊपर के menu से, और चित्र वाले डब्बों से, सारे page खोलें।
+  4. ऊपर के menu से **Users** खोलें और किसी user पर दबाएँ।
+  5. भाषा बदलें और phone पर भी खोलें।
+  6. Notification में शीर्षक लिखें और बगल में झलक देखें। भेजें नहीं।
+- **दिखना चाहिए:** user की जानकारी में हर install, किस तरह के कितने काम (export अलग), रोज़ का download, cloud की जगह और crash दिखें।
+- **हाल:** जाँच बाक़ी
+- **Test:** `AdminTest`, `PgTest` (असली Postgres पर 51 test पास, 30 दिसंबर 2026)
+
+## B111 · एक phone एक ही बार, और एक phone पर कई users
+
+- **समूह:** Website, सिर्फ़ owner; Android app
+- **कहाँ:** Admin → Users → "साझा device"; user का अपना page
+- **पहले:** app हटाकर दोबारा लगाने पर वही phone नया गिना जाता था। दूसरे user के login करते ही phone पहले user से हट जाता था।
+- **क़दम:**
+  1. नया build phone पर लगाएँ, login करें, 20 second रुकें। Users में अपने नाम पर दबाकर device की गिनती देखें।
+  2. App हटाएँ (पहले ज़रूरी projects cloud में सेव कर लें, हटाने पर phone वाले मिट जाते हैं), दोबारा लगाएँ और उसी user से login करें।
+  3. Logout करके दूसरे user से login करें, 20 second रुकें।
+  4. Users में "साझा device" चुनें, फिर दोनों users के page खोलें।
+- **दिखना चाहिए:** दूसरे क़दम के बाद भी device 1 ही रहे। तीसरे के बाद दोनों user अलग गिने जाएँ और दोनों पर "इसी device पर 1 और" लिखा हो।
+- **सीमाएँ:** phone पूरा reset हो तो नया गिना जाएगा। Settings में गिनती भेजना बंद हो तो पता नहीं चलेगा। Debug और Play Store वाला app एक ही phone पर अलग गिने जा सकते हैं। पुराने install "device पता नहीं" लिखे दिखते हैं, गिनती में नहीं जुड़ते।
+- **हाल:** emulator पर तीन बार install और दो users से जाँचा: phone एक ही गिना गया, users अलग। Phone पर install हुआ (30 दिसंबर, 15:25), आपकी जाँच बाक़ी; cloud server भी नए code से चलाना है
+- **Test:** `PgTest.oneDeviceManyInstallsAndUsers`, `AdminTest`, `UsageSyncTest.phoneMarkIsSteadyAndOneWay`
+
+## B112 · Dashboard: पूरी चौड़ाई और 3D रूप
+
+- **समूह:** Website, सिर्फ़ owner
+- **कहाँ:** `/admin`
+- **क़दम:**
+  1. Dashboard खोलें, ऊपर के दृश्य पर mouse घुमाएँ।
+  2. नीचे जाएँ: रंगीन डब्बे, "नए users" का 3D graph, "ऐप कहाँ चलता है", "जुड़ने से लगातार इस्तेमाल तक"।
+  3. Graph के किसी खंभे पर mouse रखें।
+  4. Phone के browser में भी खोलें और graph को दाएँ-बाएँ खिसकाएँ।
+- **दिखना चाहिए:** दृश्य किनारे से किनारे तक; पहाड़ अलग-अलग चाल से हिलें; हर खंभे पर उसका अंक; आज का खंभा सुनहरा; खंभे पर mouse रखने से नीचे तारीख़। Page दाएँ-बाएँ न खिसके।
+- **हाल:** browser में 1 और 46 नमूने के users के साथ, बड़ी screen और mobile पर देखा
+
+## B113 · Dashboard के जुगनू: हर एक असली user
+
+- **समूह:** Website, सिर्फ़ owner
+- **कहाँ:** `/admin`, सबसे ऊपर का दृश्य
+- **क़दम:**
+  1. जुगनुओं को कुछ देर देखें। Cursor किसी एक पर ले जाएँ, फिर हटाएँ।
+  2. किसी जुगनू पर दबाएँ, फिर card के बाहर दबाएँ या Esc।
+  3. Card में "पूरा page खोलें" दबाएँ।
+- **दिखना चाहिए:** हर जुगनू पूरे दृश्य में अपनी राह घूमे; cursor आते ही वही रुके और नाम दिखे; दबाने पर उस user का card खुले। पिछले 7 दिन के ज़्यादा से ज़्यादा 60 users।
+- **हाल:** browser में नमूने के 30 users के साथ जाँचा
+
+## B114 · खाता बनाते समय नाम (ज़रूरी नहीं)
+
+- **समूह:** Website
+- **कहाँ:** `/signup`
+- **क़दम:**
+  1. नाम भरकर खाता बनाएँ। दूसरा खाता नाम ख़ाली छोड़कर बनाएँ।
+  2. Owner login से Users खोलें, और ऊपर नाम से खोजें।
+- **दिखना चाहिए:** दोनों खाते बनें। नाम वाला user नाम और छोटे ईमेल के साथ दिखे, दूसरा सिर्फ़ ईमेल से। पुराने users का नाम ख़ाली रहेगा।
+- **हाल:** test और नमूने के खातों से जाँचा; cloud server नए code से चलाना है
+- **Test:** `AccountTest.nameIsOptional`, `PgTest.usersSignupLoginAndUniqueEmail`
+
+## B115 · App में login की अलग screen
+
+- **समूह:** Android app
+- **कहाँ:** Settings → आपका खाता → लॉगिन करो
+- **क़दम:**
+  1. Settings खोलें: वहाँ ईमेल और पासवर्ड के खाने नहीं, सिर्फ़ खाते की पट्टी दिखे। "लॉगिन करो" दबाएँ।
+  2. ख़ाली छोड़कर "लॉगिन करो" दबाएँ। फिर ग़लत ईमेल लिखकर, फिर ग़लत पासवर्ड से।
+  3. आँख वाले बटन से पासवर्ड देखें और छिपाएँ। सही पासवर्ड से login करें।
+  4. Settings में "लॉगआउट" दबाएँ।
+- **दिखना चाहिए:** ग़लती उसी खाने के नीचे लिखी आए; keyboard खुला हो तब भी दोनों खाने और बटन दिखें; login के बाद "लॉगिन है ✓"; लॉगआउट पहले पूछे।
+- **हाल:** emulator पर नमूने के खाते से जाँचा; phone पर install हुआ (30 दिसंबर, 15:25), आपकी जाँच बाक़ी
+
+## B116 · गाइड: Overlay और Layers
+
+- **समूह:** Website, सिर्फ़ owner
+- **कहाँ:** App guide → Overlay और Layers
+- **क़दम:**
+  1. बारहों options खोलें: Add overlay, To overlay, Transform, Arrange layers, Opacity, Mask, Blend mode, Remove background, Chroma key, Crop, Replace, Motion tracking।
+  2. हर क़दम पर दबाएँ, और नीचे "पहले / बाद में" की रेखा खिसकाएँ।
+  3. खोजें: "background hatana", "हरा पर्दा", "gol photo"।
+- **दिखना चाहिए:** हर क़दम पर screen में सही बटन के चारों ओर पीला घेरा। खोज में क्रम से Remove background, Chroma key, Mask सबसे ऊपर।
+- **हाल:** browser में जाँचा। इन options के tutorial video वाली script अभी नहीं बनी (अभी सिर्फ़ Adjust के)।
+- **Test:** `GuideTest`; screens: `GUIDE=1 bash scripts/check.sh GuideLayers`
+
+## B117 · गाइड: Text, और असली photo / video
+
+- **समूह:** Website, सिर्फ़ owner
+- **कहाँ:** App guide → Text; साथ में Adjust और Overlay भी
+- **क़दम:**
+  1. Text के पंद्रहों options खोलें: Add text, Text template, Style, रंग, किनारा, background, छाया, चमक, सीध और गोलाई, जगह, Font, Art, Animation, Text behind person, Auto captions।
+  2. हर क़दम दबाएँ, और नीचे "पहले / बाद में" की रेखा खिसकाएँ।
+  3. खोजें: "naam likhna", "गोल text", "typewriter", "बोली हुई बात"।
+  4. Adjust के Brightness, Skin tone, Clarity और Overlay का Motion tracking खोलें।
+- **दिखना चाहिए:** screens में आपका मंदिर वाला video और परिवार की photo; हर क़दम पर सही बटन के चारों ओर पीला घेरा। Motion tracking में नींद वाला sticker कुत्ते के साथ चले।
+- **ध्यान:** ये screens git में नहीं जातीं (repo public है)। दूसरे computer पर `bash scripts/guide_media.sh`, फिर `bash scripts/guide_shots.sh` से बनेंगी।
+- **हाल:** browser में जाँचा
+- **Test:** `GuideTest`
+
+## B118 · Video देखकर वैसा बनाओ
+
+- **समूह:** Phone, सब users
+- **कहाँ:** Home → "Make one like this"
+- **क़दम:**
+  1. Choose the reel से कोई तैयार reel चुनें (90 second तक), फिर See what it needs।
+  2. "What you need" पर हर हिस्से की लंबाई, Video या Photo, और shoot की सलाह पढ़ें। ग़लत लगे तो Video / Photo बदलें।
+  3. ＋ Effect or animation में "player 3" लिखें: 3D wall मिलेगा। "annular rolling" लिखें: "Note it as missing" आएगा।
+  4. Create video → जितने माँगे हैं उतने video / photo चुनें; एक-दो ज़्यादा भी दें।
+  5. Add a song से कोई भी गाना दें → Open in editor।
+- **दिखना चाहिए:** गिनती पूरी होने पर ही editor खुले; ज़्यादा दिए हों तो अच्छे हिस्से चुने जाएँ; साफ़ beat हो तो cut उसी पर, वरना गाना background में चले। असली reel की तस्वीर और गाना project में न आएँ।
+- **सीमा:** reel पर लिखा text, sticker और special effect का नाम app नहीं पहचानता। Tutorial की screen recording चरण 2 है।
+- **हाल:** emulator पर 30 s और 5.5 s की reel से जाँचा, दूसरी export तक; phone पर install है, आपकी जाँच बाक़ी
+- **Test:** `BlueprintTest`
+
+## B119 · Reel log (owner)
+
+- **समूह:** Website, सिर्फ़ owner; phone से log
+- **कहाँ:** Owner menu → Reel log
+- **क़दम:**
+  1. Phone पर login करके B118 चलाएँ, फिर यह page खोलें।
+  2. तीन सूचियाँ देखें: "App पहचान नहीं पाया", "App में नहीं है", "है, पर दूसरे नाम से"।
+  3. किसी नाम का हाल "बन रहा है" करें और नोट लिखकर सेव करें; page दोबारा खोलें।
+  4. ऊपर का switch बंद करें, phone पर app दोबारा खोलकर B118 फिर चलाएँ।
+- **दिखना चाहिए:** एक बार चलाने पर एक ही log (बनी या बीच में छोड़ी); बंद रहने पर नया कुछ न आए। Video, photo या file का नाम कभी न आए।
+- **ध्यान:** user का login और Settings में usage sharing चालू हो, तभी log जाता है। Switch का असर app के अगली बार खुलने पर।
+- **हाल:** emulator, test server और browser में जाँचा; phone पर install है, आपकी जाँच बाक़ी
+- **Test:** `AdminTest`, `PgTest`
+
+## B120 · Scripts page (owner)
+
+- **समूह:** Website, सिर्फ़ owner
+- **कहाँ:** Owner menu → Scripts
+- **क़दम:** 1. "tutorial" खोजें। 2. Copy दबाकर Terminal में चिपकाएँ। 3. EN दबाकर अंग्रेज़ी देखें।
+- **दिखना चाहिए:** 37 entries, 7 रंगीन समूह; हर एक में कब, नतीजा, समय और चलाने की line। Login के बिना न खुले।
+- **ध्यान:** नई script बने तो `scripts/scripts_page.py` में जोड़ें; छूटने पर वह रुककर नाम बताती है।
+- **हाल:** browser में जाँचा
+- **Test:** `GuideTest`

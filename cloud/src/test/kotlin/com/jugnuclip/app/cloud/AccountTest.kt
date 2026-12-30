@@ -22,6 +22,14 @@ class AccountTest {
             if (csrf != null) header("X-CSRF", csrf)
         }
 
+    /** Naam marzi ka: na ho to khali, lamba ho to kata hua, par khata hamesha banta hai. */
+    @Test fun nameIsOptional() = testApplication {
+        application { cloudModule(data(), "adm") }
+        val none = client.postJson("/api/auth/signup", json("a@b.com", "correct-horse")); assertEquals(HttpStatusCode.Created, none.status); assertTrue(none.bodyAsText().contains("\"name\":\"\""))
+        val long = client.postJson("/api/auth/signup", """{"email":"n@b.com","password":"correct-horse","name":"${"न".repeat(90)}"}""")
+        assertEquals(HttpStatusCode.Created, long.status); assertTrue(long.bodyAsText().contains("\"name\":\"${"न".repeat(60)}\""))
+    }
+
     @Test fun signupLoginKeysAndAdminBlock() = testApplication {
         application { cloudModule(data(), "adm") }
         val c = createClient { followRedirects = false }

@@ -25,7 +25,7 @@ import kotlin.math.abs
 @Composable
 actual fun OverlayVideo(
     path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
-    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String, mattes: String?, ink: Int, smear: org.droidhubworld.timeline.model.MotionBlur?, table: List<FloatArray>?,) {
+    window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String, mattes: String?, ink: Int, smear: org.droidhubworld.timeline.model.MotionBlur?, table: List<FloatArray>?, cube: org.droidhubworld.timeline.model.Lut?,) {
     val context = LocalContext.current
     val player = remember(path) {
         ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))) }   // `prepare` parda milne par (`videoView`)
@@ -78,7 +78,10 @@ actual fun OverlayVideo(
     var keyable by remember(path) { mutableStateOf(false) }
     if (chroma != null || matte != null || smear != null) keyable = true
     // matrix, phir curves: main clip wala hi kram
-    val toned = remember(table, look?.toList()) { table?.let { t -> gradeEffect(t, look?.let { m -> android.graphics.RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(matrixOf(m))).asComposeRenderEffect() })?.asAndroidRenderEffect() } }
+    val toned = remember(table, cube, look?.toList()) { if (table == null && cube == null) null else {
+        val under = look?.let { m -> android.graphics.RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(matrixOf(m))).asComposeRenderEffect() }
+        val graded = if (table == null) under else gradeEffect(table, under)
+        (if (cube == null) graded else lutEffect(cube, graded))?.asAndroidRenderEffect() } }
     key(keyable) {
     AndroidView(factory = { videoView(it, player, keyable) { us, ns -> synchronized(frame) { frame[0] = us; frame[1] = ns } }.apply {
         // dabba bada-chhota hua to usi frame me hissa dobara baithao

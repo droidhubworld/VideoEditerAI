@@ -56,6 +56,7 @@ import androidx.media3.effect.Crop
 import androidx.media3.effect.*
 import androidx.media3.transformer.*
 import org.droidhubworld.timeline.model.Filters
+import org.droidhubworld.timeline.model.FxTrack
 import org.droidhubworld.timeline.model.SoundTune
 import org.droidhubworld.timeline.preview.GainProcessor
 import org.droidhubworld.timeline.model.JoinPro
@@ -300,11 +301,15 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
 
     /** Overlay patti ke kram me: lagataar seedhi wali ek parde par, `Blend` wali har ek alag (apne neeche ke sab se milti hai). */
     private fun pictureEffects(spec: ReelSpec, from: Double, duration: Double, sheets: Map<String, Bitmap>): List<Effect> {
-        val groups = mutableListOf<MutableList<SpecPicture>>()
-        for (o in spec.overlays) if (o.blend.isEmpty() && groups.lastOrNull()?.last()?.blend == "") groups.last() += o else groups += mutableListOf(o)
-        return groups.mapNotNull { group ->
-            pictureOverlay(spec, group, from, duration, sheets)?.let { BlendEffect(it, group[0].blend) }
+        val levels = FxTrack.levels(spec.fx); val out = ArrayList<Effect>()
+        // `levels` ki har seema par: us se neeche ke sab par effect, phir uske upar wali overlay (preview jaisa)
+        for (at in 0..levels.size) {
+            if (at > 0) out += PixelEffect.track(spec.fx, all = false, from, duration, levels[at - 1])
+            val groups = mutableListOf<MutableList<SpecPicture>>()
+            for (o in spec.overlays) if (levels.count { it <= o.lane } == at) { if (o.blend.isEmpty() && groups.lastOrNull()?.last()?.blend == "") groups.last() += o else groups += mutableListOf(o) }
+            groups.mapNotNullTo(out) { group -> pictureOverlay(spec, group, from, duration, sheets)?.let { BlendEffect(it, group[0].blend) } }
         }
+        return out
     }
 
     /** Is scene ke samay me aane wali overlay tasveerein. */
@@ -357,8 +362,8 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                         ColorMatrixColorFilter(floatArrayOf(m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
                     }
                     var art = picture; var area = Rect(x, y, x + cw, y + ch)
-                    if (o.grade.isNotEmpty()) {   // rang ke matrix ke baad, effect aur mask ke kinaron se pehle
-                        art = toners.getOrPut(at) { Toner(o.grade) }.tone(art, area, paint, if (still != null && !sticker && o.motion.isEmpty()) picture to Rect(area) else null)
+                    if (o.grade.isNotEmpty() || Hsl.lut(o.adjust) != null) {   // rang ke matrix ke baad, effect aur mask ke kinaron se pehle
+                        art = toners.getOrPut(at) { Toner(o.grade, o.adjust) }.tone(art, area, paint, if (still != null && !sticker && o.motion.isEmpty()) picture to Rect(area) else null)
                         area = Rect(0, 0, art.width, art.height); paint.colorFilter = null
                     }
                     val body = org.droidhubworld.timeline.model.Effects.body(o.motion)

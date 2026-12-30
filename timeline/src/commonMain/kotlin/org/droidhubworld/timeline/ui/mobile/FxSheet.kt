@@ -84,12 +84,15 @@ private fun FxLookSheet(desk: FxDesk, history: History, onHistory: (History) -> 
 internal fun FxAimSheet(desk: FxDesk, history: History, onHistory: (History) -> Unit, picture: ImageBitmap?) {
     val base = desk.aim ?: return
     val s = LocalEditorLabels.current
-    val all = history.present.fx.getOrNull(desk.pick)?.all == true
-    fun set(v: Boolean) = onHistory(base.push(FxTrack.set(history.present, desk.pick) { it.copy(all = v) }))
+    val f = history.present.fx.getOrNull(desk.pick); val all = f?.all == true
+    fun set(v: Boolean) = onHistory(base.push(FxTrack.set(history.present, desk.pick) { it.copy(all = v, level = 0) }))
     ToolSheet(s.prop(Prop.FX_OBJECT), { onHistory(base); desk.aim = null }, { desk.aim = null }) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally)) {
             SheetTile(s.prop(Prop.FX_ALL), all, { set(true) }, Modifier.width(60.dp), inside = false) { org.droidhubworld.timeline.ui.EdIcon(org.droidhubworld.timeline.ui.Icon.Sort, 24.dp, Mo.Text) }
-            SheetTile(s.prop(Prop.FX_MAIN), !all, { set(false) }, Modifier.width(60.dp), inside = false) { if (picture != null) androidx.compose.foundation.Image(picture, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+            SheetTile(s.prop(Prop.FX_MAIN), !all && f?.level == 0, { set(false) }, Modifier.width(60.dp), inside = false) { if (picture != null) androidx.compose.foundation.Image(picture, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
         }
     }
 }
+
+/** Effect kis par lagta hai: "All", "Main" ya "Layers" (overlay ke beech, `Fx.level`). */
+internal fun EditorLabels.fxAim(f: Fx?) = prop(if (f?.all == true) Prop.FX_ALL else if ((f?.level ?: 0) > 0) Prop.FX_LAYERS else Prop.FX_MAIN)

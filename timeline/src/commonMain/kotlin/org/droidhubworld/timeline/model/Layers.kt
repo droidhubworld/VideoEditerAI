@@ -98,20 +98,62 @@ object Layers {
     /** Saari layer (chhupi hui bhi), chahe is pal dikhein ya nahi; sabse aage wali pehle. "Arrange layers" isi kram me dikhata hai. */
     fun all(t: Timeline): List<Int> { val lanes = TimelineModel.overlayLanes(t.overlays); return t.overlays.indices.sortedWith(compareByDescending<Int> { lanes[it] }.thenByDescending { t.overlays[it].start }) }
 
-    /** Overlay `i` ko `all` ke kram me aage / peeche; samay kisi ka nahi badalta. Pehle se wahin ho to `t` jaisa ka taisa. */
+    enum class Kind { OVERLAY, FX, TEXT }
+    /** "Arrange layers" ki ek cheez: kaunsi aur uska number (`overlays`, `fx` ya `words` me). */
+    data class Spot(val kind: Kind, val index: Int)
+
+    private fun onTop(t: Timeline, i: Int) = TextRich.onTop(t.words[i].item.look)
+    private fun titled(t: Timeline) = t.words.indices.any { onTop(t, it) } || t.clips.any { c -> c.texts.any { TextRich.onTop(it.look) } }
+
+    /**
+     * Sab layer, sabse aage wali pehle: sab par lagne wale effect, upar ka text, overlay aur unke beech ke effect, neeche ka text, sirf main video wale effect.
+     * Preview aur dono export isi kram me banate hain. Template ka text (kai pankti) ek hi cheez hai.
+     */
+    fun stack(t: Timeline): List<Spot> {
+        val lanes = TimelineModel.overlayLanes(t.overlays)
+        val text = t.words.indices.filter { Words.mates(t, it).minOrNull() == it }.reversed().map { Spot(Kind.TEXT, it) }
+        fun fx(which: (Fx) -> Boolean) = t.fx.indices.filter { which(t.fx[it]) }.reversed().map { Spot(Kind.FX, it) }
+        val middle = all(t).map { Spot(Kind.OVERLAY, it) to lanes[it].toDouble() } + fx { !it.all && it.level > 0 }.map { it to t.fx[it.index].level - .5 }
+        return fx { it.all } + text.filter { onTop(t, it.index) } + middle.sortedByDescending { it.second }.map { it.first } + text.filter { !onTop(t, it.index) } + fx { !it.all && it.level == 0 }
+    }
+
+    /** `spot` ko `stack` ke kram me aage / peeche; samay kisi ka nahi badalta. Pehle se wahin ho to `t` jaisa ka taisa. */
+    fun arrange(t: Timeline, spot: Spot, way: Way): Timeline = when (spot.kind) {
+        Kind.OVERLAY -> arrange(t, spot.index, way)
+        Kind.FX -> effect(t, spot.index, way)
+        Kind.TEXT -> if (spot.index !in t.words.indices) t else {
+            val under = way == Way.BACKWARD || way == Way.BACK   // text sab overlay ke upar ya sab ke neeche
+            if (onTop(t, spot.index) != under) t else Words.mates(t, spot.index).fold(t) { a, k -> Words.set(a, k) { it.copy(item = it.item.styled { l -> l.copy(under = under) }) } }
+        }
+    }
+
+    private fun effect(t: Timeline, i: Int, way: Way): Timeline {
+        val f = t.fx.getOrNull(i) ?: return t
+        val lanes = TimelineModel.overlayLanes(t.overlays).distinct().sorted(); val top = (lanes.lastOrNull() ?: -1) + 1
+        val next = when (way) {
+            Way.FRONT -> f.copy(all = true, level = 0)
+            Way.BACK -> f.copy(all = false, level = 0)
+            // sabse upar wali overlay ke bhi upar: aage text ho to pehle uske neeche, warna seedhe sab par
+            Way.FORWARD -> if (f.all) f else lanes.firstOrNull { it >= f.level }.let { up -> if (up == null || up + 1 == top && !titled(t)) f.copy(all = true, level = 0) else f.copy(level = up + 1) }
+            Way.BACKWARD -> if (f.all) f.copy(all = false, level = if (titled(t)) top else lanes.lastOrNull() ?: 0) else f.copy(level = lanes.lastOrNull { it < f.level } ?: 0)
+        }
+        return if (next == f) t else FxTrack.set(t, i) { next }
+    }
+
+    /** Overlay `i` ko doosri overlay aur effect ke aage / peeche. Effect ke peechhe gayi to wo effect us par bhi lagta hai. */
     fun arrange(t: Timeline, i: Int, way: Way): Timeline {
         if (i !in t.overlays.indices) return t
-        val lanes = TimelineModel.overlayLanes(t.overlays); val mine = lanes[i]
-        val others = lanes.filterIndexed { k, _ -> k != i }.distinct().sorted(); val up = others.filter { it > mine }; val down = others.filter { it < mine }
-        // `slot` = nayi patti; wo aur uske upar wali sab ek upar khiskein
+        val lanes = TimelineModel.overlayLanes(t.overlays); val mine = lanes[i].toDouble()
+        fun rank(f: Fx) = f.level - .5   // effect apne `level` wali patti ke theek neeche
+        val others = (lanes.filterIndexed { k, _ -> k != i }.map { it.toDouble() } + t.fx.filter { !it.all }.map(::rank)).distinct().sorted()
+        val up = others.filter { it > mine }; val down = others.filter { it < mine }
         val slot = when (way) {
-            Way.FRONT -> (up.lastOrNull() ?: return t) + 1
-            Way.FORWARD -> (up.firstOrNull() ?: return t) + 1
-            Way.BACKWARD -> down.lastOrNull() ?: return t
-            Way.BACK -> down.firstOrNull() ?: return t
+            Way.FRONT -> (up.lastOrNull() ?: return t) + .25
+            Way.FORWARD -> (up.firstOrNull() ?: return t) + .25
+            Way.BACKWARD -> (down.lastOrNull() ?: return t) - .25
+            Way.BACK -> (down.firstOrNull() ?: return t) - .25
         }
-        val placed = t.overlays.mapIndexed { k, it -> it.copy(lane = if (k == i) slot else if (lanes[k] >= slot) lanes[k] + 1 else lanes[k]) }
-        val used = placed.map { it.lane }.distinct().sorted()
-        return t.copy(overlays = placed.map { it.copy(lane = used.indexOf(it.lane)) })
+        val placed = lanes.mapIndexed { k, l -> if (k == i) slot else l.toDouble() }; val used = placed.distinct().sorted()
+        return t.copy(overlays = t.overlays.mapIndexed { k, o -> o.copy(lane = used.indexOf(placed[k])) }, fx = t.fx.map { f -> if (f.all) f else f.copy(level = used.count { it < rank(f) }) })
     }
 }

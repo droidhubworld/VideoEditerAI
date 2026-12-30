@@ -1353,3 +1353,48 @@ User: "1k–2k templates बनाओ ताकि market में बना �
 - **Full screen:** `FullBar` (play, समय, वापस); preview छूने से पट्टी छिपती / आती है, clip नहीं हिलती।
 - **Desktop export का आख़िरी frame:** shader वाली overlay की file में `tpad` से 3 frame ज़्यादा, वरना जोड़ से ठीक पहले वह एक frame गायब रहती थी। नमूना: `lk.py … bands`।
 - **Cover (29 दिसंबर):** `Timeline.cover` (`Cover`); popup `CoverSheet.kt` (`PRO_COVER`) preview के लिए `Covers.dress` वाली अस्थायी timeline दिखाता है। तस्वीर `ProJobs.cover` से: `Covers.part` (उस पल के आसपास का छोटा हिस्सा) → `host.fold` (असली export) → `host.still`। Export में पहले `Covers.SECONDS` तक सबसे ऊपर (`ExportFinish`, desktop `makereel.py`), इसलिए timing नहीं बदलती।
+- **Vibrance और HSL (30 दिसंबर):** एक ही रंग-table (`Hsl.lut`, desktop `hsl_filter`)। Overlay पर भी: preview `lutEffect`, phone export `Toner`, project-file में `look.hsl` / `look.vibrance` (`colourFields`)। Overlay पर क्या-क्या मिलता है: `Adjust.OVER`।
+- **Project media (30 दिसंबर):** `Timeline.shelf` में tag "media"; `MediaAsk.mine` उसकी चालू सूची, `MediaAsk.merged` उसे हर बदलाव में जोड़ता है, इसलिए Undo या popup के ✕ से नहीं मिटती। Media की सूची चाहिए हो तो `projectMedia(t)`।
+
+## मुख्य doc और गाइड की योजना (30 दिसंबर 2026)
+
+- **मिलान का एक ही doc:** [docs/app-options.md](docs/app-options.md)। नया video आए तो इसी से मिलाओ, user से बात, हाँ के बाद काम, फिर doc बदलो।
+- **नामों की सूची:** `bash scripts/check.sh CountTest && python3 scripts/app_options.py` → `docs/app-options-names.md`; `python3 scripts/app_options.py <शब्द>` से नाम खोजो।
+- **गाइड, Template, Video से सीखें:** [docs/guide-plan.md](docs/guide-plan.md)।
+- Videos का "Splice" = हमारा Blend।
+
+## Layers का क्रम (30 दिसंबर 2026)
+
+- `Fx.level` = effect overlay की कितनी नीचे वाली पट्टियों पर भी लगे (`lane < level`); 0 = सिर्फ़ main, `all` = सब पर। क्रम का एक ही नियम: `Layers.stack` / `Layers.arrange(t, Spot, way)`।
+- तीनों जगह: `OverlayLayer.Pile` (preview), `Media3ReelRenderer.pictureEffects`, makereel `between`। पट्टियाँ सिमटें तो `level` भी सिमटता है (`placeOverlay`)।
+- नमूना: `lk.py … stack`।
+
+## अपना template (30 दिसंबर 2026)
+
+- Model `model/Molds.kt` (`media`, `strip`, `rename`, `fill`, `people`): बदलने वाली चीज़ का नाम `slot:<n>.<jpg|mp4>`। Phone पर `storage/TemplateStore.kt` → `files/templates/<id>/`; रुकने वाली files की copy, बदलने वाली की सिर्फ़ छोटी झलक।
+- Screens: `ui/mobile/TemplateMaker.kt` (editor), `templates/MyTemplates.kt` (Home)। खुलते ही background हटाना: `StartPanel.PEOPLE` → `ProJobs.people`।
+- `FxStack` के अंदर कुछ रखो तो `Box(fillMaxSize)` में: उसकी परत बीच से जमाती है, native video overlay खिसक जाता है (jvm test इसे नहीं पकड़ता, emulator पर देखो)।
+
+## App गाइड और tutorial video (30 दिसंबर 2026)
+
+- पूरी बात: [docs/guide-plan.md](docs/guide-plan.md)। नया option = `scripts/guide_content.py` में लिखाई + `GuideShots` में screen और निशान, फिर `bash scripts/guide_shots.sh`; `GuideTest` हर निशान और तीनों भाषाएँ जाँचता है।
+- Tutorial बनाने वाला `GuideVideo.kt` (jvmTest, env से चलता है); `Desk(big=, photo=)`, `finger`, `tick`।
+- नापपट्टी: उँगली **बाईं** ओर = संख्या बढ़ती है। लिखते समय उलटा मत लिखना।
+- User का नियम: tutorial में उनके दिए video/photo ही लगें; screen recording उनसे नहीं माँगनी।
+
+## Device की पहचान और owner के page (30 दिसंबर 2026)
+
+- App `deviceId` भेजता है: Android में `usage/DeviceId.kt` (ANDROID_ID का SHA-256), desktop में `Telemetry.deviceId`। असली ID कभी बाहर नहीं। Server: `devices` की key `(device_id, owner)`; `device_id = install_id` वाली पंक्ति = पुराना app, device पता नहीं (`DeviceRow.known`)।
+- Owner menu: `components/AdminNav.jsx`; Users: `/admin/users`, `/admin/user?id=`; चित्र `components/DashArt.jsx`।
+- **Release से पहले:** Privacy Policy में device code लिख दिया है; Play Console के Data safety में "Device or other IDs" भरना होगा (user करेगा)।
+- Phone का login: `ui/screens/PhoneLogin.kt` (काम `LoginScreen` का); Settings/Setup में `LoginForKey` phone पर सिर्फ़ card है। Desktop का form जैसा था वैसा। User का नाम: `users.name`, हमेशा optional।
+- गाइड की Overlay screens: `GuideLayers.kt`, तस्वीरें `scripts/guide_art.py`; लिखाई `guide_content.py` में `LAY`। नया हिस्सा भी इसी तरह।
+- **गाइड की तस्वीरें (30 दिसंबर):** user का परिवार app का brand ambassador है; photo/video `VideoEditerDesktop/ImageVideo` से (`scripts/guide_media.sh`, सिर्फ़ पढ़ता है)। अनजान चेहरे और गाड़ी का नंबर नहीं। Repo **public** है, इसलिए `guide/shots` और `tutorials/` gitignore में; deploy इसी Mac से बने build से करना होगा।
+- Guide test में हर scene की file का अलग नाम रखो: editor तस्वीर को नाम से याद रखता है।
+
+## Video देखकर वैसा बनाओ, Reel log, Scripts page (30 दिसंबर 2026)
+
+- पहचान `model/Blueprint.kt`, चुनाव और beat `model/Casting.kt`, phone के frame `tools/blueprint/Looker.kt`, screens `templates/LikeThis.kt`। दूसरी apps के नाम `Ideas.SAME` में।
+- Log: app `POST /v1/look`, server `platform/LookLog.kt`, table `look_logs`; switch = setting `look_log`, app को `/v1/plan` से पता चलता है। एक बार चलाने पर एक ही log (`report`, Back पर `leftMidway`)। Privacy Policy में "Reel notes" लिखा है; Play Console के Data safety में भी भरना है (user करेगा)।
+- `scripts/scripts_page.py` → `guide/scripts.json`; `guide_content.py` → `guide/names.json`। दोनों git में जाते हैं।
+- Emulator script के लिए: media push से पहले storage तैयार होने दो, वरना files चुपचाप छूटती हैं।

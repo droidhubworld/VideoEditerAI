@@ -23,6 +23,17 @@ object Telemetry {
     val platform: String get() = System.getProperty("os.name").lowercase().let { if (it.contains("mac")) "macOS" else if (it.contains("win")) "Windows" else if (it.contains("linux")) "Linux" else "other" }
     val appVersion: String get() = LocalEnv.get("VIDEOMAKER_VERSION") ?: "1.0.0"
 
+    /** Is computer ka ek-tarfa chhaap: dobara install par bhi wahi, asli number kabhi bahar nahi. Na mile to "". */
+    val deviceId: String by lazy { runCatching {
+        fun run(vararg c: String) = ProcessBuilder(*c).redirectErrorStream(true).start().let { p -> p.inputStream.bufferedReader().readText().also { p.waitFor() } }
+        val raw = when (platform) {
+            "macOS" -> Regex("\"IOPlatformUUID\" = \"([^\"]+)\"").find(run("/usr/sbin/ioreg", "-rd1", "-c", "IOPlatformExpertDevice"))?.groupValues?.get(1)
+            "Windows" -> Regex("MachineGuid\\s+REG_SZ\\s+(\\S+)").find(run("reg", "query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid"))?.groupValues?.get(1)
+            else -> File("/etc/machine-id").takeIf { it.isFile }?.readText()?.trim()
+        }
+        if (raw.isNullOrBlank()) "" else java.security.MessageDigest.getInstance("SHA-256").digest("jugnuclip-device:$raw".toByteArray()).joinToString("") { "%02x".format(it) }
+    }.getOrDefault("") }
+
     /** Time ho gaya ho to bhejo. Fail ho to ginti wapas rakh do, agli baar phir koshish. */
     fun flushIfDue(now: Long = System.currentTimeMillis(), client: com.jugnuclip.app.cloudclient.CloudClient? = Setup.client()) {
         if (!AppSettings.shareUsage || client == null || AppSettings.apiKey.isBlank()) return
@@ -30,7 +41,7 @@ object Telemetry {
         lastFlush = now
         val snapshot = counts.keys.associateWith { counts.remove(it) ?: 0L }.filterValues { it > 0 }
         val body = buildJsonObject {
-            put("installId", AppSettings.installId); put("platform", platform); put("appVersion", appVersion)
+            put("installId", AppSettings.installId); put("platform", platform); put("appVersion", appVersion); if (deviceId.isNotEmpty()) put("deviceId", deviceId)
             put("counts", buildJsonObject { put("heartbeat", 1); snapshot.forEach { (k, v) -> put(k, v) } })
         }
         val ok = runCatching { client.postUsage(body) }.getOrDefault(false)

@@ -67,7 +67,7 @@ internal fun PhoneWorkSheet(desk: WorkDesk, kind: Int, host: TimelineHost, timel
         15 -> desk.job?.let { open ->
             val t = open.base.present
             val used = t.clips.getOrNull(open.index)?.source
-            val known = (t.clips.map { it.source } + desk.library).filter { it.isNotEmpty() && it != used }.distinct()
+            val known = (projectMedia(t) + desk.library).filter { it.isNotEmpty() && it != used }.distinct()
             val items = (listOfNotNull(desk.media?.takeIf { it !in known }) + known).map { it to host.resolve(t, it) }
             PhoneReplaceSheet(host, items, desk.media, desk.keepEffects, desk.keepAudio,
                 onKeepEffects = { desk.swapMedia(effects = it) }, onKeepAudio = { desk.swapMedia(audio = it) },

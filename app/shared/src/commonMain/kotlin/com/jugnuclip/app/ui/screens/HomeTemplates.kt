@@ -14,6 +14,15 @@ internal class HomeTemplate(val icon: String, val title: String, val hint: Strin
 internal const val GALLERY = "gallery"
 /** Phone: demo video wale roop (`Looks`). */
 internal const val TRENDING = "trending"
+/** Phone: user ke apne banaye template. */
+internal const val MINE = "mine"
+/** Phone: reference video dekhkar waisa hi. */
+internal const val LIKE = "like"
+internal fun likeCard() = HomeTemplate("🪄", tr("Make one like this", "Video देखकर वैसा बनाओ", "Video dekhkar waisa banao"),
+    tr("Pick any reel; see what to shoot, then it builds itself", "कोई भी reel चुनें; क्या शूट करना है देखें, बाक़ी app बनाएगा", "Koi bhi reel chunein; kya shoot karna hai dekhein, baaki app banayega"), LIKE, phone = true) { it }
+
+internal fun myTemplatesCard(count: Int) = HomeTemplate("⭐", "${tr("My templates", "मेरे टेम्पलेट", "Mere templates")} ($count)",
+    tr("Your own edits, ready for new photos", "आपके अपने एडिट, नई फ़ोटो के लिए तैयार", "Aapke apne edit, nayi photo ke liye taiyar"), MINE, phone = true) { it }
 
 internal fun homeTemplates() = listOf(
     HomeTemplate("✨", tr("Short with auto captions", "ऑटो-कैप्शन वाला शॉर्ट", "Auto caption wala Short"),

@@ -34,7 +34,12 @@ export const adminApi = {
   logout: (csrf) => call("/api/admin/logout", { method: "POST", csrf }),
   me: () => call("/api/admin/me"),
   stats: () => call("/api/admin/stats"),
-  users: (q, page, size) => call(`/api/admin/users?q=${encodeURIComponent(q || "")}&page=${page}&size=${size}`),
+  looks: () => call("/api/admin/looks"),
+  setLooks: (body, csrf) => call("/api/admin/looks", { method: "PUT", body, csrf }),
+  clearLooks: (csrf) => call("/api/admin/looks", { method: "DELETE", csrf }),
+  users: (q, page, size, show = "", sort = "") => call(`/api/admin/users?q=${encodeURIComponent(q || "")}&page=${page}&size=${size}&show=${show}&sort=${sort}`),
+  sharedDevices: () => call("/api/admin/shared-devices"),
+  user: (id) => call(`/api/admin/users/${encodeURIComponent(id)}`),
   revokeUser: (id, csrf) => call(`/api/admin/users/${encodeURIComponent(id)}/revoke`, { method: "POST", csrf }),
   unblockUser: (id, csrf) => call(`/api/admin/users/${encodeURIComponent(id)}/unblock`, { method: "POST", csrf }),
   mail: () => call("/api/admin/mail"),
@@ -45,6 +50,13 @@ export const adminApi = {
   setCrashSettings: (retentionDays, csrf) => call("/api/admin/crash-settings", { method: "PUT", body: { retentionDays }, csrf }),
   adSettings: () => call("/api/admin/ad-settings"),
   setAdSettings: (enabled, waitSec, csrf) => call("/api/admin/ad-settings", { method: "PUT", body: { enabled, waitSec }, csrf }),
+  scripts: () => call("/api/admin/scripts"),
+  guide: () => call("/api/admin/guide"),
+  guidePut: async (id, kind, file, csrf) => {
+    const res = await fetch(`/api/admin/guide/media/${id}/${kind}`, { method: "PUT", credentials: "same-origin", headers: { "X-CSRF": csrf, "Content-Type": "application/octet-stream" }, body: file });
+    if (!res.ok) { const e = new Error("upload"); e.status = res.status; throw e; }
+  },
+  guideDelete: (id, kind, csrf) => call(`/api/admin/guide/media/${id}/${kind}`, { method: "DELETE", csrf }),
   editorLogs: () => call("/api/admin/editor-logs"),
   editorLog: (id) => call(`/api/admin/editor-logs/${encodeURIComponent(id)}`),
   updateEditorLog: (id, status, note, csrf) => call(`/api/admin/editor-logs/${encodeURIComponent(id)}`, { method: "PUT", body: { status, note }, csrf }),
@@ -56,7 +68,7 @@ export const adminApi = {
 
 export const api = {
   me: () => call("/api/auth/me"),
-  signup: (email, password) => call("/api/auth/signup", { method: "POST", body: { email, password } }),
+  signup: (email, password, name = "") => call("/api/auth/signup", { method: "POST", body: { email, password, name } }),
   login: (email, password) => call("/api/auth/login", { method: "POST", body: { email, password } }),
   logout: (csrf) => call("/api/auth/logout", { method: "POST", csrf }),
   features: () => call("/api/auth/features"),

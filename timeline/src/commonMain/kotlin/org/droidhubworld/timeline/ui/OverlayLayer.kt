@@ -109,7 +109,7 @@ private fun MovingOverlay(o: Overlay, path: String, picture: ImageBitmap, frame:
         OverlayVideo(path, o.sourceAt(time), playing,
             // curve ho to is pal ki speed (thode-thode kadam me)
             if (o.curve.isEmpty()) o.speed else (SpeedCurve.speedAt(o.curve, (time - o.start) / o.duration) * 10).roundToInt() / 10.0, Loudness.gain(o.volume, o.fadeIn, o.fadeOut, time - o.start, o.duration) * SoundTune.parse(o.sound).level(time - o.start), o.window(time), alpha, Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength),
-            Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn; val set = Place.parse(o.place); if (set.flipX) scaleX = -1f; if (set.flipY) scaleY = -1f }.graphicsLayer { renderEffect = shader?.let { org.droidhubworld.timeline.preview.passEffect(it, size.width, size.height) } }.then(if (person == null && Effects.kind(o.motion) == 0) Modifier else Modifier.clipToBounds().graphicsLayer { renderEffect = lit(o, person, time, playing, size.width, size.height) }).then(if (open.isEmpty()) Modifier else Modifier.reveal { open }), ChromaKey.parse(o.chroma), matte, blend = o.blend, mattes = Cutout.source(path, o.chroma).takeIf { Cutout.on(o.chroma) && o.mask.isEmpty() }, ink = Cutout.stroke(o.chroma)?.rgb ?: 0, smear = MotionBlur.of(o.adjust), table = remember(o.grade) { o.grade.takeIf { it.isNotEmpty() }?.let { Grade.parse(it).table(256) } })
+            Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(r.width.toDp(), r.height.toDp()).graphicsLayer { rotationZ = turn; val set = Place.parse(o.place); if (set.flipX) scaleX = -1f; if (set.flipY) scaleY = -1f }.graphicsLayer { renderEffect = shader?.let { org.droidhubworld.timeline.preview.passEffect(it, size.width, size.height) } }.then(if (person == null && Effects.kind(o.motion) == 0) Modifier else Modifier.clipToBounds().graphicsLayer { renderEffect = lit(o, person, time, playing, size.width, size.height) }).then(if (open.isEmpty()) Modifier else Modifier.reveal { open }), ChromaKey.parse(o.chroma), matte, blend = o.blend, mattes = Cutout.source(path, o.chroma).takeIf { Cutout.on(o.chroma) && o.mask.isEmpty() }, ink = Cutout.stroke(o.chroma)?.rgb ?: 0, smear = MotionBlur.of(o.adjust), table = remember(o.grade) { o.grade.takeIf { it.isNotEmpty() }?.let { Grade.parse(it).table(256) } }, cube = remember(o.adjust) { Hsl.lut(o.adjust) })
     }
 }
 
@@ -121,7 +121,8 @@ private fun StillOverlay(o: Overlay, picture: ImageBitmap, time: Double, map: Im
     val shaken = if (o.animIn in org.droidhubworld.timeline.model.ShaderAnim.IDS || o.animOut in org.droidhubworld.timeline.model.ShaderAnim.IDS) rememberGraphicsLayer() else null
     val glowing = if (person != null || Effects.kind(o.motion) > 0) rememberGraphicsLayer() else null
     // Graphs / pahiye: tasveer apni parat me (rang ka matrix lag chuka), us par table; baaki sab uske upar
-    val tone = remember(o.grade) { o.grade.takeIf { it.isNotEmpty() }?.let { org.droidhubworld.timeline.preview.gradeEffect(Grade.parse(it).table(256), null) } }
+    val tone = remember(o.grade, o.adjust) { val base = o.grade.takeIf { it.isNotEmpty() }?.let { org.droidhubworld.timeline.preview.gradeEffect(Grade.parse(it).table(256), null) }
+        Hsl.lut(o.adjust)?.let { org.droidhubworld.timeline.preview.lutEffect(it, base) } ?: base }
     val toned = if (tone != null) rememberGraphicsLayer() else null
     fun DrawScope.art(sticker: Boolean, n: Int, x: Int, y: Int, w: Int, h: Int, alpha: Float, window: CropRect, color: ColorFilter?, blend: BlendMode = BlendMode.SrcOver) {
         if (toned == null || w <= 0 || h <= 0) return drawPicture(picture, sticker, n, x, y, w, h, alpha, window, color, blend)
@@ -179,6 +180,17 @@ private fun StillOverlay(o: Overlay, picture: ImageBitmap, time: Double, map: Im
     }
 }
 
+/** Neeche ka sab, phir overlay ki pattiyan; `levels` ki har seema par us se neeche ke sab par effect. */
+@Composable
+private fun Pile(levels: List<Int>, at: Int, timeline: Timeline, time: Double, playing: Boolean, ground: @Composable () -> Unit, row: @Composable (IntRange) -> Unit) {
+    if (levels.isEmpty()) return row(Int.MIN_VALUE..Int.MAX_VALUE)
+    if (at == 0) ground() else FxStack(FxTrack.live(timeline.fx, time, false, levels[at - 1]), time, playing = playing) {
+        // `FxStack` ki parat beech se jamati hai, video overlay apni jagah baayen-upar se ginta hai
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) { Pile(levels, at - 1, timeline, time, playing, ground, row) }
+    }
+    row((if (at == 0) Int.MIN_VALUE else levels[at - 1])..(if (at == levels.size) Int.MAX_VALUE else levels[at] - 1))
+}
+
 /**
  * Is pal ki overlay tasveerein. Dabao = chuno; chuni tasveer ko ungli se khiskao, do ungli se chhota-bada karo.
  * `onChange` null = sirf dikhana.
@@ -187,6 +199,8 @@ private fun StillOverlay(o: Overlay, picture: ImageBitmap, time: Double, map: Im
 internal fun OverlayLayer(
     host: TimelineHost, timeline: Timeline, time: Double, selected: Int,
     onPick: ((Int) -> Unit)?, onChange: ((Int, Overlay) -> Unit)?, modifier: Modifier = Modifier, playing: Boolean = false,
+    /** Effects jo overlay ke beech lagte hain (`FxTrack.levels`); ho to `ground` (neeche ka sab) bhi yahin banta hai, taaki effect us par bhi aaye. */
+    levels: List<Int> = emptyList(), ground: @Composable () -> Unit = {},
 ) {
     val phone = LocalPhoneLook.current; var snapped by remember { mutableStateOf(0) }   // abhi kahan chipka (`Snap`)
     var moving by remember { mutableStateOf<Overlay?>(null) }   // ungli chalte waqt wala roop
@@ -222,12 +236,13 @@ internal fun OverlayLayer(
     BoxWithConstraints(modifier) {
     val full = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
     // patti ke kram me ek ke upar ek: native player wale video bhi, tasveerein bhi
-    shown.forEach { (i, o, picture) ->
-        key(i) {
+    val row: @Composable (IntRange) -> Unit = { lanes -> shown.forEach { (i, o, picture) ->
+        if (o.lane in lanes) key(i) {
             if (hasNativePlayer && o.isVideo) host.resolve(timeline, o.source)?.let { path -> key(path) { MovingOverlay(o, path, picture!!, full, time, playing, mattes[i], people[i]) } }
             else StillOverlay(o, picture!!, time, if (Drawing.isDrawing(o.source)) rememberOverlayPicture(host, timeline, Drawing.map(o.source)) else null, playing, people[i])
         }
-    }
+    } }
+    Pile(levels, levels.size, timeline, time, playing, ground, row)
     Canvas(if (onChange == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)

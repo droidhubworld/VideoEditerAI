@@ -17,7 +17,7 @@ class PgTest {
     private fun ds(): DataSource {
         val url = System.getenv("TEST_DATABASE_URL"); assumeTrue("TEST_DATABASE_URL set nahi", url != null)
         val d = Database.connect(url!!, System.getenv("TEST_DATABASE_USER"), System.getenv("TEST_DATABASE_PASSWORD"))
-        d.connection.use { c -> c.createStatement().use { it.execute("TRUNCATE sessions, api_keys, users, devices, usage_daily, notices CASCADE") } }
+        d.connection.use { c -> c.createStatement().use { it.execute("TRUNCATE sessions, api_keys, users, devices, usage_daily, notices, settings, look_logs CASCADE") } }
         return d
     }
 
@@ -26,7 +26,8 @@ class PgTest {
         assertIs<UserStore.Signup.Invalid>(u.signup("bad", "longenough1"))
         assertIs<UserStore.Signup.Invalid>(u.signup("a@b.com", "short"))
         val ok = assertIs<UserStore.Signup.Ok>(u.signup("Ravi@Example.com", "correct-horse"))
-        assertEquals("ravi@example.com", ok.user.email)
+        assertEquals("ravi@example.com", ok.user.email); assertEquals("", u.get(ok.user.id)!!.name)
+        val named = assertIs<UserStore.Signup.Ok>(u.signup("m@example.com", "correct-horse", name = "  मीना\n \u202E देवी ")).user; assertEquals("मीना देवी", u.get(named.id)!!.name)
         assertIs<UserStore.Signup.EmailTaken>(u.signup("ravi@example.com", "other-pass-1"))
         assertNotNull(u.authenticate("RAVI@example.com", "correct-horse"))
         assertNull(u.authenticate("ravi@example.com", "wrong-pass-1"))
@@ -116,5 +117,23 @@ class PgTest {
         assertEquals(listOf("B"), p.noticesFor("u1", all.id).map { it.title })
         assertEquals(listOf("A"), p.noticesFor("u3", 0).map { it.title })
         assertEquals(3, p.recentNotices(10).size); assertTrue(one.id > all.id)
+    }
+
+    /** Dobara install = wahi phone; doosra user = apni alag pankti, pehle wala bana rahe; purani bina-pehchaan wali install usi me mil jaye. Dono store ek jaise. */
+    @Test fun oneDeviceManyInstallsAndUsers() {
+        for (p in listOf(PgPlatformStore(ds()), com.jugnuclip.app.cloud.platform.MemoryPlatformStore())) {
+            val phone = "cd".repeat(32); fun beat(owner: String, install: String, device: String, at: Long) = p.recordUsage(owner, com.jugnuclip.app.cloud.platform.UsageReport(install, "Android", "1", mapOf("heartbeat" to 1), device), at)
+            beat("a", "install-old", "", 100); beat("a", "install-older", "", 50); assertEquals(2, p.usageByOwner(1000)["a"]!!.devices)
+            beat("a", "install-old", phone, 200); assertEquals(1, p.usageByOwner(1000)["a"]!!.devices); assertEquals(100, p.deviceRows("a").first { it.known }.first)
+            beat("a", "install-new", phone, 300); beat("b", "install-new", phone, 400); beat("a", "install-new", phone, 500)
+            assertEquals(1, p.usageByOwner(1000)["a"]!!.devices); assertEquals(1, p.usageByOwner(1000)["b"]!!.devices)
+            assertEquals(listOf("a" to 500L, "b" to 400L), p.deviceRows().filter { it.known }.map { it.owner to it.last })
+            p.deleteOwner("a"); assertEquals(listOf("b"), p.deviceRows().map { it.owner })
+        }
+    }
+
+    @Test fun looksAndSettingsOnPostgres() {
+        val s = PgPlatformStore(ds()); assertNull(s.setting("look_log")); s.setSetting("look_log", "off"); s.setSetting("look_log", "on"); assertEquals("on", s.setting("look_log"))
+        repeat(3) { s.addLook("u$it", "{\"n\":$it}") }; assertEquals(listOf("u2", "u1", "u0"), s.looks().map { it.owner }); s.addLook("old", "{}", 5L); s.addLook("u1", "{}"); assertTrue(s.looks().none { it.owner == "old" }); s.deleteOwner("u1"); assertEquals(listOf("u2", "u0"), s.looks().map { it.owner }); assertEquals(2, s.clearLooks())
     }
 }

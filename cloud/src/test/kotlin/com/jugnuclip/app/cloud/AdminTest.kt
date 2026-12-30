@@ -72,6 +72,13 @@ class AdminTest {
         val csrf = Regex("\"csrf\":\"([^\"]+)\"").find(c.get("/api/admin/me") { header(HttpHeaders.Cookie, ck) }.bodyAsText())!!.groupValues[1]
         val stats = c.get("/api/admin/stats") { header(HttpHeaders.Cookie, ck) }.bodyAsText()
         assertTrue(stats.contains("\"totalUsers\":2") && stats.contains("\"usersWithKey\":2") && stats.contains("\"active7d\":1") && stats.contains("\"jobs30d\":4"), stats)
+        // chart: 30 din, dono aaj jude; jis user ne app chalaya uska platform
+        assertTrue(Regex("\"signups\":\\[(0,){29}2]").containsMatchIn(stats) && stats.contains("\"platforms\":{\"macOS\":1}") && stats.contains("\"crashes7d\":") && stats.contains("\"logsOpen\":0"), stats)
+        // user ki jaankari: device, kaam kism ke hisaab se, roz ki ginti; bina login ya galat id par kuchh nahi
+        val one = Regex("\"id\":\"([^\"]+)\",\"email\":\"one@example.com\"").find(c.get("/api/admin/users") { header(HttpHeaders.Cookie, ck) }.bodyAsText())!!.groupValues[1]
+        val info = c.get("/api/admin/users/$one") { header(HttpHeaders.Cookie, ck) }.bodyAsText()
+        assertTrue(info.contains("\"platform\":\"macOS\"") && info.contains("\"text2reel\":3") && Regex("\"jobDays\":\\[(0,){29}4]").containsMatchIn(info) && info.contains("\"downloads\":1") && !info.contains("heartbeat"), info)
+        assertEquals(HttpStatusCode.Unauthorized, c.get("/api/admin/users/$one").status); assertEquals(HttpStatusCode.NotFound, c.get("/api/admin/users/nahi") { header(HttpHeaders.Cookie, ck) }.status)
         val list = c.get("/api/admin/users") { header(HttpHeaders.Cookie, ck) }.bodyAsText()
         assertTrue(list.contains("one@example.com") && list.contains("two@example.com") && list.contains("\"platform\":\"macOS\"") && list.contains("\"downloadBytes30d\":11"), list)
         assertFalse(list.contains(k1) || list.contains("salt") || list.contains("hash"))
@@ -89,6 +96,25 @@ class AdminTest {
         assertTrue(n2.contains("Sabke liye") && !n2.contains("Sirf ek"), n2) // doosre user ko nahi
         assertEquals("""{"items":[]}""", c.get("/v1/notifications?after=2") { header("X-Api-Key", k1) }.bodyAsText()) // cursor ke baad kuch nahi
         assertEquals(HttpStatusCode.Unauthorized, c.get("/v1/notifications").status) // kunji ke bina nahi
+
+        // ek phone, do user, aur dobara install: phone ek hi, dono user alag, maalik ko dikhe
+        val phone = "ab".repeat(32); suspend fun beat(key: String, install: String) = usage(key, install, """{"installId":"$install","deviceId":"$phone","platform":"Android","appVersion":"2.0","counts":{"heartbeat":1}}""").status
+        for ((k, i) in listOf(k1 to "phone-aaaa", k1 to "phone-bbbb", k2 to "phone-bbbb", k1 to "phone-bbbb")) assertEquals(HttpStatusCode.Created, beat(k, i))
+        val listNow = c.get("/api/admin/users") { header(HttpHeaders.Cookie, ck) }.bodyAsText(); assertEquals(2, Regex("\"devices\":1,\"sharedWith\":1").findAll(listNow).count(), listNow)
+        val both = c.get("/api/admin/shared-devices") { header(HttpHeaders.Cookie, ck) }.bodyAsText(); assertTrue("one@example.com" in both && "two@example.com" in both && phone !in both, both); assertEquals(HttpStatusCode.Unauthorized, c.get("/api/admin/shared-devices").status)
+        assertTrue(c.get("/api/admin/stats") { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("\"sharedDevices\":1"))
+        suspend fun shown(q: String) = Regex("\"email\":\"([^\"]+)\"").findAll(c.get("/api/admin/users?$q") { header(HttpHeaders.Cookie, ck) }.bodyAsText()).map { it.groupValues[1].take(3) }.toList()
+        assertEquals(setOf("one", "two"), shown("show=shared").toSet()); assertEquals(emptyList(), shown("show=blocked")); assertEquals(emptyList(), shown("show=never")); assertEquals("one", shown("sort=jobs").first())
+
+        // reel log: app bheje, maalik dekhe, nishaan lagaye, band kare
+        suspend fun look(body: String) = c.request("/v1/look") { method = HttpMethod.Post; header("X-Api-Key", k1); header(HttpHeaders.ContentType, "application/json"); setBody(body) }
+        val note = """{"installId":"phone-aaaa","appVersion":"1.0","ms":900,"seconds":5.5,"made":true,"cuts":5,"onBeat":4,"shots":[{"at":0,"len":1.5,"photo":true,"move":"IN","join":"CUT","person":"CLOSE","ideas":["Slow zoom in"],"path":"/sdcard/x.mp4"}],"gaps":[{"kind":"unknown","name":"transition","at":2.1},{"kind":"missing","name":"Annular  Rolling\n"},{"kind":"alias","name":"Player 3","ours":"3D wall"},{"kind":"hack","name":"x"}]}"""
+        assertEquals(HttpStatusCode.Created, look(note).status); assertEquals(HttpStatusCode.Created, look(note).status); assertEquals(HttpStatusCode.BadRequest, look("""{"gaps":[]}""").status)
+        val seen = c.get("/api/admin/looks") { header(HttpHeaders.Cookie, ck) }.bodyAsText(); assertTrue(seen.contains("\"key\":\"missing:annular rolling\"") && seen.contains("\"times\":2") && seen.contains("\"ours\":\"3D wall\"") && seen.contains("\"on\":true"), seen); assertFalse(seen.contains("sdcard") || seen.contains("hack"))
+        assertEquals(HttpStatusCode.Unauthorized, c.get("/api/admin/looks").status); assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Put, "/api/admin/looks", """{"on":false}""", cookie = ck).status)
+        assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, "/api/admin/looks", """{"key":"missing:annular rolling","status":"doing","note":"agle hafte"}""", cookie = ck, csrf = csrf).status); assertEquals(HttpStatusCode.BadRequest, c.json(HttpMethod.Put, "/api/admin/looks", """{"key":"x:y","status":"doing"}""", cookie = ck, csrf = csrf).status)
+        assertTrue(c.get("/api/admin/looks") { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("\"status\":\"doing\",\"note\":\"agle hafte\""))
+        assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, "/api/admin/looks", """{"on":false}""", cookie = ck, csrf = csrf).status); assertTrue(look(note).bodyAsText().contains("false")); assertTrue(c.get("/v1/plan") { header("X-Api-Key", k1) }.bodyAsText().contains("\"lookLog\":false")); assertTrue(c.get("/api/admin/looks") { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("\"total\":2"))
 
         // user ki chaabi radd
         val uid = Regex("\"id\":\"([^\"]+)\",\"email\":\"one@example.com\"").find(list)!!.groupValues[1]

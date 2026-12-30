@@ -44,7 +44,7 @@ data class SpecPicture(val image: String, val start: Double, val duration: Doubl
     val motion: String = "", val from: Double = 0.0, val speed: Double = 1.0, val volume: Double = 1.0, val crop: CropRect? = null,
     val chroma: String = "",
     val fadeIn: Double = 0.0, val fadeOut: Double = 0.0, val curve: String = "",
-    val mask: String = "", val keys: String = "", val place: String = "", val strength: Double = 1.0, val blend: String = "", val sound: String = "", val animSeconds: Double = 0.5, val grade: String = "")
+    val mask: String = "", val keys: String = "", val place: String = "", val strength: Double = 1.0, val blend: String = "", val sound: String = "", val animSeconds: Double = 0.5, val grade: String = "", val lane: Int = 0)
 
 data class ReelSpec(val format: String, val raw: String, val music: String?, val scenes: List<SpecScene>, val overlays: List<SpecPicture> = emptyList(),
     val captions: List<Caption> = emptyList(), val captionStyle: String = "",
@@ -90,11 +90,11 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
                     p.str("filter").orEmpty(), (p["adjust"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.doubleOrNull?.let { k to it.coerceIn(-1.0, 1.0) } }.toMap(),
                     p.str("animIn").orEmpty(), p.str("animOut").orEmpty(),
                     (p.num("zoom") ?: 1.0).coerceIn(1.0, 4.0), (p.num("panX") ?: 0.5).coerceIn(0.0, 1.0), (p.num("panY") ?: 0.5).coerceIn(0.0, 1.0),
-                    p.str("motion").orEmpty(), maxOf(0.0, p.num("from") ?: 0.0), (p.num("speed") ?: 1.0).coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST), (p.num("volume") ?: 1.0).coerceIn(0.0, 2.0), p.crop(), p.str("chroma").orEmpty(), p.num("fadeIn") ?: 0.0, p.num("fadeOut") ?: 0.0, p.str("curve").orEmpty(), p.str("mask").orEmpty(), p.str("keys").orEmpty(), p.str("place").orEmpty(), strength = (p.num("strength") ?: 1.0).coerceIn(0.0, 1.0), blend = p.str("blend").orEmpty(), sound = p.str("sound").orEmpty(), animSeconds = p.num("animSeconds") ?: 0.5, grade = p.str("grade").orEmpty())
+                    p.str("motion").orEmpty(), maxOf(0.0, p.num("from") ?: 0.0), (p.num("speed") ?: 1.0).coerceIn(SpeedCurve.SLOWEST, SpeedCurve.FASTEST), (p.num("volume") ?: 1.0).coerceIn(0.0, 2.0), p.crop(), p.str("chroma").orEmpty(), p.num("fadeIn") ?: 0.0, p.num("fadeOut") ?: 0.0, p.str("curve").orEmpty(), p.str("mask").orEmpty(), p.str("keys").orEmpty(), p.str("place").orEmpty(), strength = (p.num("strength") ?: 1.0).coerceIn(0.0, 1.0), blend = p.str("blend").orEmpty(), sound = p.str("sound").orEmpty(), animSeconds = p.num("animSeconds") ?: 0.5, grade = p.str("grade").orEmpty(), lane = (p.num("lane") ?: 0.0).toInt())
             }
             val fx = (o["fx"] as? kotlinx.serialization.json.JsonArray).orEmpty().map { it.jsonObject }.map { f ->
                 org.droidhubworld.timeline.model.Fx(f.str("id").orEmpty(), f.num("start") ?: 0.0, f.num("duration") ?: 3.0, (f.num("strength") ?: 1.0).coerceIn(0.0, 1.0), (f["all"] as? JsonPrimitive)?.booleanOrNull == true,
-                    (f["adjust"] as? kotlinx.serialization.json.JsonObject).orEmpty().mapNotNull { (k, _) -> f["adjust"]!!.jsonObject.num(k)?.let { k to it } }.toMap()) }
+                    (f["adjust"] as? kotlinx.serialization.json.JsonObject).orEmpty().mapNotNull { (k, _) -> f["adjust"]!!.jsonObject.num(k)?.let { k to it } }.toMap(), (f.num("level") ?: 0.0).toInt()) }
             val words = (o["words"] as? kotlinx.serialization.json.JsonArray).orEmpty().takeIf { Rows.TEXT !in rows }.orEmpty().map { it.jsonObject }.map { w ->
                 SpecWord(SpecLine(w.str("text").orEmpty(), (w.num("size") ?: 110.0).toInt(), w.str("color") ?: "white", w.str("anim") ?: "zin", false, w.str("look").orEmpty()), w.num("start") ?: 0.0, (w.num("duration") ?: 3.0).coerceAtLeast(.1), w.str("keys").orEmpty(), w.str("mask").orEmpty(),
                     (w["pivot"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }?.takeIf { it.size == 2 }?.let { it[0] to it[1] } ?: (.5 to .5), w.str("blend").orEmpty())

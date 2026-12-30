@@ -10,7 +10,6 @@ export default function Header() {
   const { path, navigate } = useRouter();
   const [admin, setAdmin] = useState(null);
   const [open, setOpen] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => { setOpen(false); }, [path]);
@@ -28,9 +27,7 @@ export default function Header() {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         const y = window.scrollY;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
         setScrolled(y > 24);
-        setProgress(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0);
         raf = 0;
       });
     };
@@ -120,7 +117,6 @@ export default function Header() {
           </button>
         </div>
       </div>
-      <div className="scroll-progress" aria-hidden="true" style={{ transform: `scaleX(${progress})` }} />
     </header>
   );
 }

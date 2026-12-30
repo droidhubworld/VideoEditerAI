@@ -10,7 +10,7 @@ export default function Signup() {
   useEffect(() => { if (user) navigate("/account"); }, [user, navigate]);
   return (
     <main className="auth-page">
-      <AuthForm mode="signup" onSubmit={async (e, p) => { setUser(await api.signup(e, p)); navigate("/account"); }} />
+      <AuthForm mode="signup" onSubmit={async (e, p, n) => { setUser(await api.signup(e, p, n)); navigate("/account"); }} />
     </main>
   );
 }

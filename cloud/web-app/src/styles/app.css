@@ -1656,18 +1656,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
 .header.scrolled {
   background: rgba(9, 9, 10, 0.94);
 }
-.scroll-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--accent);
-  transform-origin: left center;
-  transform: scaleX(0);
-  pointer-events: none;
-  will-change: transform;
-}
 
 .cinema-bg {
   position: absolute;

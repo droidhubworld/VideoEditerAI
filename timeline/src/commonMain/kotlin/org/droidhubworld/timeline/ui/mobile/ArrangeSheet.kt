@@ -19,35 +19,42 @@ import androidx.compose.ui.unit.sp
 import org.droidhubworld.timeline.host.*
 import org.droidhubworld.timeline.model.*
 import org.droidhubworld.timeline.ui.*
+import org.droidhubworld.timeline.ui.desktop.inspector.effectName
 import kotlin.math.roundToInt
 
-/** Arrange layers: saari layer ek khisakti kataar me (sabse aage wali pehle); chuni hui ko aage / peeche karo. */
+/** Arrange layers: overlay, effect aur text ek khisakti kataar me (sabse aage wali pehle, `Layers.stack`); chuni hui ko aage / peeche karo. */
 @Composable
 internal fun PhoneArrangeSheet(desk: ProDesk, link: ProLink) {
     val s = LocalEditorLabels.current
     val now by rememberUpdatedState(link)
     val t = link.history.present
-    val picked = link.aim?.takeIf { it.first == 1 }?.second ?: -1
-    val list = remember(t.overlays) { Layers.all(t) }   // saari, sirf is pal wali nahi: warna chunte hi ginti badalti thi
+    val list = remember(t.overlays, t.fx, t.words) { Layers.stack(t) }   // saari, sirf is pal wali nahi: warna chunte hi ginti badalti thi
+    val rank = remember(t.overlays) { Layers.all(t) }   // overlay par wahi number jo timeline ki patti par
+    val picked = desk.spot ?: link.aim?.takeIf { it.first == 1 }?.let { Layers.Spot(Layers.Kind.OVERLAY, it.second) }
     ToolSheet(s.prop(Prop.ARRANGE), { now.cancel(desk) }, { desk.close() }, Modifier.fillMaxHeight()) {
         val names = s.prop(Prop.ARRANGE_WAYS).split(','); val place = list.indexOf(picked)
         val scroll = rememberScrollState(); val step = with(LocalDensity.current) { 74.dp.toPx() }
-        fun go(way: Layers.Way) { if (picked >= 0) Layers.arrange(t, picked, way).let { if (it != t) now.step(desk, it) } }
-        fun can(way: Layers.Way) = picked >= 0 && Layers.arrange(t, picked, way) != t
+        fun go(way: Layers.Way) { if (picked != null) Layers.arrange(t, picked, way).let { if (it != t) now.step(desk, it) } }
+        fun can(way: Layers.Way) = picked != null && Layers.arrange(t, picked, way) != t
         // chuni hui hamesha saamne; aage / peeche karte hi qataar wahin pahunche
         LaunchedEffect(place) { if (place >= 0) scroll.animateScrollTo(((place - 1) * step).roundToInt().coerceAtLeast(0)) }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (list.size > 1) ArrangeEnd("⇤", names[0], can(Layers.Way.FRONT)) { go(Layers.Way.FRONT) }
         Row(Modifier.weight(1f).horizontalScroll(scroll).padding(horizontal = 6.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            list.forEachIndexed { n, i -> key(i) {
-                val o = t.overlays[i]; val on = i == picked; val shape = RoundedCornerShape(10.dp)
-                val picture = faced(rememberOverlayPicture(link.host, t, o.source, o.from), o)
-                Column(Modifier.width(64.dp).alpha(if (o.hidden) .45f else 1f).clickable(interactionSource = null, indication = null) { now.onOverlay(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(64.dp).clip(shape).background(Color.Black).border(if (on) 2.dp else 1.dp, if (on) Mo.Pick else Mo.Dash, shape), contentAlignment = Alignment.Center) {
-                        if (picture != null) { if (Stickers.isSticker(o.source)) StickerImage(picture, 0, Modifier.fillMaxSize()) else Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                        Text("${n + 1}", Modifier.align(Alignment.TopStart).padding(3.dp).clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = .6f)).padding(horizontal = 5.dp), color = Color.White, fontSize = 10.sp)
+            list.forEach { spot -> key(spot) {
+                val on = spot == picked; val shape = RoundedCornerShape(10.dp); val i = spot.index
+                val o = if (spot.kind == Layers.Kind.OVERLAY) t.overlays[i] else null; val f = if (spot.kind == Layers.Kind.FX) t.fx[i] else null
+                val picture = o?.let { faced(rememberOverlayPicture(link.host, t, it.source, it.from), it) }
+                val name = when { o != null -> if (Stickers.isSticker(o.source)) s.sticker else fileName(o.source)
+                    f != null -> if (!f.isLook) s.effectName(f.id) else if (f.filter.isEmpty()) s.adjust else filterTitle(s, f.filter)
+                    else -> t.words[i].item.text.replace('\n', ' ') }
+                Column(Modifier.width(64.dp).alpha(if (o?.hidden == true) .45f else 1f).clickable(interactionSource = null, indication = null) { desk.spot = spot.takeIf { o == null }; if (o != null) now.onOverlay(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(64.dp).clip(shape).background(if (f != null) Color(if (f.isLook) 0xFF1F5E63 else 0xFF5B3FA8) else if (o == null) Color(0xFFB4532A) else Color.Black).border(if (on) 2.dp else 1.dp, if (on) Mo.Pick else Mo.Dash, shape), contentAlignment = Alignment.Center) {
+                        if (o == null) EdIcon(if (f == null) Icon.Letter else if (f.isLook) Icon.Filters else Icon.Sparkle, 24.dp, Color.White)
+                        else if (picture != null) { if (Stickers.isSticker(o.source)) StickerImage(picture, 0, Modifier.fillMaxSize()) else Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                        if (o != null) Text("${rank.indexOf(i) + 1}", Modifier.align(Alignment.TopStart).padding(3.dp).clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = .6f)).padding(horizontal = 5.dp), color = Color.White, fontSize = 10.sp)
                     }
-                    Text(if (Stickers.isSticker(o.source)) s.sticker else fileName(o.source), Modifier.padding(top = 3.dp), color = if (on) Mo.Pick else Mo.Sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    Text(name, Modifier.padding(top = 3.dp), color = if (on) Mo.Pick else Mo.Sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             } }
         }

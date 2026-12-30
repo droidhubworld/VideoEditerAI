@@ -32,7 +32,7 @@ internal fun TopSlide(shown: Boolean, modifier: Modifier, content: @Composable (
 internal fun MobileTopBar(
     onSave: (() -> Unit)?, dirty: Boolean, canExport: Boolean, onExport: () -> Unit,
     onNew: (() -> Unit)?, autoSave: Boolean = false, onAutoSave: ((Boolean) -> Unit)? = null,
-    onRec: (() -> Unit)? = null, onBack: (() -> Unit)? = null,
+    onRec: (() -> Unit)? = null, onBack: (() -> Unit)? = null, onMedia: (() -> Unit)? = null, onFrame: (() -> Unit)? = null, onTemplate: (() -> Unit)? = null,
 ) {
     val s = LocalEditorLabels.current
     var menu by remember { mutableStateOf(false) }
@@ -60,6 +60,9 @@ internal fun MobileTopBar(
             DropdownMenu(menu, { menu = false }, containerColor = Mo.Surface) {
                 if (onAutoSave != null) DropdownMenuItem({ Text(s.autoSave, color = Mo.Text) }, { onAutoSave(!autoSave) },
                     leadingIcon = { Checkbox(autoSave, null, Modifier.size(20.dp), colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Mo.Pick, checkmarkColor = Mo.Bg)) })
+                if (onMedia != null) DropdownMenuItem({ Text(s.prop(Prop.MEDIA_NAMES).substringBefore(','), color = Mo.Text) }, { menu = false; onMedia() }, leadingIcon = { EdIcon(Icon.Folder, 20.dp, Mo.Text) })
+                if (onFrame != null) DropdownMenuItem({ Text(s.prop(Prop.FRAME_SAVE), color = Mo.Text) }, { menu = false; onFrame() }, leadingIcon = { EdIcon(Icon.Picture, 20.dp, Mo.Text) })
+                if (onTemplate != null) DropdownMenuItem({ Text(s.prop(Prop.TPL_NAMES).substringBefore('|').substringBefore(','), color = Mo.Text) }, { menu = false; onTemplate() }, leadingIcon = { EdIcon(Icon.Clapper, 20.dp, Mo.Text) })
                 if (onBack != null) DropdownMenuItem({ Text(s.prop(Prop.PHONE_HOME), color = Mo.Text) }, { menu = false; onBack() }, leadingIcon = { EdIcon(Icon.Home, 20.dp, Mo.Text) })
                 if (onNew != null) DropdownMenuItem({ Text(s.newProject, color = Mo.Text) }, { menu = false; onNew() }, leadingIcon = { EdIcon(Icon.Plus, 20.dp, Mo.Text) })
             }

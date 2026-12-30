@@ -23,5 +23,5 @@ expect fun OverlayVideo(
     /** Motion blur, asli tasveer par (kaat aur mask se pehle). */
     smear: org.droidhubworld.timeline.model.MotionBlur? = null,
     /** Graphs / pahiye (`Grade.table(256)`), rang wale matrix (`look`) ke baad. */
-    table: List<FloatArray>? = null,
+    table: List<FloatArray>? = null, cube: org.droidhubworld.timeline.model.Lut? = null,
 )

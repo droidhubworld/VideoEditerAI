@@ -79,6 +79,16 @@ interface TimelineHost {
     /** `path` ke `seconds` wale pal ki poore naap ki tasveer; nayi file ka path. null = nahi bani / host nahi karta. */
     suspend fun still(path: String, seconds: Double): String? = null
 
+    /** Project se user ka apna template ban sakta hai? */
+    val canTemplate: Boolean get() = false
+    /** `t` ko template bana kar rakho: `slots` = badalne wali cheezein, `sound` = gaana aur aawaz bhi. Ban gaya to true. */
+    suspend fun saveTemplate(t: Timeline, name: String, slots: List<org.droidhubworld.timeline.model.Molds.Slot>, sound: Boolean): Boolean = false
+
+    /** Frame ko phone ki gallery me photo bana kar rakhna (`saveFrame`) yahan ho sakta hai? */
+    val canSaveFrame: Boolean get() = false
+    /** `path` (video ya tasveer) ka `seconds` wala pal, asli naap me, gallery me. Ho gaya to true. */
+    suspend fun saveFrame(path: String, seconds: Double): Boolean = false
+
     /** `effects` (`AudioFx`) lagi aawaz wali nayi file (video wahi); nahi bana / host nahi karta to null. */
     suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? = null
 

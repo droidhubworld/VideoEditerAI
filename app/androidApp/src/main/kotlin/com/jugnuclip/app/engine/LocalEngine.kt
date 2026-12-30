@@ -146,6 +146,40 @@ class LocalEngine(
             .getOrNull()?.let { out.writeBytes(it); out.path }
     }
 
+    private val templateStore = com.jugnuclip.app.storage.TemplateStore(paths)
+    override val canTemplate get() = true
+    override suspend fun templates() = withContext(Dispatchers.IO) { templateStore.list() }
+    override suspend fun saveTemplate(project: String, name: String, reel: String, seconds: Double, slots: List<org.droidhubworld.timeline.model.Molds.Slot>): Boolean = withContext(Dispatchers.IO) {
+        val dir = paths.safe(project)?.takeIf { it.isDirectory } ?: return@withContext false
+        templateStore.save(dir, name, ProjectScope.adoptText(paths, dir, reel), seconds, slots) { s ->
+            val bytes = frame(s.source, 0.0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC); val whole = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val k = 480f / maxOf(whole.width, whole.height); val small = if (k >= 1) whole else android.graphics.Bitmap.createScaledBitmap(whole, (whole.width * k).toInt().coerceAtLeast(1), (whole.height * k).toInt().coerceAtLeast(1), true)
+            ByteArrayOutputStream().also { small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+        }
+    }
+    override suspend fun useTemplate(id: String, project: String): String? = withContext(Dispatchers.IO) { paths.safe(project)?.let { templateStore.use(id, it) } }
+    override suspend fun deleteTemplate(id: String) = withContext(Dispatchers.IO) { templateStore.delete(id) }
+
+    override val canSaveFrame get() = true
+    /** Video ka frame asli naap me; tasveer (jpg / png) jaisi hai waisi hi, baaki kism ki tasveer JPEG bankar. */
+    override suspend fun saveFrame(path: String, seconds: Double): Boolean = withContext(Dispatchers.IO) {
+        val f = paths.safe(path)?.takeIf { it.isFile } ?: return@withContext false
+        val kind = f.extension.lowercase(); val name = "${f.nameWithoutExtension}_frame_${System.currentTimeMillis()}"
+        if (kind in setOf("jpg", "jpeg", "png")) return@withContext GalleryExporter.save(context, f, "$name.$kind") != null
+        val out = File(context.cacheDir, "$name.jpg")
+        try {
+            if (kind in setOf("webp", "heic", "heif", "bmp", "gif")) {
+                val picture = com.jugnuclip.app.tools.makereel.loadPicture(f, 4096) ?: return@withContext false
+                out.outputStream().use { picture.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }
+            } else {
+                // aakhri pal par frame na mile to zara pehle wala
+                val bytes = runCatching { frame(path, seconds, MediaMetadataRetriever.OPTION_CLOSEST, 95) }.recoverCatching { frame(path, maxOf(0.0, seconds - 0.1), MediaMetadataRetriever.OPTION_CLOSEST, 95) }
+                out.writeBytes(bytes.getOrNull() ?: return@withContext false)
+            }
+            GalleryExporter.save(context, out) != null
+        } catch (e: java.io.IOException) { false } finally { out.delete() }
+    }
+
     private suspend fun frame(path: String, seconds: Double, option: Int, quality: Int = 80): ByteArray = withContext(Dispatchers.IO) {
         val f = paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")
         // tasveer wali clip: retriever isse frame nahi nikaalta (preview aur thumbnail khali rahte)
@@ -227,6 +261,15 @@ class LocalEngine(
             (meter ?: org.droidhubworld.timeline.model.Beats.Meter(rate).also { meter = it }).feed(mono, n)
         }
         meter?.levels.orEmpty()
+    }
+
+    override val canLook get() = true
+    override suspend fun lookReport(body: kotlinx.serialization.json.JsonObject) { withContext(Dispatchers.IO) { val key = settings.apiKey
+        if (key.isNotEmpty() && settings.shareUsage && settings.lookLog) cloud.postLook(key, kotlinx.serialization.json.JsonObject(body + mapOf("installId" to kotlinx.serialization.json.JsonPrimitive(settings.installId), "appVersion" to kotlinx.serialization.json.JsonPrimitive(appVersion)))) } }
+    override suspend fun dropReference(path: String) = withContext(Dispatchers.IO) { val f = paths.safe(path); if (f != null && f.isDirectory && f.name == "ref" && f.parentFile?.name == "input") f.deleteRecursively(); Unit }
+    override suspend fun look(path: String, spans: List<Pair<Double, Double>>, step: Double, facesEvery: Double, onProgress: (Int) -> Unit): com.jugnuclip.app.engine.Look {
+        val f = paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")
+        return if (spans.isEmpty()) com.jugnuclip.app.tools.blueprint.Looker.photo(f) else com.jugnuclip.app.tools.blueprint.Looker.video(f, spans, step, facesEvery, onProgress)
     }
 
     override suspend fun gifToVideo(dest: String, path: String): String? {
@@ -346,7 +389,7 @@ class LocalEngine(
     override suspend fun plan(): String = withContext(Dispatchers.IO) {
         val key = settings.apiKey.ifEmpty { return@withContext "free" }
         runCatching { cloud.plan(key) }.onSuccess {
-            settings.plan = it.plan; settings.adsEnabled = it.ads; settings.adWaitSec = (it.waitSec ?: AdConfig.DEFAULT_WAIT).coerceIn(0, 30)
+            settings.plan = it.plan; settings.adsEnabled = it.ads; settings.adWaitSec = (it.waitSec ?: AdConfig.DEFAULT_WAIT).coerceIn(0, 30); settings.lookLog = it.lookLog
         }.map { it.plan }.getOrElse { settings.plan }
     }
     override suspend fun adConfig(): AdConfig = withContext(Dispatchers.IO) { AdConfig(settings.adsEnabled, settings.adWaitSec) }

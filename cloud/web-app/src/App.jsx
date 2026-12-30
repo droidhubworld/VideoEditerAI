@@ -4,6 +4,7 @@ import { RouterProvider, useRouter } from "./components/Router.jsx";
 import { ConfirmProvider } from "./components/Confirm.jsx";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
+import AdminNav from "./components/AdminNav.jsx";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
@@ -24,6 +25,11 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard.jsx"));
 const AdminBugs = lazy(() => import("./pages/AdminBugs.jsx"));
 const AdminAds = lazy(() => import("./pages/AdminAds.jsx"));
 const AdminEditorLogs = lazy(() => import("./pages/AdminEditorLogs.jsx"));
+const AdminUsers = lazy(() => import("./pages/AdminUsers.jsx"));
+const AdminUser = lazy(() => import("./pages/AdminUser.jsx"));
+const AdminScripts = lazy(() => import("./pages/AdminScripts.jsx"));
+const AdminLooks = lazy(() => import("./pages/AdminLooks.jsx"));
+const AdminGuide = lazy(() => import("./pages/AdminGuide.jsx"));
 const AdminTestDocs = lazy(() => import("./pages/AdminTestDocs.jsx"));
 const AdminWireframes = lazy(() => import("./pages/AdminWireframes.jsx"));
 
@@ -41,6 +47,11 @@ const PAGES = {
   "/admin": AdminDashboard,
   "/admin/bugs": AdminBugs,
   "/admin/editor-logs": AdminEditorLogs,
+  "/admin/users": AdminUsers,
+  "/admin/looks": AdminLooks,
+  "/admin/scripts": AdminScripts,
+  "/admin/user": AdminUser,
+  "/admin/guide": AdminGuide,
   "/admin/test-docs": AdminTestDocs,
   "/admin/ads": AdminAds,
   "/admin/wireframes": AdminWireframes,
@@ -60,6 +71,11 @@ const TITLES = {
   "/admin": (t) => t.admin.title,
   "/admin/bugs": (t) => t.admin.bugsLink,
   "/admin/editor-logs": () => "Editor logs",
+  "/admin/users": (t) => t.admin.usersTitle,
+  "/admin/user": (t) => t.admin.usersTitle,
+  "/admin/guide": () => "App guide",
+  "/admin/looks": () => "Reel log",
+  "/admin/scripts": () => "Scripts",
   "/admin/test-docs": () => "Test docs",
   "/admin/ads": (t) => t.admin.adsTitle,
 };
@@ -73,7 +89,7 @@ function Pages() {
   const title = PAGES[route] ? TITLES[route]?.(t) : t.nfTitle;
   useEffect(() => { if (title) document.title = `${title} · JugnuClip`; }, [title, route]);
   const loading = <main className="auth-page"><p className="muted">{t.loading}</p></main>;
-  return (<><Header /><Suspense fallback={loading}><Page /></Suspense><Footer /></>);
+  return (<><Header />{route.startsWith("/admin") && route !== "/admin/login" && PAGES[route] && <AdminNav route={route} />}<Suspense fallback={loading}><Page /></Suspense><Footer /></>);
 }
 
 export default function App() {

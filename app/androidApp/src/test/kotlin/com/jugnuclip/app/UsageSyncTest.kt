@@ -19,6 +19,15 @@ class UsageSyncTest {
         assertEquals(2, sent!!["counts"]!!.jsonObject["job:autocut"]!!.jsonPrimitive.int)
     }
 
+    /** Wahi phone: wahi chhaap; asli number bahar nahi; kharab / khali number par kuchh nahi. */
+    @Test fun phoneMarkIsSteadyAndOneWay() {
+        val raw = "a1b2c3d4e5f60718"; val mark = com.jugnuclip.app.usage.DeviceId.mark(raw)
+        assertTrue(Regex("[0-9a-f]{64}").matches(mark)); assertEquals(mark, com.jugnuclip.app.usage.DeviceId.mark(raw)); assertFalse(raw in mark); assertNotEquals(mark, com.jugnuclip.app.usage.DeviceId.mark("a1b2c3d4e5f60719"))
+        for (bad in listOf(null, "", "9774d56d682e549c", "0000000000000000")) assertEquals("", com.jugnuclip.app.usage.DeviceId.mark(bad))
+        var sent: JsonObject? = null; UsageTelemetry.flush(true, "id1", "1.0", mark) { sent = it; 201 }; assertEquals(mark, sent!!["deviceId"]!!.jsonPrimitive.content)
+        UsageTelemetry.flush(true, "id1", "1.0") { sent = it; 201 }; assertNull(sent!!["deviceId"])
+    }
+
     @Test fun switchedOffSendsNothing() {
         UsageTelemetry.recordJob("makereel")
         var called = false

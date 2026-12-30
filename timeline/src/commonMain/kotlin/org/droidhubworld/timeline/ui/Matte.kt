@@ -24,6 +24,8 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 /** Cut out ke pade hue mask (video ke har 1/8 second ka ek). GL thread bhi yahin se padhta hai, isliye soochi har baar nayi banti hai. */
 internal object MatteStore {
     private const val KEEP = 60
+    /** Mask abhi-abhi bane: jo pehle nahi mile the unhe dobara dhoondho. */
+    var made by mutableStateOf(0)
     @kotlin.concurrent.Volatile private var all: Map<String, ImageBitmap> = emptyMap()
 
     private fun key(path: String, index: Int) = path + "|" + index
@@ -53,7 +55,7 @@ internal fun rememberMatte(host: TimelineHost, path: String?, seconds: Double, o
     var shown by remember(Cutout.plain(path)) { mutableStateOf<ImageBitmap?>(null) }   // lakeer badalte waqt purani dikhti rahe
     val at by rememberUpdatedState(Cutout.index(path, seconds))
     var loaded by remember(path) { mutableStateOf(0) }
-    LaunchedEffect(path, version) {
+    LaunchedEffect(path, version, MatteStore.made) {
         if (version > 0) MatteStore.forget(path)
         val missing = HashSet<Int>()   // jo file hai hi nahi
         var last = -1

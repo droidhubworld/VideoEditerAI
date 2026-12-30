@@ -60,7 +60,7 @@ private fun WordPiece(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, i: Int) {
         EdIcon(Icon.Letter, 13.dp, Color.White)
         Text((if (w.group.isEmpty()) w.item.text else org.droidhubworld.timeline.model.Words.mates(rows.shown, i).joinToString(" · ") { rows.shown.words[it].item.text }).replace('\n', ' ') + if (on) " · ${TimelineModel.round1(w.duration)}s" else "", color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    if (on && (w.keys.isNotEmpty() || w.mask.isNotEmpty())) Box(Modifier.zIndex(3f).offset(part.x.dp, top.dp).wide(part.w.dp).height(AUDIO.dp)) { KeyMarks(marksOf(w.keys, w.mask, ""), geo.pps, w.start, desk.clock, part.cut) }
+    if (on && (w.keys.isNotEmpty() || w.mask.isNotEmpty())) Box(Modifier.zIndex(3f).offset(part.x.dp, top.dp).wide(part.w.dp).height(AUDIO.dp)) { KeyMarks(marksOf(w.keys, w.mask, ""), geo.pps, w.start, desk.clock, part.cut, desk.calls.graph) }
     if (on) listOf(LEFT to left - HANDLE, RIGHT to left + wide).forEach { (mode, at) -> key(mode) {
         PullEdge(mode == LEFT, at, top.dp, HANDLE, AUDIO.dp, wide, i, mode, start = { desk.wordDrag = OverlayDrag(i, mode, 0f) }, move = { dx -> desk.wordDrag = desk.wordDrag?.let { it.copy(px = it.px + dx) } },
             end = desk::finishWord, cancel = { desk.wordDrag = null }) { held -> EdgeGrip(mode == LEFT, held) { Box(Modifier.width(4.dp).height(AUDIO.dp / 2).clip(RoundedCornerShape(2.dp)).background(Mo.Bg)) } }

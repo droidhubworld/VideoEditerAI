@@ -86,6 +86,13 @@ class AppTimelineHost(private val engine: Engine, private val folder: String, pr
     override suspend fun dropLightCopies() { runCatching { engine.dropLightCopies() } }
 
     override suspend fun still(path: String, seconds: Double) = mediaFolder(folder)?.let { engine.still(it, path, seconds) }
+    override val canTemplate get() = engine.canTemplate
+    override suspend fun saveTemplate(t: Timeline, name: String, slots: List<org.droidhubworld.timeline.model.Molds.Slot>, sound: Boolean): Boolean {
+        val named = org.droidhubworld.timeline.model.Molds.rename(t, slots.withIndex().associate { (i, x) -> x.source to org.droidhubworld.timeline.model.Molds.name(i, x.video) })
+        return engine.saveTemplate(folder, name, named.toReel().toJson(), t.totalSeconds, slots.map { x -> x.copy(source = resolve(t, x.source) ?: x.source) })
+    }
+    override val canSaveFrame get() = engine.canSaveFrame
+    override suspend fun saveFrame(path: String, seconds: Double) = engine.saveFrame(path, seconds)
 
     override suspend fun cutoutDownload() = engine.cutoutDownload()
     override suspend fun cutout(path: String, from: Double, seconds: Double, onProgress: (Int) -> Unit) = engine.cutout(path, from, seconds, onProgress)

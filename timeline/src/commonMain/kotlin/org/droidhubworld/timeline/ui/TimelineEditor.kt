@@ -64,7 +64,7 @@ fun TimelineEditor(
     var selected by remember { mutableStateOf(0) }
     // debug build: har badlav ka log (release me `EditorLog.available` false: kuchh nahi hota)
     val latestHistory by androidx.compose.runtime.rememberUpdatedState(history)   // gesture purana closure pakde to bhi "pehle" ka sahi haal
-    val onForce: (History) -> Unit = { n -> org.droidhubworld.timeline.debug.EditorLog.change(latestHistory, n, time, selected); onHistoryRaw(n) }   // taale ko nahi dekhta (undo / redo, patti ke button)
+    val onForce: (History) -> Unit = { raw -> val n = org.droidhubworld.timeline.ui.mobile.MediaAsk.merged(raw.present).let { if (it === raw.present) raw else raw.copy(present = it) }; org.droidhubworld.timeline.debug.EditorLog.change(latestHistory, n, time, selected); onHistoryRaw(n) }   // taale ko nahi dekhta (undo / redo, patti ke button)
     val labels = org.droidhubworld.timeline.host.LocalEditorLabels.current
     var deskOpen by remember { mutableStateOf(false) }
     var told by remember { mutableStateOf(kotlin.time.TimeSource.Monotonic.markNow() - kotlin.time.Duration.parse("10s")) }

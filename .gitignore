@@ -31,3 +31,9 @@ debug-logs/
 keystore.properties
 *.jks
 *.keystore
+
+tutorials/
+
+# Guide ki screens: user ke ghar walon ki tasveerein hain aur repo public hai. Dobara: scripts/guide_media.sh, phir scripts/guide_shots.sh
+/cloud/src/main/resources/guide/shots/
+/tutorials/

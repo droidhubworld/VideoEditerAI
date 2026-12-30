@@ -9,17 +9,17 @@ import javax.sql.DataSource
 
 class PgUserStore(private val ds: DataSource) : UserStore {
     private fun row(r: ResultSet) = UserStore.User(r.getString("id"), r.getString("email"), r.getString("salt"), r.getString("hash"),
-        r.getInt("iterations"), r.getLong("created_at"), r.getString("plan"))
+        r.getInt("iterations"), r.getLong("created_at"), r.getString("plan"), r.getString("name"))
 
-    override fun signup(email: String, password: String, now: Long): UserStore.Signup {
+    override fun signup(email: String, password: String, now: Long, name: String): UserStore.Signup {
         val e = normalize(email)
         SignupRules.check(e, password)?.let { return UserStore.Signup.Invalid(it) }
         val salt = Passwords.newSalt()
-        val u = UserStore.User(UUID.randomUUID().toString().take(12), e, salt, Passwords.hash(password, salt), Passwords.ITERATIONS, now)
+        val u = UserStore.User(UUID.randomUUID().toString().take(12), e, salt, Passwords.hash(password, salt), Passwords.ITERATIONS, now, name = SignupRules.name(name))
         return try {
-            ds.connection.use { c -> c.prepareStatement("INSERT INTO users (id, email, salt, hash, iterations, created_at, plan) VALUES (?,?,?,?,?,?,?)").use {
+            ds.connection.use { c -> c.prepareStatement("INSERT INTO users (id, email, salt, hash, iterations, created_at, plan, name) VALUES (?,?,?,?,?,?,?,?)").use {
                 it.setString(1, u.id); it.setString(2, u.email); it.setString(3, u.salt); it.setString(4, u.hash)
-                it.setInt(5, u.iterations); it.setLong(6, u.createdAt); it.setString(7, u.plan); it.executeUpdate()
+                it.setInt(5, u.iterations); it.setLong(6, u.createdAt); it.setString(7, u.plan); it.setString(8, u.name); it.executeUpdate()
             } }
             UserStore.Signup.Ok(u)
         } catch (ex: java.sql.SQLException) {

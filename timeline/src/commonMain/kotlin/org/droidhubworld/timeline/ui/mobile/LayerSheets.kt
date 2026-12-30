@@ -182,10 +182,6 @@ private fun Layers(desk: LayerDesk, link: LayerLink, index: Int) {
     }
 }
 
-/** Is project me lagi video / photo (naya overlay ya badalne ke liye). */
-private fun projectMedia(t: Timeline) =
-    (t.clips.map { it.source } + t.overlays.map { it.source }).filter { it.isNotBlank() && !Stickers.isSticker(it) }.distinct().take(12)
-
 @Composable
 private fun MediaTile(link: LayerLink, source: String, on: Boolean, badge: String?, modifier: Modifier, onClick: () -> Unit) {
     val picture = rememberOverlayPicture(link.host, link.history.present, source)

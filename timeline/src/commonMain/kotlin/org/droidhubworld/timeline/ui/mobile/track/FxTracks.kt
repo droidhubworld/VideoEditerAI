@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import org.droidhubworld.timeline.host.*
+import org.droidhubworld.timeline.ui.mobile.fxAim
 import org.droidhubworld.timeline.model.TimelineModel
 import org.droidhubworld.timeline.ui.*
 import org.droidhubworld.timeline.ui.desktop.inspector.effectName
@@ -57,7 +58,7 @@ private fun FxBlock(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, i: Int) {
             move = { by -> desk.fxDrag = desk.fxDrag?.copy(px = by.x) }, drop = desk::finishFx, cancel = { desk.fxDrag = null })
         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         // kis par laga hai: chhota sa nishan
-        Text(s.prop(if (f.all) Prop.FX_ALL else Prop.FX_MAIN), Modifier.clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = .25f)).padding(horizontal = 4.dp), color = Color.White, fontSize = 9.sp, maxLines = 1)
+        Text(s.fxAim(f), Modifier.clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = .25f)).padding(horizontal = 4.dp), color = Color.White, fontSize = 9.sp, maxLines = 1)
         Text((if (!f.isLook) s.effectName(f.id) else if (f.filter.isEmpty()) s.adjust else org.droidhubworld.timeline.ui.mobile.filterTitle(s, f.filter) + if (f.adjust.isEmpty()) "" else " + " + s.adjust) + if (on) " · ${TimelineModel.round1(f.duration)}s" else "", color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (on) listOf(LEFT to left - HANDLE, RIGHT to left + w).forEach { (mode, at) -> key(mode) {

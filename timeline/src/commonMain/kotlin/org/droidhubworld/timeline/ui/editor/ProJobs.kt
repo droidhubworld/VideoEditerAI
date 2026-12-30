@@ -115,6 +115,12 @@ internal class ProJobs(private val host: TimelineHost, private val scope: Corout
         }
     }
 
+    /** Template se khula project: nayi photo / video me insaan dhoondho, taaki background hata hua hi dikhe. */
+    fun people() {
+        val list = Molds.people(now()); if (list.isEmpty()) return
+        work(Prop.BODY_BUSY, Prop.CUT_FAILED_ANY) { val done = masks(list); org.droidhubworld.timeline.ui.MatteStore.made++; if (done == false) host.message(s.cutFailed) else if (done == null) host.message(s.cutOnExport) }
+    }
+
     /** Clip `i` ka frame chehre ke saath chale; pehle se chal raha ho to band. */
     fun follow(i: Int) {
         val t = now(); val c = t.clips.getOrNull(i) ?: return host.message(s.prop(Prop.COMP_PICK))

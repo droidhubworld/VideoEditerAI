@@ -21,7 +21,7 @@ private const val ADMIN_COOKIE = "vm_admin"
 fun Route.adminRoutes(
     admin: AdminAuth, users: UserStore, keys: KeyStore, platform: PlatformStore, hub: NoticeHub,
     secureCookie: Boolean, trustProxy: Boolean = false, mailer: com.jugnuclip.app.cloud.mail.Mailer? = null, publicUrl: String? = null,
-    editorLogs: EditorLogStore? = null,
+    editorLogs: EditorLogStore? = null, guide: GuideStore? = null, vault: com.jugnuclip.app.cloud.projects.ProjectVault? = null,
 ) {
     val loginLimit = RateLimiter(5, 10 * 60_000L)
     val mailLimit = RateLimiter(10, 10 * 60_000L)
@@ -41,6 +41,9 @@ fun Route.adminRoutes(
         if (mutating && (!sameOrigin() || !admin.csrfOk(cookie(), request.headers["X-CSRF"]))) { error(HttpStatusCode.Forbidden, "badRequest"); return false }
         return true
     }
+
+    /** Pehchane hue device jin par do ya zyada khate chale; har device ki pankti, haal ka user pehle. */
+    fun shared(ids: Set<String>): List<List<DeviceRow>> = platform.deviceRows().filter { it.known && it.owner in ids }.groupBy { it.device }.values.filter { it.size > 1 }.sortedByDescending { it.size }
 
     post("/api/admin/login") {
         call.noStore()
@@ -75,9 +78,21 @@ fun Route.adminRoutes(
             put("newUsers7d", all.count { now - it.createdAt <= 7 * DAY_MS })
             put("active7d", usage.values.count { (it.lastSeen ?: 0) >= now - 7 * DAY_MS })
             put("active30d", usage.values.count { (it.lastSeen ?: 0) >= now - 30 * DAY_MS })
-            put("installs", usage.values.sumOf { it.devices })
+            // ek phone par do user ho to bhi phone ek hi
+            val rows = platform.deviceRows()
+            put("installs", rows.filter { it.known }.map { it.device }.distinct().size + rows.groupBy { it.owner }.values.filter { l -> l.none { it.known } }.sumOf { it.size })
+            put("sharedDevices", shared(all.map { it.id }.toSet()).size)
             put("jobs30d", usage.values.sumOf { it.jobs30d })
             put("downloadBytes30d", usage.values.sumOf { it.downloadBytes30d })
+            // dashboard ke chart: 30 din, aaj aakhri; din maalik ke yahan (India) ka
+            val zone = java.time.ZoneId.of("Asia/Kolkata")
+            fun day(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay()
+            val today = day(now)
+            val perDay = all.groupingBy { today - day(it.createdAt) }.eachCount()
+            put("signups", JsonArray((29L downTo 0L).map { JsonPrimitive(perDay[it] ?: 0) }))
+            put("platforms", buildJsonObject { usage.values.mapNotNull { it.platform?.takeIf(String::isNotBlank) }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.forEach { (k, v) -> put(k, v) } })
+            put("crashes7d", platform.recentCrashes(2000, 0).count { it.createdAt >= now - 7 * DAY_MS })
+            put("logsOpen", editorLogs?.list()?.count { it.status == "open" } ?: 0)
         })
     }
 
@@ -85,20 +100,52 @@ fun Route.adminRoutes(
         if (!call.requireAdmin()) return@get
         val q = call.request.queryParameters["q"]?.trim()?.lowercase().orEmpty()
         val page = (call.request.queryParameters["page"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
+        val show = call.request.queryParameters["show"].orEmpty(); val sort = call.request.queryParameters["sort"].orEmpty()
         val size = (call.request.queryParameters["size"]?.toIntOrNull() ?: 25).coerceIn(1, 100)
         val now = System.currentTimeMillis(); val usage = platform.usageByOwner(now); val ks = keys.list()
-        val rows = users.list().filter { q.isEmpty() || it.email.contains(q) }.map { u ->
+        val mates = shared(users.list().map { it.id }.toSet())
+        val rows = users.list().filter { q.isEmpty() || it.email.contains(q) || it.name.lowercase().contains(q) }.map { u ->
             val mine = ks.filter { it.userId == u.id }; val use = usage[u.id]
             buildJsonObject {
-                put("id", u.id); put("email", u.email); put("plan", u.plan); put("createdAt", u.createdAt)
+                put("id", u.id); put("email", u.email); put("name", u.name); put("plan", u.plan); put("createdAt", u.createdAt)
                 put("key", if (mine.any { it.revoked }) "revoked" else if (mine.isNotEmpty()) "active" else "none"); put("keyCount", mine.count { !it.revoked })
                 put("lastSeen", use?.lastSeen); put("platform", use?.platform); put("appVersion", use?.appVersion)
-                put("devices", use?.devices ?: 0); put("jobs30d", use?.jobs30d ?: 0); put("downloadBytes30d", use?.downloadBytes30d ?: 0)
+                put("devices", use?.devices ?: 0); put("sharedWith", mates.filter { l -> l.any { it.owner == u.id } }.flatten().map { it.owner }.distinct().count { it != u.id }); put("jobs30d", use?.jobs30d ?: 0); put("downloadBytes30d", use?.downloadBytes30d ?: 0)
             }
-        }.sortedByDescending { it["createdAt"]!!.jsonPrimitive.long }
+        }.filter { r -> fun n(k: String) = r[k]?.jsonPrimitive?.longOrNull ?: 0L
+            when (show) { "active" -> n("lastSeen") >= now - 7 * DAY_MS; "never" -> n("lastSeen") == 0L; "blocked" -> r["key"]!!.jsonPrimitive.content == "revoked"; "shared" -> n("sharedWith") > 0; else -> true }
+        }.sortedByDescending { r -> r[when (sort) { "seen" -> "lastSeen"; "jobs" -> "jobs30d"; "data" -> "downloadBytes30d"; else -> "createdAt" }]?.jsonPrimitive?.longOrNull ?: 0L }
         call.json(buildJsonObject {
             put("total", rows.size); put("page", page); put("size", size)
             put("items", JsonArray(rows.drop(page * size).take(size)))
+        })
+    }
+
+    /** Ek hi phone / computer par chalne wale alag-alag user; sabse zyada user wala pehle. */
+    get("/api/admin/shared-devices") {
+        if (!call.requireAdmin()) return@get
+        val everyone = users.list().associateBy { it.id }
+        call.json(JsonArray(shared(everyone.keys).map { l -> buildJsonObject { put("platform", l[0].platform); put("version", l[0].version)
+            put("users", JsonArray(l.map { d -> buildJsonObject { put("id", d.owner); put("email", everyone.getValue(d.owner).email); put("name", everyone.getValue(d.owner).name); put("first", d.first); put("last", d.last) } })) } }))
+    }
+
+    /** Ek user ki poori jaankari: device, 30 din ka kaam aur download, crash, cloud ki jagah. Uske project ke naam nahi, sirf kitne aur kitni jagah. */
+    get("/api/admin/users/{id}") {
+        if (!call.requireAdmin()) return@get
+        val u = users.get(call.parameters["id"].orEmpty()) ?: return@get call.error(HttpStatusCode.NotFound, "userMissing")
+        val now = System.currentTimeMillis(); val today = now / DAY_MS; val days = platform.ownerDays(u.id, now); val jobs = days.filter { it.kind.startsWith("job:") }
+        fun perDay(list: List<OwnerDay>, of: (OwnerDay) -> Long) = JsonArray((29L downTo 0L).map { back -> JsonPrimitive(list.filter { it.day == today - back }.sumOf(of)) })
+        val cloud = vault?.list(u.id)
+        call.json(buildJsonObject {
+            put("id", u.id); put("email", u.email); put("name", u.name); put("plan", u.plan); put("createdAt", u.createdAt)
+            put("key", keys.listForUser(u.id).let { l -> if (l.any { it.revoked }) "revoked" else if (l.isNotEmpty()) "active" else "none" })
+            val everyone = users.list().associateBy { it.id }; val mates = shared(everyone.keys)
+            put("devices", JsonArray(platform.deviceRows(u.id).sortedByDescending { it.known }.map { d -> buildJsonObject { put("platform", d.platform); put("version", d.version); put("first", d.first); put("last", d.last); put("known", d.known)
+                put("others", JsonArray(mates.firstOrNull { it[0].device == d.device }.orEmpty().filter { it.owner != u.id }.map { o -> buildJsonObject { put("id", o.owner); put("email", everyone.getValue(o.owner).email); put("last", o.last) } })) } }))
+            put("jobs", buildJsonObject { jobs.groupBy { it.kind.removePrefix("job:") }.mapValues { (_, l) -> l.sumOf { it.n } }.entries.sortedByDescending { it.value }.forEach { (k, v) -> put(k, v) } })
+            put("jobDays", perDay(jobs) { it.n }); put("byteDays", perDay(days.filter { it.kind == "download" }) { it.bytes }); put("downloads", days.filter { it.kind == "download" }.sumOf { it.n })
+            put("crashes7d", platform.recentCrashes(2000, 0).count { it.owner == u.id && it.createdAt >= now - 7 * DAY_MS })
+            put("cloudProjects", cloud?.get("items")?.jsonArray?.size ?: 0); put("cloudBytes", cloud?.get("used")?.jsonPrimitive?.longOrNull ?: 0L); put("cloudQuota", cloud?.get("quota")?.jsonPrimitive?.longOrNull ?: 0L)
         })
     }
 
@@ -218,6 +265,70 @@ fun Route.adminRoutes(
         put("id", m.id); put("createdAt", m.createdAt); put("user", user); put("device", m.device); put("appVersion", m.appVersion)
         put("hasAudio", m.hasAudio); put("status", m.status); put("note", m.note); put("edits", m.edits); put("problems", m.problems); put("seconds", m.seconds)
     }
+    // ---- App guide: likhai, app ki screens, aur maalik ke apne video / photo ----
+    get("/api/admin/guide") {
+        if (!call.requireAdmin()) return@get
+        val text = GuideStore.text() ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        call.json(buildJsonObject { Json.parseToJsonElement(text).jsonObject.forEach { (k, v) -> put(k, v) }
+            put("media", JsonArray(guide?.list().orEmpty().map { m -> buildJsonObject { put("id", m.id); put("kind", m.kind.name.lowercase()); put("at", m.file.lastModified()); put("bytes", m.file.length()) } })) })
+    }
+    get("/api/admin/scripts") {
+        if (!call.requireAdmin()) return@get
+        call.json(Json.parseToJsonElement(GuideStore.scripts() ?: return@get call.error(HttpStatusCode.NotFound, "notFound")).jsonObject)
+    }
+    get("/api/admin/guide/shot/{name}") {
+        if (!call.requireAdmin()) return@get
+        val bytes = GuideStore.shot(call.parameters["name"].orEmpty()) ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        call.respondBytes(bytes, ContentType("image", "webp"))
+    }
+    get("/api/admin/guide/media/{id}/{kind}") {
+        if (!call.requireAdmin()) return@get
+        val m = GuideStore.Kind.of(call.parameters["kind"].orEmpty())?.let { guide?.find(call.parameters["id"].orEmpty(), it) } ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        call.respond(io.ktor.server.http.content.LocalFileContent(m.file, ContentType.parse(m.type)))
+    }
+    put("/api/admin/guide/media/{id}/{kind}") {
+        if (!call.requireAdmin(mutating = true)) return@put
+        val kind = GuideStore.Kind.of(call.parameters["kind"].orEmpty()) ?: return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        if ((call.request.contentLength() ?: Long.MAX_VALUE) > GuideStore.MAX) return@put call.error(HttpStatusCode.PayloadTooLarge, "fileTooBig")
+        val bytes = call.receive<ByteArray>()
+        if (guide?.put(call.parameters["id"].orEmpty(), kind, bytes) == null) return@put call.error(HttpStatusCode.UnsupportedMediaType, "fileType")
+        call.json(buildJsonObject { put("ok", true) })
+    }
+    delete("/api/admin/guide/media/{id}/{kind}") {
+        if (!call.requireAdmin(mutating = true)) return@delete
+        if (GuideStore.Kind.of(call.parameters["kind"].orEmpty())?.let { guide?.delete(call.parameters["id"].orEmpty(), it) } == true) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.NotFound, "notFound")
+    }
+
+    // "Video dekhkar banao" ka log: kya nahi mila (naam ke hisaab se jodkar) aur har baar ka byora
+    fun lookMarks() = runCatching { Json.parseToJsonElement(platform.setting("look_status").orEmpty()).jsonObject }.getOrDefault(JsonObject(emptyMap()))
+    get("/api/admin/looks") {
+        if (!call.requireAdmin()) return@get
+        val byId = users.list().associateBy { it.id }; val marks = lookMarks(); val all = platform.looks().mapNotNull { r -> runCatching { Json.parseToJsonElement(r.body).jsonObject }.getOrNull()?.let { r to it } }
+        val gaps = all.flatMap { (r, b) -> b["gaps"]!!.jsonArray.map { r to it.jsonObject } }.groupBy { (_, g) -> LookRules.key(g["kind"]!!.jsonPrimitive.content, g["name"]!!.jsonPrimitive.content) }
+        call.json(buildJsonObject {
+            put("on", platform.setting("look_log") != "off"); put("total", all.size); put("names", LookRules.names)
+            put("gaps", JsonArray(gaps.entries.sortedByDescending { it.value.size }.map { (key, l) -> val g = l.first().second; val m = marks[key] as? JsonObject
+                buildJsonObject { put("key", key); put("kind", g["kind"]!!); put("name", g["name"]!!); put("ours", g["ours"]!!); put("times", l.size); put("users", l.map { it.first.owner }.distinct().size); put("last", l.maxOf { it.first.at }); put("status", m?.get("status") ?: JsonPrimitive("open")); put("note", m?.get("note") ?: JsonPrimitive("")) } }))
+            put("logs", JsonArray(all.take(60).map { (r, b) -> buildJsonObject { put("id", r.id); put("at", r.at); val u = byId[r.owner]; put("user", u?.let { it.name.ifEmpty { it.email } } ?: "key"); for ((k, v) in b) put(k, v) } }))
+        })
+    }
+    put("/api/admin/looks") {
+        if (!call.requireAdmin(mutating = true)) return@put
+        val b = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull() ?: return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        fun s(k: String) = b[k]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val on = b["on"]?.jsonPrimitive?.booleanOrNull; val key = s("key").take(90)
+        when {
+            on != null -> platform.setSetting("look_log", if (on) "on" else "off")
+            key.substringBefore(':') in LookRules.KINDS && s("status") in LookRules.STATUSES -> platform.setSetting("look_status", JsonObject(lookMarks() + (key to buildJsonObject { put("status", s("status")); put("note", s("note").take(500)) })).toString())
+            else -> return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        }
+        call.json(buildJsonObject { put("ok", true) })
+    }
+    delete("/api/admin/looks") {
+        if (!call.requireAdmin(mutating = true)) return@delete
+        call.json(buildJsonObject { put("removed", platform.clearLooks()) })
+    }
+
     get("/api/admin/editor-logs") {
         if (!call.requireAdmin()) return@get
         val byId = users.list().associateBy { it.id }

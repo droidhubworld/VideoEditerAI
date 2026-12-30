@@ -22,7 +22,7 @@ class PhoneSavedTest {
         fun ease() = Keys.parse(now.clips[0].keys)[0].ease
         tap("Custom"); wait(500); save("s2-own"); check("apni curve", ease().startsWith("b:"), ease()); check("popup bada", popupTop()!! < small - 60f, popupTop()); val was = ease()
         // doosra haindal khincho
-        val y0 = near("Custom") + 25f; val pad = 180f - 12f; val h = Ease.handles(was)!!
+        val y0 = near("Custom", last = true) + 25f; val pad = 180f - 12f; val h = Ease.handles(was)!!
         fun x(v: Double) = 28f + (390f - 56f) * v.toFloat()
         fun y(v: Double) = y0 + 14f + (pad - 28f) * (.8f - .6f * v.toFloat())
         drag(x(h[2]), y(h[3]), x(h[2]) - 90f, y(h[3]) + 40f); wait(300); save("s2-moved"); check("badli", ease() != was, "$was ${ease()}")

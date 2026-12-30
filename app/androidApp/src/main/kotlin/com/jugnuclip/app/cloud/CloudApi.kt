@@ -8,7 +8,7 @@ import java.net.URL
 class CloudException(message: String, val code: String? = null) : Exception(message)
 
 /** Khate ka plan aur free user ke vigyapan ki admin wali setting. `waitSec` null = purana server. */
-data class PlanInfo(val plan: String, val ads: Boolean = true, val waitSec: Int? = null)
+data class PlanInfo(val plan: String, val ads: Boolean = true, val waitSec: Int? = null, val lookLog: Boolean = false)
 
 /** Seedha cloud se baat (ऐप ke andar koi server nahi). Sirf HttpURLConnection, koi naya library nahi. */
 class CloudApi(base: String) {
@@ -47,7 +47,7 @@ class CloudApi(base: String) {
         if (r.status != 200) throw CloudException("plan: ${r.status}")
         val o = Json.parseToJsonElement(r.body).jsonObject
         return PlanInfo(o["plan"]?.jsonPrimitive?.contentOrNull ?: "free",
-            o["ads"]?.jsonPrimitive?.booleanOrNull ?: true, o["adWaitSec"]?.jsonPrimitive?.intOrNull)
+            o["ads"]?.jsonPrimitive?.booleanOrNull ?: true, o["adWaitSec"]?.jsonPrimitive?.intOrNull, o["lookLog"]?.jsonPrimitive?.booleanOrNull ?: false)
     }
 
     fun social(method: String, path: String, key: String): String {
@@ -93,6 +93,9 @@ class CloudApi(base: String) {
 
     /** Debug build ka editor REC-log (+ aawaz) developer ke admin web-app ke liye. 201 = le li; net na mile to 0. */
     fun postEditorLog(key: String, body: JsonObject): Int = runCatching { call("POST", "/v1/editor-log", key, body.toString()).status }.getOrDefault(0)
+
+    /** "Video dekhkar banao" ne kya samjha aur kya nahi (sirf ank aur naam, koi tasveer nahi). */
+    fun postLook(key: String, body: JsonObject): Int = runCatching { call("POST", "/v1/look", key, body.toString()).status }.getOrDefault(0)
 
     /** Upyog ki ginti (sirf ginti, koi naam nahi). HTTP status; net na mile to 0. */
     fun postUsage(key: String, body: JsonObject): Int = runCatching { call("POST", "/v1/usage", key, body.toString()).status }.getOrDefault(0)

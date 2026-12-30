@@ -170,7 +170,7 @@ data class Picture(
     /** Desktop ke renderer ke liye Adjust ka hisaab (scene ke `look` jaisa). */
     private fun look() = takeIf { adjust.any { it.value != 0.0 } || Filters.made(filter) }?.let {
         val (black, white, gain) = Filters.tone(adjust)
-        JsonObject(blurFields(adjust) + mapOf("matrix" to JsonArray(Filters.grade(filter, adjust).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain), "add" to JsonArray(Filters.shift(filter, adjust).map { JsonPrimitive(it) })))
+        JsonObject(blurFields(adjust) + colourFields(adjust) + mapOf("matrix" to JsonArray(Filters.grade(filter, adjust).map { JsonPrimitive(it) }), "black" to JsonPrimitive(black), "white" to JsonPrimitive(white), "contrast" to JsonPrimitive(gain), "add" to JsonArray(Filters.shift(filter, adjust).map { JsonPrimitive(it) })))
     }
 
     fun toJson() = whenOff(off, rest, extra + mapOf(
@@ -262,3 +262,7 @@ data class Reel(
         }
     }
 }
+
+/** Overlay ke Vibrance aur HSL (makereel.py `hsl_filter`); na hon to kuchh nahi. */
+private fun colourFields(adjust: Map<String, Double>): Map<String, kotlinx.serialization.json.JsonElement> =
+    (Hsl.numbers(adjust)?.let { n -> mapOf("hsl" to JsonArray(n.map { JsonPrimitive(it) })) } ?: emptyMap()) + (adjust[Hsl.VIBRANCE]?.takeIf { it != 0.0 }?.let { mapOf("vibrance" to JsonPrimitive(it)) } ?: emptyMap())

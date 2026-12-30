@@ -76,6 +76,8 @@ private fun ColumnScope.PresetPane(desk: ProDesk, link: ProLink) {
     val all = (Presets.COLOR + Presets.BUNDLES).mapIndexed { i, p -> p to names[i] } + mine.map { it to it.name }
     val mark = over?.preset ?: clip?.preset.orEmpty()
     val on = PresetMark.key(mark)
+    // apna preset sehejna: sabse upar, khiskaye bina dikhe
+    if (over != null || clip != null) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.End) { SheetPill("＋ " + s.shelf(Shelf.SAVE_PRESET), { naming = true }) }
     SheetGrid(listOf(null) + all, Modifier.weight(1f)) { one, cell ->
         if (one == null) SheetTile(s.filterNames[0], on.isEmpty(), { now.step(desk, put(PresetMark::strip, PresetMark::strip)) }, cell) { NoneMark() }
         else SheetTile(one.second, on == one.first.key, { now.step(desk, put({ PresetMark.put(it, one.first, one.first.key) }, { PresetMark.put(it, one.first, one.first.key) })) }, cell) { PresetSample(picture, one.first) }
@@ -84,7 +86,6 @@ private fun ColumnScope.PresetPane(desk: ProDesk, link: ProLink) {
     val level = PresetMark.level(mark)
     SheetAmount(s.intensity, "${(level * 100).toInt()}%", level.toFloat(), { v -> if (preset != null) now.commit(desk, put({ PresetMark.level(it, preset, v.toDouble()) }, { PresetMark.level(it, preset, v.toDouble()) })) }, enabled = preset != null)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SheetPill("＋ " + s.shelf(Shelf.SAVE_PRESET), { naming = true })
         val keeps = PresetMark.keeps(over?.under ?: clip?.under.orEmpty())
         val own = preset ?: Preset("")
         SheetPill(s.prop(Prop.KEEP_TONE), { now.step(desk, put({ PresetMark.keep(it, own, !keeps) }, { PresetMark.keep(it, own, !keeps) })) }, on = keeps)

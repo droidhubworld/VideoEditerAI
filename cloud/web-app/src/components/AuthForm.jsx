@@ -8,6 +8,7 @@ import { LEGAL } from "../i18n/legal.js";
 export default function AuthForm({ mode, onSubmit }) {
   const { t, lang } = useApp();
   const signup = mode === "signup";
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
@@ -18,7 +19,7 @@ export default function AuthForm({ mode, onSubmit }) {
   async function submit(e) {
     e.preventDefault();
     setBusy(true); setError(null);
-    try { await onSubmit(email, password); }
+    try { await onSubmit(email, password, name); }
     catch (err) { setError(err.status ? err.code : "network"); }
     finally { setBusy(false); }
   }
@@ -29,6 +30,7 @@ export default function AuthForm({ mode, onSubmit }) {
       <p className="muted">{signup ? t.signupSub : t.loginSub}</p>
       {error && <div className="alert" role="alert">{t.errors[error] || t.errors.badRequest}</div>}
       <form onSubmit={submit}>
+        {signup && <><label htmlFor="name">{t.yourName} <span className="muted">({t.optional})</span></label><input id="name" type="text" maxLength={60} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></>}
         <label htmlFor="email">{t.email}</label>
         <input id="email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label htmlFor="password">{t.password}</label>
