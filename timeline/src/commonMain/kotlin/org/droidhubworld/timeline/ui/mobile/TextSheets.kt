@@ -148,7 +148,7 @@ internal fun TextHandles(
     /** Kai pankti ka template: ek hi bada dabba, andar chuni pankti ka toota hua ghera. */
     whole: Boolean = false,
 ) {
-    val ratio = if (format == "16:9") 16f / 9f else 9f / 16f
+    val ratio = FrameSize.ratio(format)
     val wide = TextRich.wide(format)
     BoxWithConstraints(modifier) {
         val density = androidx.compose.ui.platform.LocalDensity.current

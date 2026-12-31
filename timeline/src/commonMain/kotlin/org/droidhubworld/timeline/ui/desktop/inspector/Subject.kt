@@ -50,7 +50,7 @@ internal class Subject(val timeline: Timeline, clip: Int, over: Int, time: Doubl
     val span = duration * speed
 
     // frame ki jagah: 0,0 = beech
-    private val frame = if (timeline.format == "16:9") 1920f to 1080f else 1080f to 1920f
+    private val frame = FrameSize.floats(timeline.format)
     private val pan = this.clip?.let { c -> shape?.let { Framing.pan(c, it, frame.first, frame.second) } } ?: (0.0 to 0.0)
     private val key = Keys.value(list, local)
     private val restX = this.over?.let { it.x - .5 } ?: (place.x + pan.first)

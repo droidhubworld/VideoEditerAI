@@ -406,7 +406,7 @@ private fun ReplacePane(desk: LayerDesk, link: LayerLink, index: Int, layer: Ove
 
 /** Frame me poora dikhne (`fill` = false) ya frame bharne wali chaudai. `ratio` = tasveer ki chaudai / unchai. */
 internal fun layerWidth(format: String, ratio: Float, fill: Boolean): Double {
-    val tall = if (format == "16:9") 9.0 / 16 else 16.0 / 9   // frame ki unchai / chaudai
+    val tall = 1.0 / FrameSize.ratio(format)   // frame ki unchai / chaudai
     val byHeight = ratio * tall
     return (if (fill) maxOf(1.0, byHeight) else minOf(1.0, byHeight)).coerceIn(0.08, MAX_WIDTH)
 }
@@ -422,7 +422,7 @@ private fun TransformPane(link: LayerLink, layer: Overlay, change: ((Overlay) ->
     val place = Place.parse(layer.place)
     fun turn(degrees: Double) = change { it.copy(place = Place.parse(it.place).copy(turn = degrees).write()) }
     fun size(width: Double) = change { it.copy(width = width.coerceIn(0.08, MAX_WIDTH)) }
-    val (w, h) = if (format == "16:9") 1920 to 1080 else 1080 to 1920
+    val (w, h) = FrameSize.of(format)
     // poora frame ke bahar tak (slide-in / slide-out)
     val (roomX, roomY) = Framing.reach((layer.width * w).toFloat(), (layer.width * w / ratio).toFloat(), place.turn.toDouble(), w.toFloat(), h.toFloat())
     val names = s.prop(Prop.LY_QUICK).split(',')

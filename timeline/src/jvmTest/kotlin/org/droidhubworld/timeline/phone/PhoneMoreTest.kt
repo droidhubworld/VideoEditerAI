@@ -17,7 +17,7 @@ class PhoneMoreTest {
     private fun Desk.chip(x: Float, by: Float = 0f) { if (by != 0f) wheel(200f, near("Color wheels", -2f), by); click(x, near("Color wheels", -2f)); wait(300) }
 
     @Test fun tour() = desk(t, w = 390, h = 844) {
-        more(); click(142f, near("Cinematic Vlog", -30f)); save("m12-presets")
+        more(); near("Cinematic Vlog").let { y -> click(place("Cinematic Vlog")!!.center.x, y - 30f) }; save("m12-presets")
         check("preset laga", now.clips[0].preset == "preset:cinematic", now.clips[0])
         chip(119f); save("m12-curves")
         drag(195f, near("Done", 180f), 195f, near("Done", 150f)); check("curve bana", now.clips[0].grade.isNotEmpty(), now.clips[0].grade)

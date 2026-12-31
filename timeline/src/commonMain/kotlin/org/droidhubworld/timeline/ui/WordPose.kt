@@ -21,7 +21,7 @@ internal fun WordPose(t: Timeline, i: Int, at: Double, content: @Composable () -
     val w = t.words[i]
     if (w.keys.isEmpty() && w.mask.isEmpty() && w.blend.isEmpty()) return content()
     val (px, py) = Words.pivot(t, i); val k = Keys.value(Keys.parse(w.keys), at)
-    val now = MaskKeys.now(w.mask, at); val ratio = if (t.format == "16:9") 16f / 9f else 9f / 16f
+    val now = MaskKeys.now(w.mask, at); val ratio = FrameSize.ratio(t.format)
     val shape = if (now.isEmpty()) null else rememberMasked(now, ratio, null); val outside = Mask.parse(now)?.reverse == true
     Box(Modifier.fillMaxSize().then(if (w.blend.isEmpty()) Modifier else Modifier.drawWithContent {   // sabse bahar: taiyar text neeche ki tasveer se mile
         drawIntoCanvas { c -> c.saveLayer(Rect(Offset.Zero, size), Paint().apply { blendMode = blendOf(w.blend) }); drawContent(); c.restore() }

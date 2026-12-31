@@ -9,7 +9,7 @@ object Fcpxml {
     fun write(t: Timeline, name: String, path: (String) -> String?): String {
         val s = ExportSettings.parse(t.export); val fps = s.fps
         fun time(v: Double) = "${(v * fps).roundToInt()}/${fps}s"
-        val (w, h) = if (t.format == "16:9") 1920 to 1080 else 1080 to 1920
+        val (w, h) = FrameSize.of(t.format)
         val files = (t.clips.map { it.source } + t.overlays.map { it.source } + t.voices.map { it.source }).distinct().mapNotNull { src -> path(src)?.let { src to it } }
         val ids = files.mapIndexed { i, f -> f.first to "r${i + 2}" }.toMap()
         val sounds = t.voices.map { it.source }.toSet()

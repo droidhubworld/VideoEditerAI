@@ -78,17 +78,17 @@
  },
  {
   "ours": "Effect के अपने slider (Glow, Speed, Rotate, Size)",
-  "where": "सिर्फ़ Strength",
+  "where": "Effects → पट्टी → Adjust",
   "theirs": "Effect → Adjust",
   "state": "part",
-  "note": ""
+  "note": "Speed सब पर; बाक़ी 3D wall पर, Size Camcorder और Sparkle grain पर भी"
  },
  {
   "ours": "तस्वीरों की तिरछी दीवार",
   "where": "Effects → 3D wall",
   "theirs": "Player 3",
-  "state": "part",
-  "note": "किनारों की चमक और अपने slider नहीं"
+  "state": "yes",
+  "note": "Glow, Rotate, Size, Speed"
  },
  {
   "ours": "पानी में परछाईं",
@@ -120,9 +120,9 @@
  },
  {
   "ours": "पट्टियाँ गोल ड्रम पर घूमकर जुड़ना",
-  "where": "नहीं",
-  "theirs": "Annular Rolling, Flip and jump",
-  "state": "no",
+  "where": "Animation → Drum roll",
+  "theirs": "Annular Rolling",
+  "state": "yes",
   "note": ""
  },
  {
@@ -147,11 +147,11 @@
   "note": ""
  },
  {
-  "ours": "Blend: Overlay, Screen, Multiply, Lighten, Darken",
+  "ours": "Blend: Overlay, Screen, Multiply, Lighten, Darken, Hard light",
   "where": "Blend mode",
   "theirs": "Splice, Filter (= Screen), Slide (= Multiply)",
-  "state": "part",
-  "note": "Hard light नहीं"
+  "state": "yes",
+  "note": ""
  },
  {
   "ours": "Arrange layers",
@@ -184,9 +184,9 @@
  {
   "ours": "कटे हुए इंसान का किनारा",
   "where": "Remove BG → Stroke",
-  "theirs": "Stroke, Luminescence",
-  "state": "part",
-  "note": "4 रूप हैं, चमक वाला (Luminescence) नहीं"
+  "theirs": "Stroke, Luminescence (= Glow)",
+  "state": "yes",
+  "note": ""
  },
  {
   "ours": "Main से overlay और वापस",
@@ -245,11 +245,18 @@
   "note": ""
  },
  {
-  "ours": "Text to audio",
-  "where": "नहीं",
-  "theirs": "Text to audio",
-  "state": "no",
-  "note": "phone की अपनी आवाज़ से बन सकता है"
+  "ours": "Video से audio phone में save (MP3, AAC, WAV)",
+  "where": "Smart tools → Save audio from video; clip → Extract audio",
+  "theirs": "Extract audio, Video to MP3",
+  "state": "yes",
+  "note": ""
+ },
+ {
+  "ours": "223 sound effects: Jugnu special, Funny, Desi, Romantic, Beat, Action, Scary, Animals, City, Game & app, Nature, Whoosh…",
+  "where": "Sound → Sound effects",
+  "theirs": "Sound effects",
+  "state": "yes",
+  "note": ""
  },
  {
   "ours": "Cover",

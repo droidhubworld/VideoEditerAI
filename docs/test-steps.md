@@ -6,7 +6,7 @@
 
 **`हाल` के मान:** `जाँच बाक़ी` (app में है, phone पर देखना है) · `install बाक़ी` (बन गया, phone के app में नहीं) · `ठीक` (user ने phone पर देख लिया) · `गड़बड़` (नीचे वजह)।
 
-**Phone पर अभी:** 31 दिसंबर 2026, 12:06 पर install किया JugnuClip (frame वाली photo का tutorial और reader का progress, B127; background हटाने पर साफ़ किनारा, B126; preview में एक ही इंसान, smooth किनारा, B125; tutorial से पूरा बना video, चलता text, export में दोहरी छवि ठीक, B124; tutorial में क्या लगा उसकी सूची, B122; dialog में लिखा हुआ Close, B123; tutorial की पहचान, आसान "What to shoot", video से आवाज़, B118; menu सिर्फ़ चुने खातों को, B121; server बंद हो तो reel log रुककर बाद में जाए, B119; Video देखकर वैसा बनाओ, B118; Reel log भेजना, B119; पहले से: login की अलग screen, B115; login के तुरंत बाद device की पहचान, B111; पहले से: अपना template, Layers में video overlay की जगह ठीक, Arrange layers में effects और text, Save frame as photo; पूरी जाँच पास; पहले से: Project media, Vibrance, overlay पर HSL, Preset सहेजने का बटन ऊपर, दो ◆ के बीच graph का निशान, Background Fit; पूरी जाँच पास, Cover, full screen में play, Arrange layers में सारी layers, पट्टी पर layer का नंबर, किनारा clip के जोड़ पर, 0.1 second तक की पट्टी, घुमी clip की सीधी झलक, Adjust का चुना icon बीच में, Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
+**Phone पर अभी:** 31 दिसंबर 2026, 15:47 पर install किया JugnuClip (4K look, White Line transition, Listen तुरंत, B137, B138, B140; B128 से B136: नए effect और font, keyframe और slider, Text to audio, गाने पर reel और clip बदलना, audio save, Graphs; frame वाली photo का tutorial और reader का progress, B127; background हटाने पर साफ़ किनारा, B126; preview में एक ही इंसान, smooth किनारा, B125; tutorial से पूरा बना video, चलता text, export में दोहरी छवि ठीक, B124; tutorial में क्या लगा उसकी सूची, B122; dialog में लिखा हुआ Close, B123; tutorial की पहचान, आसान "What to shoot", video से आवाज़, B118; menu सिर्फ़ चुने खातों को, B121; server बंद हो तो reel log रुककर बाद में जाए, B119; Video देखकर वैसा बनाओ, B118; Reel log भेजना, B119; पहले से: login की अलग screen, B115; login के तुरंत बाद device की पहचान, B111; पहले से: अपना template, Layers में video overlay की जगह ठीक, Arrange layers में effects और text, Save frame as photo; पूरी जाँच पास; पहले से: Project media, Vibrance, overlay पर HSL, Preset सहेजने का बटन ऊपर, दो ◆ के बीच graph का निशान, Background Fit; पूरी जाँच पास, Cover, full screen में play, Arrange layers में सारी layers, पट्टी पर layer का नंबर, किनारा clip के जोड़ पर, 0.1 second तक की पट्टी, घुमी clip की सीधी झलक, Adjust का चुना icon बीच में, Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
 
 ---
 
@@ -2223,7 +2223,7 @@
   3. Text का font Rubik करें। Export करके सब दोबारा देखें।
 - **दिखना चाहिए:** Rectangle out में black & white video बाएँ से, रंगीन पट्टी दाएँ से आकर जुड़े, फिर flash के साथ पूरा रंग। Drum roll में video घूमते ड्रम की पट्टियों से खुले। Camcorder में REC की लाल बत्ती, चलता समय, battery, HD। Export preview जैसा।
 - **साथ में:** "Diary frame" वाले tutorial का रूप (B127) अब असली Camcorder effect लगाता है।
-- **हाल:** emulator का preview और export, और Mac का export आपस में मिलाए; phone पर install बाक़ी
+- **हाल:** emulator का preview और export, और Mac का export आपस में मिलाए; phone पर 31 दिसंबर 14:57 को install हुआ, आपकी जाँच बाक़ी
 - **Test:** `FxShaderTest`, `PhoneFxTest`, `BlueprintTest`
 
 ## B129 · Effect के slider, और Effect / Filter / Adjust पर keyframe
@@ -2236,7 +2236,7 @@
   3. ‹ और › से ◆ पर जाएँ, Remove करें; पट्टी को बीच से काटें; project बंद करके दोबारा खोलें; export करें।
 - **दिखना चाहिए:** मान धीरे-धीरे बदले, पट्टी पर ◆ दिखें, काटने पर चाल न टूटे, दोबारा खोलने पर सब वैसा ही रहे।
 - **सीमा:** Speed हर चलने वाले effect पर; Glow और Rotate सिर्फ़ 3D wall पर; Size 3D wall, Camcorder और Sparkle grain पर। Keyframe **पट्टी** पर है; सीधे clip पर लगे Filter / Adjust पर नहीं।
-- **हाल:** emulator का preview और export, और Mac का export मिलाए; phone पर install बाक़ी
+- **हाल:** emulator का preview और export, और Mac का export मिलाए; phone पर 31 दिसंबर 14:57 को install हुआ, आपकी जाँच बाक़ी
 - **Test:** `FxTuneTest`, `FxSavedTest`
 
 ## B130 · Hard light, चमक वाला Stroke, overlay पर Sharpen / Clarity
@@ -2246,7 +2246,7 @@
 - **क़दम:** (1) photo overlay पर Hard light। (2) इंसान का background हटाकर Stroke → Glow, रंग और Size बदलें। (3) Overlay पर Brilliance, Sharpen, Clarity, Highlights, Shadows चलाएँ। Export करें।
 - **दिखना चाहिए:** Glow इंसान के चारों ओर चमके और बाहर को घुले। Overlay पर पाँचों slider असर करें।
 - **सीमा:** Sharpen पूरा (100) करने पर phone में Mac के export से थोड़ा तेज़ दिखता है।
-- **हाल:** emulator और Mac पर मिलाए; phone पर install बाक़ी
+- **हाल:** emulator और Mac पर मिलाए; phone पर 31 दिसंबर 14:57 को install हुआ, आपकी जाँच बाक़ी
 - **Test:** `FxTuneTest`, `FxSavedTest`
 
 ## B131 · लिखे से आवाज़ (Text to audio)
@@ -2256,7 +2256,7 @@
 - **क़दम:** आवाज़ चुनें → Speed → Listen → Done → play → Export।
 - **दिखना चाहिए:** Hindi text पर Hindi की आवाज़ें पहले आएँ, अंग्रेज़ी पर English। Done पर आवाज़ text की जगह से timeline में लगे। ☁ वाली आवाज़ को internet चाहिए।
 - **कैसे:** phone के अपने बोलने वाले engine से; app ख़ुद कुछ बाहर नहीं भेजता।
-- **हाल:** emulator पर English में बनी और timeline में लगी; Hindi और असली phone बाक़ी; phone पर install बाक़ी
+- **हाल:** emulator पर English में बनी और timeline में लगी; Hindi और असली phone बाक़ी; phone पर 31 दिसंबर 14:57 को install हुआ, आपकी जाँच बाक़ी
 - **Test:** नहीं (engine phone का है)
 
 ## B132 · Preview की हल्की file वाला ffmpeg crash
@@ -2264,7 +2264,7 @@
 - **समूह:** Phone
 - **कारण:** काम पूरा होने के बाद phone का encoder बंद होते समय process गिरा देता था, और app बनी हुई ठीक file भी फेंक देता था।
 - **दिखना चाहिए:** लंबी video जोड़ने पर preview की तैयारी एक ही बार हो।
-- **हाल:** test से जाँचा; crash के असली पल पर phone में देखना बाक़ी; phone पर install बाक़ी
+- **हाल:** test से जाँचा; crash के असली पल पर phone में देखना बाक़ी; phone पर 31 दिसंबर 14:57 को install हुआ, आपकी जाँच बाक़ी
 - **Test:** `FfmpegDoneTest`
 
 ## B133 · गाने पर reel (raw video + गाना)
@@ -2279,7 +2279,7 @@
   5. वापस इसी screen पर आएँ → Make another mix।
 - **दिखना चाहिए:** गाने की **एक ही** पट्टी; उँगली छोड़ते ही नया हिस्सा बजे। Reel उतनी ही लंबी जितना हिस्सा; कटाव beat पर; ज़ोर वाली beat पर transition या effect; एक ही photo लगातार दो बार न आए। दूसरा मेल अलग सजावट के साथ।
 - **सीमा:** धीमे या बिना ताल वाले गाने में बराबर लंबाई के हिस्से बनते हैं और app यह बताता है। बहुत लंबी video के 12 हिस्से ही देखे जाते हैं। "Make another mix" पिछले मेल में किए बदलाव हटा देता है; app बंद होने पर चुनी चीज़ें याद नहीं रहतीं।
-- **हाल:** emulator पर तेज़ और शादी style बनाकर export किए; phone पर install बाक़ी
+- **हाल:** emulator पर तेज़ और शादी style बनाकर export किए; phone पर 31 दिसंबर 14:57 को install हुआ, आपकी जाँच बाक़ी
 - **Test:** `BeatReelTest`
 
 ## B134 · गाने पर reel: clip बदलना या उसी video से दूसरा पल
@@ -2296,7 +2296,7 @@
   7. कोई आम project (गाने पर reel से न बना) खोलकर Replace दबाएँ।
 - **दिखना चाहिए:** Clip की लंबाई, transition, filter और effect वही रहें, इसलिए कटाव beat पर ही रहे और reel की कुल लंबाई न बदले। अच्छे पलों में reel में लगे हिस्से न आएँ। जो video / photo reel में नहीं लगी वह भी क़तार में दिखे। ✕ से पहले जैसा। दोबारा खोलने पर भी option मिले। आम project में पुराना Replace ही खुले।
 - **सीमा:** Clip से छोटी video धीमी चलकर जगह भरती है (सबसे कम 0.25x)। App बंद होकर खुली हो तो अच्छे पल पहली बार ढूँढने में थोड़ा समय लगता है। इससे पहले बनी reel में यह popup नहीं आता, पुराना Replace आता है।
-- **हाल:** emulator पर सारे क़दम जाँचे (Gallery, दोबारा खोलना और आम project भी); phone पर install बाक़ी
+- **हाल:** emulator पर सारे क़दम जाँचे (Gallery, दोबारा खोलना और आम project भी); phone पर 31 दिसंबर 14:57 को install हुआ, आपकी जाँच बाक़ी
 - **Test:** `BeatReelTest` (swapKeepsTheBeat, goodMomentsDoNotRepeat), `FxSavedTest` (beatReelIsRemembered)
 
 ## B135 · Video से audio निकालकर phone में save करना
@@ -2312,7 +2312,7 @@
   6. Editor में 1x वाली clip चुनें → Extract audio → format चुनें → Save to phone।
 - **दिखना चाहिए:** "Saved in Music / JugnuClip"; file उतनी ही लंबी जितना हिस्सा चुना। बिना आवाज़ वाली video या photo पर साफ़ संदेश। Extract audio पहले की तरह आवाज़ को अलग track पर भी रखता है।
 - **सीमा:** चुनी हुई video की copy app में बनती है और screen से निकलते ही हटती है, इसलिए लंबी video के लिए phone में उतनी जगह चाहिए। Editor वाला save clip की असली आवाज़ रखता है, उस पर लगे voice effect नहीं। धीमी / तेज़ की हुई clip पर Extract audio पहले 1x करने को कहता है।
-- **हाल:** emulator पर तीनों रूप, हिस्सा चुनना, सुनना और editor वाला save जाँचे; phone पर install बाक़ी
+- **हाल:** emulator पर तीनों रूप, हिस्सा चुनना, सुनना और editor वाला save जाँचे; phone पर 31 दिसंबर 14:57 को install हुआ, आपकी जाँच बाक़ी
 - **Test:** `SaveAudioTest`
 
 ## B136 · Graphs: point हटाना और आसानी से पकड़ना
@@ -2328,6 +2328,136 @@
   6. Keyframe → अपनी curve के दोनों हैंडल पकड़कर खींचें।
 - **दिखना चाहिए:** Point ठीक उँगली के नीचे बने; छूते ही चुना जाए (बीच में काला) और उँगली की ओर न कूदे। 🗑 चुना हुआ point हटाए; दोनों सिरे नहीं हटते, उन पर 🗑 हल्का रहे। Graph पहले से बड़ा।
 - **वजह:** Point छूने की जगह से 12dp तक हटकर बनता था, पकड़ का घेरा छोटा था, और सिर्फ़ छूने से point चुना नहीं जाता था।
-- **हाल:** emulator पर जाँचा; phone पर install बाक़ी। गाइड की Graphs वाली तस्वीर अभी पुराने रूप की है
+- **हाल:** emulator पर जाँचा; phone पर 31 दिसंबर 14:57 को install हुआ, आपकी जाँच बाक़ी। गाइड की Graphs वाली तस्वीर अभी पुराने रूप की है
 - **Test:** `PhoneGradeTest` (graphDots)
 
+## B137 · "4K" look और filter (dipp.14 की video से)
+
+- **समूह:** Phone
+- **कहाँ:** clip → Filters → Presets → 4K; सिर्फ़ रंग वाला filter: Filters → Trending → 4K
+- **क़दम:**
+  1. Clip चुनें → Filters → Presets → **4K** दबाएँ।
+  2. Compare दबाए रखें, फिर छोड़ें।
+  3. Intensity 50% करें, फिर 100%।
+  4. Export करके देखें।
+  5. अपना रंग बनाकर ＋ Save current as preset दबाएँ।
+- **दिखना चाहिए:** किनारे तेज़, काला गहरा, रंग खिले हुए, preview और export में एक जैसा। Preset का नाम पूछने वाले dialog में ऊपर ✕ नहीं, नीचे दाईं ओर Cancel और Done।
+- **मान:** video वाले ही: Brightness 11, Contrast 12, Saturation 30, Brilliance 29, Sharpen 100, Clarity 30, Warmth -8, साथ में नापकर बना 4K filter।
+- **सीमा:** Resolution नहीं बढ़ता। चेहरे पर 100% पर त्वचा खुरदुरी लग सकती है, तब Intensity घटाएँ।
+- **हाल:** computer पर असली editor की screen में जाँचा; phone पर 31 दिसंबर 15:47 को install हुआ, आपकी जाँच बाक़ी
+- **Test:** `LibraryModelTest`
+
+## B138 · White Line transition (dipp.14 की video से)
+
+- **समूह:** Phone
+- **कहाँ:** दो clips के बीच का निशान → Transitions → Trending / Basic → White Line, White Line Right
+- **क़दम:**
+  1. एक ही clip को दो बार लगाएँ, दूसरी पर 4K look लगाएँ।
+  2. बीच में White Line लगाएँ, समय 0.4 s रखें, चलाएँ।
+  3. White Line Right भी देखें, फिर export करें।
+- **दिखना चाहिए:** पतली सफ़ेद खड़ी लकीर दाएँ से बाएँ (Right में बाएँ से दाएँ) जाए और उसके पीछे नई clip खुले। पहले / बाद दिखाने के लिए ठीक video जैसा।
+- **हाल:** app के preview और Mac के export के frame मिलाए, एक जैसे; phone पर 31 दिसंबर 15:47 को install हुआ, आपकी जाँच बाक़ी
+- **Test:** `JoinShaderTest`, `scripts/joinpro_compare.py`
+
+## B139 · गाइड: Effects और Filters
+
+- **समूह:** Website
+- **कहाँ:** owner login → App guide → Effects और Filters
+- **क़दम:**
+  1. हिस्सा खोलें, दसों options एक-एक करके देखें।
+  2. तीनों भाषाएँ बदलकर देखें; खोज में "4k", "पट्टी", "keyframe" लिखें।
+  3. Adjust → Graphs खोलें।
+- **दिखना चाहिए:** हर क़दम पर असली screen और सही जगह चमकता निशान। Graphs की तस्वीर नए रूप की (🗑, ऊपर Apply to all)।
+- **हाल:** test server पर browser में जाँचा; आपके server को दोबारा चालू करने पर दिखेगा
+
+## B140 · Listen दबाते ही गाना बजे
+
+- **समूह:** Phone
+- **कहाँ:** Smart tools → Best Clips → Reel on a song; और Save audio from video
+- **क़दम:**
+  1. लंबा गाना चुनें (3-4 मिनट, MP3 भी)।
+  2. हिस्सा गाने के बीच या अंत में ले जाएँ, फिर Listen दबाएँ।
+  3. जल्दी-जल्दी Listen / Stop दबाएँ।
+  4. चुने हुए हिस्से के अंत तक सुनें।
+  5. Save audio from video में भी यही करें।
+- **दिखना चाहिए:** दबाते ही आवाज़, चुनी हुई जगह से; अंत पर अपने आप रुके।
+- **वजह:** पहले हर बार चुना हुआ हिस्सा काटकर नई file बनती थी, तब बजता था। अब सीधे असली file बजती है। Reel भी असली गाने से बनती है; Save audio में नई file सिर्फ़ Save दबाने पर बनती है।
+- **हाल:** emulator पर 0.03 सेकंड में शुरू हुआ (0:58 से भी); phone पर 31 दिसंबर 15:47 को install हुआ; MP3 गाने पर आपकी जाँच बाक़ी
+
+## B141 · गाइड: Animation
+
+- **समूह:** Website
+- **कहाँ:** owner login → App guide → Animation
+- **क़दम:**
+  1. हिस्सा खोलें, आठों options देखें: In, Out, Combo, duration, Strips, Overlay animation, Transition, Transition duration।
+  2. Transition खोलें, "पहले / बाद में" वाली रेखा खींचें।
+  3. तीनों भाषाएँ बदलें; खोज में "जोड़", "smoke", "पट्टी" लिखें। Phone के browser में भी देखें।
+- **दिखना चाहिए:** चलती animation के बीच की असली तस्वीर, हर क़दम पर सही जगह निशान। "ध्यान दें" में मोटे शब्द मोटे दिखें, `**` नहीं।
+- **हाल:** test server पर computer और phone के नाप में जाँचा; आपके server को दोबारा चालू करने पर दिखेगा
+
+## B142 · गाइड: Keyframe और Graphs
+
+- **समूह:** Website
+- **कहाँ:** owner login → App guide → Keyframe और Graphs
+- **क़दम:**
+  1. हिस्सा खोलें, नौ options देखें: Keyframe, Slow zoom, Move along a path, Fade with opacity, Graphs, Custom graph, Volume keyframe, Edit or remove keyframes, Speed curve।
+  2. Slow zoom, Move और Fade में "पहले / बाद में" वाली रेखा खींचें।
+  3. तीनों भाषाएँ बदलें; खोज में "ज़ूम", "slow motion", "रास्ता" लिखें।
+  4. इन्हीं क़दमों से phone के app में एक slow zoom बनाकर देखें।
+- **दिखना चाहिए:** हर क़दम पर असली screen और सही जगह निशान; लिखे हुए क़दम app से मेल खाएँ।
+- **हाल:** test server पर browser में जाँचा; आपके server को दोबारा चालू करने पर दिखेगा
+
+## B143 · गाइड: Sound
+
+- **समूह:** Website
+- **कहाँ:** owner login → App guide → Sound
+- **क़दम:**
+  1. हिस्सा खोलें, बारह options देखें: Add music, Sound effects, Sound from a video, Voiceover, Text to audio, Volume and mute, Fade, Audio cleanup, Voice effects, Extract audio, Beats, Auto ducking।
+  2. तीनों भाषाएँ बदलें; खोज में "शोर", "गाना", "बीट" लिखें।
+  3. इन्हीं क़दमों से phone के app में एक voiceover और Auto ducking लगाकर देखें।
+- **दिखना चाहिए:** हर क़दम पर असली screen और सही जगह निशान। आवाज़ वाले options में "पहले / बाद में" की तस्वीर नहीं (एक जैसी होती); अपनी photo डालने पर वह दिखे।
+- **हाल:** test server पर browser में जाँचा; आपके server को दोबारा चालू करने पर दिखेगा
+
+## B144 · गाइड: Timeline
+
+- **समूह:** Website
+- **कहाँ:** owner login → App guide → Timeline
+- **क़दम:**
+  1. हिस्सा खोलें, पंद्रह options देखें: Play, Split, Trim, Delete, Duplicate / Copy, Rearrange, Speed, Freeze frame, Reverse, Replace, Crop, Rotate, Aspect ratio, Background, Collage।
+  2. Crop, Rotate, Background और Collage में "पहले / बाद में" वाली रेखा खींचें।
+  3. तीनों भाषाएँ बदलें; खोज में "काटना", "काली पट्टी", "slow motion" लिखें।
+- **दिखना चाहिए:** हर क़दम पर असली screen और सही जगह निशान। जिन कामों में तस्वीर नहीं बदलती (Split, Trim…) वहाँ "पहले / बाद में" नहीं।
+- **मिली हुई कमी:** Ratio में 1:1 और 4:5 पर Fill नहीं भरता था; ठीक हुआ, B146।
+- **हाल:** test server पर browser में जाँचा; आपके server को दोबारा चालू करने पर दिखेगा
+
+## B145 · 208 नई sound effects (कुल 223)
+
+- **समूह:** Phone
+- **कहाँ:** Sound → Sound effects; clip बिना चुने
+- **क़दम:**
+  1. ऊपर के समूह देखें: Jugnu special, Funny, Desi, Romantic, Beat, Action, Scary, Animals, City, Game & app, Nature; फिर पुराने पाँच।
+  2. हर समूह में से दो-तीन आवाज़ें नाम दबाकर सुनें।
+  3. खोज में "horn", "tabla", "funny" लिखें।
+  4. एक आवाज़ Add ＋ से लगाएँ, timeline पर खिसकाएँ, export करके सुनें।
+- **दिखना चाहिए:** 223 आवाज़ें (15 पुरानी वैसी ही)। कोई आवाज़ बाक़ी से बहुत तेज़ न हो, अंत में "टक" न हो। Export में भी सुनाई दे।
+- **सुनने के लिए:** `tutorials/sounds/nayi-awaazein.mp4` (1 से 68) और `nayi-awaazein-2.mp4` (69 से 208), नाम और नंबर के साथ।
+- **सीमा:** सब गणित से बनी हैं, record की हुई नहीं; जानवर, शहनाई और शंख जैसी आवाज़ें असली से थोड़ी अलग लग सकती हैं। Computer वाले app में ये नहीं दिखतीं। App क़रीब 6 MB बड़ा हुआ।
+- **हाल:** emulator पर बजाई, लगाई और export में सुनाई दी; phone पर install बाक़ी
+- **Test:** `SoundPackTest`; बनाना: `scripts/make_sounds.py` (+ `sounds_more.py`, `sounds_more2.py`)
+
+## B146 · 1:1, 4:5, 5:4, 4:3 और 21:9 में Fill
+
+- **समूह:** Phone
+- **कहाँ:** clip बिना चुने → Ratio; और Export → Aspect Ratio
+- **क़दम:**
+  1. खड़ा video लगाएँ, Ratio → 1:1 चुनें।
+  2. Fit दबाएँ, फिर Fill।
+  3. 4:5, 5:4, 4:3, 21:9 भी देखें, फिर Original।
+  4. Text, overlay और sticker लगाकर export करें।
+  5. पुराना project खोलें जिसमें 1:1 था: खुलने पर वैसा ही रहे, Fill दबाने पर भरे।
+  6. Smart tools → Best Clips → Reel on a song में 1:1 चुनकर reel बनाएँ।
+- **दिखना चाहिए:** Fill में तस्वीर चारों किनारे तक, कोई पट्टी नहीं; Fit में पूरा video। Original पहले video के आकार पर लौटे। Export preview जैसा।
+- **वजह:** पहले timeline सिर्फ़ 9:16 या 16:9 होती थी और 1:1 उसके बाहर का डिब्बा था, इसलिए पट्टी रहती थी। "Reel on a song" की 1:1 reel भी 9:16 बनती थी।
+- **सीमा:** आकार बदलने पर लगे हुए text और overlay अपनी जगह के हिसाब से थोड़े खिसक सकते हैं।
+- **हाल:** emulator और Mac के 1:1 और 4:5 export मिलाए, एक जैसे; phone पर install बाक़ी
+- **Test:** `FrameSizeTest`, `PhoneProTest` (ratioWorks)

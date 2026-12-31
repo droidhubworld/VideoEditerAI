@@ -30,6 +30,9 @@ object Presets {
         Preset("", adjust = mapOf("saturation" to 0.3, "contrast" to 0.1, "brightness" to 0.1), motion = "in", id = "travel"),
     )
 
+    /** Sirf phone ke popup me (computer ki soochi waisi hi). "4K": filter ke saath tez kinare aur khile rang, dipp.14 ki video ke maan. */
+    val PHONE = listOf(Preset("4K", filter = "f_4k", adjust = mapOf("brightness" to .11, "contrast" to .12, "saturation" to .3, "brilliance" to .29, "sharpen" to 1.0, "clarity" to .3, "warmth" to -.08), id = "4k"))
+
     fun of(name: String, c: Clip) = Preset(name, c.filter, c.adjust.filterValues { it != 0.0 } - Filters.SPACE, c.motion, c.animIn, c.animOut, grade = c.grade, strength = c.strength)
     fun of(name: String, o: Overlay) = Preset(name, o.filter, o.adjust.filterValues { it != 0.0 } - Filters.SPACE, o.motion.ifEmpty { "none" }, o.animIn, o.animOut, grade = o.grade, strength = o.strength)
 
@@ -63,7 +66,7 @@ object PresetMark {
     fun find(key: String, mine: List<Preset>): Preset? = when {
         key.startsWith("filter:") -> Preset("", filter = key.removePrefix("filter:"))
         key.startsWith("my:") -> mine.firstOrNull { it.key == key }
-        else -> (Presets.COLOR + Presets.BUNDLES).firstOrNull { it.key == key }
+        else -> (Presets.COLOR + Presets.BUNDLES + Presets.PHONE).firstOrNull { it.key == key }
     }
 
     private fun adjust(now: Map<String, Double>, p: Preset, by: Double, to: Double, filtered: Boolean): Map<String, Double> {

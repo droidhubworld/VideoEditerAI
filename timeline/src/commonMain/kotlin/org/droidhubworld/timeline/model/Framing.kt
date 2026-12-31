@@ -111,7 +111,7 @@ object Framing {
 fun fitted(t: Timeline, i: Int, whole: Boolean, shape: Float?): Timeline {
     val c = t.clips.getOrNull(i) ?: return t
     if (whole && shape == null) return t
-    val frame = if (t.format == "16:9") 16.0 / 9 else 9.0 / 16
+    val frame = FrameSize.ratio(t.format).toDouble()
     val zoom = if (whole) minOf(shape!! / frame, frame / shape).coerceIn(0.3, 1.0) else 1.0
     return TimelineModel.update(t, i, c.copy(zoom = zoom, panX = 0.5, panY = 0.5, place = "", follow = if (whole) "" else c.follow))
 }

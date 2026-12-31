@@ -857,7 +857,8 @@ internal fun EditorCore(args: EditorArgs) {
     }
     fun setExport(chosen: ExportSettings) {   // har badlav turant preview par; undo me nahi. 9:16 / 16:9 chunne par poora timeline usi roop me
         val code = chosen.encode()
-        val format = chosen.format(timeline.format)
+        // phone: naya ratio = timeline bhi usi roop me (`stage`); sirf bitrate jaisa badla ho to roop na chhede
+        val format = if (wide) chosen.format(timeline.format) else if (chosen.ratio != ExportSettings.parse(timeline.export).ratio) chosen.stage(timeline.format) else timeline.format
         if (timeline.export != code || timeline.format != format) onHistory(current.copy(present = timeline.copy(export = code, format = format)))
     }
     fun setVoice(i: Int, v: Voice) { val now = current.present; edit(now.copy(voices = now.voices.mapIndexed { k, o -> if (k == i) v else o })) }
@@ -935,7 +936,7 @@ internal fun EditorCore(args: EditorArgs) {
         val base = draws.base ?: return
         if (draws.busy) return
         val at = draws.editing; val was = draws.was; val inks = draws.inks; val inside = draws.inside; val t = base.present; val here = time
-        val (w, h) = if (t.format == "16:9") 1920 to 1080 else 1080 to 1920
+        val (w, h) = FrameSize.of(t.format)
         draws.busy = true
         scope.launch {
             val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { drawn(inks, w, h, inside)?.let { d -> Triple(org.droidhubworld.timeline.preview.pngBytes(d.picture), org.droidhubworld.timeline.preview.pngBytes(d.map), d.box) } }
@@ -1076,7 +1077,7 @@ internal fun EditorCore(args: EditorArgs) {
                         // text dikhta rahe; rang wahi jo parde par us jagah clip ka hai (kaat, zoom, filter ke baad)
                         val local = c?.let { time - TimelineModel.starts(timeline)[at] } ?: 0.0; val shape = rememberShape(host, timeline, c)
                         Dropper(under, "", false, { hex -> if (words.drop >= 0) words.paint(words.drop, hex) else { draws.color = hex; draws.erase = false } }, Modifier.matchParentSize().zIndex(.5f), clear = true, where = { p, box ->
-                            val area = androidx.compose.ui.geometry.Size(box.width.toFloat(), box.height.toFloat()); val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
+                            val area = androidx.compose.ui.geometry.Size(box.width.toFloat(), box.height.toFloat()); val ratio = FrameSize.ratio(timeline.format)
                             val frame = org.droidhubworld.timeline.ui.mobile.fitted(org.droidhubworld.timeline.ui.mobile.fitted(area, ExportSettings.parse(timeline.export).shape(timeline.format)), ratio)
                             if (c == null || under == null) null else Framing.spot(c, shape ?: (under.width.toFloat() / under.height), frame.width, frame.height, Keys.value(Keys.parse(c.keys), local))
                                 .inverse(p.x - (area.width - frame.width) / 2, p.y - (area.height - frame.height) / 2).let { (u, v) -> androidx.compose.ui.geometry.Offset((u * under.width).toFloat(), (v * under.height).toFloat()) }
@@ -1123,10 +1124,10 @@ internal fun EditorCore(args: EditorArgs) {
                     return if (aim?.first == 1) Framing.spot(timeline.overlays[aim.second], ratio, w, h, key) else Framing.spot(timeline.clips[aim!!.second], ratio, w, h, key)
                 }
                 /** Uska dikhne wala (kata) hissa, frame ki unchai 1 maan kar. */
-                fun boxed(key: Key = aimKey) = Framing.box(spot(if (timeline.format == "16:9") 16f / 9f else 9f / 16f, 1f, key), if (aim?.first == AIM_WORD) null else if (aim?.first == 1) timeline.overlays[aim.second].crop else timeline.clips[aim!!.second].crop)
+                fun boxed(key: Key = aimKey) = Framing.box(spot(FrameSize.ratio(timeline.format), 1f, key), if (aim?.first == AIM_WORD) null else if (aim?.first == 1) timeline.overlays[aim.second].crop else timeline.clips[aim!!.second].crop)
                 /** Keyframe ka khiskav kahan tak: cheez charon taraf poori bahar ja sake. */
                 fun keyRoom(key: Key): Pair<ClosedFloatingPointRange<Double>, ClosedFloatingPointRange<Double>> {
-                    val (w, h) = if (timeline.format == "16:9") 1600f to 900f else 900f to 1600f
+                    val (w, h) = FrameSize.within(timeline.format, 1600f)
                     val at = spot(w, h, key.copy(x = 0.0, y = 0.0))
                     val (x, y) = Framing.reach(at.w, at.h, at.turn.toDouble(), w, h)
                     val dx = (at.cx / w).toDouble(); val dy = (at.cy / h).toDouble()
@@ -1137,7 +1138,7 @@ internal fun EditorCore(args: EditorArgs) {
                 if (pro.open == PRO_COVER) CoverStage(pro, timeline.format)
                 if (pro.open == PRO_COLLAGE && !playing && (pro.span.second == 0.0 || time in pro.span.first..pro.span.first + pro.span.second)) CollageStage(pro, timeline.format, ExportSettings.parse(timeline.export).shape(timeline.format)) { fillBlock(it) }
                 if (!playing && (pro.open == PRO_RATIO || pro.open == PRO_BEATS || pro.open == PRO_COLLAGE)) ToolFrame(ExportSettings.parse(timeline.export).shape(timeline.format))
-                else if ((toolNow() in 1..16 || pro.open == PRO_KEYS) && aim?.first == 0 && !playing) ToolFrame(if (timeline.format == "16:9") 16f / 9f else 9f / 16f, boxed())
+                else if ((toolNow() in 1..16 || pro.open == PRO_KEYS) && aim?.first == 0 && !playing) ToolFrame(FrameSize.ratio(timeline.format), boxed())
                 if (masks && !aimOff && aim != null && (shot != null || aim.first == AIM_WORD)) MaskGuide(MaskKeys.now(aimMask, local), timeline.format, { w, h -> spot(w, h) }, { setMask(it) }, Modifier.matchParentSize(), onStart = { if (wide) tools.masking = aim to current }, phone = !wide, keyed = MaskKeys.moving(aimMask)) { PhoneFeel.buzz(host) }
                 else if (aimOff) Unit
                 // Overlay sheet ka Mask tab: preview par rekhayein khincho
@@ -1153,19 +1154,19 @@ internal fun EditorCore(args: EditorArgs) {
                         val base = dragBase
                         val t = dragged
                         if (base != null && t != null) {
-                            val to = hold.move(dx, dy, zoom, turn, ::keyRoom, if (wide) null else Size(if (timeline.format == "16:9") 16f / 9f else 9f / 16f, 1f), { k -> boxed(k) }) { PhoneFeel.buzz(host) }
+                            val to = hold.move(dx, dy, zoom, turn, ::keyRoom, if (wide) null else Size(FrameSize.ratio(timeline.format), 1f), { k -> boxed(k) }) { PhoneFeel.buzz(host) }
                             val next = t.withKeys(aim) { keys -> Keys.set(keys, local) { it.copy(x = to.x, y = to.y, scale = to.scale, turn = to.turn) } }
                             dragged = next
                             onHistory(base.push(next))
                         }
                     }, modifier = Modifier.matchParentSize(), onEnd = hold::end)
-                    StageGuide(if (timeline.format == "16:9") 16f / 9f else 9f / 16f, wide, hold.snap, if (hold.active) kotlin.math.round(hold.held.scale * 100).toInt() else null,
+                    StageGuide(FrameSize.ratio(timeline.format), wide, hold.snap, if (hold.active) kotlin.math.round(hold.held.scale * 100).toInt() else null,
                         kotlin.math.round(hold.held.turn).toInt(), frame = aim.first == 0, box = boxed(aimKey))
                 }
                 // chuni main clip: preview par seedha pinch (zoom in / out) aur khinch (khiskav); beech par chipakta hai, rekhayen dikhti hain
                 // phone: chuni clip abhi dikh rahi ho tabhi (playhead kahin aur ho to anjaane me chhupi clip na badle)
                 else if (aim != null && aim.first == 0 && !playing && !voice && panel == null && (wide || tools.masking == null && TimelineModel.sceneAt(timeline, time) == aim.second)) {
-                    val stage = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
+                    val stage = FrameSize.ratio(timeline.format)
                     var snap by remember { mutableStateOf(0) }   // 1 = beech khada, 2 = beech aada, 4 = zoom 1x
                     var loose by remember { mutableStateOf(Offset.Zero) }
                     var looseZoom by remember { mutableStateOf(1.0) }   // bina chipke wala zoom: warna 1x se dheere nikal hi nahi pate
@@ -1219,7 +1220,7 @@ internal fun EditorCore(args: EditorArgs) {
                     }
                 }
                 if (aim != null && aimKeys.isNotEmpty() && !aimOff && !playing && !voice && panel == null && (pro.open == PRO_KEYS || wide && DeskLayout.inspector && DeskLayout.inspect == Inspect.MOTION))
-                    MotionPath(aimKeys, aimLength, if (timeline.format == "16:9") 16f / 9f else 9f / 16f, { w, h, key -> spot(w, h, key) }, Modifier.matchParentSize(), if (wide) Ed.Head else Mo.Pick)
+                    MotionPath(aimKeys, aimLength, FrameSize.ratio(timeline.format), { w, h, key -> spot(w, h, key) }, Modifier.matchParentSize(), if (wide) Ed.Head else Mo.Pick)
                 if (loop.on && popupOpen) StageTag("↻ " + s.prop(if (toolNow() == 2) Prop.LOOP_JOIN else Prop.LOOP_CLIP), Modifier.align(Alignment.BottomStart).padding(12.dp))
                 // khali project: beech me jodne ka card (design ki empty screen)
                 if (timeline.clips.isEmpty() && !voice && wide) Column(Modifier.align(Alignment.Center).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1314,7 +1315,7 @@ internal fun EditorCore(args: EditorArgs) {
         val was = current.present
         scope.launch {
             val path = host.resolve(was, source)
-            val shape = path?.let { frameShape(host, it, at) } ?: if (was.format == "16:9") 16f / 9 else 9f / 16
+            val shape = path?.let { frameShape(host, it, at) } ?: FrameSize.ratio(was.format)
             val total = if (kind == 0 && path != null && Overlay(source).isVideo) host.clipsFrom(listOf(path)).firstOrNull()?.duration?.takeIf { d -> d >= was.clips[i].let { it.start + it.duration * it.speed } - .1 } ?: 0.0 else 0.0
             if (current.present != was) return@launch   // is beech user ne kuchh badal diya
             val (next, index) = (if (kind == 1) Layers.toMain(was, i, shape) else Layers.toOverlay(was, i, shape, total)) ?: return@launch

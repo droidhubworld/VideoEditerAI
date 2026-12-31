@@ -69,7 +69,7 @@ object Looks {
     fun build(id: String, pieces: List<Collage.Piece>, title: String = "", format: String = "9:16"): Timeline {
         val base = Timeline(format = format)
         if (pieces.isEmpty() || ALL.none { it.id == id }) return base.copy(clips = pieces.map { it.clip })
-        val frame = if (format == "16:9") 16.0 / 9 else 9.0 / 16
+        val frame = FrameSize.ratio(format).toDouble()
         if (ALL.first { it.id == id }.person && id != "cutin") return people(id, pieces, title, base, frame)
         val high = max(1.0, 1 / frame)   // mask ki `h` chhoti bhuja ke hisse me: khade frame me 1.78 = poori unchai
         val entering = parts(id, 0, high).isNotEmpty() || id == "bars" || id == "double" || id == "cutin"
@@ -153,7 +153,7 @@ object Looks {
         fun say(text: String, start: Double, seconds: Double, size: Int, x: Double, y: Double, anim: String = "zin", color: String = "white", under: Boolean = false): TextBlock? {
             if (text.isEmpty()) return null
             // user ka shabd kitna bhi lamba ho frame ke andar rahe: pehle jagah khiske, phir akshar chhote hon
-            val wide = text.length * size * .44 / (if (base.format == "16:9") 1920 else 1080); val fit = min(1.0, .92 / wide); val half = wide * fit / 2 + .03
+            val wide = text.length * size * .44 / FrameSize.of(base.format).first; val fit = min(1.0, .92 / wide); val half = wide * fit / 2 + .03
             return TextBlock(TextItem(text, color, anim, (size * fit).toInt(), look = TextLook(font = "teko", case = 1, x = x.coerceIn(half, 1 - half), y = y, under = under).write()), r(start), r(seconds))
         }
         /** Main tasveer ka mask `keys` (samay, kitna khula 0..1, chaal) se khulta / band hota hai. */

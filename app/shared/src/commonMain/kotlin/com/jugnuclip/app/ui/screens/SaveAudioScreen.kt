@@ -42,10 +42,10 @@ internal fun SaveAudioScreen(engine: Engine, onBack: () -> Unit) {
     var got by remember { mutableStateOf<Found?>(null) }; var a by remember { mutableStateOf(0.0) }; var b by remember { mutableStateOf(0.0) }
     var type by remember { mutableStateOf(types.firstOrNull() ?: "wav") }; var name by remember { mutableStateOf("") }; var saved by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<Pair<String, Int>?>(null) }; var job by remember { mutableStateOf<Job?>(null) }
-    var ears by remember { mutableStateOf<Job?>(null) }; var stop by remember { mutableStateOf<(() -> Unit)?>(null) }
-    fun hush() { ears?.cancel(); ears = null; stop?.invoke(); stop = null }
+    var stop by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun hush() { stop?.invoke(); stop = null }
     // chuni video ki copy bas yahin tak ki hai
-    @OptIn(DelicateCoroutinesApi::class) DisposableEffect(Unit) { onDispose { hush(); job?.cancel(); GlobalScope.launch { for (d in listOf(DIR, PART)) runCatching { engine.inputFolder(d, clear = true) } } } }
+    @OptIn(DelicateCoroutinesApi::class) DisposableEffect(Unit) { onDispose { hush(); job?.cancel(); GlobalScope.launch { runCatching { engine.inputFolder(DIR, clear = true) } } } }
     fun run(what: String, work: suspend () -> Unit) { if (busy != null) return; hush(); busy = what to -1
         job = scope.launch { try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) { showToast(e.message.orEmpty().ifEmpty { tr("Something went wrong", "कुछ गड़बड़ हुई", "Kuchh gadbad hui") }) } finally { busy = null } } }
     fun pick() = run(tr("Copying the video", "Video ला रहा है", "Video la raha hai")) {
@@ -57,8 +57,7 @@ internal fun SaveAudioScreen(engine: Engine, onBack: () -> Unit) {
         val levels = withContext(Dispatchers.Default) { engine.beatLevels(path) }
         if (levels.isEmpty()) { showToast(tr("This video has no sound", "इस video में आवाज़ नहीं है", "Is video me awaaz nahi hai")); return@run }
         val title = path.substringAfterLast('/').substringBeforeLast('.'); got = Found(path, title, long, levels); a = 0.0; b = long; name = title; saved = false }
-    fun listen() { if (stop != null || ears?.isActive == true) return hush(); val g = got ?: return
-        ears = scope.launch { val dir = engine.inputFolder(PART, clear = true) ?: return@launch; val f = engine.soundOf(g.path, a, b - a, dir, "part") ?: return@launch; stop = MultiPick.hear?.invoke(f) { stop = null } } }
+    fun listen() { if (stop != null) return hush(); val g = got ?: return; stop = MultiPick.hearPart?.invoke(g.path, a, b - a) { stop = null } }
     fun save() { val g = got ?: return; val what = tr("Saving the audio", "Audio save हो रहा है", "Audio save ho raha hai"); run(what) { busy = what to 0
         if (engine.saveSound(g.path, a, b - a, type, name.ifBlank { g.name }) { busy = what to it }) { saved = true; showToast(tr("Saved in Music / JugnuClip", "Music / JugnuClip में save हुआ", "Music / JugnuClip me save hua")) }
         else showToast(tr("The audio could not be saved", "Audio save नहीं हुआ", "Audio save nahi hua")) } }
@@ -105,4 +104,3 @@ private fun SoundStrip(f: Found, a: Double, b: Double, onChange: (Double, Double
         for (l in listOf(x - grip, y)) { drawRoundRect(Brand.Accent, Offset(l, 0f), Size(grip, size.height), CornerRadius(5.dp.toPx())); drawRect(Brand.OnAccent, Offset(l + grip / 2 - 1.dp.toPx(), size.height * .35f), Size(2.dp.toPx(), size.height * .3f)) } }
 }
 private const val DIR = "save-audio"
-private const val PART = "save-audio-part"

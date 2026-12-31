@@ -151,7 +151,7 @@ internal fun ColumnScope.AudioLibrary(host: TimelineHost, state: DeskState, run:
     var picker by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf<Pair<SoundItem, Offset>?>(null) }
     var naming by remember { mutableStateOf<SoundItem?>(null) }
-    val own by produceState(emptyList<LibrarySound>()) { value = host.sounds() }
+    val own by produceState(emptyList<LibrarySound>()) { value = host.sounds().filter { it.kind in Shelves.SOUNDS } }
     val kinds = s.shelf(Shelf.WHOOSH, 5)
     val shelfName = listOf("audio", "music", "sfx")[tab]
     val built = own.map { it.path }.toSet()

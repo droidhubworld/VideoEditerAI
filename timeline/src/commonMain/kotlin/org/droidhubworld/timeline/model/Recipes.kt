@@ -46,7 +46,7 @@ object Recipes {
     /** `seconds` = reference ka bana hua hissa kitna lamba tha. `pieces`: pehle insaan wali. */
     fun build(kind: Kind, pieces: List<Collage.Piece>, words: String = "", seconds: Double = 5.0, format: String = "9:16"): Timeline {
         val base = Timeline(format = format); if (pieces.isEmpty()) return base
-        val frame = if (format == "16:9") 16.0 / 9 else 9.0 / 16; val me = pieces[0]
+        val frame = FrameSize.ratio(format).toDouble(); val me = pieces[0]
         fun long(p: Collage.Piece, want: Double) = TimelineModel.round1(if (photo(p)) want else min(want, p.clip.duration)).coerceAtLeast(TimelineModel.MIN)
         fun ready(p: Collage.Piece, want: Double) = p.clip.copy(motion = "none", texts = emptyList(), animIn = "", animOut = "", transition = "", duration = long(p, want))
         /** Main tasveer ke theek upar wahi tasveer. */

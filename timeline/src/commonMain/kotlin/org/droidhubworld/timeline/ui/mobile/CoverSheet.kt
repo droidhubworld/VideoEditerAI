@@ -123,7 +123,7 @@ internal fun scaled(words: List<TextItem>, k: Double): List<TextItem> { val x = 
 internal fun BoxScope.CoverStage(desk: ProDesk, format: String) {
     val put by rememberUpdatedState(desk.onCover)
     Box(Modifier.matchParentSize().pointerInput(format) { detectDragGestures { move, by -> move.consume(); val c = desk.cover ?: return@detectDragGestures; if (c.words.isEmpty()) return@detectDragGestures
-        val f = fitted(Size(size.width.toFloat(), size.height.toFloat()), if (format == "16:9") 16f / 9f else 9f / 16f); val dx = by.x / f.width; val dy = by.y / f.height
+        val f = fitted(Size(size.width.toFloat(), size.height.toFloat()), FrameSize.ratio(format)); val dx = by.x / f.width; val dy = by.y / f.height
         put?.invoke(c.copy(words = c.words.map { w -> w.styled { it.copy(x = ((it.x ?: .5) + dx).coerceIn(-.2, 1.2), y = ((it.y ?: .5) + dy).coerceIn(-.2, 1.2)) } })) } })
 }
 

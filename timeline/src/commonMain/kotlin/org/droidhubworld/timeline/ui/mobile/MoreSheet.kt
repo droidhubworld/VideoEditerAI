@@ -73,7 +73,7 @@ private fun ColumnScope.PresetPane(desk: ProDesk, link: ProLink) {
         if (kind == 1) was.copy(overlays = was.overlays.mapIndexed { i, o -> if (i == at) over(o) else o }) else was.clips.getOrNull(at)?.let { TimelineModel.update(was, at, clip(it)) } ?: was
     }
     val names = s.shelf(Shelf.P_CINEMATIC, 4) + s.shelf(Shelf.P_RETRO, 2)
-    val all = (Presets.COLOR + Presets.BUNDLES).mapIndexed { i, p -> p to names[i] } + mine.map { it to it.name }
+    val all = Presets.PHONE.map { it to it.name } + (Presets.COLOR + Presets.BUNDLES).mapIndexed { i, p -> p to names[i] } + mine.map { it to it.name }
     val mark = over?.preset ?: clip?.preset.orEmpty()
     val on = PresetMark.key(mark)
     // apna preset sehejna: sabse upar, khiskaye bina dikhe
@@ -93,8 +93,8 @@ private fun ColumnScope.PresetPane(desk: ProDesk, link: ProLink) {
         val next = (space + 1) % Filters.SPACE_NAMES.size   // har dabane par agla
         SheetPill("${s.prop(Prop.COLOR_SPACE)}: ${Filters.SPACE_NAMES[space]}", { now.step(desk, put({ it.copy(adjust = Filters.spaced(it.adjust, next)) }, { it.copy(adjust = Filters.spaced(it.adjust, next)) })) })
     }
-    if (naming) RenameDialog("", { name ->
+    if (naming) NameDialog(s.shelf(Shelf.PRESET_NAME), "", { name ->
         val made = over?.let { Presets.of(name, it) } ?: clip?.let { Presets.of(name, it) }
         if (name.isNotBlank() && made != null) { mine = mine.filter { it.name != name } + made; host.keep("presets", Presets.encode(mine)); host.message(s.shelf(Shelf.PRESET_SAVED)) }
-    }, title = s.shelf(Shelf.PRESET_NAME)) { naming = false }
+    }) { naming = false }
 }

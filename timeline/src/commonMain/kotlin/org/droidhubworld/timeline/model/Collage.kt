@@ -40,7 +40,7 @@ object Collage {
 
     /** Khaanon ki asli jagah, poore frame ke hisse me (aakar aur beech ki jagah milakar): preview ke block aur `put` dono yahi maante hain. */
     fun boxes(format: String, cells: List<CropRect>, shape: String, gap: Double): List<CropRect> {
-        val (w, h) = if (format == "16:9") 1920.0 to 1080.0 else 1080.0 to 1920.0
+        val (w, h) = FrameSize.doubles(format)
         val wide = shape.takeIf { it.isNotEmpty() }?.split(':')?.let { it[0].toDouble() / it[1].toDouble() } ?: (w / h)
         val gw = minOf(w, h * wide); val gh = gw / wide; val space = gap.coerceIn(0.0, GAP) * minOf(w, h)
         // bahar ke kinare par poori jagah, do khaanon ke beech aadhi-aadhi
@@ -66,7 +66,7 @@ object Collage {
     fun put(t: Timeline, pieces: List<Piece?>, cells: List<CropRect>, shape: String, gap: Double, at: Double): Pair<Timeline, Int>? {
         val filled = cells.indices.filter { pieces.getOrNull(it) != null }
         if (filled.isEmpty()) return null
-        val (w, h) = if (t.format == "16:9") 1920.0 to 1080.0 else 1080.0 to 1920.0
+        val (w, h) = FrameSize.doubles(t.format)
         val boxes = boxes(t.format, cells, shape, gap)
         val seconds = TimelineModel.round1(filled.minOf { pieces[it]!!.clip.duration }).coerceAtLeast(TimelineModel.MIN)
         fun layer(k: Int, start: Double): Overlay {

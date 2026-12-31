@@ -132,7 +132,7 @@ class PhoneProTest {
 
     @Test fun ratioWorks() = desk(one, w = 390, h = 844) {
         tool(7); click(209f, near("Original", -44f)); save("m9-ratio-square")
-        check("1:1", ExportSettings.parse(now.export).ratio == "1:1" && now.format == "9:16", now.export)
+        check("1:1", ExportSettings.parse(now.export).ratio == "1:1" && now.format == "1:1", now.format)
         click(100f, near("Fit (whole video)")); wait(500); check("fit", now.clips[0].zoom < 1.0, now.clips[0].zoom)
         click(289f, near("Original", -44f)); wait(300); save("m9-ratio-wide"); check("16:9", now.format == "16:9" && now.clips[0].zoom > .95, now.clips[0])
         cross(near("Done")); check("cross = kuch nahi", now == one && history.past.isEmpty(), now)

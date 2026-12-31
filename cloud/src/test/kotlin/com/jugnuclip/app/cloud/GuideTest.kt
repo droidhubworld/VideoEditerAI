@@ -32,7 +32,8 @@ class GuideTest {
         fun three(e: JsonElement) = listOf("hi", "hl", "en").forEach { assertTrue(e.jsonObject[it]!!.jsonPrimitive.content.isNotBlank()) }
         for (i in items) {
             three(i["about"]!!); three(i["use"]!!); three(i["on"]!!); val own = i["shot"]!!.jsonPrimitive.content
-            for (n in listOf(own, i["before"]!!.jsonPrimitive.content)) assertEquals(HttpStatusCode.OK, ask("/api/admin/guide/shot/$n").status, n)
+            val was = i["before"]!!.takeIf { it !is JsonNull }?.jsonPrimitive?.content; val id = i["id"]!!.jsonPrimitive.content; if (id.startsWith("snd-")) assertNull(was, id) else if (!id.startsWith("tl-")) assertNotNull(was, "$id: pehle ki tasveer")
+            for (n in listOfNotNull(own, was)) assertEquals(HttpStatusCode.OK, ask("/api/admin/guide/shot/$n").status, n)
             for (s in i["steps"]!!.jsonArray.map { it.jsonObject }) { three(s["text"]!!); val shot = s["shot"]?.jsonPrimitive?.content ?: own; s["mark"]?.let { m -> assertNotNull(marks[shot]!!.jsonObject[m.jsonPrimitive.content], "$own $shot $m") } }
         }
         assertEquals(HttpStatusCode.NotFound, ask("/api/admin/guide/shot/..%2Fguide").status)

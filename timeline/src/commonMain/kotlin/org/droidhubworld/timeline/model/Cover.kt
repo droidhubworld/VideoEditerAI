@@ -15,7 +15,7 @@ object Covers {
 
     /** Timeline ke upar cover ki photo aur text (`shape` = photo ki chaudai / unchai): preview aur banana dono isi se. */
     fun dress(t: Timeline, c: Cover, shape: Float): Timeline {
-        val frame = if (t.format == "16:9") 16.0 / 9 else 9.0 / 16; val total = t.totalSeconds
+        val frame = FrameSize.ratio(t.format).toDouble(); val total = t.totalSeconds
         val photo = if (c.photo.isEmpty()) null else Overlay(c.photo, -LONG, total + 2 * LONG, x = .5, y = .5, width = maxOf(1.0, shape / frame), lane = (TimelineModel.overlayLanes(t.overlays).maxOrNull() ?: -1) + 1)
         val under = if (photo == null) t else t.copy(overlays = t.overlays.zip(TimelineModel.overlayLanes(t.overlays)) { o, l -> o.copy(lane = l) } + photo, words = emptyList(), captions = emptyList(), fx = emptyList(), clips = t.clips.map { it.copy(texts = emptyList()) })
         val group = if (c.words.size > 1) "cover" else ""

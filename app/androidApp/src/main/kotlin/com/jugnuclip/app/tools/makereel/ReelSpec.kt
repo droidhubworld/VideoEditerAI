@@ -52,8 +52,8 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
     /** Apni patti wale text (`Timeline.words`). */
     val words: List<SpecWord> = emptyList(),
     /** Cover ki tasveer, aur wo video ke shuru me dikhe ya nahi. */ val cover: String = "", val coverFirst: Boolean = false) {
-    val width: Int get() = if (format == "16:9") 1920 else 1080
-    val height: Int get() = if (format == "16:9") 1080 else 1920
+    val width: Int get() = org.droidhubworld.timeline.model.FrameSize.of(format).first
+    val height: Int get() = org.droidhubworld.timeline.model.FrameSize.of(format).second
 
     companion object {
         fun parse(text: String): ReelSpec {

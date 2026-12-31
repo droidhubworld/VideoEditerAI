@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.model.FrameSize
 import org.droidhubworld.timeline.host.Prop
 import org.droidhubworld.timeline.host.prop
 import androidx.compose.foundation.*
@@ -230,7 +231,7 @@ internal fun CropScreen(
                 val cut = rect.takeIf { !it.isFull }
                 val filled = cut?.takeIf { fill }?.let { r ->
                     val shape = (media * r.w / r.h).let { if (abs(phone.turn % 180) in 46..134) 1 / it else it }
-                    val frame = if (phone.format == "16:9") 16.0 / 9 else 9.0 / 16
+                    val frame = FrameSize.ratio(phone.format).toDouble()
                     maxOf(shape / frame, frame / shape)
                 }
                 // kuchh chheda hi nahi to zoom bhi wahi (preview par haath se kiya hua na badle)

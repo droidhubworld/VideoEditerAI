@@ -81,8 +81,7 @@ class MakeReelTool(
             back == null -> spec.canvas
             back.baked -> {
                 val picture = back.image?.let { resolve(it, spec.raw, proj)?.readBytes() } ?: back.texture?.let { CanvasBack.textureBytes(it) }
-                val wide = spec.format == "16:9"
-                BackgroundImage.make(back, picture, if (wide) 1920 else 1080, if (wide) 1080 else 1920, File(outDir, "work/background.png"))?.let { "img:" + it.path } ?: ""
+                BackgroundImage.make(back, picture, spec.width, spec.height, File(outDir, "work/background.png"))?.let { "img:" + it.path } ?: ""
             }
             back.image != null -> resolve(back.image!!, spec.raw, proj)?.let { "img:" + it.path } ?: ""
             else -> spec.canvas

@@ -50,7 +50,7 @@ internal fun BoxScope.TextStage(host: TimelineHost, state: DeskState, run: DeskC
     val i = TimelineModel.sceneAt(timeline, state.time)
     val clip = timeline.clips.getOrNull(i)
     val local = if (clip == null) 0.0 else state.time - TimelineModel.starts(timeline)[i]
-    val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
+    val ratio = FrameSize.ratio(timeline.format)
     val outer = remember(timeline.export) { ExportSettings.parse(timeline.export).ratio }.takeIf { it.isNotEmpty() }?.split(':')?.let { it[0].toFloat() / it[1].toFloat() } ?: ratio
     val frame = fit(fit(Rect(Offset.Zero, room), outer), ratio)
     // record, bada parda, ya Mask tab khula: mouse unka

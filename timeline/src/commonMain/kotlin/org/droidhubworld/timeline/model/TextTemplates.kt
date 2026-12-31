@@ -8,7 +8,7 @@ class TextTemplate(val id: String, val name: String, val groups: List<String>, v
     /** Kaunsa template hai, shabd / jagah / naap badalne par bhi. */
     val mark = mark(lines.map { it.item })
     /** Timeline ke liye panktiyan, apni jagah par. */
-    fun items(format: String): List<TextItem> { val w = TextRich.wide(format); val h = TextRich.high(format); val mid = if (format == "16:9" && y > .7) .82 else y
+    fun items(format: String): List<TextItem> { val w = TextRich.wide(format); val h = TextRich.high(format); val mid = if (FrameSize.ratio(format) > 1 && y > .7) .82 else y
         return lines.map { r -> r.item.styled { it.copy(x = r4(.5 + r.dx / w), y = r4(mid + r.dy / h)) } } }
     companion object { fun mark(items: List<TextItem>) = items.joinToString("/") { t -> t.style.let { l -> listOf(t.anim, l.font, l.art, l.deco, l.loop, l.wait, l.hold, l.gap, l.second).joinToString(";") } } }
     private fun r4(v: Double) = kotlin.math.round(v * 10000) / 10000

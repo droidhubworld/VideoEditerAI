@@ -13,3 +13,211 @@ Ding.wav|pop|1.30
 Cinematic Boom.wav|impact|2.40
 Punch Hit.wav|impact|0.40
 Deep Drop.wav|impact|1.50
+Firefly Glow.m4a|jugnu|2.20
+Firefly Blink.m4a|jugnu|0.80
+Firefly Swarm.m4a|jugnu|2.40
+Lantern Light.m4a|jugnu|2.50
+Moon Drop.m4a|jugnu|1.80
+Magic Dust.m4a|jugnu|2.00
+Time Bend.m4a|jugnu|1.30
+Rubber Whoosh.m4a|jugnu|0.75
+Night Bloom.m4a|jugnu|2.50
+Star Zip.m4a|jugnu|0.72
+Dream Portal.m4a|jugnu|1.80
+Boing.m4a|funny|0.95
+Slide Whistle Up.m4a|funny|0.70
+Slide Whistle Down.m4a|funny|0.85
+Cartoon Run.m4a|funny|1.20
+Squeaky Toy.m4a|funny|0.50
+Sad Trombone.m4a|funny|2.50
+Duck Quack.m4a|funny|0.60
+Robot Giggle.m4a|funny|1.10
+Whoopee.m4a|funny|0.85
+Gulp.m4a|funny|0.40
+Bonk.m4a|funny|0.40
+Alien Talk.m4a|funny|1.25
+Machhar.m4a|funny|2.00
+Cooker Seeti.m4a|funny|1.90
+Auto Horn.m4a|funny|0.95
+Truck Horn.m4a|funny|1.46
+Cycle Bell.m4a|funny|1.30
+Chai Sip.m4a|funny|1.50
+Temple Bell.m4a|desi|2.80
+Shankh.m4a|desi|2.90
+Tabla Na.m4a|desi|0.55
+Tabla Ge.m4a|desi|0.75
+Tabla Roll.m4a|desi|1.85
+Dhol Hit.m4a|desi|0.75
+Dhol Roll.m4a|desi|2.71
+Dhol Finish.m4a|desi|1.40
+Manjira.m4a|desi|1.30
+Ghungroo.m4a|desi|1.10
+Damru.m4a|desi|1.52
+Kick.m4a|beat|0.40
+Snare.m4a|beat|0.24
+Clap.m4a|beat|0.32
+Hi Hat.m4a|beat|0.09
+Bass Drop.m4a|beat|1.70
+Bass Wobble.m4a|beat|1.30
+Riser.m4a|beat|2.40
+Record Scratch.m4a|beat|0.62
+Tape Stop.m4a|beat|1.10
+Tape Rewind.m4a|beat|1.10
+Heartbeat.m4a|beat|1.70
+Stutter.m4a|beat|0.85
+Trailer Braam.m4a|beat|2.20
+Notification.m4a|alert|0.90
+Message Sent.m4a|alert|0.19
+Success.m4a|alert|1.30
+Wrong Buzzer.m4a|alert|0.75
+Level Up.m4a|alert|0.95
+Coin.m4a|alert|0.60
+Countdown.m4a|alert|3.60
+Typewriter.m4a|alert|2.06
+Cash Register.m4a|alert|1.05
+Rain.m4a|nature|3.20
+Wind.m4a|nature|3.00
+Sea Wave.m4a|nature|3.40
+Thunder.m4a|nature|3.20
+Crickets.m4a|nature|3.00
+Clock Tick.m4a|nature|2.60
+Lamp On.m4a|jugnu|1.54
+Glow Fade.m4a|jugnu|2.14
+Wing Flutter.m4a|jugnu|1.10
+Star Fall.m4a|jugnu|1.62
+Night Portal.m4a|jugnu|2.20
+Moon Rise.m4a|jugnu|3.00
+Pixie Talk.m4a|jugnu|1.23
+Crystal.m4a|jugnu|2.60
+Tiny Hero.m4a|jugnu|0.90
+Magic Reveal.m4a|jugnu|2.30
+Spring Jump.m4a|funny|1.20
+Wrong Answer.m4a|funny|0.95
+Dakaar.m4a|funny|0.75
+Kharrate.m4a|funny|2.07
+Murga.m4a|funny|1.57
+Ghost Ooh.m4a|funny|2.60
+Robot Villain.m4a|funny|1.67
+Mouse Squeak.m4a|funny|0.62
+Pig Oink.m4a|funny|0.70
+Tiptoe.m4a|funny|1.30
+Ba Dum Tss.m4a|funny|1.48
+Balloon Squeak.m4a|funny|1.30
+Popcorn.m4a|funny|1.44
+Confused Hmm.m4a|funny|0.96
+Kazoo.m4a|funny|0.97
+Bubble Talk.m4a|funny|0.97
+Bansuri.m4a|desi|1.90
+Shehnai.m4a|desi|1.68
+Dholak.m4a|desi|1.80
+Nagada.m4a|desi|1.86
+Aarti Ghanti.m4a|desi|2.86
+Patakhe.m4a|desi|1.98
+Rocket.m4a|desi|2.87
+Anar.m4a|desi|2.00
+Pichkari.m4a|desi|0.80
+Holi Dhol.m4a|desi|2.47
+Sitar.m4a|desi|1.78
+Big Ghanta.m4a|desi|3.40
+Chimta.m4a|desi|1.16
+Alaav.m4a|desi|2.60
+Music Box.m4a|love|2.47
+Harp Up.m4a|love|2.37
+Harp Down.m4a|love|2.37
+Wind Chimes.m4a|love|3.40
+Love Beat.m4a|love|1.72
+Soft Piano.m4a|love|3.17
+Kiss.m4a|love|0.15
+Petals.m4a|love|1.63
+Twinkle.m4a|love|1.33
+Dreamy Pad.m4a|love|2.60
+Horror Hit.m4a|scary|2.20
+Creaky Door.m4a|scary|1.80
+Scare Strings.m4a|scary|1.59
+Dark Drone.m4a|scary|3.00
+Whisper Wind.m4a|scary|2.40
+Owl.m4a|scary|1.87
+Suspense.m4a|scary|2.82
+Ghost Reverse.m4a|scary|2.10
+Explosion.m4a|action|2.40
+Laser.m4a|action|0.32
+Laser Burst.m4a|action|0.66
+Sword.m4a|action|1.39
+Slap.m4a|action|0.22
+Body Hit.m4a|action|0.30
+Triple Punch.m4a|action|0.84
+Power Up.m4a|action|1.30
+Power Down.m4a|action|1.20
+Shield.m4a|action|1.30
+Teleport.m4a|action|1.10
+UFO.m4a|action|2.00
+Robot Start.m4a|action|0.95
+Slow Motion.m4a|action|1.80
+Glass Break.m4a|action|0.84
+Alarm.m4a|action|1.81
+Siren.m4a|action|2.60
+Chidiya.m4a|animal|1.40
+Koyal.m4a|animal|2.49
+Cat Meow.m4a|animal|0.80
+Dog Bark.m4a|animal|0.66
+Frog.m4a|animal|0.74
+Cow Moo.m4a|animal|1.70
+Bee.m4a|animal|1.60
+Horse Run.m4a|animal|1.56
+Snake Hiss.m4a|animal|1.40
+Train Horn.m4a|city|2.47
+Steam Whistle.m4a|city|1.60
+Train Run.m4a|city|2.30
+Car Start.m4a|city|1.70
+Bike Pass.m4a|city|2.00
+Brakes.m4a|city|1.00
+Car Horn.m4a|city|0.75
+Reverse Beep.m4a|city|1.79
+Phone Ring.m4a|city|2.59
+Door Bell.m4a|city|2.14
+Knock.m4a|city|0.66
+Aeroplane.m4a|city|3.00
+Water Pour.m4a|city|1.90
+Referee Whistle.m4a|alert|0.65
+Cricket Bat.m4a|alert|0.37
+Ball Bounce.m4a|alert|1.71
+Game Over.m4a|alert|1.11
+Game Jump.m4a|alert|0.20
+Bonus.m4a|alert|0.52
+Fast Timer.m4a|alert|2.45
+Winner.m4a|alert|1.65
+Swipe.m4a|alert|0.20
+Wood Tap.m4a|alert|0.07
+Switch.m4a|alert|0.10
+Page Turn.m4a|alert|0.42
+Pencil.m4a|alert|0.91
+Zip.m4a|alert|0.55
+Scan Beep.m4a|alert|0.11
+Soft Error.m4a|alert|0.68
+Mic Drop.m4a|alert|0.98
+Whip.m4a|beat|0.30
+Deep Whoosh.m4a|beat|1.20
+Fly By.m4a|beat|1.10
+Spin Whoosh.m4a|beat|1.20
+Suck In.m4a|beat|0.80
+Zoom In.m4a|beat|0.55
+Zoom Out.m4a|beat|0.55
+TV Static.m4a|beat|0.70
+TV Off.m4a|beat|0.44
+Short Riser.m4a|beat|1.20
+Sub Hit.m4a|beat|1.30
+Metal Hit.m4a|beat|2.20
+Epic Drums.m4a|beat|2.04
+Lofi Loop.m4a|beat|2.80
+Trap Roll.m4a|beat|1.25
+Disco Beat.m4a|beat|1.90
+Vinyl Crackle.m4a|beat|2.20
+Orchestra Hit.m4a|beat|1.40
+Heavy Rain.m4a|nature|3.00
+Water Drip.m4a|nature|2.81
+Stream.m4a|nature|3.00
+Dry Leaves.m4a|nature|1.60
+Earthquake.m4a|nature|2.80
+Blizzard.m4a|nature|3.00
+Morning Birds.m4a|nature|3.20
+Night Jungle.m4a|nature|3.20

@@ -2,7 +2,7 @@ package org.droidhubworld.timeline.model
 
 /** Main track aur overlay ke beech adla-badli, aur overlay ka aage-peeche ka kram. */
 object Layers {
-    private fun frame(t: Timeline) = if (t.format == "16:9") 1920f to 1080f else 1080f to 1920f
+    private fun frame(t: Timeline) = FrameSize.floats(t.format)
     private fun CropRect.centre() = x + w / 2 to y + h / 2
 
     /** Main clip `i` overlay ban sakti hai? Main track khali nahi ho sakta. */

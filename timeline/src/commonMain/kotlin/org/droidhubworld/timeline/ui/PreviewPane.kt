@@ -100,7 +100,7 @@ fun PreviewPane(host: TimelineHost, project: Timeline, time: Double, modifier: M
     val matte = rememberMasked(org.droidhubworld.timeline.ui.mobile.Pen.shown(MaskKeys.now(sc?.mask.orEmpty(), (local * 30).toInt() / 30.0)), source?.let { it.width.toFloat() / it.height }, cutMatte)
     // ruke hue clip ke bilkul shuru par pichhla frame na chhaye
     val changing = local < rest && (playing || local > 0.001)
-    val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
+    val ratio = FrameSize.ratio(timeline.format)
     // Export ka chuna hua aspect ratio: poora frame usi ke andar bina khinche (kaali patti) dikhta hai
     val setting = remember(timeline.export) { ExportSettings.parse(timeline.export) }
     val outer = setting.ratio.takeIf { it.isNotEmpty() }?.split(':')?.let { it[0].toFloat() / it[1].toFloat() } ?: ratio

@@ -493,13 +493,14 @@ internal fun PhoneSoundSheet(desk: SoundDesk, link: AudioLink, onAdded: (Int) ->
                         }
                     }
                     1 -> {
-                        put { SheetChips(listOf(s.prop(Prop.AU_ALL)) + s.shelf(Shelf.WHOOSH, Shelves.SOUNDS.size), kind) { kind = it } }
-                        val kinds = s.shelf(Shelf.WHOOSH, Shelves.SOUNDS.size)
-                        val list = found.filter { (kind == 0 || it.kind == Shelves.SOUNDS[kind - 1]) && fits(fileTitle(it.path)) }
+                        // naye samooh pehle; naam se bhi samooh mile ("funny", "desi")
+                        val ids = Shelves.SOUNDS_MORE + Shelves.SOUNDS; val kinds = s.prop(Prop.SOUND_KINDS).split(',') + s.shelf(Shelf.WHOOSH, Shelves.SOUNDS.size)
+                        put { SheetChips(listOf(s.prop(Prop.AU_ALL)) + kinds, kind) { kind = it } }
+                        val list = found.filter { (kind == 0 || it.kind == ids[kind - 1]) && (fits(fileTitle(it.path)) || fits(kinds.getOrElse(ids.indexOf(it.kind)) { "" })) }.sortedBy { ids.indexOf(it.kind) }
                         if (list.isEmpty()) put { PaneHead(s.prop(Prop.AU_NOTHING)) }
                         items(list.size, { list[it].path }) { k ->
                             val item = list[k]
-                            SoundRow(fileTitle(item.path), "${kinds.getOrElse(Shelves.SOUNDS.indexOf(item.kind)) { "" }} · ${TimelineModel.round1(item.seconds)}s", audition.playing == item.path, { audition.toggle(item.path, item.seconds) }) {
+                            SoundRow(fileTitle(item.path), "${kinds.getOrElse(ids.indexOf(item.kind)) { "" }} · ${TimelineModel.round1(item.seconds)}s", audition.playing == item.path, { audition.toggle(item.path, item.seconds) }) {
                                 AddButton { add(item.path, "sfx", item.seconds) }
                             }
                         }

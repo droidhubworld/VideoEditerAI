@@ -42,4 +42,6 @@ object Shelves {
 
     /** App ke sound effect: Whoosh, Click, Transition, Pop, Impact. */
     val SOUNDS = listOf("whoosh", "click", "transition", "pop", "impact")
+    /** Sirf phone par: naye samooh (`Prop.SOUND_KINDS` ke kram me), `scripts/sounds_more.py`, `sounds_more2.py`. Computer ki soochi waisi hi. */
+    val SOUNDS_MORE = listOf("jugnu", "funny", "desi", "love", "beat", "action", "scary", "animal", "city", "alert", "nature")
 }

@@ -41,6 +41,7 @@ class LibraryModelTest {
         for (g in 0..3) assertTrue(Transitions.IDS.count { it.isNotEmpty() && Shelves.transition(it, g) } >= 4, "group $g")
         val alone = Transitions.IDS.filter { id -> id.isNotEmpty() && (0..3).none { Shelves.transition(id, it) } }
         assertTrue(alone.isEmpty(), "kisi tab me nahi: $alone")
+        assertTrue(Presets.PHONE.all { p -> p.adjust.keys.all(Adjust::known) && FilterPro.of(p.filter) != null && p.key !in (Presets.COLOR + Presets.BUNDLES).map { it.key } })
         assertTrue((Presets.COLOR + Presets.BUNDLES).all { p -> p.adjust.keys.all { it in Adjust.IDS } && p.filter in Filters.IDS && (p.motion ?: "none") in Effects.IDS })
         assertTrue(TitleStyles.TEMPLATES.all { t -> TitleStyles.GROUPS.containsAll(t.groups) && (t.sticker.isEmpty() || Stickers.all.any { it.id == t.sticker }) })
     }

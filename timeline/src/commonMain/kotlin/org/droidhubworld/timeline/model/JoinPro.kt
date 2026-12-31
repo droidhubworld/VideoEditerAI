@@ -114,6 +114,8 @@ Action Hit|ci|cut|.01 0 0 0||jcam .25 .12 .09 0|dir .1 .5 0 .2|none
 Trailer Fade|ci di|cut|.9 0 0 0||jzoom .12 0 0 0|cover .75 -2 0|none
 # --- basic
 Wipe Cos|ba|line 0 .12 1 0|.004 0 0 0||none|none|none
+White Line|ba tr|line 3.1416 0 0 0|.002 .013 -1 1||none|none|none
+White Line Right|ba|line 0 0 0 0|.002 .013 -1 1||none|none|none
 Wipe Zigzag|ba|line 0 .1 -5 0|.004 0 0 0||none|none|none
 Shutters|ba|blinds 0 7 0 0|.003 0 0 0||none|none|none
 Horizontal Shutter|ba|blinds 1.5708 9 0 0|.003 0 0 0||none|none|none

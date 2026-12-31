@@ -15,13 +15,13 @@
 
 ## बना हुआ (30 दिसंबर 2026)
 
-- **Page:** `/admin/guide` (owner login के बाद; Admin page पर "App guide")। 10 हिस्से, अभी Adjust के 27 Overlay / Layers के 12 और Text के 15 options पूरे; बाक़ी पर "जल्द आ रहा है"। हर option: असली screen, चमकते निशान वाले क़दम, video, पहले / बाद। तीन भाषाएँ, तीनों में खोज। Wireframes का link भी side menu में।
+- **Page:** `/admin/guide` (owner login के बाद; Admin page पर "App guide")। 10 हिस्से, अभी Adjust के 27 Overlay / Layers के 12, Text के 15 Effects / Filters के 10, Animation के 8, Keyframe / Graphs के 9, Sound के 12 और Timeline के 15 options पूरे; बाक़ी पर "जल्द आ रहा है"। हर option: असली screen, चमकते निशान वाले क़दम, video, पहले / बाद। तीन भाषाएँ, तीनों में खोज। Wireframes का link भी side menu में।
 - **सामग्री login के पीछे:** लिखाई `scripts/guide_content.py`, screens `GuideShots` → `bash scripts/guide_shots.sh`। नतीजा `cloud/src/main/resources/guide/` में, खुली web files में नहीं।
 - **Tutorial video:** user सिर्फ़ कच्चा video / photo देता है, script असली app चलाकर video बनाती है (सिर्फ़ इस Mac पर, कुछ बाहर नहीं जाता):
   - `bash scripts/tutorial_video.sh <file> <option> [hi|hl|en]`: एक या कई option
   - `bash scripts/tutorial_video.sh page`: गाइड के "कच्चा video / photo" पर डाली सारी files से
   - `bash scripts/tutorial_video.sh list`: options के नाम
-- **बाक़ी:** Adjust, Overlay और Text के अलावा 7 हिस्से, Overlay और Text के tutorial video, "Video से सीखें" वाली script, tutorial में आवाज़ (चाहिए तो)। Online website पर tutorial दिखाने के लिए video वहाँ page से डालने होंगे।
+- **बाक़ी:** शुरुआत और Cover / Template / Export: ये 2 हिस्से, Adjust के अलावा बाक़ी हिस्सों के tutorial video, "Video से सीखें" वाली script, tutorial में आवाज़ (चाहिए तो)। Online website पर tutorial दिखाने के लिए video वहाँ page से डालने होंगे।
 
 ## Video देखकर वैसा ही बनाओ (user की नई सोच, 30 दिसंबर 2026; चरण 1 बन गया, B118; चरण 2 बाक़ी)
 
@@ -30,4 +30,9 @@
 - **पहले से मौजूद:** scene cuts, `Beats`, MODNet, `Molds.fill` (डब्बे भरना), `StartPanel.PEOPLE`।
 - **प्रस्तावित क्रम:** चरण 1 तैयार reel; चरण 2 tutorial recording (text reader चाहिए)।
 - Reference का गाना और तस्वीरें project में नहीं जातीं (copyright)।
+
+## आवाज़ के बाद वाले काम (user, 31 दिसंबर 2026)
+
+- **Voice over (funny, romantic):** अपनी लिखी नई lines, Text to audio या परिवार की record की हुई आवाज़, ऊपर से effect और धुन। मशहूर voice over या फ़िल्मी dialogue की नक़ल नहीं (copyright)।
+- **गाने app के अंदर:** SoundCloud से उतारना नहीं (उनके नियम और copyright)। रास्ता: खुले license (CC0) वाले या अपने गाने अपने server पर, user वहीं से उतारे।
 

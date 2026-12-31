@@ -49,7 +49,7 @@ internal fun TextCard(texts: List<TextItem>, format: String, time: Double, durat
         }
     }, contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
-        val wide = if (format == "16:9") 1920f else 1080f   // render ka size
+        val wide = org.droidhubworld.timeline.model.FrameSize.floats(format).first   // render ka size
         val unit = maxWidth / wide                          // render ka 1 px
         val px = with(density) { unit.toPx() }
         Column(Modifier.fillMaxWidth().graphicsLayer { alpha = exit.alpha; scaleX = exit.scale; scaleY = exit.scale },

@@ -70,7 +70,7 @@ private fun Behind(host: TimelineHost, on: PictureTarget, at: Double, playing: B
     }
     val start = if (over >= 0) on.over!!.start else TimelineModel.starts(t).getOrElse(clip) { 0.0 }
     val w = maxWidth; val h = maxHeight; val shape = w / h
-    val (fw, fh) = if (t.format == "16:9") 1920f to 1080f else 1080f to 1920f
+    val (fw, fh) = FrameSize.floats(t.format)
     val spot = if (over >= 0) Framing.spot(on.over!!, shape, fw, fh, Keys.value(Keys.parse(on.over!!.keys), at)) else on.clip?.let { Framing.spot(it, shape, fw, fh, Keys.value(Keys.parse(it.keys), at)) } ?: return@BoxWithConstraints
     // poora frame dabbe jitna banao, phir utna bada karke khiskao ki tasveer ki jagah dabbe par aa jaye
     val scale = fw / spot.w

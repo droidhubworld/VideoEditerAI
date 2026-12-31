@@ -131,8 +131,8 @@ object TextRich {
     private const val RULE = 41.0
 
     fun inSeconds(anim: String) = when (anim) { "zin" -> 0.6; "zout", "fl", "fr" -> 0.55; "type" -> 1.2; "bounce" -> 0.8; "stretch", "slam", "flipx" -> .45; else -> if (spelled(anim)) 1.0 else 0.5 }
-    fun wide(format: String) = if (format == "16:9") 1920.0 else 1080.0
-    fun high(format: String) = if (format == "16:9") 1080.0 else 1920.0
+    fun wide(format: String) = FrameSize.doubles(format).first
+    fun high(format: String) = FrameSize.doubles(format).second
 
     /** Ek text ki unchai kataar me (`TextCard` ki Column jaisi). */
     fun height(text: String, size: Int) = if (text.isEmpty()) RULE else size * LINE * (text.count { it == '\n' } + 1)

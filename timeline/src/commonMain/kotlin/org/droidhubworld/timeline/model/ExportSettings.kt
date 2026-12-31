@@ -16,7 +16,7 @@ data class ExportSettings(
     fun encode() = "$height:$fps:$bitrate:$codec:${ratio.replace(':', '_')}:${if (watermark) 1 else 0}" +
         if (kind == "mp4" && audio && !gpu) "" else ":$kind:${if (audio) 1 else 0}:${if (gpu) 1 else 0}"   // ratio me ":" nahi (1_1)
 
-    /** Output ka (chaudai, unchai), dono ju-ft; `format` timeline ka "9:16" / "16:9". */
+    /** Output ka (chaudai, unchai), dono ju-ft; `format` timeline ka (`FrameSize`). */
     fun size(format: String): Pair<Int, Int> {
         val (a, b) = (ratio.ifEmpty { format }).split(':').map { it.toDoubleOrNull() ?: 1.0 }.let { it[0] to it.getOrElse(1) { 1.0 } }
         val short = height
@@ -29,6 +29,9 @@ data class ExportSettings(
 
     /** Is ratio par timeline ka roop: lete hue ratio lete timeline par, khada khade par; baaki me jaisa tha. */
     fun format(now: String) = when (ratio) { "9:16", "16:9" -> ratio; "4:3", "21:9" -> "16:9"; else -> now }
+
+    /** Phone: timeline ka roop bhi yahi ratio, taaki "Fill" sach me poora frame bhare (pehle 1:1 / 4:5 me kinare par patti rehti thi). */
+    fun stage(now: String) = ratio.ifEmpty { now }
 
     /** Andaza MB me: video bitrate + 128 kbps aawaz. */
     fun megabytes(seconds: Double) = (bitrate * 1_000_000.0 + 128_000.0) / 8.0 * seconds / 1_000_000.0

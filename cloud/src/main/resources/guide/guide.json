@@ -24,11 +24,1034 @@
     "en": "Timeline"
    },
    "about": {
-    "hi": "काटना, खींचना, layer का नंबर",
-    "hl": "Kaatna, kheenchna, layer ka number",
-    "en": "Cutting, trimming, layer numbers"
+    "hi": "काटना, क्रम, रफ़्तार, आकार, collage",
+    "hl": "Kaatna, kram, raftaar, aakaar, collage",
+    "en": "Cutting, order, speed, shape, collage"
    },
-   "items": []
+   "items": [
+    {
+     "id": "tl-move",
+     "name": "Play and move around",
+     "about": {
+      "hi": "Timeline पर चलना, देखना और बड़ा-छोटा करना।",
+      "hl": "Timeline par chalna, dekhna aur bada-chhota karna.",
+      "en": "Playing, moving along and zooming the timeline."
+     },
+     "use": {
+      "hi": "हर काम से पहले सही पल पर पहुँचना",
+      "hl": "Har kaam se pehle sahi pal par pahunchna",
+      "en": "Reaching the right moment before every edit"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "Timeline",
+     "shot": "c-move",
+     "before": null,
+     "words": "chalana play zoom scroll undo redo full screen चलाना देखना timeline टाइमलाइन ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "▶ से video चलाएँ और रोकें।",
+        "hl": "▶ se video chalayein aur rokein.",
+        "en": "Tap ▶ to play or pause."
+       },
+       "mark": "play"
+      },
+      {
+       "text": {
+        "hi": "Timeline को उँगली से खिसकाएँ। नीली रेखा जिस पल पर हो वही ऊपर दिखता है।",
+        "hl": "Timeline ko ungli se khiskayein. Neeli rekha jis pal par ho wahi upar dikhta hai.",
+        "en": "Slide the timeline. The preview shows the moment under the blue line."
+       },
+       "mark": "film"
+      },
+      {
+       "text": {
+        "hi": "दो उँगलियों से फैलाएँ तो timeline बड़ी होती है, बारीक काम के लिए।",
+        "hl": "Do ungliyon se phailayein to timeline badi hoti hai, baareek kaam ke liye.",
+        "en": "Spread two fingers to zoom in for fine work."
+       },
+       "mark": "film"
+      },
+      {
+       "text": {
+        "hi": "↶ पिछला बदलाव वापस लेता है, ↷ फिर से लगाता है।",
+        "hl": "↶ pichhla badlaav wapas leta hai, ↷ phir se lagata hai.",
+        "en": "↶ undoes the last change and ↷ brings it back."
+       },
+       "mark": "undo"
+      },
+      {
+       "text": {
+        "hi": "⛶ से पूरी screen पर देखें।",
+        "hl": "⛶ se poori screen par dekhein.",
+        "en": "Tap ⛶ for full screen."
+       },
+       "mark": "full"
+      }
+     ],
+     "peek": 92
+    },
+    {
+     "id": "tl-split",
+     "name": "Split",
+     "about": {
+      "hi": "Clip को दो हिस्सों में काटता है।",
+      "hl": "Clip ko do hisson me kaatta hai.",
+      "en": "Cuts a clip in two."
+     },
+     "use": {
+      "hi": "बीच का फ़ालतू हिस्सा हटाना, या बीच में कुछ जोड़ना",
+      "hl": "Beech ka faaltu hissa hatana, ya beech me kuchh jodna",
+      "en": "Removing a bad part or adding something in the middle"
+     },
+     "on": {
+      "hi": "Clip, overlay, text और sound पर",
+      "hl": "Clip, overlay, text aur sound par",
+      "en": "On clips, overlays, text and sound"
+     },
+     "where": "Clip → ✂",
+     "shot": "c-split",
+     "before": null,
+     "words": "kaatna cut split tukda do hisse काटना टुकड़ा timeline टाइमलाइन ",
+     "tip": {
+      "hi": "ग़लती हो जाए तो Play के पास वाला ↶ दबाएँ।",
+      "hl": "Galti ho jaye to Play ke paas wala ↶ dabayein.",
+      "en": "If you make a mistake, tap ↶ near Play."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "Timeline को खिसकाकर नीली रेखा वहाँ लाएँ जहाँ काटना है।",
+        "hl": "Timeline ko khiskakar neeli rekha wahan layein jahan kaatna hai.",
+        "en": "Slide the timeline so the blue line is where you want the cut."
+       },
+       "mark": "film",
+       "shot": "c-split-before"
+      },
+      {
+       "text": {
+        "hi": "**✂** दबाएँ।",
+        "hl": "**✂** dabayein.",
+        "en": "Tap **✂**."
+       },
+       "mark": "cut",
+       "shot": "c-split-before"
+      },
+      {
+       "text": {
+        "hi": "Clip के दो हिस्से हो गए। जो नहीं चाहिए उसे चुनकर **Delete** करें।",
+        "hl": "Clip ke do hisse ho gaye. Jo nahi chahiye use chunkar **Delete** karein.",
+        "en": "The clip is now in two parts. Pick the one you do not need and tap **Delete**."
+       },
+       "mark": "film"
+      }
+     ],
+     "peek": 92
+    },
+    {
+     "id": "tl-trim",
+     "name": "Trim",
+     "about": {
+      "hi": "Clip का शुरू या अंत छोटा करता है।",
+      "hl": "Clip ka shuru ya ant chhota karta hai.",
+      "en": "Shortens the start or end of a clip."
+     },
+     "use": {
+      "hi": "शुरू और अंत के हिलते हुए हिस्से हटाना",
+      "hl": "Shuru aur ant ke hilte hue hisse hatana",
+      "en": "Removing shaky starts and endings"
+     },
+     "on": {
+      "hi": "Clip, overlay, text और sound पर",
+      "hl": "Clip, overlay, text aur sound par",
+      "en": "On clips, overlays, text and sound"
+     },
+     "where": "Clip → yellow edge",
+     "shot": "c-trim",
+     "before": null,
+     "words": "chhota karna kinara lambai trim cut छोटा किनारा timeline टाइमलाइन ",
+     "tip": {
+      "hi": "काटा हुआ हिस्सा मिटता नहीं, file में बना रहता है।",
+      "hl": "Kaata hua hissa mitta nahi, file me bana rehta hai.",
+      "en": "The trimmed part is not lost. It stays in the file."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "पीला किनारा पकड़ें।",
+        "hl": "Peela kinara pakdein.",
+        "en": "Hold the yellow edge."
+       },
+       "mark": "edge",
+       "shot": "c-trim-before"
+      },
+      {
+       "text": {
+        "hi": "अंदर की ओर खींचें तो clip छोटी, बाहर की ओर खींचें तो कटा हिस्सा वापस आता है।",
+        "hl": "Andar ki or kheenchein to clip chhoti, bahar ki or kheenchein to kata hissa wapas aata hai.",
+        "en": "Drag inwards to shorten it, or outwards to bring the cut part back."
+       },
+       "mark": "film"
+      }
+     ],
+     "peek": 92
+    },
+    {
+     "id": "tl-delete",
+     "name": "Delete and undo",
+     "about": {
+      "hi": "चुनी हुई clip हटाता है, और हटाई हुई वापस लाता है।",
+      "hl": "Chuni hui clip hatata hai, aur hatayi hui wapas lata hai.",
+      "en": "Removes the chosen clip, and brings it back."
+     },
+     "use": {
+      "hi": "फ़ालतू clip हटाना",
+      "hl": "Faaltu clip hatana",
+      "en": "Removing a clip you do not need"
+     },
+     "on": {
+      "hi": "Main clip पर",
+      "hl": "Main clip par",
+      "en": "On main clips"
+     },
+     "where": "Clip → Delete",
+     "shot": "c-delete",
+     "before": "c-delete-before",
+     "words": "hatana mitana wapas undo delete remove हटाना मिटाना वापस timeline टाइमलाइन ",
+     "tip": {
+      "hi": "आपके phone की असली file कभी नहीं मिटती।",
+      "hl": "Aapke phone ki asli file kabhi nahi mitti.",
+      "en": "The original file on your phone is never deleted."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Delete** दबाएँ।",
+        "hl": "Neeche **Delete** dabayein.",
+        "en": "Tap **Delete** below."
+       },
+       "mark": "tool",
+       "shot": "c-delete-before"
+      },
+      {
+       "text": {
+        "hi": "अगली clip ख़ुद आगे आ जाती है, ख़ाली जगह नहीं बचती।",
+        "hl": "Agli clip khud aage aa jati hai, khali jagah nahi bachti.",
+        "en": "The next clip moves up, so no gap is left."
+       },
+       "mark": "film"
+      },
+      {
+       "text": {
+        "hi": "वापस चाहिए तो **↶** दबाएँ।",
+        "hl": "Wapas chahiye to **↶** dabayein.",
+        "en": "Tap **↶** to bring it back."
+       },
+       "mark": "undo"
+      }
+     ],
+     "peek": 92
+    },
+    {
+     "id": "tl-copy",
+     "name": "Duplicate, copy and paste",
+     "about": {
+      "hi": "Clip की दूसरी copy बनाता है, सारे बदलावों के साथ।",
+      "hl": "Clip ki doosri copy banata hai, saare badlaavon ke saath.",
+      "en": "Makes another copy of a clip, with all its changes."
+     },
+     "use": {
+      "hi": "वही clip दोबारा दिखाना, या पहले / बाद बनाना",
+      "hl": "Wahi clip dobara dikhana, ya pehle / baad banana",
+      "en": "Repeating a clip, or making a before and after"
+     },
+     "on": {
+      "hi": "Clip, overlay, text और sound पर",
+      "hl": "Clip, overlay, text aur sound par",
+      "en": "On clips, overlays, text and sound"
+     },
+     "where": "Clip → Duplicate / Copy",
+     "shot": "c-copy",
+     "before": null,
+     "words": "dobara copy paste duplicate nakal दोबारा नक़ल timeline टाइमलाइन ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "**Duplicate** दबाएँ, copy ठीक बग़ल में लगती है।",
+        "hl": "**Duplicate** dabayein, copy theek bagal me lagti hai.",
+        "en": "Tap **Duplicate** and the copy lands right beside it."
+       },
+       "mark": "tool",
+       "shot": "c-copy-before"
+      },
+      {
+       "text": {
+        "hi": "कहीं और लगानी हो तो **Copy** दबाएँ, timeline वहाँ ले जाएँ और **Paste** दबाएँ।",
+        "hl": "Kahin aur lagani ho to **Copy** dabayein, timeline wahan le jayein aur **Paste** dabayein.",
+        "en": "To put it elsewhere, tap **Copy**, move the timeline there and tap **Paste**."
+       },
+       "mark": "copy",
+       "shot": "c-copy-tools"
+      }
+     ],
+     "peek": 92
+    },
+    {
+     "id": "tl-order",
+     "name": "Rearrange",
+     "about": {
+      "hi": "Clips का क्रम बदलता है।",
+      "hl": "Clips ka kram badalta hai.",
+      "en": "Changes the order of clips."
+     },
+     "use": {
+      "hi": "कहानी को सही क्रम में लाना",
+      "hl": "Kahani ko sahi kram me lana",
+      "en": "Putting the story in the right order"
+     },
+     "on": {
+      "hi": "Main clip पर",
+      "hl": "Main clip par",
+      "en": "On main clips"
+     },
+     "where": "Clip → Rearrange",
+     "shot": "c-order",
+     "before": null,
+     "words": "kram aage peeche order sequence jagah badalna क्रम आगे पीछे timeline टाइमलाइन ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Rearrange** दबाएँ।",
+        "hl": "Neeche **Rearrange** dabayein.",
+        "en": "Tap **Rearrange** below."
+       },
+       "mark": "tool",
+       "shot": "c-order-before"
+      },
+      {
+       "text": {
+        "hi": "किसी clip को दबाए रखें और खींचकर नई जगह रखें।",
+        "hl": "Kisi clip ko dabaye rakhein aur kheenchkar nayi jagah rakhein.",
+        "en": "Press and hold a clip, then drag it to its new place."
+       },
+       "mark": "cards"
+      },
+      {
+       "text": {
+        "hi": "नाम के हिसाब से लगाना हो तो **Sort by name**।",
+        "hl": "Naam ke hisaab se lagana ho to **Sort by name**.",
+        "en": "Use **Sort by name** to order them by file name."
+       },
+       "mark": "sort"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 76
+    },
+    {
+     "id": "tl-speed",
+     "name": "Speed",
+     "about": {
+      "hi": "Clip को तेज़ या धीमा करता है।",
+      "hl": "Clip ko tez ya dheema karta hai.",
+      "en": "Speeds a clip up or slows it down."
+     },
+     "use": {
+      "hi": "लंबे काम को जल्दी दिखाना, या slow motion",
+      "hl": "Lambe kaam ko jaldi dikhana, ya slow motion",
+      "en": "Showing long tasks quickly, or slow motion"
+     },
+     "on": {
+      "hi": "सिर्फ़ video पर",
+      "hl": "Sirf video par",
+      "en": "On videos only"
+     },
+     "where": "Clip → Speed",
+     "shot": "c-speed",
+     "before": null,
+     "words": "tez dheema slow motion fast raftaar timelapse तेज़ धीमा रफ़्तार timeline टाइमलाइन ",
+     "tip": {
+      "hi": "**Keep pitch** चालू रहे तो आवाज़ पतली या भारी नहीं होती।",
+      "hl": "**Keep pitch** chalu rahe to aawaz patli ya bhaari nahi hoti.",
+      "en": "Keep **Keep pitch** on so voices do not sound high or low."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Speed** दबाएँ।",
+        "hl": "Neeche **Speed** dabayein.",
+        "en": "Tap **Speed** below."
+       },
+       "mark": "tool",
+       "shot": "c-speed-before"
+      },
+      {
+       "text": {
+        "hi": "सीधे 0.5x, 2x या 5x चुनें।",
+        "hl": "Seedhe 0.5x, 2x ya 5x chunein.",
+        "en": "Choose 0.5x, 2x or 5x directly."
+       },
+       "mark": "quick"
+      },
+      {
+       "text": {
+        "hi": "या नापपट्टी से अपनी रफ़्तार रखें। नई लंबाई नीचे लिखी आती है।",
+        "hl": "Ya naap-patti se apni raftaar rakhein. Nayi lambai neeche likhi aati hai.",
+        "en": "Or set your own on the ruler. The new length is shown below it."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "धीमी clip झटके खाए तो **Smooth** में Faster या Better quality चुनें।",
+        "hl": "Dheemi clip jhatke khaye to **Smooth** me Faster ya Better quality chunein.",
+        "en": "If a slow clip looks jerky, choose Faster or Better quality under **Smooth**."
+       },
+       "mark": "smooth"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 76
+    },
+    {
+     "id": "tl-freeze",
+     "name": "Freeze frame",
+     "about": {
+      "hi": "उस पल की तस्वीर बनाकर कुछ सेकंड रोक देता है।",
+      "hl": "Us pal ki tasveer banakar kuchh second rok deta hai.",
+      "en": "Holds one moment as a still picture for a few seconds."
+     },
+     "use": {
+      "hi": "ख़ास पल पर रुकना, उस पर नाम लिखना",
+      "hl": "Khaas pal par rukna, us par naam likhna",
+      "en": "Pausing on a key moment, or adding a name to it"
+     },
+     "on": {
+      "hi": "सिर्फ़ video पर",
+      "hl": "Sirf video par",
+      "en": "On videos only"
+     },
+     "where": "Clip → Freeze frame",
+     "shot": "c-freeze",
+     "before": null,
+     "words": "rokna still photo pause ruka freeze रोकना तस्वीर timeline टाइमलाइन ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "Timeline को उस पल पर लाएँ, फिर **Freeze frame** दबाएँ।",
+        "hl": "Timeline ko us pal par layein, phir **Freeze frame** dabayein.",
+        "en": "Move to that moment, then tap **Freeze frame**."
+       },
+       "mark": "tool",
+       "shot": "c-freeze-before"
+      },
+      {
+       "text": {
+        "hi": "वहाँ 3 सेकंड की रुकी हुई तस्वीर लग जाती है। किनारा खींचकर लंबाई बदलें।",
+        "hl": "Wahan 3 second ki ruki hui tasveer lag jati hai. Kinara kheenchkar lambai badlein.",
+        "en": "A three-second still is added there. Drag its edge to change the length."
+       },
+       "mark": "film"
+      }
+     ],
+     "peek": 92
+    },
+    {
+     "id": "tl-reverse",
+     "name": "Reverse",
+     "about": {
+      "hi": "Clip को उलटा चलाता है, अंत से शुरू तक।",
+      "hl": "Clip ko ulta chalata hai, ant se shuru tak.",
+      "en": "Plays a clip backwards."
+     },
+     "use": {
+      "hi": "मज़ेदार और जादू जैसे video",
+      "hl": "Mazedaar aur jaadu jaise video",
+      "en": "Fun, magic-like videos"
+     },
+     "on": {
+      "hi": "सिर्फ़ video पर",
+      "hl": "Sirf video par",
+      "en": "On videos only"
+     },
+     "where": "Clip → Reverse",
+     "shot": "c-reverse",
+     "before": null,
+     "words": "ulta peeche backward reverse उलटा पीछे timeline टाइमलाइन ",
+     "tip": {
+      "hi": "लंबी clip में समय लगता है, पहले उसे काटकर छोटा करें।",
+      "hl": "Lambi clip me samay lagta hai, pehle use kaatkar chhota karein.",
+      "en": "Long clips take time, so trim them first."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Reverse** दबाएँ और थोड़ा रुकें।",
+        "hl": "Neeche **Reverse** dabayein aur thoda rukein.",
+        "en": "Tap **Reverse** below and wait a moment."
+       },
+       "mark": "tool",
+       "shot": "c-reverse-before"
+      },
+      {
+       "text": {
+        "hi": "**Preview** से देखें।",
+        "hl": "**Preview** se dekhein.",
+        "en": "Tap **Preview** to watch it."
+       },
+       "mark": "play"
+      },
+      {
+       "text": {
+        "hi": "उलटी आवाज़ न चाहिए तो **Mute audio** चालू करें।",
+        "hl": "Ulti aawaz na chahiye to **Mute audio** chalu karein.",
+        "en": "Turn on **Mute audio** if you do not want the sound backwards."
+       },
+       "mark": "mute"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 86
+    },
+    {
+     "id": "tl-replace",
+     "name": "Replace clip",
+     "about": {
+      "hi": "Clip की जगह दूसरी file, सारे effect वही।",
+      "hl": "Clip ki jagah doosri file, saare effect wahi.",
+      "en": "Swaps in another file and keeps all the effects."
+     },
+     "use": {
+      "hi": "Photo बदलना पर सजावट वही रखना",
+      "hl": "Photo badalna par sajawat wahi rakhna",
+      "en": "Changing a photo but keeping the look"
+     },
+     "on": {
+      "hi": "Main clip पर",
+      "hl": "Main clip par",
+      "en": "On main clips"
+     },
+     "where": "Clip → Replace",
+     "shot": "c-replace",
+     "before": "c-replace-before",
+     "words": "badalna doosri photo video swap replace बदलना timeline टाइमलाइन ",
+     "tip": {
+      "hi": "**Reel on a song** से बनी reel में यहीं उसी video के दूसरे अच्छे पल भी मिलते हैं।",
+      "hl": "**Reel on a song** se bani reel me yahin usi video ke doosre achhe pal bhi milte hain.",
+      "en": "In a reel made with **Reel on a song**, this also offers other good moments from the same video."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Replace** दबाएँ।",
+        "hl": "Neeche **Replace** dabayein.",
+        "en": "Tap **Replace** below."
+       },
+       "mark": "tool",
+       "shot": "c-replace-before"
+      },
+      {
+       "text": {
+        "hi": "Project की दूसरी file दबाएँ।",
+        "hl": "Project ki doosri file dabayein.",
+        "en": "Tap another file from the project."
+       },
+       "mark": "media"
+      },
+      {
+       "text": {
+        "hi": "या **Browse gallery** से नई चुनें।",
+        "hl": "Ya **Browse gallery** se nayi chunein.",
+        "en": "Or pick a new one with **Browse gallery**."
+       },
+       "mark": "browse"
+      },
+      {
+       "text": {
+        "hi": "Filter और effect वही रखने हों तो **Keep effects** चालू रखें।",
+        "hl": "Filter aur effect wahi rakhne hon to **Keep effects** chalu rakhein.",
+        "en": "Leave **Keep effects** on to keep the filter and effects."
+       },
+       "mark": "keep"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 6
+    },
+    {
+     "id": "tl-crop",
+     "name": "Crop",
+     "about": {
+      "hi": "तस्वीर का सिर्फ़ ज़रूरी हिस्सा रखता है।",
+      "hl": "Tasveer ka sirf zaroori hissa rakhta hai.",
+      "en": "Keeps only the part of the picture you need."
+     },
+     "use": {
+      "hi": "किनारे की फ़ालतू चीज़ें हटाना, इंसान को बीच में लाना",
+      "hl": "Kinare ki faaltu cheezein hatana, insaan ko beech me lana",
+      "en": "Removing clutter at the edges or centring a person"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Crop",
+     "shot": "c-crop",
+     "before": "c-crop-before",
+     "words": "kaatna kinara hissa square crop क्रॉप किनारा timeline टाइमलाइन ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Crop** दबाएँ।",
+        "hl": "Neeche **Crop** dabayein.",
+        "en": "Tap **Crop** below."
+       },
+       "mark": "tool",
+       "shot": "c-crop-before"
+      },
+      {
+       "text": {
+        "hi": "आकार चुनें, जैसे 1:1 या 9:16। **Free** में अपने हिसाब से।",
+        "hl": "Aakaar chunein, jaise 1:1 ya 9:16. **Free** me apne hisaab se.",
+        "en": "Choose a shape, such as 1:1 or 9:16, or **Free** for your own."
+       },
+       "mark": "shapes"
+      },
+      {
+       "text": {
+        "hi": "तस्वीर को खिसकाकर सही हिस्सा घेरे में लाएँ, दो उँगलियों से बड़ा करें।",
+        "hl": "Tasveer ko khiskakar sahi hissa ghere me layein, do ungliyon se bada karein.",
+        "en": "Drag the picture into the frame and pinch to enlarge it."
+       },
+       "mark": "picture"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 22
+    },
+    {
+     "id": "tl-rotate",
+     "name": "Rotate and flip",
+     "about": {
+      "hi": "तस्वीर को घुमाता, सीधा करता या पलटता है।",
+      "hl": "Tasveer ko ghumata, seedha karta ya palatta hai.",
+      "en": "Turns, straightens or mirrors the picture."
+     },
+     "use": {
+      "hi": "आड़ा बना video सीधा करना, दर्पण जैसा पलटना",
+      "hl": "Aada bana video seedha karna, darpan jaisa palatna",
+      "en": "Fixing a sideways video or mirroring it"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Rotate",
+     "shot": "c-rotate",
+     "before": "c-rotate-before",
+     "words": "ghumana seedha palatna mirror flip tedha rotate घुमाना सीधा पलटना timeline टाइमलाइन ",
+     "tip": {
+      "hi": "Flip करने पर तस्वीर में लिखे अक्षर भी उलटे दिखते हैं।",
+      "hl": "Flip karne par tasveer me likhe akshar bhi ulte dikhte hain.",
+      "en": "Flipping also mirrors any writing in the picture."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip छुएँ। उसके चारों ओर पीला घेरा आता है।",
+        "hl": "Timeline par clip chhuyein. Uske chaaron or peela ghera aata hai.",
+        "en": "Tap a clip on the timeline. A yellow frame appears around it."
+       },
+       "mark": "clip",
+       "shot": "c-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Rotate** दबाएँ।",
+        "hl": "Neeche **Rotate** dabayein.",
+        "en": "Tap **Rotate** below."
+       },
+       "mark": "tool",
+       "shot": "c-rotate-before"
+      },
+      {
+       "text": {
+        "hi": "**90°** से घुमाएँ, **Flip H** या **Flip V** से पलटें।",
+        "hl": "**90°** se ghumayein, **Flip H** ya **Flip V** se palatein.",
+        "en": "Turn it with **90°**, or mirror it with **Flip H** or **Flip V**."
+       },
+       "mark": "turn"
+      },
+      {
+       "text": {
+        "hi": "थोड़ा टेढ़ा हो तो नापपट्टी से सीधा करें, या **Auto-Level** चालू करें।",
+        "hl": "Thoda tedha ho to naap-patti se seedha karein, ya **Auto-Level** chalu karein.",
+        "en": "If it is slightly tilted, use the ruler or turn on **Auto-Level**."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 22
+    },
+    {
+     "id": "tl-ratio",
+     "name": "Aspect ratio",
+     "about": {
+      "hi": "पूरे video का आकार: खड़ा, चौड़ा या चौकोर।",
+      "hl": "Poore video ka aakaar: khada, chauda ya chaukor.",
+      "en": "Sets the shape of the whole video: tall, wide or square."
+     },
+     "use": {
+      "hi": "Reels के लिए 9:16, YouTube के लिए 16:9",
+      "hl": "Reels ke liye 9:16, YouTube ke liye 16:9",
+      "en": "9:16 for Reels, 16:9 for YouTube"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "Ratio",
+     "shot": "c-ratio",
+     "before": "c-ratio-before",
+     "words": "aakaar size 9:16 16:9 1:1 reels youtube insta shorts frame आकार timeline टाइमलाइन ",
+     "tip": {
+      "hi": "**Fit** में किनारे की ख़ाली जगह को **BG** से धुंधला या रंगीन कर सकते हैं।",
+      "hl": "**Fit** me kinare ki khali jagah ko **BG** se dhundhla ya rangeen kar sakte hain.",
+      "en": "With **Fit**, you can blur or colour the empty sides with **BG**."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **Ratio** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **Ratio** dabayein.",
+        "en": "With nothing selected, tap **Ratio** below."
+       },
+       "mark": "tool",
+       "shot": "c-ratio-before"
+      },
+      {
+       "text": {
+        "hi": "आकार चुनें।",
+        "hl": "Aakaar chunein.",
+        "en": "Choose a shape."
+       },
+       "mark": "shapes"
+      },
+      {
+       "text": {
+        "hi": "**Fit** = पूरा video दिखे, **Fill** = screen भर जाए।",
+        "hl": "**Fit** = poora video dikhe, **Fill** = screen bhar jaye.",
+        "en": "**Fit** shows the whole video and **Fill** fills the screen."
+       },
+       "mark": "fit"
+      },
+      {
+       "text": {
+        "hi": "चलते इंसान को बीच में रखना हो तो **Follow the face** चालू करें।",
+        "hl": "Chalte insaan ko beech me rakhna ho to **Follow the face** chalu karein.",
+        "en": "Turn on **Follow the face** to keep a moving person in view."
+       },
+       "mark": "face"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 22
+    },
+    {
+     "id": "tl-back",
+     "name": "Background",
+     "about": {
+      "hi": "Video के पीछे की ख़ाली जगह भरता है।",
+      "hl": "Video ke peechhe ki khali jagah bharta hai.",
+      "en": "Fills the empty space behind the video."
+     },
+     "use": {
+      "hi": "खड़ा video चौड़े frame में, बिना काली पट्टी के",
+      "hl": "Khada video chaude frame me, bina kaali patti ke",
+      "en": "A tall video in a wide frame without black bars"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "BG",
+     "shot": "c-back",
+     "before": "c-back-before",
+     "words": "peechhe blur dhundhla kaali patti color pattern bg बैकग्राउंड काली पट्टी धुंधला timeline टाइमलाइन कलर ब्लर",
+     "tip": {
+      "hi": "Background तभी दिखता है जब video पूरी screen न भरे (Ratio → Fit)।",
+      "hl": "Background tabhi dikhta hai jab video poori screen na bhare (Ratio → Fit).",
+      "en": "It only shows when the video does not fill the screen (Ratio → Fit)."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **BG** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **BG** dabayein.",
+        "en": "With nothing selected, tap **BG** below."
+       },
+       "mark": "tool",
+       "shot": "c-back-before"
+      },
+      {
+       "text": {
+        "hi": "चुनें: Color, Blur, Pattern या अपनी Image।",
+        "hl": "Chunein: Color, Blur, Pattern ya apni Image.",
+        "en": "Choose Color, Blur, Pattern or your own Image."
+       },
+       "mark": "kinds"
+      },
+      {
+       "text": {
+        "hi": "**Blur** में वही video पीछे धुंधला दिखता है। Light से Heavy तक चुनें।",
+        "hl": "**Blur** me wahi video peechhe dhundhla dikhta hai. Light se Heavy tak chunein.",
+        "en": "**Blur** shows the same video softly behind. Choose from Light to Heavy."
+       }
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 20
+    },
+    {
+     "id": "tl-collage",
+     "name": "Collage",
+     "about": {
+      "hi": "कई photo या video एक साथ, एक ही screen पर।",
+      "hl": "Kai photo ya video ek saath, ek hi screen par.",
+      "en": "Shows several photos or videos on one screen."
+     },
+     "use": {
+      "hi": "परिवार, सफ़र, पहले और बाद",
+      "hl": "Parivaar, safar, pehle aur baad",
+      "en": "Family, trips, before and after"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "Collage",
+     "shot": "c-collage",
+     "before": "c-collage-before",
+     "words": "grid kai photo ek saath split screen collage कोलाज ग्रिड timeline टाइमलाइन ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **Collage** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **Collage** dabayein.",
+        "en": "With nothing selected, tap **Collage** below."
+       },
+       "mark": "tool",
+       "shot": "c-collage-before"
+      },
+      {
+       "text": {
+        "hi": "कितने डब्बे चाहिए, यह चुनें: 2, 3, 4 या ज़्यादा।",
+        "hl": "Kitne dabbe chahiye, ye chunein: 2, 3, 4 ya zyada.",
+        "en": "Choose how many blocks you need: 2, 3, 4 or more."
+       },
+       "mark": "count",
+       "shot": "c-collage-pick"
+      },
+      {
+       "text": {
+        "hi": "कोई बनावट दबाएँ, फिर ऊपर ＋ दबाएँ।",
+        "hl": "Koi banawat dabayein, phir upar ＋ dabayein.",
+        "en": "Tap a layout, then tap ＋ in the preview."
+       },
+       "mark": "shapes",
+       "shot": "c-collage-pick"
+      },
+      {
+       "text": {
+        "hi": "Photo और video चुनें और **Done** दबाएँ।",
+        "hl": "Photo aur video chunein aur **Done** dabayein.",
+        "en": "Choose photos and videos and tap **Done**."
+       },
+       "mark": "media",
+       "shot": "c-collage-media"
+      },
+      {
+       "text": {
+        "hi": "बीच की दूरी **Spacing** से बदलें।",
+        "hl": "Beech ki doori **Spacing** se badlein.",
+        "en": "Change the gaps with **Spacing**."
+       },
+       "mark": "spacing"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 14
+    }
+   ]
   },
   {
    "id": "layers",
@@ -3564,7 +4587,718 @@
     "hl": "Effect ki patti, filter, body effects",
     "en": "Effect strip, filters, body effects"
    },
-   "items": []
+   "items": [
+    {
+     "id": "fx-filter",
+     "name": "Filter",
+     "about": {
+      "hi": "एक दबाव में पूरी clip का रंग बदलता है।",
+      "hl": "Ek dabaav me poori clip ka rang badalta hai.",
+      "en": "Changes the colour of a whole clip in one tap."
+     },
+     "use": {
+      "hi": "फ़िल्म जैसा, पुराना, गर्म या ठंडा रंग",
+      "hl": "Film jaisa, purana, garam ya thanda rang",
+      "en": "A film, vintage, warm or cool colour"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Filters",
+     "shot": "f-filter",
+     "before": "f-before",
+     "words": "rang colour look mood vintage teal orange film रंग फ़िल्टर फ़िल्म",
+     "tip": {
+      "hi": "**Compare** दबाए रखें तो पहले वाली तस्वीर दिखती है।",
+      "hl": "**Compare** dabaye rakhein to pehle wali tasveer dikhti hai.",
+      "en": "Hold **Compare** to see the picture as it was."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Filters** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Filters** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Filters** below."
+       },
+       "mark": "tool",
+       "shot": "f-clip"
+      },
+      {
+       "text": {
+        "hi": "समूह चुनें: Trending, Cinematic, Vintage, Food और बहुत से।",
+        "hl": "Samooh chunein: Trending, Cinematic, Vintage, Food aur bahut se.",
+        "en": "Pick a group: Trending, Cinematic, Vintage, Food and more."
+       },
+       "mark": "groups",
+       "shot": "f-before"
+      },
+      {
+       "text": {
+        "hi": "कोई filter दबाएँ, clip तुरंत बदलती है।",
+        "hl": "Koi filter dabayein, clip turant badalti hai.",
+        "en": "Tap a filter and the clip changes at once."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "**Intensity** से तय करें कि कितना लगे।",
+        "hl": "**Intensity** se tay karein ki kitna lage.",
+        "en": "Set how strong it is with **Intensity**."
+       },
+       "mark": "amount"
+      },
+      {
+       "text": {
+        "hi": "सारी clips पर चाहिए तो **Apply to all** चालू करें।",
+        "hl": "Saari clips par chahiye to **Apply to all** chalu karein.",
+        "en": "Turn on **Apply to all** to use it on every clip."
+       },
+       "mark": "all"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 8
+    },
+    {
+     "id": "fx-look",
+     "name": "4K look",
+     "about": {
+      "hi": "तस्वीर को साफ़, तेज़ किनारों वाला और खिले रंग का बनाता है।",
+      "hl": "Tasveer ko saaf, tez kinaron wala aur khile rang ka banata hai.",
+      "en": "Makes the picture crisp, with sharp edges and rich colour."
+     },
+     "use": {
+      "hi": "जब video फीका या धुंधला लगे: इमारत, प्रकृति, जानवर, सफ़र",
+      "hl": "Jab video feeka ya dhundhla lage: imarat, prakriti, jaanwar, safar",
+      "en": "When a video looks dull or soft: buildings, nature, animals, travel"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Filters → Presets → 4K",
+     "shot": "f-look",
+     "before": "f-look-before",
+     "words": "4k hd saaf sharp clear quality ultra dipp crisp साफ़ क्वालिटी ",
+     "tip": {
+      "hi": "यह तस्वीर को साफ़ दिखाता है, video का आकार (resolution) नहीं बढ़ाता। चेहरे पर कम रखें, वरना त्वचा खुरदुरी लगती है।",
+      "hl": "Ye tasveer ko saaf dikhata hai, video ka size (resolution) nahi badhata. Chehre par kam rakhein, warna twacha khurduri lagti hai.",
+      "en": "It makes the picture look sharper but does not raise the resolution. Keep it low on faces or skin looks rough."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Filters** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Filters** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Filters** below."
+       },
+       "mark": "tool",
+       "shot": "f-clip"
+      },
+      {
+       "text": {
+        "hi": "ऊपर **Presets** चुनें।",
+        "hl": "Upar **Presets** chunein.",
+        "en": "Choose **Presets** at the top."
+       },
+       "mark": "tab",
+       "shot": "f-look-before"
+      },
+      {
+       "text": {
+        "hi": "**4K** दबाएँ। रंग, रोशनी और Sharpen एक साथ लगते हैं।",
+        "hl": "**4K** dabayein. Rang, roshni aur Sharpen ek saath lagte hain.",
+        "en": "Tap **4K**. It sets colour, light and sharpening together."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "ज़्यादा लगे तो **Intensity** कम करें।",
+        "hl": "Zyada lage to **Intensity** kam karein.",
+        "en": "If it is too much, lower the **Intensity**."
+       },
+       "mark": "amount"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 8
+    },
+    {
+     "id": "fx-mine",
+     "name": "Save preset",
+     "about": {
+      "hi": "अपना बनाया रंग नाम देकर रख लेता है।",
+      "hl": "Apna banaya rang naam dekar rakh leta hai.",
+      "en": "Keeps a look you made, under your own name."
+     },
+     "use": {
+      "hi": "हर video में एक जैसा रंग रखना",
+      "hl": "Har video me ek jaisa rang rakhna",
+      "en": "Using the same look in every video"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Filters → Presets",
+     "shot": "f-mine",
+     "before": "f-mine",
+     "words": "apna preset save mera look bachana अपना प्रीसेट सेव ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "पहले clip पर अपना filter और Adjust लगा लें।",
+        "hl": "Pehle clip par apna filter aur Adjust laga lein.",
+        "en": "First set your filter and Adjust on a clip."
+       }
+      },
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Filters** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Filters** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Filters** below."
+       },
+       "mark": "tool",
+       "shot": "f-clip"
+      },
+      {
+       "text": {
+        "hi": "ऊपर **Presets** चुनें।",
+        "hl": "Upar **Presets** chunein.",
+        "en": "Choose **Presets** at the top."
+       },
+       "mark": "tab",
+       "shot": "f-look-before"
+      },
+      {
+       "text": {
+        "hi": "**＋ Save current as preset** दबाएँ।",
+        "hl": "**＋ Save current as preset** dabayein.",
+        "en": "Tap **＋ Save current as preset**."
+       },
+       "mark": "save",
+       "shot": "f-mine"
+      },
+      {
+       "text": {
+        "hi": "नाम लिखें।",
+        "hl": "Naam likhein.",
+        "en": "Type a name."
+       },
+       "mark": "name",
+       "shot": "f-mine-name"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ।",
+        "hl": "**Done** dabayein.",
+        "en": "Tap **Done**."
+       },
+       "mark": "ok",
+       "shot": "f-mine-name"
+      },
+      {
+       "text": {
+        "hi": "अब यह सबसे नीचे दिखता है। किसी भी project में एक दबाव से लगाएँ।",
+        "hl": "Ab ye sabse neeche dikhta hai. Kisi bhi project me ek dabaav se lagayein.",
+        "en": "It now appears at the end of the list. Use it in any project with one tap."
+       },
+       "mark": "one",
+       "shot": "f-mine-done"
+      }
+     ],
+     "peek": 74
+    },
+    {
+     "id": "fx-find",
+     "name": "Find and bookmark",
+     "about": {
+      "hi": "सैकड़ों filter और effect में से नाम से ढूँढता है।",
+      "hl": "Saikdon filter aur effect me se naam se dhoondhta hai.",
+      "en": "Finds a filter or effect by name among hundreds."
+     },
+     "use": {
+      "hi": "जब नाम याद हो, या पसंद के filter अलग रखने हों",
+      "hl": "Jab naam yaad ho, ya pasand ke filter alag rakhne hon",
+      "en": "When you know the name, or want your favourites together"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Filters / Effects → 🔍",
+     "shot": "f-find",
+     "before": "f-find-before",
+     "words": "khojna dhoondhna search saved favourite pasand bookmark खोज पसंद ",
+     "tip": {
+      "hi": "Effects, Animation और Transitions में भी यही खोज है।",
+      "hl": "Effects, Animation aur Transitions me bhi yahi khoj hai.",
+      "en": "Effects, Animation and Transitions have the same search."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Filters** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Filters** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Filters** below."
+       },
+       "mark": "tool",
+       "shot": "f-clip"
+      },
+      {
+       "text": {
+        "hi": "Lens वाला निशान दबाएँ।",
+        "hl": "Lens wala nishaan dabayein.",
+        "en": "Tap the lens icon."
+       },
+       "mark": "find",
+       "shot": "f-find-before"
+      },
+      {
+       "text": {
+        "hi": "नाम लिखें, जैसे gold या night।",
+        "hl": "Naam likhein, jaise gold ya night.",
+        "en": "Type a name, such as gold or night."
+       },
+       "mark": "box"
+      },
+      {
+       "text": {
+        "hi": "किसी filter को देर तक दबाएँ तो वह पसंद में चला जाता है। पसंद वाले 🔖 निशान पर मिलते हैं।",
+        "hl": "Kisi filter ko der tak dabayein to wo pasand me chala jata hai. Pasand wale 🔖 nishaan par milte hain.",
+        "en": "Press and hold a filter to bookmark it. Bookmarks are under the 🔖 icon."
+       },
+       "mark": "saved",
+       "shot": "f-find-before"
+      }
+     ],
+     "peek": 71
+    },
+    {
+     "id": "fx-effect",
+     "name": "Clip effect",
+     "about": {
+      "hi": "एक clip पर चलता हुआ असर लगाता है: रोशनी, हिलना, ज़ूम।",
+      "hl": "Ek clip par chalta hua asar lagata hai: roshni, hilna, zoom.",
+      "en": "Adds a moving effect to one clip: light, shake or zoom."
+     },
+     "use": {
+      "hi": "गाने की beat, party, travel या पुराने ज़माने का रूप",
+      "hl": "Gaane ki beat, party, travel ya purane zamane ka roop",
+      "en": "Beats, parties, travel or an old-time look"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Effects",
+     "shot": "f-effect",
+     "before": "f-effect-before",
+     "words": "asar glitch shake zoom flash light leak vhs इफ़ेक्ट असर लाइट",
+     "tip": {
+      "hi": "**Body Effects** इंसान के चारों ओर बनते हैं, इसलिए इंसान साफ़ दिखना चाहिए।",
+      "hl": "**Body Effects** insaan ke chaaron or bante hain, isliye insaan saaf dikhna chahiye.",
+      "en": "**Body Effects** draw around a person, so the person should be clearly visible."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Effects** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Effects** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Effects** below."
+       },
+       "mark": "tool",
+       "shot": "f-effect-clip"
+      },
+      {
+       "text": {
+        "hi": "समूह चुनें, जैसे Zoom, Shake, Light या Retro।",
+        "hl": "Samooh chunein, jaise Zoom, Shake, Light ya Retro.",
+        "en": "Pick a group, such as Zoom, Shake, Light or Retro."
+       },
+       "mark": "groups"
+      },
+      {
+       "text": {
+        "hi": "Effect दबाएँ, वह तुरंत चलकर दिखता है।",
+        "hl": "Effect dabayein, wo turant chalkar dikhta hai.",
+        "en": "Tap an effect and it plays at once."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "**Speed / Intensity** में तय करें कि कितना लगे।",
+        "hl": "**Speed / Intensity** me tay karein ki kitna lage.",
+        "en": "Set how strong it is under **Speed / Intensity**."
+       },
+       "mark": "tabs"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 8
+    },
+    {
+     "id": "fx-strip",
+     "name": "Effect strip",
+     "about": {
+      "hi": "Effect को timeline की अपनी पट्टी पर रखता है, जो कई clips के ऊपर चल सकती है।",
+      "hl": "Effect ko timeline ki apni patti par rakhta hai, jo kai clips ke upar chal sakti hai.",
+      "en": "Puts an effect on its own strip, which can run across several clips."
+     },
+     "use": {
+      "hi": "Effect clip के बीच में शुरू हो, या कई clips पर एक साथ चले",
+      "hl": "Effect clip ke beech me shuru ho, ya kai clips par ek saath chale",
+      "en": "Starting an effect mid-clip, or running it over several clips"
+     },
+     "on": {
+      "hi": "पूरे video पर, या जितनी देर पट्टी हो",
+      "hl": "Poore video par, ya jitni der patti ho",
+      "en": "On the whole video, for as long as the strip lasts"
+     },
+     "where": "Effects → Add",
+     "shot": "f-strip",
+     "before": "f-strip-main",
+     "words": "patti track layer kitni der lamba effect पट्टी ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **Effects** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **Effects** dabayein.",
+        "en": "With nothing selected, tap **Effects** below."
+       },
+       "mark": "tool",
+       "shot": "f-strip-main"
+      },
+      {
+       "text": {
+        "hi": "**Add** दबाएँ।",
+        "hl": "**Add** dabayein.",
+        "en": "Tap **Add**."
+       },
+       "mark": "add",
+       "shot": "f-strip-mode"
+      },
+      {
+       "text": {
+        "hi": "Effect चुनें और **Done** दबाएँ।",
+        "hl": "Effect chunein aur **Done** dabayein.",
+        "en": "Choose an effect and tap **Done**."
+       },
+       "mark": "one",
+       "shot": "f-strip-pick"
+      },
+      {
+       "text": {
+        "hi": "पट्टी को खिसकाएँ, या पीले किनारे खींचकर लंबी-छोटी करें।",
+        "hl": "Patti ko khiskayein, ya peele kinare kheenchkar lambi-chhoti karein.",
+        "en": "Slide the strip, or drag its yellow ends to change its length."
+       },
+       "mark": "strip"
+      }
+     ],
+     "peek": 62
+    },
+    {
+     "id": "fx-tune",
+     "name": "Effect sliders",
+     "about": {
+      "hi": "Effect की रफ़्तार, आकार, चमक और घुमाव अपने हिसाब से।",
+      "hl": "Effect ki raftaar, aakaar, chamak aur ghumaav apne hisaab se.",
+      "en": "Sets an effect's speed, size, glow and turn."
+     },
+     "use": {
+      "hi": "जब effect बहुत तेज़, बड़ा या हल्का लगे",
+      "hl": "Jab effect bahut tez, bada ya halka lage",
+      "en": "When an effect feels too fast, too big or too weak"
+     },
+     "on": {
+      "hi": "पूरे video पर, या जितनी देर पट्टी हो",
+      "hl": "Poore video par, ya jitni der patti ho",
+      "en": "On the whole video, for as long as the strip lasts"
+     },
+     "where": "Effect strip → Adjust",
+     "shot": "f-tune",
+     "before": "f-tune-before",
+     "words": "speed size glow turn raftaar aakaar slider रफ़्तार आकार ",
+     "tip": {
+      "hi": "हर effect में वही slider दिखते हैं जो उस पर असर करते हैं। **Reset** सब पहले जैसा करता है।",
+      "hl": "Har effect me wahi slider dikhte hain jo us par asar karte hain. **Reset** sab pehle jaisa karta hai.",
+      "en": "Each effect shows only the sliders that affect it. **Reset** puts everything back."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर effect की पट्टी छुएँ।",
+        "hl": "Timeline par effect ki patti chhuyein.",
+        "en": "Tap the effect strip on the timeline."
+       },
+       "mark": "strip",
+       "shot": "f-tune-before"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Adjust** दबाएँ।",
+        "hl": "Neeche **Adjust** dabayein.",
+        "en": "Tap **Adjust** below."
+       },
+       "mark": "tool",
+       "shot": "f-tune-pick"
+      },
+      {
+       "text": {
+        "hi": "ऊपर से चुनें क्या बदलना है: Intensity, Speed, Size…",
+        "hl": "Upar se chunein kya badalna hai: Intensity, Speed, Size…",
+        "en": "Choose what to change at the top: Intensity, Speed, Size…"
+       },
+       "mark": "names"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी खिसकाएँ।",
+        "hl": "Naap-patti khiskayein.",
+        "en": "Slide the ruler."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 74
+    },
+    {
+     "id": "fx-keys",
+     "name": "Effect keyframe",
+     "about": {
+      "hi": "Effect समय के साथ बढ़ता या घटता है।",
+      "hl": "Effect samay ke saath badhta ya ghatta hai.",
+      "en": "Makes an effect grow or fade over time."
+     },
+     "use": {
+      "hi": "धीरे-धीरे धुंधला होना, या beat पर असर तेज़ करना",
+      "hl": "Dheere-dheere dhundhla hona, ya beat par asar tez karna",
+      "en": "Blurring slowly, or hitting harder on a beat"
+     },
+     "on": {
+      "hi": "पूरे video पर, या जितनी देर पट्टी हो",
+      "hl": "Poore video par, ya jitni der patti ho",
+      "en": "On the whole video, for as long as the strip lasts"
+     },
+     "where": "Effect strip → Keyframe",
+     "shot": "f-keys",
+     "before": "f-tune-before",
+     "words": "keyframe dheere badhna ghatna diamond कीफ़्रेम ",
+     "tip": {
+      "hi": "Filter और Adjust की पट्टी पर भी यही चलता है।",
+      "hl": "Filter aur Adjust ki patti par bhi yahi chalta hai.",
+      "en": "It works on filter and Adjust strips too."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर effect की पट्टी छुएँ।",
+        "hl": "Timeline par effect ki patti chhuyein.",
+        "en": "Tap the effect strip on the timeline."
+       },
+       "mark": "strip",
+       "shot": "f-tune-before"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Keyframe** दबाएँ।",
+        "hl": "Neeche **Keyframe** dabayein.",
+        "en": "Tap **Keyframe** below."
+       },
+       "mark": "tool",
+       "shot": "f-keys-pick"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी से उस पल का असर तय करें।",
+        "hl": "Naap-patti se us pal ka asar tay karein.",
+        "en": "Set the strength for this moment on the ruler."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**◇ Add** से निशान लगता है। फिर timeline आगे खिसकाकर दूसरा मान रखें।",
+        "hl": "**◇ Add** se nishaan lagta hai. Phir timeline aage khiskakar doosra maan rakhein.",
+        "en": "**◇ Add** drops a mark. Move the timeline forward and set another value."
+       },
+       "mark": "add"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 88
+    },
+    {
+     "id": "fx-object",
+     "name": "Applies to",
+     "about": {
+      "hi": "तय करता है कि effect सिर्फ़ main video पर लगे या सब पर।",
+      "hl": "Tay karta hai ki effect sirf main video par lage ya sab par.",
+      "en": "Decides whether an effect covers only the main video or everything."
+     },
+     "use": {
+      "hi": "पीछे का video बदले पर logo या overlay साफ़ रहे",
+      "hl": "Peechhe ka video badle par logo ya overlay saaf rahe",
+      "en": "Changing the video behind while a logo or overlay stays clean"
+     },
+     "on": {
+      "hi": "पूरे video पर, या जितनी देर पट्टी हो",
+      "hl": "Poore video par, ya jitni der patti ho",
+      "en": "On the whole video, for as long as the strip lasts"
+     },
+     "where": "Effect strip → Applies to",
+     "shot": "f-object",
+     "before": "f-object-pick",
+     "words": "kis par lage overlay main sab object ऑब्जेक्ट ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर effect की पट्टी छुएँ।",
+        "hl": "Timeline par effect ki patti chhuyein.",
+        "en": "Tap the effect strip on the timeline."
+       },
+       "mark": "strip",
+       "shot": "f-tune-before"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Applies to** दबाएँ।",
+        "hl": "Neeche **Applies to** dabayein.",
+        "en": "Tap **Applies to** below."
+       },
+       "mark": "tool",
+       "shot": "f-object-pick"
+      },
+      {
+       "text": {
+        "hi": "**All** = overlay, text समेत सब पर।",
+        "hl": "**All** = overlay, text samet sab par.",
+        "en": "**All** covers everything, overlays and text included."
+       },
+       "mark": "all"
+      },
+      {
+       "text": {
+        "hi": "**Main** = सिर्फ़ main video पर।",
+        "hl": "**Main** = sirf main video par.",
+        "en": "**Main** covers only the main video."
+       },
+       "mark": "main"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 98
+    },
+    {
+     "id": "fx-colour",
+     "name": "Filter strip",
+     "about": {
+      "hi": "Filter या Adjust को अपनी पट्टी पर रखता है।",
+      "hl": "Filter ya Adjust ko apni patti par rakhta hai.",
+      "en": "Puts a filter or Adjust on its own strip."
+     },
+     "use": {
+      "hi": "कई clips का रंग एक साथ, या clip के एक हिस्से का रंग बदलना",
+      "hl": "Kai clips ka rang ek saath, ya clip ke ek hisse ka rang badalna",
+      "en": "Colouring several clips together, or only part of a clip"
+     },
+     "on": {
+      "hi": "पूरे video पर, या जितनी देर पट्टी हो",
+      "hl": "Poore video par, ya jitni der patti ho",
+      "en": "On the whole video, for as long as the strip lasts"
+     },
+     "where": "Effects → Filters / Adjust",
+     "shot": "f-colour",
+     "before": "f-colour-mode",
+     "words": "adjustment layer rang ki patti filter track रंग की पट्टी ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **Effects** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **Effects** dabayein.",
+        "en": "With nothing selected, tap **Effects** below."
+       },
+       "mark": "tool",
+       "shot": "f-strip-main"
+      },
+      {
+       "text": {
+        "hi": "**Filters** दबाएँ, या अपने हिसाब से रंग के लिए **Adjust**।",
+        "hl": "**Filters** dabayein, ya apne hisaab se rang ke liye **Adjust**.",
+        "en": "Tap **Filters**, or **Adjust** to set the colour yourself."
+       },
+       "mark": "filters",
+       "shot": "f-colour-mode"
+      },
+      {
+       "text": {
+        "hi": "Filter चुनकर **Done** दबाएँ, फिर पट्टी को जहाँ चाहिए वहाँ खिसकाएँ।",
+        "hl": "Filter chunkar **Done** dabayein, phir patti ko jahan chahiye wahan khiskayein.",
+        "en": "Choose a filter, tap **Done**, then slide the strip where you need it."
+       },
+       "mark": "strip"
+      }
+     ],
+     "peek": 62
+    }
+   ]
   },
   {
    "id": "animation",
@@ -3575,11 +5309,582 @@
     "en": "Animation"
    },
    "about": {
-    "hi": "आना, जाना, चलते रहना",
-    "hl": "Aana, jaana, chalte rehna",
-    "en": "In, out and loop"
+    "hi": "आना, जाना, चलते रहना, और दो clips का जोड़",
+    "hl": "Aana, jaana, chalte rehna, aur do clips ka jod",
+    "en": "In, out, loops and transitions"
    },
-   "items": []
+   "items": [
+    {
+     "id": "anim-in",
+     "name": "Animation In",
+     "about": {
+      "hi": "Clip के शुरू में उसके आने का ढंग।",
+      "hl": "Clip ke shuru me uske aane ka dhang.",
+      "en": "How a clip comes on screen at its start."
+     },
+     "use": {
+      "hi": "Video की शुरुआत, photo का slideshow, beat पर नई clip",
+      "hl": "Video ki shuruaat, photo ka slideshow, beat par nayi clip",
+      "en": "Openings, photo slideshows, or a new clip on the beat"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Animation → In",
+     "shot": "m-in",
+     "before": "m-in-before",
+     "words": "aana entry intro shuru fade zoom pop animation एनिमेशन आना ",
+     "tip": {
+      "hi": "ऊपर 🔍 से नाम लिखकर भी ढूँढ सकते हैं।",
+      "hl": "Upar 🔍 se naam likhkar bhi dhoondh sakte hain.",
+      "en": "You can also search by name with 🔍 at the top."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Animation** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Animation** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Animation** below."
+       },
+       "mark": "tool",
+       "shot": "m-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **In** चुनें।",
+        "hl": "Neeche **In** chunein.",
+        "en": "Choose **In** at the bottom."
+       },
+       "mark": "in",
+       "shot": "m-in-before"
+      },
+      {
+       "text": {
+        "hi": "समूह चुनें: Trending, Mask, Smoke, Cards और बाक़ी।",
+        "hl": "Samooh chunein: Trending, Mask, Smoke, Cards aur baaki.",
+        "en": "Pick a group: Trending, Mask, Smoke, Cards and more."
+       },
+       "mark": "groups",
+       "shot": "m-in-before"
+      },
+      {
+       "text": {
+        "hi": "कोई animation दबाएँ, clip उसी ढंग से आकर दिखती है।",
+        "hl": "Koi animation dabayein, clip usi dhang se aakar dikhti hai.",
+        "en": "Tap one and the clip plays its arrival at once."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "सारी clips पर वही चाहिए तो **Apply to all** चालू करें।",
+        "hl": "Saari clips par wahi chahiye to **Apply to all** chalu karein.",
+        "en": "Turn on **Apply to all** to use it on every clip."
+       },
+       "mark": "all"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 12
+    },
+    {
+     "id": "anim-out",
+     "name": "Animation Out",
+     "about": {
+      "hi": "Clip के अंत में उसके जाने का ढंग।",
+      "hl": "Clip ke ant me uske jaane ka dhang.",
+      "en": "How a clip leaves the screen at its end."
+     },
+     "use": {
+      "hi": "Video का अंत, या अगली बात से पहले विराम",
+      "hl": "Video ka ant, ya agli baat se pehle viraam",
+      "en": "Endings, or a pause before the next thing"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Animation → Out",
+     "shot": "m-out",
+     "before": "m-out-before",
+     "words": "jana exit outro khatam band hona जाना ",
+     "tip": {
+      "hi": "एक ही clip पर In और Out दोनों लग सकते हैं।",
+      "hl": "Ek hi clip par In aur Out dono lag sakte hain.",
+      "en": "One clip can have both In and Out."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Animation** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Animation** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Animation** below."
+       },
+       "mark": "tool",
+       "shot": "m-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Out** चुनें।",
+        "hl": "Neeche **Out** chunein.",
+        "en": "Choose **Out** at the bottom."
+       },
+       "mark": "out",
+       "shot": "m-out-before"
+      },
+      {
+       "text": {
+        "hi": "कोई animation दबाएँ, clip का आख़िरी हिस्सा चलकर दिखता है।",
+        "hl": "Koi animation dabayein, clip ka aakhri hissa chalkar dikhta hai.",
+        "en": "Tap one and the end of the clip plays."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 14
+    },
+    {
+     "id": "anim-combo",
+     "name": "Combo animation",
+     "about": {
+      "hi": "Clip पूरे समय हल्की-हल्की चलती रहती है।",
+      "hl": "Clip poore samay halki-halki chalti rehti hai.",
+      "en": "Keeps the clip moving gently the whole time."
+     },
+     "use": {
+      "hi": "रुकी हुई photo में जान डालना",
+      "hl": "Ruki hui photo me jaan dalna",
+      "en": "Bringing a still photo to life"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Animation → Combo",
+     "shot": "m-combo",
+     "before": "m-combo-before",
+     "words": "loop lagatar hilna jhoolna pulse sway float rock चलते रहना लूप ",
+     "tip": {
+      "hi": "Combo लगाने पर In और Out हट जाते हैं।",
+      "hl": "Combo lagane par In aur Out hat jate hain.",
+      "en": "Choosing a Combo removes In and Out."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Animation** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Animation** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Animation** below."
+       },
+       "mark": "tool",
+       "shot": "m-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Combo** चुनें।",
+        "hl": "Neeche **Combo** chunein.",
+        "en": "Choose **Combo** at the bottom."
+       },
+       "mark": "combo",
+       "shot": "m-combo-before"
+      },
+      {
+       "text": {
+        "hi": "Sway, Pulse, Float या Rock जैसा कोई एक दबाएँ।",
+        "hl": "Sway, Pulse, Float ya Rock jaisa koi ek dabayein.",
+        "en": "Tap one, such as Sway, Pulse, Float or Rock."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 12
+    },
+    {
+     "id": "anim-time",
+     "name": "Animation duration",
+     "about": {
+      "hi": "आने-जाने की animation कितनी देर चले।",
+      "hl": "Aane-jaane ki animation kitni der chale.",
+      "en": "Sets how long the In and Out animation lasts."
+     },
+     "use": {
+      "hi": "तेज़ गाने पर छोटी, आराम वाले video में लंबी",
+      "hl": "Tez gaane par chhoti, aaram wale video me lambi",
+      "en": "Short for fast songs, longer for calm videos"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Animation → Duration",
+     "shot": "m-time",
+     "before": "m-time-before",
+     "words": "samay kitni der speed dheema tez duration second समय अवधि ",
+     "tip": {
+      "hi": "Combo पूरी clip में चलता है, इसलिए उसमें यह नहीं दिखता।",
+      "hl": "Combo poori clip me chalta hai, isliye usme ye nahi dikhta.",
+      "en": "Combo runs for the whole clip, so it has no duration."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Animation** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Animation** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Animation** below."
+       },
+       "mark": "tool",
+       "shot": "m-clip"
+      },
+      {
+       "text": {
+        "hi": "In या Out की कोई animation चुनें।",
+        "hl": "In ya Out ki koi animation chunein.",
+        "en": "Choose an In or Out animation."
+       },
+       "mark": "one",
+       "shot": "m-time-before"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Duration** चुनें।",
+        "hl": "Neeche **Duration** chunein.",
+        "en": "Choose **Duration** at the bottom."
+       },
+       "mark": "time",
+       "shot": "m-time-before"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी खिसकाएँ: 0.2 से 3 सेकंड।",
+        "hl": "Naap-patti khiskayein: 0.2 se 3 second.",
+        "en": "Slide the ruler, from 0.2 to 3 seconds."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 92
+    },
+    {
+     "id": "anim-strips",
+     "name": "Strips",
+     "about": {
+      "hi": "तस्वीर पट्टियों में बँटकर खुलती है।",
+      "hl": "Tasveer pattiyon me bantkar khulti hai.",
+      "en": "Opens the picture strip by strip."
+     },
+     "use": {
+      "hi": "पहले / बाद दिखाना, photo का चौंकाने वाला खुलना",
+      "hl": "Pehle / baad dikhana, photo ka chaunkane wala khulna",
+      "en": "Before and after reveals, or a dramatic photo opening"
+     },
+     "on": {
+      "hi": "Clip और overlay पर",
+      "hl": "Clip aur overlay par",
+      "en": "On clips and overlays"
+     },
+     "where": "Clip → Animation → Strips",
+     "shot": "m-strips",
+     "before": "m-strips-before",
+     "words": "patti step by step strip reveal blinds zip slice hissa पट्टी ",
+     "tip": {
+      "hi": "कई photo एक साथ ऐसे खोलनी हों तो home पर **Step by step reveal** चुनें।",
+      "hl": "Kai photo ek saath aise kholni hon to home par **Step by step reveal** chunein.",
+      "en": "To open many photos this way at once, choose **Step by step reveal** on the home screen."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Animation** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Animation** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Animation** below."
+       },
+       "mark": "tool",
+       "shot": "m-clip"
+      },
+      {
+       "text": {
+        "hi": "ऊपर **Strips** समूह चुनें।",
+        "hl": "Upar **Strips** samooh chunein.",
+        "en": "Choose the **Strips** group at the top."
+       },
+       "mark": "group",
+       "shot": "m-strips-before"
+      },
+      {
+       "text": {
+        "hi": "Step by step, Zip strips या Blinds जैसा कोई दबाएँ।",
+        "hl": "Step by step, Zip strips ya Blinds jaisa koi dabayein.",
+        "en": "Tap one, such as Step by step, Zip strips or Blinds."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 8
+    },
+    {
+     "id": "anim-over",
+     "name": "Overlay animation",
+     "about": {
+      "hi": "ऊपर रखी photo, video या sticker का आना, जाना और चलना।",
+      "hl": "Upar rakhi photo, video ya sticker ka aana, jaana aur chalna.",
+      "en": "Makes a photo, video or sticker on top arrive, leave or move."
+     },
+     "use": {
+      "hi": "Logo का आना, कटे हुए इंसान का धुएँ से निकलना",
+      "hl": "Logo ka aana, kate hue insaan ka dhuen se nikalna",
+      "en": "A logo sliding in, or a cut-out person appearing from smoke"
+     },
+     "on": {
+      "hi": "Overlay और sticker पर",
+      "hl": "Overlay aur sticker par",
+      "en": "On overlays and stickers"
+     },
+     "where": "Overlay → Animation",
+     "shot": "m-over",
+     "before": "m-over-tool",
+     "words": "overlay sticker logo layer upar smoke dhuan ओवरले धुआँ ",
+     "tip": {
+      "hi": "Text की animation उसके अपने popup में है: Text → Animation।",
+      "hl": "Text ki animation uske apne popup me hai: Text → Animation.",
+      "en": "Text has its own: Text → Animation."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Preview में overlay को छुएँ।",
+        "hl": "Preview me overlay ko chhuyein.",
+        "en": "Tap the overlay in the preview."
+       },
+       "mark": "layer",
+       "shot": "m-over-pick"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Animation** दबाएँ।",
+        "hl": "Neeche **Animation** dabayein.",
+        "en": "Tap **Animation** below."
+       },
+       "mark": "tool",
+       "shot": "m-over-tool"
+      },
+      {
+       "text": {
+        "hi": "समूह चुनें, जैसे Smoke।",
+        "hl": "Samooh chunein, jaise Smoke.",
+        "en": "Pick a group, such as Smoke."
+       },
+       "mark": "group"
+      },
+      {
+       "text": {
+        "hi": "कोई animation दबाएँ।",
+        "hl": "Koi animation dabayein.",
+        "en": "Tap an animation."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 20
+    },
+    {
+     "id": "anim-trans",
+     "name": "Transition",
+     "about": {
+      "hi": "एक clip से दूसरी clip में जाने का ढंग।",
+      "hl": "Ek clip se doosri clip me jaane ka dhang.",
+      "en": "How one clip changes into the next."
+     },
+     "use": {
+      "hi": "Travel और शादी के video, और पहले / बाद दिखाना",
+      "hl": "Travel aur shaadi ke video, aur pehle / baad dikhana",
+      "en": "Travel and wedding videos, or showing before and after"
+     },
+     "on": {
+      "hi": "दो clips के बीच",
+      "hl": "Do clips ke beech",
+      "en": "Between two clips"
+     },
+     "where": "Timeline → ⧓",
+     "shot": "m-trans",
+     "before": "m-trans-before",
+     "words": "jod badalna wipe dissolve white line safed lakeer before after ट्रांज़िशन जोड़ ",
+     "tip": {
+      "hi": "पहले / बाद के लिए एक ही clip दो बार लगाएँ, दूसरी पर filter लगाएँ और बीच में **White Line** रखें।",
+      "hl": "Pehle / baad ke liye ek hi clip do baar lagayein, doosri par filter lagayein aur beech me **White Line** rakhein.",
+      "en": "For before and after, add the same clip twice, put a filter on the second and use **White Line** between them."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर दो clips के बीच वाला निशान दबाएँ।",
+        "hl": "Timeline par do clips ke beech wala nishaan dabayein.",
+        "en": "Tap the marker between two clips on the timeline."
+       },
+       "mark": "joint",
+       "shot": "m-trans-before"
+      },
+      {
+       "text": {
+        "hi": "समूह चुनें: Trending, Zoom, Glitch, Light, India और बाक़ी।",
+        "hl": "Samooh chunein: Trending, Zoom, Glitch, Light, India aur baaki.",
+        "en": "Pick a group: Trending, Zoom, Glitch, Light, India and more."
+       },
+       "mark": "groups",
+       "shot": "m-trans-open"
+      },
+      {
+       "text": {
+        "hi": "कोई transition दबाएँ, जोड़ चलकर दिखता है।",
+        "hl": "Koi transition dabayein, jod chalkar dikhta hai.",
+        "en": "Tap a transition and the joint plays."
+       },
+       "mark": "one",
+       "shot": "m-trans-pick"
+      },
+      {
+       "text": {
+        "hi": "हर जोड़ पर वही चाहिए तो **Apply to all** चालू करें।",
+        "hl": "Har jod par wahi chahiye to **Apply to all** chalu karein.",
+        "en": "Turn on **Apply to all** to use it at every joint."
+       },
+       "mark": "all",
+       "shot": "m-trans-pick"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done",
+       "shot": "m-trans-pick"
+      }
+     ],
+     "peek": 12
+    },
+    {
+     "id": "anim-ttime",
+     "name": "Transition duration",
+     "about": {
+      "hi": "दो clips का बदलना कितनी देर चले।",
+      "hl": "Do clips ka badalna kitni der chale.",
+      "en": "Sets how long the change between two clips takes."
+     },
+     "use": {
+      "hi": "Beat वाले video में छोटा, भावुक video में लंबा",
+      "hl": "Beat wale video me chhota, bhaavuk video me lamba",
+      "en": "Short for beat videos, longer for emotional ones"
+     },
+     "on": {
+      "hi": "दो clips के बीच",
+      "hl": "Do clips ke beech",
+      "en": "Between two clips"
+     },
+     "where": "Timeline → ⧓ → Duration",
+     "shot": "m-ttime",
+     "before": "m-trans-pick",
+     "words": "transition samay kitni der dheema tez समय ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर दो clips के बीच वाला निशान दबाएँ।",
+        "hl": "Timeline par do clips ke beech wala nishaan dabayein.",
+        "en": "Tap the marker between two clips on the timeline."
+       },
+       "mark": "joint",
+       "shot": "m-trans-before"
+      },
+      {
+       "text": {
+        "hi": "कोई transition चुनें।",
+        "hl": "Koi transition chunein.",
+        "en": "Choose a transition."
+       },
+       "mark": "one",
+       "shot": "m-trans-pick"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Duration** चुनें।",
+        "hl": "Neeche **Duration** chunein.",
+        "en": "Choose **Duration** at the bottom."
+       },
+       "mark": "time",
+       "shot": "m-ttime"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी खिसकाएँ।",
+        "hl": "Naap-patti khiskayein.",
+        "en": "Slide the ruler."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 62
+    }
+   ]
   },
   {
    "id": "keyframe",
@@ -3594,7 +5899,686 @@
     "hl": "Chaal aur uski raftaar",
     "en": "Motion and its pace"
    },
-   "items": []
+   "items": [
+    {
+     "id": "key-add",
+     "name": "Keyframe",
+     "about": {
+      "hi": "दो पलों पर अलग मान रखें, बीच की चाल app ख़ुद बनाता है।",
+      "hl": "Do palon par alag maan rakhein, beech ki chaal app khud banata hai.",
+      "en": "Set different values at two moments and the app fills in the movement."
+     },
+     "use": {
+      "hi": "कुछ भी चलाना, घुमाना, बड़ा करना या धीरे से दिखाना",
+      "hl": "Kuchh bhi chalana, ghumana, bada karna ya dheere se dikhana",
+      "en": "Moving, turning, growing or fading anything"
+     },
+     "on": {
+      "hi": "Clip, overlay और text पर",
+      "hl": "Clip, overlay aur text par",
+      "en": "On clips, overlays and text"
+     },
+     "where": "Clip → Keyframe",
+     "shot": "k-add",
+     "before": "k-add-before",
+     "words": "diamond chaal hilana motion animate हिलाना चाल keyframe कीफ़्रेम ",
+     "tip": {
+      "hi": "Play के पास वाले ◇ बटन से भी keyframe लगता है, popup खोले बिना।",
+      "hl": "Play ke paas wale ◇ button se bhi keyframe lagta hai, popup khole bina.",
+      "en": "The ◇ button near Play also adds a keyframe without opening this."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Keyframe** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Keyframe** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Keyframe** below."
+       },
+       "mark": "tool",
+       "shot": "k-clip"
+      },
+      {
+       "text": {
+        "hi": "जहाँ से चाल शुरू हो वहाँ **＋ ◇** दबाएँ।",
+        "hl": "Jahan se chaal shuru ho wahan **＋ ◇** dabayein.",
+        "en": "Tap **＋ ◇** where the movement should start."
+       },
+       "mark": "add",
+       "shot": "k-add-before"
+      },
+      {
+       "text": {
+        "hi": "Timeline को आगे खिसकाएँ, जहाँ तक चाल चलनी है।",
+        "hl": "Timeline ko aage khiskayein, jahan tak chaal chalni hai.",
+        "en": "Slide the timeline forward to where the movement should end."
+       },
+       "mark": "film",
+       "shot": "k-add-move"
+      },
+      {
+       "text": {
+        "hi": "चुनें क्या बदलना है: जगह, Scale, Rotation या Opacity।",
+        "hl": "Chunein kya badalna hai: jagah, Scale, Rotation ya Opacity.",
+        "en": "Choose what to change: position, Scale, Rotation or Opacity."
+       },
+       "mark": "names"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी से नया मान रखें। दूसरा ◆ अपने आप बनता है।",
+        "hl": "Naap-patti se naya maan rakhein. Doosra ◆ apne aap banta hai.",
+        "en": "Set the new value on the ruler. The second ◆ appears by itself."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 10
+    },
+    {
+     "id": "key-zoom",
+     "name": "Slow zoom",
+     "about": {
+      "hi": "तस्वीर धीरे-धीरे पास आती है।",
+      "hl": "Tasveer dheere-dheere paas aati hai.",
+      "en": "Moves slowly closer to the picture."
+     },
+     "use": {
+      "hi": "चेहरे या ख़ास चीज़ पर ध्यान खींचना",
+      "hl": "Chehre ya khaas cheez par dhyaan kheenchna",
+      "en": "Drawing attention to a face or detail"
+     },
+     "on": {
+      "hi": "Clip, overlay और text पर",
+      "hl": "Clip, overlay aur text par",
+      "en": "On clips, overlays and text"
+     },
+     "where": "Clip → Keyframe → Scale",
+     "shot": "k-zoom",
+     "before": "k-zoom-before",
+     "words": "zoom in scale bada paas dheere ज़ूम बड़ा पास keyframe कीफ़्रेम ",
+     "tip": {
+      "hi": "उलटा करें, पहले 150% और बाद में 100%, तो तस्वीर दूर जाती है।",
+      "hl": "Ulta karein, pehle 150% aur baad me 100%, to tasveer door jati hai.",
+      "en": "Do the reverse, 150% then 100%, to move away."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Keyframe** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Keyframe** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Keyframe** below."
+       },
+       "mark": "tool",
+       "shot": "k-clip"
+      },
+      {
+       "text": {
+        "hi": "ऊपर **Scale** चुनें।",
+        "hl": "Upar **Scale** chunein.",
+        "en": "Choose **Scale** at the top."
+       },
+       "mark": "scale",
+       "shot": "k-zoom-before"
+      },
+      {
+       "text": {
+        "hi": "शुरू में **＋ ◇** दबाएँ, मान 100% रहने दें।",
+        "hl": "Shuru me **＋ ◇** dabayein, maan 100% rehne dein.",
+        "en": "Tap **＋ ◇** at the start and leave it at 100%."
+       },
+       "mark": "add",
+       "shot": "k-zoom-before"
+      },
+      {
+       "text": {
+        "hi": "Timeline को आगे खिसकाएँ, जहाँ तक चाल चलनी है।",
+        "hl": "Timeline ko aage khiskayein, jahan tak chaal chalni hai.",
+        "en": "Slide the timeline forward to where the movement should end."
+       },
+       "mark": "film",
+       "shot": "k-add-move"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी से 130% से 150% तक करें।",
+        "hl": "Naap-patti se 130% se 150% tak karein.",
+        "en": "Raise the ruler to between 130% and 150%."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 10
+    },
+    {
+     "id": "key-move",
+     "name": "Move along a path",
+     "about": {
+      "hi": "Overlay को एक जगह से दूसरी जगह ले जाता है।",
+      "hl": "Overlay ko ek jagah se doosri jagah le jata hai.",
+      "en": "Takes an overlay from one place to another."
+     },
+     "use": {
+      "hi": "Logo, sticker या photo का screen पर चलना",
+      "hl": "Logo, sticker ya photo ka screen par chalna",
+      "en": "Moving a logo, sticker or photo across the screen"
+     },
+     "on": {
+      "hi": "Overlay, sticker, text और clip पर",
+      "hl": "Overlay, sticker, text aur clip par",
+      "en": "On overlays, stickers, text and clips"
+     },
+     "where": "Overlay → Keyframe",
+     "shot": "k-move",
+     "before": "k-move-before",
+     "words": "path raasta chalna khiskana position left right move रास्ता चलाना keyframe कीफ़्रेम ",
+     "tip": {
+      "hi": "नापपट्टी हिलाते ही उस पल का ◆ अपने आप बन जाता है।",
+      "hl": "Naap-patti hilate hi us pal ka ◆ apne aap ban jata hai.",
+      "en": "Moving the ruler adds a ◆ for that moment by itself."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Preview में overlay को छुएँ, फिर नीचे **Keyframe** दबाएँ।",
+        "hl": "Preview me overlay ko chhuyein, phir neeche **Keyframe** dabayein.",
+        "en": "Tap the overlay in the preview, then tap **Keyframe** below."
+       },
+       "mark": "tool",
+       "shot": "k-over"
+      },
+      {
+       "text": {
+        "hi": "**Left / right** और **Up / down** से शुरू की जगह रखें।",
+        "hl": "**Left / right** aur **Up / down** se shuru ki jagah rakhein.",
+        "en": "Set where it starts with **Left / right** and **Up / down**."
+       },
+       "mark": "ruler",
+       "shot": "k-move-before"
+      },
+      {
+       "text": {
+        "hi": "Timeline को आगे खिसकाएँ, जहाँ तक चाल चलनी है।",
+        "hl": "Timeline ko aage khiskayein, jahan tak chaal chalni hai.",
+        "en": "Slide the timeline forward to where the movement should end."
+       },
+       "mark": "film",
+       "shot": "k-add-move"
+      },
+      {
+       "text": {
+        "hi": "अब अंत की जगह रखें। Preview में पीली रेखा रास्ता दिखाती है।",
+        "hl": "Ab ant ki jagah rakhein. Preview me peeli rekha raasta dikhati hai.",
+        "en": "Set where it ends. The yellow line in the preview shows the path."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 22
+    },
+    {
+     "id": "key-fade",
+     "name": "Fade with opacity",
+     "about": {
+      "hi": "चीज़ धीरे-धीरे दिखती या ग़ायब होती है।",
+      "hl": "Cheez dheere-dheere dikhti ya gayab hoti hai.",
+      "en": "Makes something appear or disappear slowly."
+     },
+     "use": {
+      "hi": "याद वाला दृश्य, दो तस्वीरों का घुलना",
+      "hl": "Yaad wala drishya, do tasveeron ka ghulna",
+      "en": "Memory scenes, or blending two pictures"
+     },
+     "on": {
+      "hi": "Clip, overlay और text पर",
+      "hl": "Clip, overlay aur text par",
+      "en": "On clips, overlays and text"
+     },
+     "where": "Overlay → Keyframe → Opacity",
+     "shot": "k-fade",
+     "before": "k-fade-before",
+     "words": "opacity gayab dheere dikhna fade paardarshi ग़ायब धुंधला keyframe कीफ़्रेम ",
+     "tip": {
+      "hi": "नापपट्टी हिलाते ही उस पल का ◆ अपने आप बन जाता है।",
+      "hl": "Naap-patti hilate hi us pal ka ◆ apne aap ban jata hai.",
+      "en": "Moving the ruler adds a ◆ for that moment by itself."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Preview में overlay को छुएँ, फिर नीचे **Keyframe** दबाएँ।",
+        "hl": "Preview me overlay ko chhuyein, phir neeche **Keyframe** dabayein.",
+        "en": "Tap the overlay in the preview, then tap **Keyframe** below."
+       },
+       "mark": "tool",
+       "shot": "k-over"
+      },
+      {
+       "text": {
+        "hi": "ऊपर **Opacity** चुनें।",
+        "hl": "Upar **Opacity** chunein.",
+        "en": "Choose **Opacity** at the top."
+       },
+       "mark": "opacity",
+       "shot": "k-fade-before"
+      },
+      {
+       "text": {
+        "hi": "शुरू में 0% करें।",
+        "hl": "Shuru me 0% karein.",
+        "en": "Set it to 0% at the start."
+       },
+       "mark": "ruler",
+       "shot": "k-fade-before"
+      },
+      {
+       "text": {
+        "hi": "Timeline को आगे खिसकाएँ, जहाँ तक चाल चलनी है।",
+        "hl": "Timeline ko aage khiskayein, jahan tak chaal chalni hai.",
+        "en": "Slide the timeline forward to where the movement should end."
+       },
+       "mark": "film",
+       "shot": "k-add-move"
+      },
+      {
+       "text": {
+        "hi": "यहाँ 100% करें। बीच में वह आधी दिखती है।",
+        "hl": "Yahan 100% karein. Beech me wo aadhi dikhti hai.",
+        "en": "Set 100% here. Halfway through it is half visible."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 26
+    },
+    {
+     "id": "key-graph",
+     "name": "Graphs",
+     "about": {
+      "hi": "दो ◆ के बीच की चाल कैसी हो: एक जैसी, धीमी शुरुआत, या उछलती हुई।",
+      "hl": "Do ◆ ke beech ki chaal kaisi ho: ek jaisi, dheemi shuruaat, ya uchhalti hui.",
+      "en": "Sets how the movement between two ◆ feels: steady, slow at first, or bouncing."
+     },
+     "use": {
+      "hi": "चाल को मशीनी नहीं, असली जैसा बनाना",
+      "hl": "Chaal ko machine jaisi nahi, asli jaisa banana",
+      "en": "Making movement feel natural, not mechanical"
+     },
+     "on": {
+      "hi": "Clip, overlay और text पर",
+      "hl": "Clip, overlay aur text par",
+      "en": "On clips, overlays and text"
+     },
+     "where": "Clip → Keyframe → Graphs",
+     "shot": "k-graph",
+     "before": "k-graph-before",
+     "words": "ease in out bounce overshoot elastic raftaar smooth graph ग्राफ़ चाल keyframe कीफ़्रेम ",
+     "tip": {
+      "hi": "Timeline जिन दो ◆ के बीच रुकी हो, चाल उसी हिस्से पर लगती है।",
+      "hl": "Timeline jin do ◆ ke beech ruki ho, chaal usi hisse par lagti hai.",
+      "en": "It applies to the part between the two ◆ where the timeline is resting."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Keyframe** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Keyframe** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Keyframe** below."
+       },
+       "mark": "tool",
+       "shot": "k-clip"
+      },
+      {
+       "text": {
+        "hi": "कम से कम दो ◆ हों, तब नीचे **Graphs** चुनें।",
+        "hl": "Kam se kam do ◆ hon, tab neeche **Graphs** chunein.",
+        "en": "With at least two ◆ in place, choose **Graphs** at the bottom."
+       },
+       "mark": "tab",
+       "shot": "k-graph-before"
+      },
+      {
+       "text": {
+        "hi": "चाल दबाएँ: **Ease in** धीमे शुरू, **Ease out** धीमे ख़त्म, **Bounce** उछाल।",
+        "hl": "Chaal dabayein: **Ease in** dheeme shuru, **Ease out** dheeme khatam, **Bounce** uchhaal.",
+        "en": "Tap one: **Ease in** starts slowly, **Ease out** ends slowly, **Bounce** bounces."
+       },
+       "mark": "tiles"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 88
+    },
+    {
+     "id": "key-own",
+     "name": "Custom graph",
+     "about": {
+      "hi": "चाल की रेखा ख़ुद खींचें।",
+      "hl": "Chaal ki rekha khud kheenchein.",
+      "en": "Draw the movement curve yourself."
+     },
+     "use": {
+      "hi": "जब बनी-बनाई चालों में से कोई ठीक न लगे",
+      "hl": "Jab bani-banayi chaalon me se koi theek na lage",
+      "en": "When none of the ready-made ones feel right"
+     },
+     "on": {
+      "hi": "Clip, overlay और text पर",
+      "hl": "Clip, overlay aur text par",
+      "en": "On clips, overlays and text"
+     },
+     "where": "Clip → Keyframe → Graphs → Custom",
+     "shot": "k-own",
+     "before": "k-graph-before",
+     "words": "apni rekha curve bezier custom handle अपनी रेखा keyframe कीफ़्रेम ",
+     "tip": {
+      "hi": "किसी बनी-बनाई चाल पर दोबारा दबाएँ तो वह **Edit** में खुलती है।",
+      "hl": "Kisi bani-banayi chaal par dobara dabayein to wo **Edit** me khulti hai.",
+      "en": "Tap a ready-made one again to open it in **Edit**."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Keyframe** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Keyframe** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Keyframe** below."
+       },
+       "mark": "tool",
+       "shot": "k-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Graphs** चुनें।",
+        "hl": "Neeche **Graphs** chunein.",
+        "en": "Choose **Graphs** at the bottom."
+       },
+       "mark": "tab",
+       "shot": "k-graph-before"
+      },
+      {
+       "text": {
+        "hi": "**Custom** दबाएँ, बड़ा graph खुलता है।",
+        "hl": "**Custom** dabayein, bada graph khulta hai.",
+        "en": "Tap **Custom** and a large graph opens."
+       },
+       "mark": "custom"
+      },
+      {
+       "text": {
+        "hi": "दोनों सफ़ेद गोले खींचें। रेखा जहाँ खड़ी हो वहाँ चाल तेज़, जहाँ लेटी हो वहाँ धीमी।",
+        "hl": "Dono safed gole kheenchein. Rekha jahan khadi ho wahan chaal tez, jahan leti ho wahan dheemi.",
+        "en": "Drag the two white handles. Steep parts are fast, flat parts are slow."
+       },
+       "mark": "pad"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 80
+    },
+    {
+     "id": "key-volume",
+     "name": "Volume keyframe",
+     "about": {
+      "hi": "आवाज़ एक ही clip में कहीं कम, कहीं ज़्यादा।",
+      "hl": "Aawaz ek hi clip me kahin kam, kahin zyada.",
+      "en": "Lowers or raises the sound at different points in one clip."
+     },
+     "use": {
+      "hi": "बोलते समय गाना धीमा, बाद में तेज़",
+      "hl": "Bolte samay gaana dheema, baad me tez",
+      "en": "Quieter music while someone speaks, louder afterwards"
+     },
+     "on": {
+      "hi": "आवाज़ वाले video पर",
+      "hl": "Aawaz wale video par",
+      "en": "On videos with sound"
+     },
+     "where": "Clip → Keyframe → Volume",
+     "shot": "k-volume",
+     "before": "k-volume-before",
+     "words": "aawaz volume kam zyada sound duck आवाज़ keyframe कीफ़्रेम ",
+     "tip": {
+      "hi": "Clip पर बनी रेखा आवाज़ का उतार-चढ़ाव दिखाती है।",
+      "hl": "Clip par bani rekha aawaz ka utaar-chadhaav dikhati hai.",
+      "en": "The line drawn on the clip shows the level changing."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Keyframe** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Keyframe** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Keyframe** below."
+       },
+       "mark": "tool",
+       "shot": "k-clip"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Volume** चुनें।",
+        "hl": "Neeche **Volume** chunein.",
+        "en": "Choose **Volume** at the bottom."
+       },
+       "mark": "tab",
+       "shot": "k-volume-before"
+      },
+      {
+       "text": {
+        "hi": "शुरू की जगह पर **＋ ◇** दबाएँ, फिर timeline आगे खिसकाएँ।",
+        "hl": "Shuru ki jagah par **＋ ◇** dabayein, phir timeline aage khiskayein.",
+        "en": "Tap **＋ ◇** at the starting point, then slide the timeline forward."
+       },
+       "mark": "add"
+      },
+      {
+       "text": {
+        "hi": "**Volume here** से यहाँ की आवाज़ रखें।",
+        "hl": "**Volume here** se yahan ki aawaz rakhein.",
+        "en": "Set the level at this point with **Volume here**."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 92
+    },
+    {
+     "id": "key-jump",
+     "name": "Edit or remove keyframes",
+     "about": {
+      "hi": "लगे हुए ◆ पर पहुँचना, बदलना और हटाना।",
+      "hl": "Lage hue ◆ par pahunchna, badalna aur hatana.",
+      "en": "Goes to existing ◆ to change or remove them."
+     },
+     "use": {
+      "hi": "चाल ठीक न लगे, या एक ◆ ग़लत लग गया हो",
+      "hl": "Chaal theek na lage, ya ek ◆ galat lag gaya ho",
+      "en": "When the movement is off or a ◆ is in the wrong place"
+     },
+     "on": {
+      "hi": "Clip, overlay और text पर",
+      "hl": "Clip, overlay aur text par",
+      "en": "On clips, overlays and text"
+     },
+     "where": "Clip → Keyframe",
+     "shot": "k-jump",
+     "before": "k-graph-before",
+     "words": "hatana mitana remove delete reset agla pichhla हटाना मिटाना keyframe कीफ़्रेम ",
+     "tip": {
+      "hi": "◆ पीला हो तो timeline ठीक उसी पर रुकी है।",
+      "hl": "◆ peela ho to timeline theek usi par ruki hai.",
+      "en": "A yellow ◆ means the timeline is resting exactly on it."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Keyframe** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Keyframe** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Keyframe** below."
+       },
+       "mark": "tool",
+       "shot": "k-clip"
+      },
+      {
+       "text": {
+        "hi": "**▶** से अगले और **◀** से पिछले ◆ पर जाएँ।",
+        "hl": "**▶** se agle aur **◀** se pichhle ◆ par jayein.",
+        "en": "Use **▶** for the next ◆ and **◀** for the one before."
+       },
+       "mark": "next"
+      },
+      {
+       "text": {
+        "hi": "बदलना हो तो नापपट्टी हिलाएँ। हटाना हो तो **− ◆** दबाएँ।",
+        "hl": "Badalna ho to naap-patti hilayein. Hatana ho to **− ◆** dabayein.",
+        "en": "Move the ruler to change it, or tap **− ◆** to remove it."
+       },
+       "mark": "drop"
+      },
+      {
+       "text": {
+        "hi": "**Reset** सारे ◆ एक साथ हटाता है।",
+        "hl": "**Reset** saare ◆ ek saath hatata hai.",
+        "en": "**Reset** removes every ◆ at once."
+       },
+       "mark": "reset"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 66
+    },
+    {
+     "id": "key-speed",
+     "name": "Speed curve",
+     "about": {
+      "hi": "एक ही clip में रफ़्तार कहीं तेज़, कहीं धीमी।",
+      "hl": "Ek hi clip me raftaar kahin tez, kahin dheemi.",
+      "en": "Speeds up and slows down within one clip."
+     },
+     "use": {
+      "hi": "Dance, खेल, bike और travel के video",
+      "hl": "Dance, khel, bike aur travel ke video",
+      "en": "Dance, sport, bike and travel videos"
+     },
+     "on": {
+      "hi": "सिर्फ़ video पर",
+      "hl": "Sirf video par",
+      "en": "On videos only"
+     },
+     "where": "Clip → Speed → Curve",
+     "shot": "k-speed",
+     "before": "k-speed-before",
+     "words": "velocity slow motion tez dheema raftaar speed ramp curve रफ़्तार स्लो मोशन keyframe कीफ़्रेम ",
+     "tip": {
+      "hi": "**Preset** में बनी-बनाई रफ़्तार मिलती है, और **Velocity** रफ़्तार के साथ zoom और चमक के झटके भी लगाता है।",
+      "hl": "**Preset** me bani-banayi raftaar milti hai, aur **Velocity** raftaar ke saath zoom aur chamak ke jhatke bhi lagata hai.",
+      "en": "**Preset** has ready-made speeds, and **Velocity** adds matching zooms and flashes."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर clip चुनें और नीचे **Speed** दबाएँ।",
+        "hl": "Timeline par clip chunein aur neeche **Speed** dabayein.",
+        "en": "Pick a clip on the timeline, then tap **Speed** below."
+       },
+       "mark": "tool",
+       "shot": "k-speed-tool"
+      },
+      {
+       "text": {
+        "hi": "नीचे **Curve** चुनें।",
+        "hl": "Neeche **Curve** chunein.",
+        "en": "Choose **Curve** at the bottom."
+       },
+       "mark": "curve",
+       "shot": "k-speed-before"
+      },
+      {
+       "text": {
+        "hi": "गोले ऊपर खींचें तो तेज़, नीचे खींचें तो धीमा। ख़ाली जगह दबाने से नया गोला बनता है।",
+        "hl": "Gole upar kheenchein to tez, neeche kheenchein to dheema. Khali jagah dabane se naya gola banta hai.",
+        "en": "Drag points up to speed up, down to slow down. Tap an empty spot to add a point."
+       },
+       "mark": "graph"
+      },
+      {
+       "text": {
+        "hi": "चुना हुआ गोला **− Remove** से हटता है।",
+        "hl": "Chuna hua gola **− Remove** se hatta hai.",
+        "en": "**− Remove** deletes the chosen point."
+       },
+       "mark": "add"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 78
+    }
+   ]
   },
   {
    "id": "sound",
@@ -3609,7 +6593,801 @@
     "hl": "Gaana, aawaz, beats",
     "en": "Music, voice, beats"
    },
-   "items": []
+   "items": [
+    {
+     "id": "snd-music",
+     "name": "Add music",
+     "about": {
+      "hi": "Phone में रखा गाना video में लगाता है।",
+      "hl": "Phone me rakha gaana video me lagata hai.",
+      "en": "Adds a song from your phone."
+     },
+     "use": {
+      "hi": "Reel, शादी, travel, भजन",
+      "hl": "Reel, shaadi, travel, bhajan",
+      "en": "Reels, weddings, travel, devotional videos"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "Sound → Your music",
+     "shot": "s-music",
+     "before": null,
+     "words": "gaana music mp3 song bhajan lagana गाना संगीत sound awaz आवाज़ साउंड ",
+     "tip": {
+      "hi": "गाना वहीं से शुरू होता है जहाँ timeline रुकी हो। दूसरों के गाने लगाने से पहले उनका copyright देख लें।",
+      "hl": "Gaana wahin se shuru hota hai jahan timeline ruki ho. Doosron ke gaane lagane se pehle unka copyright dekh lein.",
+      "en": "The song starts where the timeline is resting. Check the copyright before using someone else's music."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **Sound** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **Sound** dabayein.",
+        "en": "With nothing selected, tap **Sound** below."
+       },
+       "mark": "tool",
+       "shot": "s-music-before"
+      },
+      {
+       "text": {
+        "hi": "**Your music** में अपने phone के गाने देखें, या ऊपर नाम लिखकर खोजें।",
+        "hl": "**Your music** me apne phone ke gaane dekhein, ya upar naam likhkar khojein.",
+        "en": "See the songs on your phone under **Your music**, or search by name at the top."
+       },
+       "mark": "find"
+      },
+      {
+       "text": {
+        "hi": "गाने का नाम दबाकर सुनें, फिर **Add ＋** दबाएँ।",
+        "hl": "Gaane ka naam dabakar sunein, phir **Add ＋** dabayein.",
+        "en": "Tap a song to hear it, then tap **Add ＋**."
+       },
+       "mark": "add"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 22
+    },
+    {
+     "id": "snd-sfx",
+     "name": "Sound effects",
+     "about": {
+      "hi": "200 से ज़्यादा छोटी आवाज़ें: मज़ेदार, देसी, action, डरावनी, जानवर।",
+      "hl": "200 se zyada chhoti aawazein: mazedaar, desi, action, daravni, jaanwar.",
+      "en": "More than 200 short sounds: funny, Indian, action, scary, animals."
+     },
+     "use": {
+      "hi": "Transition, text के आने या beat पर ज़ोर देना",
+      "hl": "Transition, text ke aane ya beat par zor dena",
+      "en": "Adding punch to transitions, text or beats"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "Sound → Sound effects",
+     "shot": "s-sfx",
+     "before": null,
+     "words": "whoosh click pop boom effect chhoti dhamaka sound awaz आवाज़ साउंड ",
+     "tip": {
+      "hi": "लगने के बाद पट्टी को खिसकाकर ठीक पल पर रखें।",
+      "hl": "Lagne ke baad patti ko khiskakar theek pal par rakhein.",
+      "en": "After adding, slide the strip to the exact moment."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **Sound** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **Sound** dabayein.",
+        "en": "With nothing selected, tap **Sound** below."
+       },
+       "mark": "tool",
+       "shot": "s-music-before"
+      },
+      {
+       "text": {
+        "hi": "**Sound effects** चुनें।",
+        "hl": "**Sound effects** chunein.",
+        "en": "Choose **Sound effects**."
+       },
+       "mark": "tabs"
+      },
+      {
+       "text": {
+        "hi": "आवाज़ दबाकर सुनें, फिर **Add ＋** दबाएँ।",
+        "hl": "Aawaz dabakar sunein, phir **Add ＋** dabayein.",
+        "en": "Tap a sound to hear it, then tap **Add ＋**."
+       },
+       "mark": "add"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 16
+    },
+    {
+     "id": "snd-from",
+     "name": "Sound from a video",
+     "about": {
+      "hi": "किसी video की सिर्फ़ आवाज़ लाता है।",
+      "hl": "Kisi video ki sirf aawaz lata hai.",
+      "en": "Brings in only the sound of another video."
+     },
+     "use": {
+      "hi": "किसी पुराने video का गाना या बात इस्तेमाल करना",
+      "hl": "Kisi purane video ka gaana ya baat istemal karna",
+      "en": "Reusing the song or speech from an older video"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "Sound → From video",
+     "shot": "s-from",
+     "before": null,
+     "words": "video se audio nikalna extract from video निकालना sound awaz आवाज़ साउंड ",
+     "tip": {
+      "hi": "आवाज़ phone में save करनी हो तो Smart tools → **Save audio from video**।",
+      "hl": "Aawaz phone me save karni ho to Smart tools → **Save audio from video**.",
+      "en": "To save the sound on your phone, use Smart tools → **Save audio from video**."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **Sound** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **Sound** dabayein.",
+        "en": "With nothing selected, tap **Sound** below."
+       },
+       "mark": "tool",
+       "shot": "s-music-before"
+      },
+      {
+       "text": {
+        "hi": "**From video** चुनें।",
+        "hl": "**From video** chunein.",
+        "en": "Choose **From video**."
+       },
+       "mark": "tabs"
+      },
+      {
+       "text": {
+        "hi": "**＋ Choose video** दबाकर video चुनें। उसकी आवाज़ timeline पर लग जाती है।",
+        "hl": "**＋ Choose video** dabakar video chunein. Uski aawaz timeline par lag jati hai.",
+        "en": "Tap **＋ Choose video** and pick one. Its sound goes on the timeline."
+       },
+       "mark": "pick"
+      }
+     ],
+     "peek": 8
+    },
+    {
+     "id": "snd-record",
+     "name": "Voiceover",
+     "about": {
+      "hi": "Video देखते हुए अपनी आवाज़ record करता है।",
+      "hl": "Video dekhte hue apni aawaz record karta hai.",
+      "en": "Records your voice while the video plays."
+     },
+     "use": {
+      "hi": "कहानी, जानकारी, recipe, समाचार",
+      "hl": "Kahani, jaankari, recipe, samachar",
+      "en": "Stories, explainers, recipes, news"
+     },
+     "on": {
+      "hi": "पूरे project पर",
+      "hl": "Poore project par",
+      "en": "On the whole project"
+     },
+     "where": "Voiceover",
+     "shot": "s-record",
+     "before": null,
+     "words": "record bolna mic voice over kahani रिकॉर्ड बोलना sound awaz आवाज़ साउंड ",
+     "tip": {
+      "hi": "Earphone लगाकर शांत जगह पर बोलें। बाद में **Enhance** से आवाज़ और साफ़ करें।",
+      "hl": "Earphone lagakar shaant jagah par bolein. Baad me **Enhance** se aawaz aur saaf karein.",
+      "en": "Use earphones in a quiet place, then clean it up with **Enhance**."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **Voiceover** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **Voiceover** dabayein.",
+        "en": "With nothing selected, tap **Voiceover** below."
+       },
+       "mark": "tool",
+       "shot": "s-record-before"
+      },
+      {
+       "text": {
+        "hi": "लाल बटन दबाएँ। 3 तक गिनती के बाद record शुरू होता है।",
+        "hl": "Laal button dabayein. 3 tak ginti ke baad record shuru hota hai.",
+        "en": "Tap the red button. Recording starts after a count of three."
+       },
+       "mark": "start"
+      },
+      {
+       "text": {
+        "hi": "पढ़कर बोलना हो तो **Script reader** चालू करें।",
+        "hl": "Padhkar bolna ho to **Script reader** chalu karein.",
+        "en": "Turn on **Script reader** to read from the screen."
+       },
+       "mark": "script"
+      },
+      {
+       "text": {
+        "hi": "Record के समय video की आवाज़ बंद रहे, इसके लिए यह चालू रखें।",
+        "hl": "Record ke samay video ki aawaz band rahe, iske liye ye chalu rakhein.",
+        "en": "Keep this on so the video stays silent while you record."
+       },
+       "mark": "mute"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 74
+    },
+    {
+     "id": "snd-speak",
+     "name": "Text to audio",
+     "about": {
+      "hi": "लिखे हुए text को बोलकर सुनाता है।",
+      "hl": "Likhe hue text ko bolkar sunata hai.",
+      "en": "Reads your text aloud."
+     },
+     "use": {
+      "hi": "जब ख़ुद बोलना न हो, या दूसरी भाषा की आवाज़ चाहिए",
+      "hl": "Jab khud bolna na ho, ya doosri bhasha ki aawaz chahiye",
+      "en": "When you would rather not speak, or need another language"
+     },
+     "on": {
+      "hi": "Text पर",
+      "hl": "Text par",
+      "en": "On text"
+     },
+     "where": "Text → Text to audio",
+     "shot": "s-speak",
+     "before": null,
+     "words": "tts bolna text to speech likha hua padhna robot बोलकर पढ़ना sound awaz आवाज़ साउंड ",
+     "tip": {
+      "hi": "वही आवाज़ें दिखती हैं जो आपके phone में हैं। ☁ वाली के लिए internet चाहिए।",
+      "hl": "Wahi aawazein dikhti hain jo aapke phone me hain. ☁ wali ke liye internet chahiye.",
+      "en": "It lists the voices on your phone. Those marked ☁ need the internet."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर text चुनें, फिर नीचे **Text to audio** दबाएँ।",
+        "hl": "Timeline par text chunein, phir neeche **Text to audio** dabayein.",
+        "en": "Pick a text on the timeline, then tap **Text to audio** below."
+       },
+       "mark": "tool",
+       "shot": "s-speak-before"
+      },
+      {
+       "text": {
+        "hi": "भाषा और आवाज़ चुनें।",
+        "hl": "Bhasha aur aawaz chunein.",
+        "en": "Choose a language and voice."
+       },
+       "mark": "voices"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी से रफ़्तार रखें।",
+        "hl": "Naap-patti se raftaar rakhein.",
+        "en": "Set the speed on the ruler."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Listen** दबाकर सुनें।",
+        "hl": "**Listen** dabakar sunein.",
+        "en": "Tap **Listen** to hear it."
+       },
+       "mark": "listen"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 90
+    },
+    {
+     "id": "snd-volume",
+     "name": "Volume and mute",
+     "about": {
+      "hi": "आवाज़ कम, ज़्यादा या बंद करता है।",
+      "hl": "Aawaz kam, zyada ya band karta hai.",
+      "en": "Raises, lowers or mutes the sound."
+     },
+     "use": {
+      "hi": "गाना धीमा और बात तेज़ रखना",
+      "hl": "Gaana dheema aur baat tez rakhna",
+      "en": "Keeping music low and speech clear"
+     },
+     "on": {
+      "hi": "आवाज़ वाली clip, गाने और voiceover पर",
+      "hl": "Aawaz wali clip, gaane aur voiceover par",
+      "en": "On clips with sound, songs and voiceovers"
+     },
+     "where": "Sound → Volume",
+     "shot": "s-volume",
+     "before": null,
+     "words": "volume kam zyada band mute dheema tez धीमा तेज़ बंद sound awaz आवाज़ साउंड ",
+     "tip": {
+      "hi": "पीछे बजने वाला गाना 20% से 30% पर अच्छा रहता है।",
+      "hl": "Peechhe bajne wala gaana 20% se 30% par achha rehta hai.",
+      "en": "Background music usually works well at 20% to 30%."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर गाने की पट्टी छुएँ, फिर नीचे **Volume** दबाएँ।",
+        "hl": "Timeline par gaane ki patti chhuyein, phir neeche **Volume** dabayein.",
+        "en": "Tap the song on the timeline, then tap **Volume** below."
+       },
+       "mark": "tool",
+       "shot": "s-song"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी खिसकाएँ। 100% से ऊपर भी जा सकते हैं।",
+        "hl": "Naap-patti khiskayein. 100% se upar bhi ja sakte hain.",
+        "en": "Slide the ruler. You can go above 100%."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "आवाज़ पूरी बंद करनी हो तो **Mute** दबाएँ।",
+        "hl": "Aawaz poori band karni ho to **Mute** dabayein.",
+        "en": "Tap **Mute** to silence it."
+       },
+       "mark": "mute"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 90
+    },
+    {
+     "id": "snd-fade",
+     "name": "Fade in and out",
+     "about": {
+      "hi": "आवाज़ धीरे से शुरू और धीरे से ख़त्म होती है।",
+      "hl": "Aawaz dheere se shuru aur dheere se khatam hoti hai.",
+      "en": "Starts and ends the sound gently."
+     },
+     "use": {
+      "hi": "गाना अचानक कटने से बचाना",
+      "hl": "Gaana achanak katne se bachana",
+      "en": "Avoiding a sudden cut in the music"
+     },
+     "on": {
+      "hi": "आवाज़ वाली clip, गाने और voiceover पर",
+      "hl": "Aawaz wali clip, gaane aur voiceover par",
+      "en": "On clips with sound, songs and voiceovers"
+     },
+     "where": "Sound → Volume → Fade",
+     "shot": "s-fade",
+     "before": null,
+     "words": "fade dheere shuru khatam smooth धीरे sound awaz आवाज़ साउंड ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "Timeline पर गाने की पट्टी छुएँ, फिर नीचे **Volume** दबाएँ।",
+        "hl": "Timeline par gaane ki patti chhuyein, phir neeche **Volume** dabayein.",
+        "en": "Tap the song on the timeline, then tap **Volume** below."
+       },
+       "mark": "tool",
+       "shot": "s-song"
+      },
+      {
+       "text": {
+        "hi": "**Fade In** या **Fade Out** चुनें।",
+        "hl": "**Fade In** ya **Fade Out** chunein.",
+        "en": "Choose **Fade In** or **Fade Out**."
+       },
+       "mark": "names",
+       "shot": "s-fade-before"
+      },
+      {
+       "text": {
+        "hi": "नापपट्टी से समय रखें, जैसे 1.5 सेकंड।",
+        "hl": "Naap-patti se samay rakhein, jaise 1.5 second.",
+        "en": "Set the time on the ruler, such as 1.5 seconds."
+       },
+       "mark": "ruler"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 90
+    },
+    {
+     "id": "snd-clean",
+     "name": "Audio cleanup",
+     "about": {
+      "hi": "पंखे, हवा और सड़क का शोर घटाता है।",
+      "hl": "Pankhe, hawa aur sadak ka shor ghatata hai.",
+      "en": "Reduces fan, wind and street noise."
+     },
+     "use": {
+      "hi": "बाहर या कमरे में बोला हुआ video",
+      "hl": "Bahar ya kamre me bola hua video",
+      "en": "Speech recorded outdoors or in a noisy room"
+     },
+     "on": {
+      "hi": "आवाज़ वाली clip, गाने और voiceover पर",
+      "hl": "Aawaz wali clip, gaane aur voiceover par",
+      "en": "On clips with sound, songs and voiceovers"
+     },
+     "where": "Clip → Audio cleanup",
+     "shot": "s-clean",
+     "before": null,
+     "words": "shor noise hatana saaf clear hawa pankha isolate शोर साफ़ sound awaz आवाज़ साउंड ",
+     "tip": {
+      "hi": "ज़्यादा Strength पर बोली दबी हुई लग सकती है, तब थोड़ा घटाएँ।",
+      "hl": "Zyada Strength par boli dabi hui lag sakti hai, tab thoda ghatayein.",
+      "en": "Too much strength can make speech sound muffled, so lower it a little."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "आवाज़ वाली clip चुनें और नीचे **Audio cleanup** दबाएँ।",
+        "hl": "Aawaz wali clip chunein aur neeche **Audio cleanup** dabayein.",
+        "en": "Pick a clip with sound and tap **Audio cleanup** below."
+       },
+       "mark": "tool",
+       "shot": "s-clean-before"
+      },
+      {
+       "text": {
+        "hi": "शोर तुरंत घटता है। **Strength** से तय करें कि कितना।",
+        "hl": "Shor turant ghatta hai. **Strength** se tay karein ki kitna.",
+        "en": "Noise drops at once. Set how much with **Strength**."
+       },
+       "mark": "amount"
+      },
+      {
+       "text": {
+        "hi": "बोली साफ़ करने के लिए **Voice clarity** चालू करें।",
+        "hl": "Boli saaf karne ke liye **Voice clarity** chalu karein.",
+        "en": "Turn on **Voice clarity** to make speech clearer."
+       },
+       "mark": "clarity"
+      },
+      {
+       "text": {
+        "hi": "**Compare** से पहले वाली आवाज़ सुनें।",
+        "hl": "**Compare** se pehle wali aawaz sunein.",
+        "en": "Use **Compare** to hear the original."
+       },
+       "mark": "compare"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 90
+    },
+    {
+     "id": "snd-voice",
+     "name": "Voice effects",
+     "about": {
+      "hi": "बोली का अंदाज़ बदलता है: भारी, chipmunk, robot, गूँज।",
+      "hl": "Boli ka andaaz badalta hai: bhaari, chipmunk, robot, goonj.",
+      "en": "Changes a voice: deep, chipmunk, robot, echo."
+     },
+     "use": {
+      "hi": "Comedy, kids video, या आवाज़ छिपाना",
+      "hl": "Comedy, kids video, ya aawaz chhipana",
+      "en": "Comedy, kids' videos or disguising a voice"
+     },
+     "on": {
+      "hi": "आवाज़ वाली clip, गाने और voiceover पर",
+      "hl": "Aawaz wali clip, gaane aur voiceover par",
+      "en": "On clips with sound, songs and voiceovers"
+     },
+     "where": "Clip → Voice effects",
+     "shot": "s-voice",
+     "before": null,
+     "words": "robot chipmunk deep echo bhaari patli mazaak pitch बदलना sound awaz आवाज़ साउंड ",
+     "tip": null,
+     "steps": [
+      {
+       "text": {
+        "hi": "आवाज़ वाली clip चुनें और नीचे **Voice effects** दबाएँ।",
+        "hl": "Aawaz wali clip chunein aur neeche **Voice effects** dabayein.",
+        "en": "Pick a clip with sound and tap **Voice effects** below."
+       },
+       "mark": "tool",
+       "shot": "s-voice-before"
+      },
+      {
+       "text": {
+        "hi": "कोई effect दबाएँ, तुरंत बजकर सुनाई देता है।",
+        "hl": "Koi effect dabayein, turant bajkar sunai deta hai.",
+        "en": "Tap an effect and it plays at once."
+       },
+       "mark": "one"
+      },
+      {
+       "text": {
+        "hi": "आवाज़ पतली या भारी करनी हो तो **Pitch shift** चुनें।",
+        "hl": "Aawaz patli ya bhaari karni ho to **Pitch shift** chunein.",
+        "en": "Choose **Pitch shift** to make it higher or lower."
+       },
+       "mark": "pitch"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 90
+    },
+    {
+     "id": "snd-extract",
+     "name": "Extract audio",
+     "about": {
+      "hi": "Clip की आवाज़ अलग पट्टी पर निकालता है।",
+      "hl": "Clip ki aawaz alag patti par nikalta hai.",
+      "en": "Moves a clip's sound onto its own track."
+     },
+     "use": {
+      "hi": "एक clip की बात दूसरी clips के ऊपर चलाना",
+      "hl": "Ek clip ki baat doosri clips ke upar chalana",
+      "en": "Running one clip's speech over other clips"
+     },
+     "on": {
+      "hi": "आवाज़ वाले video पर",
+      "hl": "Aawaz wale video par",
+      "en": "On videos with sound"
+     },
+     "where": "Clip → Extract audio",
+     "shot": "s-extract",
+     "before": null,
+     "words": "alag nikalna detach save mp3 phone me अलग निकालना sound awaz आवाज़ साउंड ",
+     "tip": {
+      "hi": "File Music / JugnuClip में मिलती है। Clip 1x रफ़्तार पर होनी चाहिए।",
+      "hl": "File Music / JugnuClip me milti hai. Clip 1x raftaar par honi chahiye.",
+      "en": "The file goes to Music / JugnuClip. The clip must be at 1x speed."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "आवाज़ वाली clip चुनें और नीचे **Extract audio** दबाएँ।",
+        "hl": "Aawaz wali clip chunein aur neeche **Extract audio** dabayein.",
+        "en": "Pick a clip with sound and tap **Extract audio** below."
+       },
+       "mark": "tool",
+       "shot": "s-extract-before"
+      },
+      {
+       "text": {
+        "hi": "आवाज़ अलग पट्टी पर आ जाती है और clip चुप हो जाती है। दोनों चाहिए तो **Mute original** बंद करें।",
+        "hl": "Aawaz alag patti par aa jati hai aur clip chup ho jati hai. Dono chahiye to **Mute original** band karein.",
+        "en": "The sound moves to its own track and the clip goes silent. Turn off **Mute original** to keep both."
+       },
+       "mark": "mute"
+      },
+      {
+       "text": {
+        "hi": "**Format** चुनें: AAC, MP3 या WAV।",
+        "hl": "**Format** chunein: AAC, MP3 ya WAV.",
+        "en": "Choose a **Format**: AAC, MP3 or WAV."
+       },
+       "mark": "format"
+      },
+      {
+       "text": {
+        "hi": "File phone में भी चाहिए तो **Save to phone** दबाएँ।",
+        "hl": "File phone me bhi chahiye to **Save to phone** dabayein.",
+        "en": "Tap **Save to phone** to keep a file as well."
+       },
+       "mark": "save"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 90
+    },
+    {
+     "id": "snd-beats",
+     "name": "Beats",
+     "about": {
+      "hi": "गाने की beat ढूँढकर उन पर निशान लगाता है।",
+      "hl": "Gaane ki beat dhoondhkar un par nishaan lagata hai.",
+      "en": "Finds a song's beats and marks them."
+     },
+     "use": {
+      "hi": "Clips को ठीक beat पर काटना",
+      "hl": "Clips ko theek beat par kaatna",
+      "en": "Cutting clips exactly on the beat"
+     },
+     "on": {
+      "hi": "गाने वाले project पर",
+      "hl": "Gaane wale project par",
+      "en": "On projects with a song"
+     },
+     "where": "Beats",
+     "shot": "s-beats",
+     "before": null,
+     "words": "beat taal sync marker cut bpm बीट ताल sound awaz आवाज़ साउंड ",
+     "tip": {
+      "hi": "पूरी reel अपने आप beat पर कटवानी हो तो Smart tools → Best Clips → **Reel on a song**।",
+      "hl": "Poori reel apne aap beat par katwani ho to Smart tools → Best Clips → **Reel on a song**.",
+      "en": "To have a whole reel cut on the beat for you, use Smart tools → Best Clips → **Reel on a song**."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "कुछ चुने बिना नीचे **Beats** दबाएँ।",
+        "hl": "Kuchh chune bina neeche **Beats** dabayein.",
+        "en": "With nothing selected, tap **Beats** below."
+       },
+       "mark": "tool",
+       "shot": "s-beats-before"
+      },
+      {
+       "text": {
+        "hi": "**Auto-generate** चालू रखें, beat अपने आप मिलती हैं।",
+        "hl": "**Auto-generate** chalu rakhein, beat apne aap milti hain.",
+        "en": "Leave **Auto-generate** on and beats are found for you."
+       },
+       "mark": "auto"
+      },
+      {
+       "text": {
+        "hi": "कम या ज़्यादा beat के लिए यह पट्टी खिसकाएँ।",
+        "hl": "Kam ya zyada beat ke liye ye patti khiskayein.",
+        "en": "Slide this for fewer or more beats."
+       },
+       "mark": "amount"
+      },
+      {
+       "text": {
+        "hi": "**Auto beat sync** हर beat पर निशान लगाता है। फिर clip के किनारे खींचें, वे निशान पर चिपकते हैं।",
+        "hl": "**Auto beat sync** har beat par nishaan lagata hai. Phir clip ke kinare kheenchein, wo nishaan par chipakte hain.",
+        "en": "**Auto beat sync** marks every beat. Then drag clip edges and they snap to the marks."
+       },
+       "mark": "sync"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 90
+    },
+    {
+     "id": "snd-duck",
+     "name": "Auto ducking",
+     "about": {
+      "hi": "आप बोलते हैं तो गाना ख़ुद धीमा हो जाता है।",
+      "hl": "Aap bolte hain to gaana khud dheema ho jata hai.",
+      "en": "Lowers the music while you speak."
+     },
+     "use": {
+      "hi": "Voiceover या captions वाले video",
+      "hl": "Voiceover ya captions wale video",
+      "en": "Videos with a voiceover or captions"
+     },
+     "on": {
+      "hi": "गाने पर",
+      "hl": "Gaane par",
+      "en": "On songs"
+     },
+     "where": "Song → Auto ducking",
+     "shot": "s-duck",
+     "before": null,
+     "words": "ducking gaana dheema bolte samay voiceover background धीमा sound awaz आवाज़ साउंड ऑटो",
+     "tip": {
+      "hi": "बाद में बोली खिसकाएँ तो **Apply** दोबारा दबाएँ।",
+      "hl": "Baad me boli khiskayein to **Apply** dobara dabayein.",
+      "en": "If you move the speech later, tap **Apply** again."
+     },
+     "steps": [
+      {
+       "text": {
+        "hi": "गाने की पट्टी चुनें और नीचे **Auto ducking** दबाएँ।",
+        "hl": "Gaane ki patti chunein aur neeche **Auto ducking** dabayein.",
+        "en": "Pick the song and tap **Auto ducking** below."
+       },
+       "mark": "tool",
+       "shot": "s-duck-before"
+      },
+      {
+       "text": {
+        "hi": "बोलते समय गाना कितना रहे, यह चुनें। 30% ठीक रहता है।",
+        "hl": "Bolte samay gaana kitna rahe, ye chunein. 30% theek rehta hai.",
+        "en": "Choose how loud the music stays while you speak. 30% works well."
+       },
+       "mark": "level"
+      },
+      {
+       "text": {
+        "hi": "**Apply** दबाएँ।",
+        "hl": "**Apply** dabayein.",
+        "en": "Tap **Apply**."
+       },
+       "mark": "apply"
+      },
+      {
+       "text": {
+        "hi": "**Done** दबाएँ। एक Undo से सब वापस आ जाता है।",
+        "hl": "**Done** dabayein. Ek Undo se sab wapas aa jata hai.",
+        "en": "Tap **Done**. One Undo brings everything back."
+       },
+       "mark": "done"
+      }
+     ],
+     "peek": 90
+    }
+   ]
   },
   {
    "id": "export",
@@ -3769,6 +7547,673 @@
   }
  ],
  "marks": {
+  "f-before": {
+   "groups": [
+    0.0205,
+    0.6819,
+    0.959,
+    0.0379
+   ]
+  },
+  "f-clip": {
+   "tool": [
+    0.6295,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "f-colour": {
+   "strip": [
+    0.5,
+    0.7236,
+    0.4846,
+    0.0355
+   ]
+  },
+  "f-colour-mode": {
+   "filters": [
+    0.3141,
+    0.9171,
+    0.1026,
+    0.0622
+   ],
+   "adjust": [
+    0.4718,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "f-effect": {
+   "groups": [
+    0.0205,
+    0.6819,
+    0.959,
+    0.0379
+   ],
+   "one": [
+    0.2167,
+    0.8371,
+    0.1846,
+    0.1019
+   ],
+   "tabs": [
+    0.1897,
+    0.9514,
+    0.3359,
+    0.0521
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "f-effect-before": {},
+  "f-effect-clip": {
+   "tool": [
+    0.4712,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "f-filter": {
+   "groups": [
+    0.0205,
+    0.6819,
+    0.959,
+    0.0379
+   ],
+   "one": [
+    0.2173,
+    0.8371,
+    0.1846,
+    0.1019
+   ],
+   "amount": [
+    0.0205,
+    0.9597,
+    0.5846,
+    0.0332
+   ],
+   "all": [
+    0.6372,
+    0.9562,
+    0.3321,
+    0.0403
+   ],
+   "compare": [
+    0.0769,
+    0.5006,
+    0.1731,
+    0.0391
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "f-find": {
+   "box": [
+    0.0205,
+    0.6771,
+    0.959,
+    0.045
+   ]
+  },
+  "f-find-before": {
+   "find": [
+    0.0256,
+    0.6819,
+    0.0872,
+    0.0379
+   ],
+   "saved": [
+    0.1179,
+    0.6819,
+    0.0872,
+    0.0379
+   ]
+  },
+  "f-keys": {
+   "ruler": [
+    0.0205,
+    0.8045,
+    0.9641,
+    0.0498
+   ],
+   "add": [
+    0.2872,
+    0.8543,
+    0.2615,
+    0.0427
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "f-keys-pick": {
+   "tool": [
+    0.3141,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "f-look": {
+   "tab": [
+    0.3282,
+    0.628,
+    0.2154,
+    0.0515
+   ],
+   "one": [
+    0.2673,
+    0.7346,
+    0.2256,
+    0.1019
+   ],
+   "amount": [
+    0.0205,
+    0.9111,
+    0.959,
+    0.0332
+   ],
+   "compare": [
+    0.0769,
+    0.5006,
+    0.1731,
+    0.0391
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "f-look-before": {
+   "tab": [
+    0.3282,
+    0.628,
+    0.2154,
+    0.0515
+   ]
+  },
+  "f-mine": {
+   "save": [
+    0.541,
+    0.6795,
+    0.4179,
+    0.0403
+   ]
+  },
+  "f-mine-done": {
+   "one": [
+    0.0481,
+    0.8187,
+    0.1846,
+    0.1019
+   ]
+  },
+  "f-mine-name": {
+   "name": [
+    0.1256,
+    0.4579,
+    0.7641,
+    0.0664
+   ],
+   "ok": [
+    0.6513,
+    0.5213,
+    0.2333,
+    0.0681
+   ]
+  },
+  "f-object": {
+   "all": [
+    0.4526,
+    0.6499,
+    0.1846,
+    0.1049
+   ],
+   "main": [
+    0.5205,
+    0.84,
+    0.1846,
+    0.1066
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "f-object-pick": {
+   "tool": [
+    0.6288,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "f-strip": {
+   "strip": [
+    0.5,
+    0.7236,
+    0.4846,
+    0.0355
+   ]
+  },
+  "f-strip-main": {
+   "tool": [
+    0.766,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "f-strip-mode": {
+   "add": [
+    0.1564,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "f-strip-pick": {
+   "one": [
+    0.4096,
+    0.8371,
+    0.1846,
+    0.1019
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "f-tune": {
+   "names": [
+    0.0205,
+    0.6724,
+    0.9641,
+    0.0569
+   ],
+   "ruler": [
+    0.0205,
+    0.7222,
+    0.9641,
+    0.0616
+   ],
+   "reset": [
+    0.7872,
+    0.9597,
+    0.1667,
+    0.0355
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "f-tune-before": {
+   "strip": [
+    0.5,
+    0.6597,
+    0.4846,
+    0.0355
+   ]
+  },
+  "f-tune-pick": {
+   "tool": [
+    0.7872,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "k-add": {
+   "names": [
+    0.0205,
+    0.8377,
+    0.9641,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "k-add-before": {
+   "add": [
+    0.6167,
+    0.7903,
+    0.1679,
+    0.0551
+   ]
+  },
+  "k-add-move": {
+   "film": [
+    0.0205,
+    0.6339,
+    0.9641,
+    0.1363
+   ]
+  },
+  "k-clip": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "k-fade": {
+   "opacity": [
+    0.7949,
+    0.8377,
+    0.2103,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "k-fade-before": {
+   "opacity": [
+    0.7949,
+    0.8377,
+    0.2103,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ]
+  },
+  "k-graph": {
+   "tab": [
+    0.1769,
+    0.9502,
+    0.2026,
+    0.0545
+   ],
+   "tiles": [
+    0.0205,
+    0.8412,
+    0.9641,
+    0.0782
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "k-graph-before": {
+   "tab": [
+    0.1769,
+    0.9502,
+    0.2026,
+    0.0545
+   ]
+  },
+  "k-jump": {
+   "back": [
+    0.4436,
+    0.7909,
+    0.1231,
+    0.0545
+   ],
+   "next": [
+    0.5359,
+    0.7909,
+    0.1231,
+    0.0545
+   ],
+   "drop": [
+    0.6282,
+    0.7903,
+    0.1564,
+    0.0551
+   ],
+   "reset": [
+    0.7872,
+    0.9597,
+    0.1667,
+    0.0355
+   ],
+   "film": [
+    0.0205,
+    0.7109,
+    0.9641,
+    0.0735
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "k-move": {
+   "x": [
+    0.0077,
+    0.8377,
+    0.2487,
+    0.0545
+   ],
+   "y": [
+    0.2308,
+    0.8377,
+    0.2449,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "k-move-before": {
+   "x": [
+    0.0077,
+    0.8377,
+    0.2487,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ],
+   "add": [
+    0.6282,
+    0.7903,
+    0.1564,
+    0.0551
+   ]
+  },
+  "k-over": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "k-own": {
+   "pad": [
+    0.0308,
+    0.7648,
+    0.9385,
+    0.1848
+   ],
+   "custom": [
+    0.0237,
+    0.6771,
+    0.1538,
+    0.0758
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "k-speed": {
+   "curve": [
+    0.3551,
+    0.9502,
+    0.1833,
+    0.0545
+   ],
+   "graph": [
+    0.0256,
+    0.7399,
+    0.9487,
+    0.1682
+   ],
+   "add": [
+    0.7577,
+    0.6783,
+    0.1987,
+    0.0379
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "k-speed-before": {
+   "curve": [
+    0.3551,
+    0.9502,
+    0.1833,
+    0.0545
+   ]
+  },
+  "k-speed-tool": {
+   "tool": [
+    0.3135,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "k-volume": {
+   "tab": [
+    0.3538,
+    0.9502,
+    0.2051,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ],
+   "add": [
+    0.6282,
+    0.7903,
+    0.1564,
+    0.0551
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "k-volume-before": {
+   "tab": [
+    0.3538,
+    0.9502,
+    0.2051,
+    0.0545
+   ]
+  },
+  "k-zoom": {
+   "scale": [
+    0.45,
+    0.8377,
+    0.1769,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "k-zoom-before": {
+   "scale": [
+    0.45,
+    0.8377,
+    0.1769,
+    0.0545
+   ],
+   "add": [
+    0.6167,
+    0.7903,
+    0.1679,
+    0.0551
+   ]
+  },
   "o-add": {
    "strip": [
     0.5718,
@@ -4121,6 +8566,283 @@
     0.0622
    ]
   },
+  "m-clip": {
+   "tool": [
+    0.3135,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "m-combo": {
+   "combo": [
+    0.2372,
+    0.9502,
+    0.2026,
+    0.0545
+   ],
+   "one": [
+    0.7917,
+    0.7145,
+    0.1846,
+    0.1019
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "m-combo-before": {
+   "combo": [
+    0.2372,
+    0.9502,
+    0.2026,
+    0.0545
+   ]
+  },
+  "m-in": {
+   "in": [
+    0.0128,
+    0.9502,
+    0.1244,
+    0.0545
+   ],
+   "groups": [
+    0.0205,
+    0.6819,
+    0.959,
+    0.0379
+   ],
+   "one": [
+    0.6006,
+    0.8365,
+    0.1846,
+    0.1019
+   ],
+   "all": [
+    0.4795,
+    0.6339,
+    0.2718,
+    0.0391
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "m-in-before": {
+   "in": [
+    0.0128,
+    0.9502,
+    0.1244,
+    0.0545
+   ],
+   "groups": [
+    0.0205,
+    0.6819,
+    0.959,
+    0.0379
+   ]
+  },
+  "m-out": {
+   "out": [
+    0.1115,
+    0.9502,
+    0.1513,
+    0.0545
+   ],
+   "one": [
+    0.7917,
+    0.8365,
+    0.1846,
+    0.1019
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "m-out-before": {
+   "out": [
+    0.1115,
+    0.9502,
+    0.1513,
+    0.0545
+   ]
+  },
+  "m-over": {
+   "in": [
+    0.0128,
+    0.9502,
+    0.1244,
+    0.0545
+   ],
+   "group": [
+    0.4603,
+    0.6748,
+    0.2064,
+    0.0521
+   ],
+   "one": [
+    0.409,
+    0.7293,
+    0.1846,
+    0.1019
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "m-over-pick": {
+   "layer": [
+    0.2692,
+    0.1066,
+    0.4615,
+    0.3673
+   ]
+  },
+  "m-over-tool": {
+   "tool": [
+    0.4712,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "m-strips": {
+   "group": [
+    0.8295,
+    0.6748,
+    0.1936,
+    0.0521
+   ],
+   "one": [
+    0.7917,
+    0.7287,
+    0.1846,
+    0.1019
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "m-strips-before": {
+   "group": [
+    0.8295,
+    0.6748,
+    0.1936,
+    0.0521
+   ]
+  },
+  "m-time": {
+   "time": [
+    0.4141,
+    0.9502,
+    0.2218,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.7915,
+    0.9641,
+    0.0711
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "m-time-before": {
+   "one": [
+    0.409,
+    0.7293,
+    0.1846,
+    0.1019
+   ],
+   "time": [
+    0.4141,
+    0.9502,
+    0.2218,
+    0.0545
+   ]
+  },
+  "m-trans": {},
+  "m-trans-before": {
+   "joint": [
+    0.7269,
+    0.7944,
+    0.0923,
+    0.0427
+   ]
+  },
+  "m-trans-open": {
+   "groups": [
+    0.0205,
+    0.6819,
+    0.959,
+    0.0379
+   ]
+  },
+  "m-trans-pick": {
+   "groups": [
+    0.0205,
+    0.6819,
+    0.959,
+    0.0379
+   ],
+   "one": [
+    0.7923,
+    0.7287,
+    0.1846,
+    0.1019
+   ],
+   "all": [
+    0.4795,
+    0.6339,
+    0.2718,
+    0.0391
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "m-ttime": {
+   "time": [
+    0.2436,
+    0.9502,
+    0.2218,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.6991,
+    0.9641,
+    0.0711
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
   "all": {
    "all": [
     0.6372,
@@ -4143,16 +8865,16 @@
   },
   "graphs": {
    "colour": [
-    0.2769,
-    0.6748,
-    0.4462,
-    0.0474
+    0.4769,
+    0.6771,
+    0.3897,
+    0.0498
    ],
    "line": [
     0.0615,
-    0.7411,
+    0.7364,
     0.8769,
-    0.1374
+    0.2156
    ],
    "tab": [
     0.4705,
@@ -4688,6 +9410,382 @@
     0.0622
    ]
   },
+  "s-beats": {
+   "add": [
+    0.0128,
+    0.7494,
+    0.2962,
+    0.0569
+   ],
+   "auto": [
+    0.2974,
+    0.7553,
+    0.4359,
+    0.045
+   ],
+   "amount": [
+    0.0205,
+    0.8015,
+    0.9641,
+    0.0545
+   ],
+   "sync": [
+    0.0436,
+    0.8525,
+    0.2872,
+    0.0379
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-beats-before": {
+   "tool": [
+    0.7269,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "s-clean": {
+   "amount": [
+    0.0205,
+    0.8501,
+    0.9641,
+    0.0948
+   ],
+   "clarity": [
+    0.4795,
+    0.955,
+    0.2244,
+    0.0379
+   ],
+   "isolate": [
+    0.0436,
+    0.955,
+    0.2564,
+    0.0379
+   ],
+   "compare": [
+    0.6551,
+    0.7873,
+    0.1782,
+    0.0379
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-clean-before": {
+   "tool": [
+    0.5122,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "s-duck": {
+   "level": [
+    0.0205,
+    0.8282,
+    0.9641,
+    0.0628
+   ],
+   "apply": [
+    0.0205,
+    0.8898,
+    0.9641,
+    0.0533
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-duck-before": {
+   "tool": [
+    0.5545,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "s-extract": {
+   "mute": [
+    0.5128,
+    0.7838,
+    0.4718,
+    0.0474
+   ],
+   "format": [
+    0.0205,
+    0.8466,
+    0.7487,
+    0.045
+   ],
+   "save": [
+    0.0103,
+    0.8845,
+    0.3885,
+    0.0616
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-extract-before": {
+   "tool": [
+    0.5122,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "s-fade": {
+   "names": [
+    0.1795,
+    0.8377,
+    0.4128,
+    0.0545
+   ],
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-fade-before": {
+   "names": [
+    0.1795,
+    0.8377,
+    0.4128,
+    0.0545
+   ]
+  },
+  "s-from": {
+   "tabs": [
+    0.5026,
+    0.1268,
+    0.2321,
+    0.0397
+   ],
+   "pick": [
+    0.3103,
+    0.218,
+    0.3808,
+    0.064
+   ]
+  },
+  "s-music": {
+   "tabs": [
+    0.0205,
+    0.128,
+    0.9641,
+    0.0397
+   ],
+   "find": [
+    0.0205,
+    0.0764,
+    0.9641,
+    0.0563
+   ],
+   "add": [
+    0.7603,
+    0.5409,
+    0.2269,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.9627,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-music-before": {
+   "tool": [
+    0.1378,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "s-record": {
+   "start": [
+    0.3846,
+    0.7162,
+    0.2308,
+    0.0924
+   ],
+   "count": [
+    0.691,
+    0.7423,
+    0.2654,
+    0.0379
+   ],
+   "script": [
+    0.0205,
+    0.8318,
+    0.9641,
+    0.0563
+   ],
+   "mute": [
+    0.0205,
+    0.9023,
+    0.9641,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-record-before": {
+   "tool": [
+    0.5122,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "s-sfx": {
+   "tabs": [
+    0.2359,
+    0.1268,
+    0.2808,
+    0.0397
+   ],
+   "add": [
+    0.7603,
+    0.5172,
+    0.2269,
+    0.0569
+   ],
+   "done": [
+    0.7744,
+    0.9627,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-song": {
+   "tool": [
+    0.3141,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "s-speak": {
+   "voices": [
+    0.0205,
+    0.7648,
+    0.9641,
+    0.0616
+   ],
+   "ruler": [
+    0.0205,
+    0.8193,
+    0.9641,
+    0.0616
+   ],
+   "listen": [
+    0.4128,
+    0.9111,
+    0.1756,
+    0.0379
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-speak-before": {
+   "tool": [
+    0.5545,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "s-voice": {
+   "one": [
+    0.1846,
+    0.8282,
+    0.1949,
+    0.0948
+   ],
+   "pitch": [
+    0.2744,
+    0.9502,
+    0.2449,
+    0.0545
+   ],
+   "done": [
+    0.7744,
+    0.7352,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-voice-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "s-volume": {
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ],
+   "mute": [
+    0.0205,
+    0.9514,
+    0.2615,
+    0.0474
+   ],
+   "done": [
+    0.7744,
+    0.8015,
+    0.2,
+    0.0326
+   ]
+  },
+  "s-volume-before": {
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0616
+   ]
+  },
   "t-add": {
    "write": [
     0.1179,
@@ -4696,9 +9794,9 @@
     0.0474
    ],
    "box": [
-    0.3282,
+    0.2667,
     0.237,
-    0.3436,
+    0.4667,
     0.0735
    ],
    "done": [
@@ -4843,9 +9941,9 @@
    ],
    "stage": [
     0.1692,
-    0.1422,
+    0.0829,
     0.6615,
-    0.2133
+    0.154
    ]
   },
   "t-behind-before": {
@@ -5005,9 +10103,9 @@
     0.0622
    ],
    "text": [
-    0.2051,
+    0.2,
     0.0995,
-    0.5641,
+    0.6,
     0.1114
    ]
   },
@@ -5019,9 +10117,9 @@
     0.0622
    ],
    "text": [
-    0.2051,
+    0.2,
     0.0995,
-    0.5641,
+    0.6,
     0.1114
    ]
   },
@@ -5033,9 +10131,9 @@
     0.0622
    ],
    "text": [
-    0.2051,
+    0.2,
     0.0995,
-    0.5641,
+    0.6,
     0.1114
    ]
   },
@@ -5047,9 +10145,9 @@
     0.0622
    ],
    "text": [
-    0.2051,
+    0.2,
     0.0995,
-    0.5641,
+    0.6,
     0.1114
    ]
   },
@@ -5061,9 +10159,9 @@
     0.0622
    ],
    "text": [
-    0.2051,
+    0.2,
     0.0995,
-    0.5641,
+    0.6,
     0.1114
    ]
   },
@@ -5075,9 +10173,9 @@
     0.0622
    ],
    "text": [
-    0.2051,
+    0.2,
     0.0995,
-    0.5641,
+    0.6,
     0.1114
    ]
   },
@@ -5165,6 +10263,474 @@
     0.6374,
     0.2,
     0.0326
+   ]
+  },
+  "c-back": {
+   "kinds": [
+    0.0205,
+    0.9431,
+    0.9641,
+    0.0545
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "c-back-before": {
+   "tool": [
+    0.5135,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-clip": {
+   "clip": [
+    0.2769,
+    0.7826,
+    0.7128,
+    0.0664
+   ]
+  },
+  "c-collage": {
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ],
+   "spacing": [
+    0.3987,
+    0.9502,
+    0.2154,
+    0.0545
+   ]
+  },
+  "c-collage-before": {
+   "tool": [
+    0.3891,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-collage-media": {
+   "media": [
+    0.0205,
+    0.2583,
+    0.9641,
+    0.1493
+   ],
+   "phone": [
+    0.0077,
+    0.0427,
+    0.3487,
+    0.0569
+   ],
+   "ok": [
+    0.7641,
+    0.9354,
+    0.2282,
+    0.0658
+   ]
+  },
+  "c-collage-pick": {
+   "count": [
+    0.0205,
+    0.7044,
+    0.9641,
+    0.0379
+   ],
+   "shapes": [
+    0.0205,
+    0.7447,
+    0.9641,
+    0.1682
+   ]
+  },
+  "c-copy": {
+   "film": [
+    0.2769,
+    0.7826,
+    0.7128,
+    0.0664
+   ]
+  },
+  "c-copy-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-copy-tools": {
+   "copy": [
+    0.5122,
+    0.9171,
+    0.1026,
+    0.0622
+   ],
+   "paste": [
+    0.6699,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-crop": {
+   "shapes": [
+    0.0205,
+    0.8051,
+    0.9641,
+    0.0711
+   ],
+   "ruler": [
+    0.0205,
+    0.8809,
+    0.9641,
+    0.0569
+   ],
+   "picture": [
+    0.1026,
+    0.0237,
+    0.7949,
+    0.6161
+   ],
+   "done": [
+    0.7744,
+    0.7636,
+    0.2,
+    0.0326
+   ]
+  },
+  "c-crop-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-delete": {
+   "film": [
+    0.2769,
+    0.7826,
+    0.7128,
+    0.0664
+   ],
+   "undo": [
+    0.1026,
+    0.5687,
+    0.0923,
+    0.0403
+   ]
+  },
+  "c-freeze": {
+   "film": [
+    0.2769,
+    0.7826,
+    0.7128,
+    0.0664
+   ]
+  },
+  "c-freeze-before": {
+   "tool": [
+    0.5135,
+    0.9171,
+    0.1026,
+    0.077
+   ]
+  },
+  "c-move": {
+   "film": [
+    0.0205,
+    0.622,
+    0.9641,
+    0.2269
+   ],
+   "play": [
+    0.0205,
+    0.5664,
+    0.0872,
+    0.0427
+   ],
+   "undo": [
+    0.1026,
+    0.5687,
+    0.1795,
+    0.0403
+   ],
+   "full": [
+    0.6885,
+    0.5687,
+    0.0974,
+    0.0403
+   ]
+  },
+  "c-order": {
+   "cards": [
+    0.0205,
+    0.8383,
+    0.9641,
+    0.1209
+   ],
+   "sort": [
+    0.0436,
+    0.971,
+    0.291,
+    0.0379
+   ],
+   "reset": [
+    0.6987,
+    0.971,
+    0.2577,
+    0.0379
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "c-order-before": {
+   "tool": [
+    0.5122,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-ratio": {
+   "shapes": [
+    0.0205,
+    0.6937,
+    0.9641,
+    0.1137
+   ],
+   "fit": [
+    0.0205,
+    0.8892,
+    0.9641,
+    0.0474
+   ],
+   "face": [
+    0.0205,
+    0.798,
+    0.9641,
+    0.0616
+   ],
+   "done": [
+    0.7744,
+    0.6374,
+    0.2,
+    0.0326
+   ]
+  },
+  "c-ratio-before": {
+   "tool": [
+    0.5122,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-replace": {
+   "media": [
+    0.0205,
+    0.8323,
+    0.9641,
+    0.0972
+   ],
+   "browse": [
+    0.6821,
+    0.7873,
+    0.259,
+    0.0379
+   ],
+   "keep": [
+    0.4526,
+    0.7299,
+    0.2141,
+    0.0367
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "c-replace-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-reverse": {
+   "play": [
+    0.7808,
+    0.7873,
+    0.1603,
+    0.0379
+   ],
+   "mute": [
+    0.5179,
+    0.9402,
+    0.209,
+    0.0379
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "c-reverse-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-rotate": {
+   "turn": [
+    0.0205,
+    0.8057,
+    0.9641,
+    0.0711
+   ],
+   "ruler": [
+    0.0205,
+    0.8886,
+    0.9641,
+    0.0664
+   ],
+   "level": [
+    0.0436,
+    0.9514,
+    0.2038,
+    0.0379
+   ],
+   "done": [
+    0.7744,
+    0.7553,
+    0.2,
+    0.0326
+   ]
+  },
+  "c-rotate-before": {
+   "tool": [
+    0.5128,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-speed": {
+   "quick": [
+    0.2308,
+    0.7767,
+    0.7538,
+    0.0379
+   ],
+   "ruler": [
+    0.0205,
+    0.8169,
+    0.9641,
+    0.0569
+   ],
+   "smooth": [
+    0.0205,
+    0.8951,
+    0.6205,
+    0.0379
+   ],
+   "pitch": [
+    0.6564,
+    0.8975,
+    0.2013,
+    0.0379
+   ],
+   "done": [
+    0.7744,
+    0.7322,
+    0.2,
+    0.0326
+   ]
+  },
+  "c-speed-before": {
+   "tool": [
+    0.3135,
+    0.9171,
+    0.1026,
+    0.0622
+   ]
+  },
+  "c-split": {
+   "film": [
+    0.2769,
+    0.7826,
+    0.7128,
+    0.0664
+   ],
+   "cut": [
+    0.2718,
+    0.5687,
+    0.0923,
+    0.0403
+   ],
+   "undo": [
+    0.1026,
+    0.5687,
+    0.0923,
+    0.0403
+   ]
+  },
+  "c-split-before": {
+   "film": [
+    0.2769,
+    0.7826,
+    0.7128,
+    0.0664
+   ],
+   "cut": [
+    0.2718,
+    0.5687,
+    0.0923,
+    0.0403
+   ]
+  },
+  "c-trim": {
+   "film": [
+    0.2769,
+    0.7826,
+    0.7128,
+    0.0664
+   ]
+  },
+  "c-trim-before": {
+   "edge": [
+    0.6718,
+    0.7826,
+    0.0667,
+    0.0664
+   ]
+  },
+  "c-delete-before": {
+   "tool": [
+    0.1558,
+    0.9171,
+    0.1026,
+    0.0622
    ]
   }
  }

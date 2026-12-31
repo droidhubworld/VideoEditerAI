@@ -204,6 +204,21 @@ class MainActivity : ComponentActivity() {
         com.jugnuclip.app.timeline.MultiPick.takeSong = { song, dest ->
             if (dest == null) song.id else withContext(Dispatchers.IO) { com.jugnuclip.app.storage.PhoneSongs.copy(applicationContext, song, java.io.File(dest)) }
         }
+        com.jugnuclip.app.timeline.MultiPick.hearPart = { path, from, seconds, onEnd ->
+            runCatching {
+                val p = android.media.MediaPlayer(); val clock = android.os.Handler(mainLooper); var open = true; val end = ((from + seconds) * 1000).toInt()
+                fun close() { if (open) { open = false; clock.removeCallbacksAndMessages(null); runCatching { p.release() } } }
+                fun over() { if (open) { close(); onEnd() } }
+                fun watch() { clock.postDelayed({ if (open) { if (runCatching { p.currentPosition }.getOrDefault(end) >= end) over() else watch() } }, 40) }
+                p.setDataSource(path)
+                p.setOnSeekCompleteListener { if (open && !it.isPlaying) { it.start(); watch() } }
+                p.setOnPreparedListener { if (open) { val ms = (from * 1000).toLong(); if (android.os.Build.VERSION.SDK_INT >= 26) it.seekTo(ms, android.media.MediaPlayer.SEEK_CLOSEST) else it.seekTo(ms.toInt()) } }
+                p.setOnCompletionListener { over() }
+                p.setOnErrorListener { _, _, _ -> over(); true }
+                p.prepareAsync();
+                { close() }
+            }.onFailure { android.util.Log.w("Hear", path, it) }.getOrNull()
+        }
         com.jugnuclip.app.timeline.MultiPick.hear = { path, onEnd ->
             runCatching {
                 val p = android.media.MediaPlayer()

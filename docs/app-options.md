@@ -80,13 +80,14 @@ Effects, animations, transitions और filters के सारे नाम: [
 | Split, Trim, Copy, Duplicate, Replace, Reverse, Freeze | toolbar | clip, overlay | Freeze | ✅ |
 | Replace में "अच्छे पल" और हिस्सा खिसकाना | clip → Replace | सिर्फ़ "गाने पर reel" से बने project | | ✅ |
 | Speed और उसकी curve | Speed | clip, video overlay | वही | ✅ |
-| 530 transitions | Transitions | main clip | वही | ✅ |
+| 532 transitions | Transitions | main clip | वही | ✅ |
 | Frame को photo बनाकर gallery में save करना | ⋮ → Save frame as photo | clip, overlay | Current frame as still, Take a screenshot | ✅ |
 | अपना template: बनाना, नई photo/video डालकर खोलना | ⋮ → Make template; Home → My templates | project | Template | ✅ अभी उसी phone पर |
 | Compound clip, Multi-cam, Scene cuts, Markers | More tools | clip | | ✅ |
 | Project media | ⋮ → Project media | project | Media | ✅ |
 | Volume, Fade, आवाज़ साफ़ करना, Voice effects, Beats | Sound | clip, sound | Extract, Beats | ✅ |
 | Video से audio phone में save (MP3, AAC, WAV) | Smart tools → Save audio from video; clip → Extract audio | video, clip | Extract audio, Video to MP3 | ✅ |
+| 223 sound effects: Jugnu special, Funny, Desi, Romantic, Beat, Action, Scary, Animals, City, Game & app, Nature, Whoosh… | Sound → Sound effects | timeline | Sound effects | ✅ |
 | Text to audio | Text → Text to audio | text | वही | ✅ phone की अपनी आवाज़ |
 | Cover | Timeline → Cover | project | Cover | ✅ |
 | Export: 480p से 8K, 24-60 fps, MP4 / MOV / GIF | Export | project | 720P, AI UHD | ✅ |
@@ -136,7 +137,7 @@ Users के लिखे नए नाम owner के **Reel log** page पर
 
 | समय | वहाँ | मान | अपने app में |
 |---|---|---|---|
-| 0-10 s | नतीजा: पहले / बाद, सफ़ेद लकीर वाला wipe | | Transition → Wipe; सफ़ेद लकीर वाला अपना नहीं |
+| 0-10 s | नतीजा: पहले / बाद, सफ़ेद लकीर वाला wipe | | Transition → White Line ✅ बन गया (31 दिसंबर) |
 | 13 s | Adjust → Brightness | +11 | Adjust → Brightness |
 | 16 s | Contrast | +12 | Contrast |
 | 18 s | Saturation | +30 | Saturation |
@@ -144,6 +145,6 @@ Users के लिखे नए नाम owner के **Reel log** page पर
 | 24 s | Sharpen | 100 | Sharpen |
 | 26 s | Clarity | 30 | Clarity |
 | 29 s | Temp | -8 | Warmth -8 |
-| 32 s | Filters → "4K" | 100 | उस नाम का filter नहीं; पास के: Crisp, Vivid Colour |
+| 32 s | Filters → "4K" | 100 | Filters → 4K, और सारे मान एक साथ: Presets → 4K ✅ बन गया (31 दिसंबर) |
 | ऊपर | AI Ultra HD | | 🔒 बाहर की AI |
 | 40 s | Sticker और "COMMENT" text | | Stickers, Text |

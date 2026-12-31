@@ -48,7 +48,7 @@ internal class ProJobs(private val host: TimelineHost, private val scope: Corout
         val path = host.resolve(t, c.source) ?: return
         work(Prop.PRO_TRACKING, Prop.TRACK_LOST) {
             val shape = frameShape(host, path, c.start) ?: error("frame")
-            val (w, h) = if (t.format == "16:9") 1600f to 900f else 900f to 1600f
+            val (w, h) = FrameSize.within(t.format, 1600f)
             val keys = Keys.parse(c.keys)
             fun spot(at: Double) = Framing.spot(Follow.panned(c, at - began, shape, w, h), shape, w, h, Keys.value(keys, at - began))
             val pose = Keys.value(Keys.parse(o.keys), at - o.start)
@@ -130,7 +130,7 @@ internal class ProJobs(private val host: TimelineHost, private val scope: Corout
         val path = host.resolve(t, c.source) ?: return
         work(Prop.BODY_BUSY, Prop.CUT_FAILED_ANY) {
             val shape = frameShape(host, path, c.start) ?: error("frame")
-            val frame = if (t.format == "16:9") 16f / 9 else 9f / 16
+            val frame = FrameSize.ratio(t.format)
             val (sx, sy) = Framing.media(frame, 1f, shape).let { (w, h) -> Framing.spare(frame, 1f, w, h, 0, c.zoom.toFloat()) }
             if (sx < .02f * frame && sy < .02f) return@work host.message(s.prop(Prop.FOLLOW_ROOM))
             if (masks(listOf(c), 85) != true) return@work host.message(s.prop(Prop.CUT_FAILED_ANY))

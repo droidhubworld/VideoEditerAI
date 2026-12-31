@@ -219,10 +219,12 @@ class LocalEngine(
     /** App ke sound effects `assets/sounds` me hain; timeline aur export ko asli file chahiye, isliye ek baar khol kar rakhte hain. */
     override suspend fun sounds(): List<org.droidhubworld.timeline.host.LibrarySound> = withContext(Dispatchers.IO) {
         val folder = File(context.filesDir, "sounds").apply { mkdirs() }
+        // app badli ho to dobara kholo: kisi awaaz ka naya roop purane naam se bhi pahunche
+        val since = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
         context.assets.open("sounds/index.txt").use { it.bufferedReader().readLines() }.mapNotNull { row ->
             val (name, kind, seconds) = row.split('|').takeIf { it.size == 3 } ?: return@mapNotNull null
             val file = File(folder, name)
-            if (file.length() == 0L) {
+            if (file.length() == 0L || file.lastModified() < since) {
                 // aadhi copy kabhi asli naam se na bache
                 val part = File(folder, "$name.part")
                 context.assets.open("sounds/$name").use { from -> part.outputStream().use { from.copyTo(it) } }

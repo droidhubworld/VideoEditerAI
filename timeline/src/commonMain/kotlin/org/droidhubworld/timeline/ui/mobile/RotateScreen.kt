@@ -1,5 +1,6 @@
 package org.droidhubworld.timeline.ui.mobile
 
+import org.droidhubworld.timeline.model.FrameSize
 import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -90,7 +91,7 @@ internal fun RotateScreen(cropping: Boolean, clip: Clip, shape: Float?, format: 
         }
         Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 16.dp)) {
             preview(Modifier.fillMaxSize())
-            if (phone != null) ToolFrame(if (format == "16:9") 16f / 9f else 9f / 16f)
+            if (phone != null) ToolFrame(FrameSize.ratio(format))
             Canvas(Modifier.matchParentSize().watchTouch { pinching = it }.pointerInput(format, shape, cropping) {
                 var turn = 0f
                 var last = -1L
@@ -227,7 +228,7 @@ private fun DrawScope.flipMark(across: Boolean) {
 
 /** Preview ke beech wala frame (PreviewPane ki tarah fit). */
 private fun stageSize(width: Float, height: Float, format: String): Pair<Float, Float> {
-    val ratio = if (format == "16:9") 16f / 9f else 9f / 16f
+    val ratio = FrameSize.ratio(format)
     return if (width / height > ratio) height * ratio to height else width to width / ratio
 }
 

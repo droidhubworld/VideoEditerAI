@@ -23,7 +23,7 @@ internal fun BoxScope.CollageStage(desk: ProDesk, format: String, outer: Float, 
     val cells = desk.cells; if (cells.isEmpty()) return
     val none = cells.indices.none { desk.pieces.getOrNull(it) != null }
     Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) { Box(Modifier.aspectRatio(outer), contentAlignment = Alignment.Center) {
-        BoxWithConstraints(Modifier.aspectRatio(if (format == "16:9") 16f / 9 else 9f / 16).background(if (none) Color.Black else Color.Transparent)) {
+        BoxWithConstraints(Modifier.aspectRatio(FrameSize.ratio(format)).background(if (none) Color.Black else Color.Transparent)) {
             Collage.boxes(format, cells, desk.shape, desk.gap).forEachIndexed { k, r ->
                 val full = desk.pieces.getOrNull(k) != null; val shape = RoundedCornerShape(4.dp)
                 Box(Modifier.offset(maxWidth * r.x.toFloat(), maxHeight * r.y.toFloat()).size(maxWidth * r.w.toFloat(), maxHeight * r.h.toFloat()).clip(shape)

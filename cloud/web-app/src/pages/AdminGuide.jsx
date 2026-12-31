@@ -75,12 +75,13 @@ function Option({ sec, item, marks, media, l, u, go, reload }) {
               <li key={i}><button className={i === on ? "on" : ""} aria-current={i === on ? "step" : undefined} onClick={() => setOn(i)} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}><i>{i + 1}</i><span><Rich text={s.text[l]} /></span></button></li>
             ))}
           </ol>
-          <dl className="gd-facts"><dt>{u.when}</dt><dd>{item.use[l]}</dd><dt>{u.on}</dt><dd>{item.on[l]}</dd>{item.tip && <><dt>{u.tip}</dt><dd>{item.tip[l]}</dd></>}</dl>
+          <dl className="gd-facts"><dt>{u.when}</dt><dd>{item.use[l]}</dd><dt>{u.on}</dt><dd>{item.on[l]}</dd>{item.tip && <><dt>{u.tip}</dt><dd><Rich text={item.tip[l]} /></dd></>}</dl>
         </div>
       </div>
       <div className="gd-media">
         <section><h2>{u.video}</h2>{video ? <video key={video.at} src={src(video)} controls playsInline preload="metadata" /> : <p className="muted">{u.noVideo}</p>}<Upload id={video?.id || item.id} kind="video" has={!!video} u={u} onDone={reload} /></section>
-        <section><h2>{photo ? u.yours : `${u.before} / ${u.after}`}</h2>{photo ? <img className="gd-photo" src={src(photo)} alt={item.name} /> : <><Compare key={item.id} a={item.before} b={item.shot} u={u} /><p className="muted">{u.sample}</p></>}<Upload id={item.id} kind="photo" has={!!photo} u={u} onDone={reload} /></section>
+        {/* aawaz wale options me pehle / baad ki tasveer ek jaisi hoti hai */}
+        {(item.before || photo) && <section><h2>{photo ? u.yours : `${u.before} / ${u.after}`}</h2>{photo ? <img className="gd-photo" src={src(photo)} alt={item.name} /> : <><Compare key={item.id} a={item.before} b={item.shot} u={u} /><p className="muted">{u.sample}</p></>}<Upload id={item.id} kind="photo" has={!!photo} u={u} onDone={reload} /></section>}
       </div>
       <nav className="gd-next">{n > 0 && <button className="btn btn-ghost" onClick={() => go({ o: sec.items[n - 1].id })}>← {sec.items[n - 1].name}</button>}<span />{n < sec.items.length - 1 && <button className="btn btn-subtle" onClick={() => go({ o: sec.items[n + 1].id })}>{sec.items[n + 1].name} →</button>}</nav>
     </article>

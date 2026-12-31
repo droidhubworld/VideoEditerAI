@@ -98,6 +98,12 @@ internal class FakeHost : TimelineHost {
     override suspend fun image(path: String) = drawings[path] ?: frame(path, 0.0)
     /** Phone ke gaane; null = ijazat nahi (maangne par `allowed`). */
     var songs: List<PhoneSong>? = emptyList(); var allowed: List<PhoneSong>? = null; val taken = mutableListOf<String>()
+    /** Text to audio ki aawazein. */
+    var talkers = emptyList<org.droidhubworld.timeline.host.Speaker>()
+    override suspend fun speakers() = talkers
+    /** Extract audio me "Save to phone". */
+    var keepsSound = false
+    override fun canSaveSound(type: String) = keepsSound
     override suspend fun phoneSongs(ask: Boolean): List<PhoneSong>? { if (ask) songs = allowed; return songs }
     override suspend fun takeSong(song: PhoneSong, keep: Boolean): String? { taken += "${song.name} $keep"; return if (keep) "/p/input/music/${song.name}" else "/cache/${song.name}" }
     override suspend fun sounds() = listOf("Fast Whoosh" to "whoosh", "Soft Click" to "click", "Rising Sweep" to "transition", "Pop" to "pop", "Cinematic Boom" to "impact")

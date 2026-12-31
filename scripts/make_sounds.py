@@ -4,10 +4,11 @@
 Likhta hai: assets/sounds/<naam>.wav (mono, 44.1 kHz, 16 bit) aur index.txt (file|khana|second).
 Chalao:  python3 scripts/make_sounds.py      (numpy chahiye)
 """
-import os, wave
+import os, subprocess, tempfile, wave
 import numpy as np
 
 RATE = 44100
+TMP = tempfile.gettempdir()
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../assets/sounds")
 rng = np.random.default_rng(7)
 
@@ -85,18 +86,32 @@ SOUNDS = [
 ]
 
 
+NEW = {"jugnu", "funny", "desi", "beat", "alert", "nature", "love", "scary", "action", "animal", "city"}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     index = []
-    for name, kind, x in SOUNDS:
-        x = np.asarray(x, dtype=float)
+    from sounds_more import MORE
+    from sounds_more2 import MORE2   # purane ke baad: unka shor (rng) na khisake
+    for name, kind, x in SOUNDS + [(n, k, f()) for n, k, f in MORE + MORE2]:
+        x = np.asarray(x, dtype=float); x = x - x.mean() if kind in NEW else x
         edge = min(len(x) // 50, int(.004 * RATE))                   # shuru / ant par "tick" nahi; click ki chot bachi rahe
         x[:edge] *= np.linspace(0, 1, edge); x[-edge * 4:] *= np.linspace(1, 0, edge * 4)
         x = x / np.abs(x).max() * (.45 if name == "Glitch Cut" else .8)   # sab barabar oonche, kinare par jagah
-        with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+        fresh = kind in NEW
+        if fresh:
+            # lagatar bajne wali (horn, seeti) chhoti chot walon se zyada tez na lagein: sabse tez .3 s ka star ek had tak
+            n = min(len(x), int(.3 * RATE)); loud = np.sqrt(np.convolve(x ** 2, np.ones(n) / n, "valid").max()); x = x * min(1, .2 / loud)
+        path = os.path.join(TMP if fresh else OUT, name + ".wav")
+        with wave.open(path, "wb") as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
             w.writeframes((x * 32767).astype("<i2").tobytes())
-        index.append(f"{name}.wav|{kind}|{len(x) / RATE:.2f}")
+        ext = "wav"
+        if fresh:
+            # 200 se zyada awaazein: AAC me, warna app 15 MB badi ho jati. Pehli 15 purane projects ke liye .wav hi
+            ext = "m4a"; subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-c:a", "aac", "-b:a", "112k", "-map_metadata", "-1", "-movflags", "+faststart", os.path.join(OUT, name + ".m4a")], check=True); os.remove(path)
+        index.append(f"{name}.{ext}|{kind}|{len(x) / RATE:.2f}")
         print(index[-1])
     with open(os.path.join(OUT, "index.txt"), "w") as f: f.write("\n".join(index) + "\n")
 

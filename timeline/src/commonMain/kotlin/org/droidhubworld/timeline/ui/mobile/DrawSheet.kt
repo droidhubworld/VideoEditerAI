@@ -150,7 +150,7 @@ private fun Step(icon: Icon, on: Boolean, onClick: () -> Unit) =
 @Composable
 internal fun BoxScope.DrawStage(desk: DrawDesk, timeline: Timeline, picture: ImageBitmap?) {
     if (!desk.open) return
-    val ratio = if (timeline.format == "16:9") 16f / 9f else 9f / 16f
+    val ratio = FrameSize.ratio(timeline.format)
     val outer = ExportSettings.parse(timeline.export).shape(timeline.format)
     var line by remember { mutableStateOf<List<Offset>>(emptyList()) }
     Box(Modifier.matchParentSize().zIndex(.5f), contentAlignment = Alignment.Center) {

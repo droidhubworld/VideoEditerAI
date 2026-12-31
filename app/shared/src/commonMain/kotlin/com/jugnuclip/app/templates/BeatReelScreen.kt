@@ -58,7 +58,7 @@ internal fun BeatReelScreen(engine: Engine, onBack: () -> Unit, onOpen: (String)
     var a by remember { mutableStateOf(Last.span.first) }; var b by remember { mutableStateOf(Last.span.second) }; var style by remember { mutableStateOf(Last.style) }; var format by remember { mutableStateOf(Last.format) }
     var songs by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf<Pair<String, Int>?>(null) }; var job by remember { mutableStateOf<Job?>(null) }; var stop by remember { mutableStateOf<(() -> Unit)?>(null) }
     var heard by remember { mutableStateOf(0) }
-    fun hush() { stop?.invoke(); stop = null }   // `ears` (taiyar ho raha hissa) alag
+    fun hush() { stop?.invoke(); stop = null }
     DisposableEffect(Unit) { onDispose { stop?.invoke(); if (project != null) { Last.project = project; Last.mine = mine; Last.song = song; Last.span = a to b; Last.style = style; Last.format = format } } }
     fun run(what: String, work: suspend () -> Unit) { if (busy != null) return; hush(); busy = what to -1
         job = scope.launch { try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) { showToast(e.message.orEmpty().ifEmpty { tr("Something went wrong", "कुछ गड़बड़ हुई", "Kuchh gadbad hui") }) } finally { busy = null } } }
@@ -88,10 +88,8 @@ internal fun BeatReelScreen(engine: Engine, onBack: () -> Unit, onOpen: (String)
         onOpen(p.path)
     }
     /** Chuna hua hissa bajao: gaana chunte hi, aur sira chhodte hi (`heard` badalne par). Screen wahi rehti hai. */
-    var ears by remember { mutableStateOf<Job?>(null) }
-    fun play() { val s = song ?: return; hush(); ears?.cancel(); ears = scope.launch { val p = project ?: return@launch; val dir = "${p.path.trimEnd('/')}/input/ref"; engine.dropReference(dir)
-        val f = runCatching { engine.soundOf(s.file, a, b - a, dir, "part") }.getOrElse { if (it is CancellationException) throw it; null } ?: return@launch; if (busy == null && !songs) stop = MultiPick.hear?.invoke(f) { stop = null } } }
-    fun listen() { if (stop != null) { ears?.cancel(); hush() } else play() }
+    fun play() { val s = song ?: return; hush(); if (busy == null && !songs) stop = MultiPick.hearPart?.invoke(s.file, a, b - a) { stop = null } }
+    fun listen() { if (stop != null) hush() else play() }
     LaunchedEffect(heard) { if (heard > 0) { delay(120); snapshotFlow { busy }.first { it == null }; play() } }
 
     if (songs) return SongList({ songs = false }, null, ::fromVideo) { x -> songs = false; run(tr("Copying the song", "गाना ला रहा है", "Gaana la raha hai")) { val p = home(); val f = MultiPick.takeSong?.invoke(x, "${p.path.trimEnd('/')}/input/music") ?: return@run; hold(f, x.name, engine.mediaDuration(f) ?: x.seconds) } }

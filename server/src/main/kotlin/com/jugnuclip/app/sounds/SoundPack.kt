@@ -8,6 +8,7 @@ import java.io.File
  * isliye app ke private folder me ek baar khol kar rakhe jate hain.
  */
 object SoundPack {
+    private val KINDS = setOf("whoosh", "click", "transition", "pop", "impact")
     class Sound(val file: File, val kind: String, val seconds: Double)
 
     private val folder get() = File(Config.appHome, "sounds")
@@ -16,6 +17,7 @@ object SoundPack {
     @Synchronized
     fun list(): List<Sound> = open("index.txt")?.use { it.bufferedReader().readLines() }.orEmpty().mapNotNull { row ->
         val (name, kind, seconds) = row.split('|').takeIf { it.size == 3 } ?: return@mapNotNull null
+        if (kind !in KINDS) return@mapNotNull null   // naye samooh sirf phone par
         val file = File(folder, name)
         val bytes = open(name)?.use { it.readBytes() } ?: return@mapNotNull null
         if (file.length() != bytes.size.toLong()) { folder.mkdirs(); file.writeBytes(bytes) }

@@ -63,7 +63,7 @@ internal fun MaskGuide(mask: String, format: String, media: (Float, Float) -> Fr
     val start by rememberUpdatedState(onStart)
     val place by rememberUpdatedState(media)
     val felt by rememberUpdatedState(buzz)
-    val ratio = if (format == "16:9") 16f / 9f else 9f / 16f
+    val ratio = FrameSize.ratio(format)
     var turning by remember { mutableStateOf(false) }
     val least = if (phone) 0.0 else 0.05   // 0 = mask poora band
     // phone par poora preview sunta hai: doosri ungli video ke patle dabbe se bahar ho to bhi naap aur ghumav chale
@@ -240,7 +240,7 @@ internal fun KeyDrag(format: String, onStart: () -> Unit, onDrag: (dx: Float, dy
     val end by rememberUpdatedState(onEnd)
     val start by rememberUpdatedState(onStart)
     val move by rememberUpdatedState(onDrag)
-    val ratio by rememberUpdatedState(if (format == "16:9") 16f / 9f else 9f / 16f)
+    val ratio by rememberUpdatedState(FrameSize.ratio(format))
     // poora preview sunta hai (sirf video ka patla dabba nahi): ek ungli bahar pade to bhi zoom chale
     Box(modifier.pointerInput(Unit) {
         awaitEachGesture {

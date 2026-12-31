@@ -237,7 +237,7 @@ internal fun DesktopEditor(
             MenuEntry(s.prop(Prop.COPY_FRAME), c != null, icon = Icon.Copy) { picture(true) },
             MenuEntry(s.prop(Prop.SNAPSHOT), c != null, icon = Icon.Camera) { picture(false) },
             MenuEntry(s.prop(Prop.FIT_IN_FRAME), c != null && shape != null, icon = Icon.Fit) {
-                val frame = if (timeline.format == "16:9") 16.0 / 9 else 9.0 / 16
+                val frame = FrameSize.ratio(timeline.format).toDouble()
                 val a = shape!!.width.toDouble() / shape.height
                 place { centred(it, minOf(a / frame, frame / a).coerceIn(0.3, 1.0)) }
             },

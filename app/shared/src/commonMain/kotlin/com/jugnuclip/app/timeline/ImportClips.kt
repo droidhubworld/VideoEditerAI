@@ -17,6 +17,8 @@ object MultiPick {
     var takeSong: (suspend (org.droidhubworld.timeline.host.PhoneSong, dest: String?) -> String?)? = null
     /** `TimelineHost.hear`. */
     var hear: ((path: String, onEnd: () -> Unit) -> (() -> Unit)?)? = null
+    /** File (gaana ya video) ka itna hissa seedhe wahin se bajao: pehle kaatne ka intezaar nahi. Lautta hai rokne wala. */
+    var hearPart: ((path: String, from: Double, seconds: Double, onEnd: () -> Unit) -> (() -> Unit)?)? = null
     /** `TimelineHost.blankPicture`: is path par kaali tasveer (na ho to banao). */
     var blank: ((path: String) -> Boolean)? = null
     /** `TimelineHost.colorPicture`: is path par poori ek rang (0xRRGGBB) ki tasveer, `w` x `h` (na ho to banao). */
