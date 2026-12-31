@@ -33,6 +33,10 @@ class SettingsStore(paths: AppPaths) {
     var likeThis: Boolean
         get() = f.read()["likeThis"]?.jsonPrimitive?.contentOrNull == "true"
         set(v) = f.edit { it["likeThis"] = JsonPrimitive(v.toString()) }
+    /** Editor ke test is khate ko mile? (cloud se) */
+    var tests: Boolean
+        get() = f.read()["tests"]?.jsonPrimitive?.contentOrNull == "true"
+        set(v) = f.edit { it["tests"] = JsonPrimitive(v.toString()) }
     var plan: String
         get() = f.read()["plan"]?.jsonPrimitive?.contentOrNull ?: "free"
         set(v) = f.edit { it["plan"] = JsonPrimitive(v) }

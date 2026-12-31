@@ -1424,3 +1424,20 @@ User: "1k–2k templates बनाओ ताकि market में बना �
 - `like_tutorial.sh` अब `cloud-data` की copy नहीं बनाता (3.1 GB फ़ालतू जाती थी)।
 - **गाने पर reel** (B133): दिमाग़ `model/BeatReel.kt` (beat का ज़ोर, हिस्से, style की सूची `kit`), screen `templates/BeatReelScreen.kt`, रास्ता Best Clips से। योजना [docs/auto-reel-plan.md](docs/auto-reel-plan.md)।
 - **Popup के नंबर** (`EditorCore.popupNow`): `22 + PRO_*` भी इसी गिनती में हैं (Cover = 37); नया popup 57 से ऊपर।
+
+## Test docs: editor की जाँच (31 दिसंबर 2026)
+- सूची: `scripts/editor_tests.py` → `cloud/src/main/resources/guide/tests.json`। गाइड के option के क़दम गाइड से आते हैं, "क्या दिखना चाहिए" `EXPECT` में; बाक़ी option `MORE` में, उनकी screens `GuideMore.kt` (`q-…`)। **नया editor option बने तो यहाँ उसका test भी जोड़ें**; गाइड का कोई option छूटे तो script रुक जाती है।
+- नतीजे: `<CLOUD_DATA>/editor-tests/<test>.json` (status `bad` = गड़बड़, `change` = UI बदलाव, note) और `<test>.<अंक>.jpg|png|webp`। ठीक करने के बाद status `retest` रखें, तब page पर "दोबारा जाँचें" में आता है।
+- Page: `AdminTestDocs.jsx`, `tests.css` (सब नाप `em` में, `--fs` से A− / A+); पुराने flow `FlowDocs.jsx`।
+- Bug और सुझाव: उसी folder में `my-<अंक>.json` (`kind` bug / idea, status open / doing / retest / ok / no)। "test docs देखो" पर ये भी पढ़ें।
+
+## Roadmap: आगे का काम (31 दिसंबर 2026)
+- सूची `cloud/src/main/resources/guide/roadmap.json` (V13 को code से मिलाकर बनी)। **हर काम शुरू या पूरा होने पर उसका `status` यहीं बदलें:** `doing`, बनने पर `check`, user के "ठीक है" पर `done`। नया काम तय हो तो यहीं जोड़ें।
+- User के बदलाव `<CLOUD_DATA>/roadmap.json` में (`marks`, `own`)। File का status बदलते ही user का पुराना चुना हाल हट जाता है, note रहता है। काम चुनने से पहले user की ज़रूरत और note देखें।
+- Page `AdminRoadmap.jsx`, `roadmap.css`; server `RoadmapStore.kt`।
+
+## पढ़कर सुनाना (31 दिसंबर 2026)
+- `lib/speakText.js` (निशान → शब्द, लंबी बात के टुकड़े; नया निशान लिखाई में आए तो `SAY` में जोड़ें), `lib/useReader.js` (browser की आवाज़, device वाली पहले), `components/Listen.jsx` (बटन और player)। App के अंदर का test (Roadmap `app-tests`) इसी सूची `tests.json` से बनेगा।
+- **App के अंदर test:** `ui/mobile/TestCard.kt` (सूची, card), `model/EditorTest.kt` (`Spoken` = `speakText.js` का जोड़ीदार; नया निशान दोनों में), `engine/Talker.kt`, `GET/PUT /v1/tests` (सिर्फ़ `LookRules.chosen` खाते, `forAll` से नहीं खुलता)।
+- **पहले phone, फिर server:** `usage/LogOutbox.kt`, `usage/TestBook.kt`, `DebugSync` (रुका हुआ हो तो हर 30 s)। Log तभी हटता है जब server 201 दे।
+- **User के नतीजे:** `<CLOUD_DATA>/editor-tests/users/<user id>.json`; owner के अपने नतीजे `<test>.json` में। सबका मिला हाल `lib/testMerge.js`: owner का फ़ैसला उससे पहले वालों को ढकता है। ठीक करने के बाद owner वाली file में `retest` और नया `at` लिखें।

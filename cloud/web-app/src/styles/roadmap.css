@@ -1,0 +1,17 @@
+/* Aage ka kaam (`AdminRoadmap.jsx`); dhaancha `tests.css` ka. */
+.r-doing { --s: var(--accent); } .r-next { --s: var(--cyan); } .r-check { --s: #c4b5fd; } .r-later { --s: var(--ink-secondary); } .r-done { --s: var(--ok); } .r-no { --s: var(--muted); }
+.rm select, .rm-add input, .rm-add textarea { font: inherit; color: var(--ink); background: var(--bg-elevated); border: 1px solid var(--line-strong); border-radius: var(--radius); min-height: 46px; padding: .4em .8em; width: 100%; }
+.rm .ts-tools select { width: auto; background: var(--surface); }
+.rm label { display: block; margin: 0; font-size: .85em; font-weight: 500; color: var(--ink-secondary); } .rm label select, .rm label input, .rm label textarea { display: block; margin-top: .25em; font-size: 1.12em; }
+.rm .ts-group h2 { color: var(--s); }
+.rm .rm-list { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--line); }
+.rm-list li { display: grid; grid-template-columns: minmax(0, 1fr) 22em; gap: 1em 2.4em; align-items: start; padding: 1.1em 0; border-bottom: 1px solid var(--line); }
+.rm-list strong { font-size: 1.1em; line-height: 1.45; } .rm-list p { color: var(--ink-secondary); max-width: 62ch; } .rm-list .rm-text small { color: var(--muted); margin-top: .2em; }
+.rm-list .rm-text em { margin: .5em 0 0; padding: .5em .8em; background: var(--surface); border-radius: var(--radius); }
+.rm-list li .ts-link { width: auto; height: auto; display: inline-block; background: none; border: 0; padding: .4em 1.4em .4em 0; font-size: .88em; } .rm-list li .rm-del { color: var(--danger) !important; }
+.rm .rm-hear { margin-top: 1.2em; }
+.rm-set { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .rm-set .rm-status { color: var(--s); font-weight: 600; }
+.r-done .rm-text strong, .r-no .rm-text strong { color: var(--ink-secondary); }
+.rm-add { display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 1.3em; margin-top: 1.4em; } .rm-add > div { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rm-add .rm-foot { display: flex; justify-content: flex-end; } .rm-foot button { min-height: 46px; padding: .4em 1.4em; font-weight: 700; background: none; border: 1px solid var(--line-strong); border-radius: var(--radius); } .rm-foot .go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+@media (max-width: 860px) { .rm-list li { grid-template-columns: minmax(0, 1fr); } .rm .ts-tools select { width: 100%; } }

@@ -473,6 +473,35 @@
   {
    "group": "guide",
    "name": {
+    "hi": "Editor के test",
+    "en": "Editor tests"
+   },
+   "file": "scripts/editor_tests.py",
+   "what": {
+    "hi": "Test docs page के लिए हर editor option का test बनाता है। गाइड वाली script इसे ख़ुद चलाती है।",
+    "en": "Builds the test of every editor option for the Test docs page. The guide script runs it by itself."
+   },
+   "use": {
+    "hi": "Editor में नया option बने",
+    "en": "After adding an editor option"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "चलाएँ",
+      "en": "Run"
+     },
+     "cmd": "python3 scripts/editor_tests.py"
+    }
+   ],
+   "out": null,
+   "time": null,
+   "needs": null,
+   "warn": null
+  },
+  {
+   "group": "guide",
+   "name": {
     "hi": "नमूने की तस्वीरें",
     "en": "Sample pictures"
    },
@@ -1335,7 +1364,7 @@
     "hi": "आवाज़ें, sticker, background",
     "en": "Sounds, stickers, backgrounds"
    },
-   "file": "scripts/make_sounds.py, scripts/make_stickers.py, scripts/make_backgrounds.py",
+   "file": "scripts/make_sounds.py, scripts/sounds_more.py, scripts/sounds_more2.py, scripts/make_stickers.py, scripts/make_backgrounds.py",
    "what": {
     "hi": "App के अपने sound effects, चलते sticker और background बनाते हैं। बाहर की कोई चीज़ नहीं, इसलिए copyright की चिंता नहीं।",
     "en": "Make the app's own sound effects, moving stickers and backgrounds. Nothing comes from outside, so there is no copyright worry."

@@ -78,6 +78,7 @@ fun Application.cloudModule(
         if (Env.get("CLOUD_ADMIN_EMAIL").isNullOrBlank() && Env.get("CLOUD_ADMIN_PASSWORD").isNullOrBlank()) "admin login band: CLOUD_ADMIN_EMAIL aur CLOUD_ADMIN_PASSWORD set nahi hain"
         else "admin login BAND hai: CLOUD_ADMIN_PASSWORD kam se kam 12 akshar ka hona chahiye (aur CLOUD_ADMIN_EMAIL bhi bhara ho)")
     val mirror = Mirror(dataDir)
+    val tests = com.jugnuclip.app.cloud.platform.TestStore(File(dataDir, "editor-tests"))
     val editorLogs = com.jugnuclip.app.cloud.platform.EditorLogStore(File(dataDir, "editor-logs"))
     val vault = com.jugnuclip.app.cloud.projects.ProjectVault(File(dataDir, "projects"), projectBytes)
     val catalog = Catalog(dataDir, mirror.items().associate { it.path to it.url })
@@ -137,10 +138,10 @@ fun Application.cloudModule(
 
     routing {
         cloudRoutes(catalog, suggestions, adminToken, signer, platform, dailyLimit)
-        clientRoutes(platform, hub, editorLogs) { id -> id?.let { users.get(it)?.plan } ?: "free" }
-        adminRoutes(admin, users, keys, platform, hub, secureCookie, trustProxy, mailer, publicUrl, editorLogs, com.jugnuclip.app.cloud.platform.GuideStore(File(dataDir, "guide-media")), vault)
+        clientRoutes(platform, hub, editorLogs, tests) { id -> id?.let { users.get(it)?.plan } ?: "free" }
+        adminRoutes(admin, users, keys, platform, hub, secureCookie, trustProxy, mailer, publicUrl, editorLogs, com.jugnuclip.app.cloud.platform.GuideStore(File(dataDir, "guide-media")), vault, tests, com.jugnuclip.app.cloud.platform.RoadmapStore(File(dataDir, "roadmap.json")))
         keyRoutes(keys, adminToken)
-        accountRoutes(users, sessions, keys, resets, mailer, publicUrl, secureCookie, trustProxy, maxDevices, onDelete = { platform.deleteOwner(it); links.deleteOwner(it); vault.deleteOwner(it) })
+        accountRoutes(users, sessions, keys, resets, mailer, publicUrl, secureCookie, trustProxy, maxDevices, onDelete = { platform.deleteOwner(it); links.deleteOwner(it); vault.deleteOwner(it); tests.deleteOwner(it) })
         projectRoutes(vault, platform, dailyLimit)
         socialRoutes(links, secureCookie) { id -> id?.let { users.get(it)?.email } }
         // React web app (npm run build -> src/main/resources/web). /, /login, /signup, /account sab index.html se.

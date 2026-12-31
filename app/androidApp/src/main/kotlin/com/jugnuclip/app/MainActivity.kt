@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         NotifierHost.init(this)
+        var engineRef: LocalEngine? = null
         // DEBUG build: editor ka REC-log (upar ka REC button). Release me band.
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             val log = org.droidhubworld.timeline.debug.EditorLog
@@ -96,24 +97,16 @@ class MainActivity : ComponentActivity() {
         val key = SettingsStore(paths)
         // debug: REC rokte hi log (+ aawaz) cloud par bhi bhejo, taaki admin web-app par dikhe
         org.droidhubworld.timeline.debug.EditorLog.let { log ->
-            if (log.available) log.onSaved = { path ->
-                showToast("Editor log saved:\n$path", true)
-                val k = key.apiKey
-                if (k.isNotEmpty() && AppConfig.cloudUrl.isNotBlank()) Thread {
-                    val code = runCatching {
-                        val txt = java.io.File(path)
-                        val m4a = java.io.File(path.removeSuffix(".txt") + ".m4a")
-                        val body = kotlinx.serialization.json.buildJsonObject {
-                            put("installId", key.installId); put("appVersion", BuildConfig.VERSION_NAME); put("text", txt.readText())
-                            if (m4a.length() in 1..8_000_000) put("audio", android.util.Base64.encodeToString(m4a.readBytes(), android.util.Base64.NO_WRAP))
-                        }
-                        com.jugnuclip.app.cloud.CloudApi(AppConfig.cloudUrl).postEditorLog(k, body)
-                    }.getOrDefault(0)
-                    if (code == 201) runCatching {   // cloud par pahunch gayi: phone se log + aawaz hata do
-                        java.io.File(path).delete(); java.io.File(path.removeSuffix(".txt") + ".m4a").delete()
-                    }
-                    runOnUiThread { showToast(if (code == 201) "Editor log sent to the cloud and removed from this phone" else "Could not send the log to the cloud ($code)", true) }
-                }.start()
+            // log pehle phone me; bina internet wahin rukta hai aur net aate hi apne aap jata hai (pichhli baar ke ruke hue bhi)
+            if (log.available) {
+                val box = com.jugnuclip.app.usage.LogOutbox(java.io.File(getExternalFilesDir(null), "editor-logs"), { key.installId }, BuildConfig.VERSION_NAME) { com.jugnuclip.app.cloud.CloudApi(AppConfig.cloudUrl).postEditorLog(key.apiKey, it) }
+                fun ready() = key.apiKey.isNotEmpty() && AppConfig.cloudUrl.isNotBlank()
+                com.jugnuclip.app.usage.DebugSync.start(::ready, { box.waiting().isNotEmpty() || engineRef?.testBook?.waiting() == true }) { box.flush(); engineRef?.testBook?.flush() }
+                log.onSaved = { path -> Thread {
+                    if (ready()) box.flush(); val gone = !java.io.File(path).exists(); val left = box.waiting().size
+                    runOnUiThread { showToast(if (gone) com.jugnuclip.app.i18n.tr("Log sent to the server", "Log server पर पहुँच गया", "Log server par pahunch gaya")
+                        else com.jugnuclip.app.i18n.tr("Log saved on this phone ($left waiting). It will be sent when the server can be reached.", "Log phone में save है ($left रुके हैं)। Server मिलते ही अपने आप जाएगा।", "Log phone me save hai ($left ruke hain). Server milte hi apne aap jayega."), true) }
+                }.start() }
             }
         }
         // debug: export aadi ki ghatnayen bhi REC log me (EditorLog sirf main thread par)
@@ -151,6 +144,7 @@ class MainActivity : ComponentActivity() {
             "setup_tools" to NoopTool(),
         ))
         val engine = LocalEngine(applicationContext, registry = registry)
+        engineRef = engine
         // file chunna: system chooser -> ऐप ke private folder me copy -> path
         val chooser = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             if (uri == null) PickerHost.deliver(null)

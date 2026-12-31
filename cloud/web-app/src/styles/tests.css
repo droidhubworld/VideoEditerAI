@@ -1,0 +1,76 @@
+/* Editor ki jaanch (`AdminTestDocs.jsx`). Saare naap em me: `--fs` badalne se poori likhai saath badi-chhoti hoti hai. */
+.ts { font-size: calc(17px * var(--fs)); line-height: 1.6; padding-top: 20px; padding-bottom: 120px; }
+.ts h1 { font-family: var(--font-display); font-size: 1.75em; line-height: 1.35; margin: 0; }
+.ts h2 { font-size: 1.05em; line-height: 1.5; margin: 0 0 .6em; }
+.ts h1, .ts h2 { letter-spacing: 0; word-spacing: .12em; }
+.ts p { margin: 0; }
+.ts button, .ts input, .ts textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+.ts button { cursor: pointer; } .ts button:disabled { opacity: .4; cursor: default; }
+.ts :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ts-bar { display: flex; align-items: center; gap: 16px; min-height: 48px; margin-bottom: 14px; }
+.ts-link { background: none; border: 0; padding: 8px 0; color: var(--accent) !important; font-weight: 600 !important; }
+.ts-state { margin-left: auto; color: var(--muted); font-size: .85em; }
+.ts-size { display: flex; border: 1px solid var(--line-strong); border-radius: 99px; overflow: hidden; flex: none; }
+.ts-size button { background: var(--surface); border: 0; min-width: 54px; min-height: 44px; font-size: 17px; font-weight: 700; } .ts-size button + button { border-left: 1px solid var(--line-strong); font-size: 21px; }
+.ts-size button:hover:enabled { background: var(--surface-hover); }
+.ts-none { padding: 2em 0 !important; color: var(--ink-secondary); }
+.s-ok { --s: var(--ok); --sb: var(--ok-bg); } .s-bad { --s: var(--danger); --sb: var(--danger-bg); } .s-change { --s: var(--cyan); --sb: #08252a; } .s-retest { --s: var(--warn); --sb: var(--warn-bg); }
+
+.ts-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.2em 2em; align-items: center; }
+.ts-head p { color: var(--ink-secondary); margin-top: .3em; }
+.ts-main { background: var(--accent); color: var(--accent-ink) !important; border: 0; border-radius: var(--radius-lg); padding: .85em 1.5em; font-weight: 700 !important; font-size: 1.1em !important; text-align: left; }
+.ts-main:hover { background: var(--accent-hover); } .ts-main small { display: block; font-size: .78em; font-weight: 500; }
+.ts-total { grid-column: 1 / -1; color: var(--ink-secondary); } .ts-total b { color: var(--ink); font-size: 1.3em; }
+.ts-meter { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); margin-top: 8px; } .ts-meter i { background: var(--s); transition: width 300ms var(--ease); }
+.ts-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 1.6em 0 0; }
+.ts-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ts-chips button { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 99px; padding: .45em 1em; min-height: 44px; } .ts-chips b { color: var(--s, var(--muted)); margin-left: .25em; }
+.ts-chips button:hover { background: var(--surface-hover); } .ts-chips button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); } .ts-chips button.on b { color: inherit; }
+.ts-tools input { flex: 1 1 200px; min-height: 46px; padding: 0 1em; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.ts input::placeholder { color: var(--ink-secondary); opacity: .75; }
+.ts-group { margin-top: 2.2em; } .ts-group h2 { display: flex; gap: .7em; align-items: baseline; font-size: 1.15em; } .ts-group h2 span { color: var(--muted); font-size: .8em; font-weight: 500; }
+.ts-group ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19em), 1fr)); gap: 10px; }
+.ts-group li button { width: 100%; height: 100%; display: flex; align-items: flex-start; gap: .8em; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .8em 1em; }
+.ts-group li button:hover { background: var(--surface-hover); border-color: var(--line-strong); }
+.ts-group li span { min-width: 0; flex: 1; overflow-wrap: anywhere; } .ts-group strong, .ts-group small, .ts-group em { display: block; } .ts-group small { color: var(--ink-secondary); font-size: .84em; } .ts-group em { font-style: normal; font-size: .9em; color: var(--ink); white-space: pre-line; } .ts-group u { text-decoration: none; font-size: .85em; white-space: nowrap; }
+.ts-dot { flex: none; width: 1.7em; height: 1.7em; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; border: 2px solid var(--s, var(--line-strong)); color: var(--s); background: var(--sb, none); font-size: .95em; }
+
+.ts-one { display: grid; grid-template-columns: min(330px, calc((100vh - 200px) * .462)) minmax(0, 1fr); gap: 18px 44px; align-items: start; }
+.ts-one > header { grid-column: 1 / -1; color: var(--ink-secondary); } .ts-one > header h1 { color: var(--ink); margin: .1em 0; } .ts-where span { color: var(--muted); }
+.ts-phone { position: sticky; top: calc(var(--header-h) + 16px); border: 6px solid var(--line-strong); border-radius: 30px; overflow: hidden; background: #000; }
+.ts-phone img { width: 100%; height: auto; } .ts-phone span { position: absolute; border: 3px solid var(--accent); border-radius: 12px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .34); animation: tsMark 420ms var(--ease); }
+@keyframes tsMark { from { transform: scale(1.4); opacity: 0; } }
+.ts-do ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ts-do ol button { width: 100%; display: flex; gap: .8em; text-align: left; background: none; border: 1px solid transparent; border-radius: var(--radius); padding: .6em .7em; } .ts-do ol button:hover { background: var(--surface); } .ts-do ol button.on { background: var(--surface); border-color: var(--line-strong); }
+.ts-do ol i { flex: none; width: 1.75em; height: 1.75em; border-radius: 50%; display: grid; place-items: center; background: var(--line-strong); font-style: normal; font-weight: 700; } .ts-do ol .on i { background: var(--accent); color: var(--accent-ink); }
+.ts-do ol .ts-phone { display: none; }
+.ts-do ol b { color: var(--accent); }
+.ts-expect { background: var(--ok-bg); border: 1px solid var(--ok-line); border-radius: var(--radius-lg); padding: 1em 1.2em; margin: 1.2em 0 1.6em; } .ts-expect h2 { color: var(--ok); margin-bottom: .2em; }
+.ts-pick { display: flex; gap: 10px; flex: 0 1 34em; } .ts-pick button { flex: 1; }
+.ts-pick button { min-height: 3.1em; padding: .3em .7em; line-height: 1.3; display: flex; align-items: center; justify-content: center; gap: .6em; font-weight: 700; background: var(--sb); border: 2px solid transparent; border-radius: var(--radius-lg); color: var(--s); } .ts-pick i { font-style: normal; font-size: 1.3em; }
+.ts-pick button:hover { border-color: var(--s); } .ts-pick button.on { background: var(--s); color: #0f0f12; }
+.ts-note, .ts-device { display: block; margin: 1.2em 0 0; color: var(--ink); font-size: 1em; font-weight: 600; }
+.ts-note textarea, .ts-note input, .ts-device input { display: block; width: 100%; margin-top: .4em; padding: .7em .9em; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); font-weight: 400 !important; resize: vertical; } .ts-device input { max-width: 18em; }
+.ts-pics { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; border-radius: var(--radius-lg); } .ts-pics.over { outline: 3px dashed var(--accent); outline-offset: 6px; }
+.ts-pics figure { position: relative; margin: 0; } .ts-pics figure img { height: 150px; width: auto; max-width: 220px; object-fit: cover; border-radius: var(--radius); }
+.ts-pics figure button { position: absolute; right: 6px; bottom: 6px; width: 40px; height: 40px; font-size: 17px; border-radius: 50%; border: 0; background: rgba(15, 15, 18, .85); }
+.ts-add { flex: 1 1 15em; min-height: 6em; background: none; border: 2px dashed var(--line-strong); border-radius: var(--radius-lg); padding: 1em; } .ts-add:hover:enabled { border-color: var(--accent); } .ts-add b, .ts-add small { display: block; } .ts-add small { color: var(--ink-secondary); font-size: .85em; }
+.ts-err { color: var(--danger); margin-top: .8em !important; }
+.ts-nav { font-size: calc(17px * min(var(--fs), 1.15)); grid-column: 1 / -1; position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; background: var(--bg); border-top: 1px solid var(--line); z-index: 2; }
+.ts-nav > button { min-height: 3.1em; padding: .4em 1.4em; font-weight: 700; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); } .ts-nav > button:hover:enabled { background: var(--surface-hover); } .ts-nav > button.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+@media (max-width: 860px) {
+  .ts-head, .ts-one { grid-template-columns: minmax(0, 1fr); } .ts-main { width: 100%; }
+  .ts-one > .ts-phone { display: none; } .ts-do ol .ts-phone { display: block; position: relative; top: 0; width: min(62vw, 260px); margin: 10px auto 14px; }
+  .ts-nav { flex-wrap: wrap; gap: 8px; padding: 10px 0; } .ts-pick { order: -1; flex: 1 0 100%; gap: 8px; } .ts-pick button { font-size: .9em; padding: .3em; gap: .35em; } .ts-nav > button { flex: 1; min-height: 2.7em; padding: .3em .6em; }
+}
+@media (prefers-reduced-motion: reduce) { .ts-phone span { animation: none; } .ts-meter i { transition: none; } }
+
+/* Bug aur sujhaav */
+.ts-reports { margin-top: 1.8em; } .ts-reports .ts-new { border: 2px dashed var(--line-strong) !important; background: none !important; } .ts-reports .ts-new:hover { border-color: var(--accent) !important; } .ts-new .ts-dot { border-color: var(--accent); color: var(--accent); }
+.ts-report { max-width: 46em; } .ts-report h1 { margin-bottom: .6em; } .ts-report .ts-main { margin-top: 1.6em; } .ts-kind { max-width: 26em; margin-top: 1em; }
+.ts-note select { font: inherit; font-weight: 400; color: var(--ink); display: block; width: 100%; max-width: 24em; min-height: 46px; margin-top: .4em; padding: .4em .8em; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.ts-del { color: var(--danger) !important; margin-top: 1.6em; }
+/* Jaanchne wale */
+.ts-people h2 { flex-wrap: wrap; } .ts-people ul { grid-template-columns: minmax(0, 1fr) !important; } .ts-people li button { align-items: center !important; flex-wrap: wrap; } .ts-people li button > span { flex: 1 1 14em; } .ts-people .ts-meter { margin-top: .5em; } .ts-people b { color: var(--s); min-width: 3.2em; }
+.ts-found { margin-top: 1.4em; } .ts-found ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .6em; } .ts-found li { display: flex; gap: .7em; align-items: flex-start; } .ts-found small { display: block; color: var(--ink-secondary); font-size: .88em; }
+@media (max-width: 860px) { .ts-people li button > span { flex: 1 0 100% !important; } }

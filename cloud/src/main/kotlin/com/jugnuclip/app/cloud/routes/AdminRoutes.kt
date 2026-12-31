@@ -21,7 +21,7 @@ private const val ADMIN_COOKIE = "vm_admin"
 fun Route.adminRoutes(
     admin: AdminAuth, users: UserStore, keys: KeyStore, platform: PlatformStore, hub: NoticeHub,
     secureCookie: Boolean, trustProxy: Boolean = false, mailer: com.jugnuclip.app.cloud.mail.Mailer? = null, publicUrl: String? = null,
-    editorLogs: EditorLogStore? = null, guide: GuideStore? = null, vault: com.jugnuclip.app.cloud.projects.ProjectVault? = null,
+    editorLogs: EditorLogStore? = null, guide: GuideStore? = null, vault: com.jugnuclip.app.cloud.projects.ProjectVault? = null, tests: TestStore? = null, roadmap: RoadmapStore? = null,
 ) {
     val loginLimit = RateLimiter(5, 10 * 60_000L)
     val mailLimit = RateLimiter(10, 10 * 60_000L)
@@ -297,6 +297,71 @@ fun Route.adminRoutes(
     delete("/api/admin/guide/media/{id}/{kind}") {
         if (!call.requireAdmin(mutating = true)) return@delete
         if (GuideStore.Kind.of(call.parameters["kind"].orEmpty())?.let { guide?.delete(call.parameters["id"].orEmpty(), it) } == true) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.NotFound, "notFound")
+    }
+
+    // ---- Editor ke test: suchi, nateeja, likhi baat aur tasveerein ----
+    fun resultJson(r: TestStore.Result) = buildJsonObject { put("id", r.id); put("status", r.status); put("note", r.note); put("device", r.device); put("at", r.at); put("pics", JsonArray(r.pics.map(::JsonPrimitive))) }
+    fun reportJson(r: TestStore.Report) = buildJsonObject { put("id", r.id); put("kind", r.kind); put("name", r.name); put("group", r.group); put("status", r.status); put("note", r.note); put("device", r.device); put("at", r.at); put("made", r.made); put("pics", JsonArray(r.pics.map(::JsonPrimitive))) }
+    get("/api/admin/tests") {
+        if (!call.requireAdmin()) return@get
+        val text = TestStore.text() ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        call.json(buildJsonObject { Json.parseToJsonElement(text).jsonObject.forEach { (k, v) -> put(k, v) }; put("results", JsonArray(tests?.list().orEmpty().map(::resultJson))); put("reports", JsonArray(tests?.reports().orEmpty().map(::reportJson)))
+            put("testers", JsonArray(tests?.marks().orEmpty().groupBy { it.user }.map { (id, l) -> val u = users.get(id); buildJsonObject { put("id", id); put("name", u?.name.orEmpty()); put("email", u?.email.orEmpty())
+                put("marks", JsonObject(l.associate { it.id to buildJsonObject { put("status", it.status); put("device", it.device); put("at", it.at) } })) } })) })
+    }
+    put("/api/admin/tests/{id}") {
+        if (!call.requireAdmin(mutating = true)) return@put
+        val b = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull() ?: return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        fun s(k: String) = (b[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        call.json(resultJson(tests?.save(call.parameters["id"].orEmpty(), s("status"), s("note"), s("device")) ?: return@put call.error(HttpStatusCode.BadRequest, "badRequest")))
+    }
+    suspend fun ApplicationCall.fields(): (String) -> String { val b = runCatching { Json.parseToJsonElement(receiveText()).jsonObject }.getOrNull(); return { k -> (b?.get(k) as? JsonPrimitive)?.contentOrNull.orEmpty() } }
+    suspend fun ApplicationCall.report(id: String?) {
+        if (!requireAdmin(mutating = true)) return
+        val f = fields(); json(reportJson(tests?.saveReport(id, f("kind"), f("name"), f("group"), f("status").ifEmpty { "open" }, f("note"), f("device")) ?: return error(HttpStatusCode.BadRequest, "badRequest")))
+    }
+    post("/api/admin/tests/reports") { call.report(null) }
+    put("/api/admin/tests/reports/{id}") { call.report(call.parameters["id"].orEmpty()) }
+    delete("/api/admin/tests/reports/{id}") {
+        if (!call.requireAdmin(mutating = true)) return@delete
+        if (tests?.deleteReport(call.parameters["id"].orEmpty()) == true) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.NotFound, "notFound")
+    }
+    post("/api/admin/tests/{id}/pics") {
+        if (!call.requireAdmin(mutating = true)) return@post
+        val id = call.parameters["id"].orEmpty()
+        if ((call.request.contentLength() ?: Long.MAX_VALUE) > GuideStore.MAX) return@post call.error(HttpStatusCode.PayloadTooLarge, "fileTooBig")
+        if (tests == null || tests.full(id)) return@post call.error(HttpStatusCode.Conflict, "tooMany")
+        val name = tests.addPic(id, call.receive<ByteArray>()) ?: return@post call.error(HttpStatusCode.UnsupportedMediaType, "fileType")
+        call.json(buildJsonObject { put("name", name) })
+    }
+    get("/api/admin/tests/pics/{name}") {
+        if (!call.requireAdmin()) return@get
+        val (file, type) = tests?.pic(call.parameters["name"].orEmpty()) ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        call.respond(io.ktor.server.http.content.LocalFileContent(file, ContentType.parse(type)))
+    }
+    delete("/api/admin/tests/pics/{name}") {
+        if (!call.requireAdmin(mutating = true)) return@delete
+        if (tests?.deletePic(call.parameters["name"].orEmpty()) == true) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.NotFound, "notFound")
+    }
+
+    // ---- Aage ka kaam: suchi, haal, zaroorat, apna kaam ----
+    get("/api/admin/roadmap") {
+        if (!call.requireAdmin()) return@get
+        call.json(buildJsonObject { put("areas", RoadmapStore.areas); put("items", JsonArray(roadmap?.items().orEmpty())) })
+    }
+    post("/api/admin/roadmap") {
+        if (!call.requireAdmin(mutating = true)) return@post
+        val f = call.fields(); val id = roadmap?.add(f("name"), f("about"), f("area"), f("first").toIntOrNull() ?: 0) ?: return@post call.error(HttpStatusCode.BadRequest, "badRequest")
+        call.json(buildJsonObject { put("id", id) })
+    }
+    put("/api/admin/roadmap/{id}") {
+        if (!call.requireAdmin(mutating = true)) return@put
+        val f = call.fields()
+        if (roadmap?.save(call.parameters["id"].orEmpty(), f("status"), f("first").toIntOrNull() ?: 0, f("note")) == true) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.BadRequest, "badRequest")
+    }
+    delete("/api/admin/roadmap/{id}") {
+        if (!call.requireAdmin(mutating = true)) return@delete
+        if (roadmap?.delete(call.parameters["id"].orEmpty()) == true) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.NotFound, "notFound")
     }
 
     // "Video dekhkar banao" ka log: kya nahi mila (naam ke hisaab se jodkar) aur har baar ka byora

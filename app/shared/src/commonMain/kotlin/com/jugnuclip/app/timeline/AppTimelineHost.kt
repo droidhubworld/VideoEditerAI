@@ -107,6 +107,10 @@ class AppTimelineHost(private val engine: Engine, private val folder: String, pr
         val m = Watched.of(path) ?: run { val long = engine.mediaDuration(path) ?: return emptyList(); val l = engine.look(path, org.droidhubworld.timeline.model.BeatReel.spans(long), org.droidhubworld.timeline.model.Casting.STEP, 1.5, onProgress); org.droidhubworld.timeline.model.Casting.Media(path, long, l.frames, l.faces).also { Watched.keep(path, it) } }
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { org.droidhubworld.timeline.model.Casting.best(m, seconds, taken = taken) }
     } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
+    override val canTest get() = engine.canTest
+    override suspend fun tests() = engine.tests()
+    override suspend fun testResult(id: String, status: String) = engine.testResult(id, status)
+    override suspend fun say(text: String, hindi: Boolean) = engine.say(text, hindi)
     override suspend fun speakers() = runCatching { engine.speakers() }.getOrElse { if (it is CancellationException) throw it; emptyList() }
     override suspend fun speak(text: String, speaker: String, rate: Double) = mediaFolder(folder)?.let { engine.speak(it, text, speaker, rate) }
     override suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? {

@@ -1,0 +1,699 @@
+{
+ "areas": [
+  {
+   "id": "launch",
+   "name": {
+    "hi": "Launch की तैयारी",
+    "en": "Launch"
+   }
+  },
+  {
+   "id": "edit",
+   "name": {
+    "hi": "Editing और timeline",
+    "en": "Editing and timeline"
+   }
+  },
+  {
+   "id": "text",
+   "name": {
+    "hi": "Captions और text",
+    "en": "Captions and text"
+   }
+  },
+  {
+   "id": "sound",
+   "name": {
+    "hi": "आवाज़ और संगीत",
+    "en": "Sound and music"
+   }
+  },
+  {
+   "id": "media",
+   "name": {
+    "hi": "Media और background",
+    "en": "Media and background"
+   }
+  },
+  {
+   "id": "export",
+   "name": {
+    "hi": "Export",
+    "en": "Export"
+   }
+  },
+  {
+   "id": "project",
+   "name": {
+    "hi": "Project और template",
+    "en": "Projects and templates"
+   }
+  },
+  {
+   "id": "easy",
+   "name": {
+    "hi": "आसान इस्तेमाल",
+    "en": "Ease of use"
+   }
+  },
+  {
+   "id": "site",
+   "name": {
+    "hi": "Website",
+    "en": "Website"
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "cap-sync",
+   "area": "text",
+   "status": "next",
+   "first": 1,
+   "point": "23",
+   "name": {
+    "hi": "Captions clip के साथ चलें",
+    "en": "Captions follow the clips"
+   },
+   "about": {
+    "hi": "Clip काटने या हटाने पर text और overlay खिसकते हैं, captions पीछे रह जाते हैं। वे भी साथ चलें।",
+    "en": "Text and overlays move when a clip is cut or deleted, but captions stay behind. They should move too."
+   }
+  },
+  {
+   "id": "prompter-save",
+   "area": "sound",
+   "status": "next",
+   "first": 1,
+   "point": "29",
+   "name": {
+    "hi": "Teleprompter की script save हो",
+    "en": "Keep the teleprompter script"
+   },
+   "about": {
+    "hi": "Editor बंद करने पर लिखी script खो जाती है। Project के साथ सहेजी जाए।",
+    "en": "The script is lost when the editor closes. It should be saved with the project."
+   }
+  },
+  {
+   "id": "loudness",
+   "area": "sound",
+   "status": "next",
+   "first": 1,
+   "point": "27",
+   "name": {
+    "hi": "Export की आवाज़ एक स्तर पर",
+    "en": "Even loudness in exports"
+   },
+   "about": {
+    "hi": "Phone से बने video की आवाज़ -14 LUFS पर आए, ताकि हर reel बराबर ज़ोर से सुनाई दे।",
+    "en": "Phone exports should land at -14 LUFS so every reel plays equally loud."
+   }
+  },
+  {
+   "id": "fine-trim",
+   "area": "edit",
+   "status": "next",
+   "first": 1,
+   "point": "15",
+   "name": {
+    "hi": "Frame जितना बारीक trim",
+    "en": "Trim by single frames"
+   },
+   "about": {
+    "hi": "अभी clip 0.1 सेकंड के क़दम में कटती है। एक-एक frame से काटने का रास्ता चाहिए।",
+    "en": "Clips trim in steps of 0.1 second. Allow trimming one frame at a time."
+   }
+  },
+  {
+   "id": "add-overlap",
+   "area": "edit",
+   "status": "next",
+   "first": 1,
+   "point": "5",
+   "name": {
+    "hi": "Add बटन trim के handle को न ढके",
+    "en": "Add button must not cover the trim handle"
+   },
+   "about": {
+    "hi": "Clip का दायाँ किनारा screen के किनारे पर हो तो Add बटन उसे ढक लेता है और पकड़ नहीं आता।",
+    "en": "When a clip ends at the screen edge, the Add button covers its handle."
+   }
+  },
+  {
+   "id": "trash",
+   "area": "project",
+   "status": "next",
+   "first": 1,
+   "point": "39",
+   "name": {
+    "hi": "Trash: हटा हुआ project वापस",
+    "en": "Trash for deleted projects"
+   },
+   "about": {
+    "hi": "ग़लती से हटा project कुछ दिन Trash में रहे और वापस लाया जा सके।",
+    "en": "A deleted project stays in Trash for some days and can be restored."
+   }
+  },
+  {
+   "id": "play-slow",
+   "area": "edit",
+   "status": "next",
+   "first": 2,
+   "point": "",
+   "name": {
+    "hi": "Play की धीमी शुरुआत",
+    "en": "Slow start of playback"
+   },
+   "about": {
+    "hi": "▶ दबाने पर पहले 1 से 2 सेकंड video 0.9x चाल से चलता है। वजह player की आवाज़ वाली घड़ी है।",
+    "en": "The first 1 to 2 seconds play at 0.9x because of the player's audio clock."
+   }
+  },
+  {
+   "id": "export-dim",
+   "area": "export",
+   "status": "next",
+   "first": 1,
+   "point": "36",
+   "name": {
+    "hi": "Export में background गहरा होना",
+    "en": "Background darker in exports"
+   },
+   "about": {
+    "hi": "Opacity घटाने या आकार बदलने पर export का background preview से गहरा बताया गया है। पहले जाँचना है, फिर ठीक करना।",
+    "en": "Exports are reported darker than the preview at lower opacity or other shapes. Check first, then fix."
+   }
+  },
+  {
+   "id": "gif-black",
+   "area": "media",
+   "status": "next",
+   "first": 2,
+   "point": "34",
+   "name": {
+    "hi": "GIF के पीछे काला रंग",
+    "en": "Black behind GIFs"
+   },
+   "about": {
+    "hi": "पारदर्शी GIF के पीछे काला रंग आने की शिकायत है। पहले जाँचना है।",
+    "en": "Transparent GIFs are reported to show black behind them. Check first."
+   }
+  },
+  {
+   "id": "cut-edges",
+   "area": "media",
+   "status": "next",
+   "first": 2,
+   "point": "32",
+   "name": {
+    "hi": "Background हटाने के किनारे",
+    "en": "Edges when removing backgrounds"
+   },
+   "about": {
+    "hi": "घूँघट, बाल और बिना इंसान वाली चीज़ों की कटाई और साफ़ हो।",
+    "en": "Cleaner cuts for veils, hair and things that are not people."
+   }
+  },
+  {
+   "id": "word-time",
+   "area": "text",
+   "status": "next",
+   "first": 2,
+   "point": "22",
+   "name": {
+    "hi": "हर शब्द का असली समय",
+    "en": "Real timing for each word"
+   },
+   "about": {
+    "hi": "अभी captions में शब्द का समय अंदाज़े से है। बोली से मिले असली समय पर शब्द चमके।",
+    "en": "Caption words are timed by guesswork. Highlight each word when it is really spoken."
+   }
+  },
+  {
+   "id": "track-lock",
+   "area": "edit",
+   "status": "later",
+   "first": 2,
+   "point": "17",
+   "name": {
+    "hi": "Phone पर track lock",
+    "en": "Track lock on the phone"
+   },
+   "about": {
+    "hi": "Track पर ताला लगे, ताकि ग़लती से कुछ न हिले। Desktop पर है, phone पर नहीं।",
+    "en": "Lock a track so nothing moves by mistake. The desktop has it, the phone does not."
+   }
+  },
+  {
+   "id": "group",
+   "area": "edit",
+   "status": "later",
+   "first": 2,
+   "point": "18",
+   "name": {
+    "hi": "कई चीज़ों का group",
+    "en": "Group several items"
+   },
+   "about": {
+    "hi": "Clip, overlay और text को एक group बनाकर साथ हिलाना। Compound clip पहले से है।",
+    "en": "Move clips, overlays and text together as one group. Compound clips already exist."
+   }
+  },
+  {
+   "id": "adjust-keys",
+   "area": "edit",
+   "status": "later",
+   "first": 2,
+   "point": "19",
+   "name": {
+    "hi": "सीधे clip पर Adjust और Crop के keyframe",
+    "en": "Adjust and Crop keyframes on a clip"
+   },
+   "about": {
+    "hi": "अभी Adjust के keyframe सिर्फ़ उसकी पट्टी पर लगते हैं। सीधे clip और Crop पर भी लगें।",
+    "en": "Adjust keyframes only work on its strip today. Allow them on the clip and on Crop."
+   }
+  },
+  {
+   "id": "real-4k",
+   "area": "export",
+   "status": "later",
+   "first": 2,
+   "point": "20",
+   "name": {
+    "hi": "असली 4K और 60 fps",
+    "en": "True 4K and 60 fps"
+   },
+   "about": {
+    "hi": "4K अभी 1080 से बड़ा किया जाता है और 60 fps में नए frame नहीं बनते। असली 4K निकले।",
+    "en": "4K is enlarged from 1080 and 60 fps adds no new frames. Export real 4K."
+   }
+  },
+  {
+   "id": "audio-export",
+   "area": "export",
+   "status": "later",
+   "first": 2,
+   "point": "35",
+   "name": {
+    "hi": "पूरे project का सिर्फ़ audio",
+    "en": "Export only the audio"
+   },
+   "about": {
+    "hi": "पूरे project की आवाज़ MP3 या WAV में निकले। Live Photo भी इसी में।",
+    "en": "Save the whole project's sound as MP3 or WAV. Live Photo belongs here too."
+   }
+  },
+  {
+   "id": "translate",
+   "area": "text",
+   "status": "later",
+   "first": 2,
+   "point": "24",
+   "name": {
+    "hi": "Captions का हिंदी अनुवाद",
+    "en": "Translate captions to Hindi"
+   },
+   "about": {
+    "hi": "अभी अनुवाद सिर्फ़ English में होता है। हिंदी और दो भाषाएँ एक साथ भी आएँ।",
+    "en": "Translation only goes to English. Add Hindi and two languages together."
+   }
+  },
+  {
+   "id": "own-font",
+   "area": "text",
+   "status": "later",
+   "first": 2,
+   "point": "30",
+   "name": {
+    "hi": "अपना font जोड़ना",
+    "en": "Add your own font"
+   },
+   "about": {
+    "hi": "User अपनी .ttf या .otf file डालकर text में इस्तेमाल करे।",
+    "en": "Let users bring a .ttf or .otf file and use it in text."
+   }
+  },
+  {
+   "id": "stem",
+   "area": "sound",
+   "status": "later",
+   "first": 3,
+   "point": "28",
+   "name": {
+    "hi": "गाने से आवाज़ अलग करना",
+    "en": "Separate vocals from music"
+   },
+   "about": {
+    "hi": "गाने में से गायक की आवाज़ या सिर्फ़ music निकालना।",
+    "en": "Take only the singer or only the music out of a song."
+   }
+  },
+  {
+   "id": "emoji",
+   "area": "media",
+   "status": "later",
+   "first": 3,
+   "point": "34",
+   "name": {
+    "hi": "पूरे emoji और GIF की खोज",
+    "en": "All emoji and GIF search"
+   },
+   "about": {
+    "hi": "अभी क़रीब 31 sticker हैं। पूरे emoji और online GIF खोज जुड़े।",
+    "en": "There are about 31 stickers. Add all emoji and online GIF search."
+   }
+  },
+  {
+   "id": "camera",
+   "area": "media",
+   "status": "later",
+   "first": 3,
+   "point": "33",
+   "name": {
+    "hi": "App के अंदर camera",
+    "en": "Camera inside the app"
+   },
+   "about": {
+    "hi": "App से सीधे video record हो, script सामने दिखे।",
+    "en": "Record video in the app with the script on screen."
+   }
+  },
+  {
+   "id": "zip",
+   "area": "project",
+   "status": "later",
+   "first": 2,
+   "point": "39",
+   "name": {
+    "hi": "Project का .zip backup",
+    "en": "Project backup as .zip"
+   },
+   "about": {
+    "hi": "पूरा project एक file में निकले और दूसरे phone में खुले।",
+    "en": "Save a whole project in one file and open it on another phone."
+   }
+  },
+  {
+   "id": "tpl-cloud",
+   "area": "project",
+   "status": "later",
+   "first": 2,
+   "point": "37",
+   "name": {
+    "hi": "Template cloud पर, सबके लिए",
+    "en": "Templates on the cloud"
+   },
+   "about": {
+    "hi": "Owner का बनाया template server से सारे users को मिले।",
+    "en": "Templates made by the owner reach every user from the server."
+   }
+  },
+  {
+   "id": "direct-post",
+   "area": "export",
+   "status": "later",
+   "first": 3,
+   "point": "37",
+   "name": {
+    "hi": "YouTube और Instagram पर सीधा upload",
+    "en": "Post straight to YouTube and Instagram"
+   },
+   "about": {
+    "hi": "Account जोड़कर video app से ही डले। अभी share से भेजते हैं।",
+    "en": "Connect an account and post from the app. Today it goes through sharing."
+   }
+  },
+  {
+   "id": "favourites",
+   "area": "easy",
+   "status": "later",
+   "first": 2,
+   "point": "",
+   "name": {
+    "hi": "हाल के और पसंदीदा सबसे ऊपर",
+    "en": "Recent and favourites first"
+   },
+   "about": {
+    "hi": "Effects, Filters, Transitions और Animations में हाल के इस्तेमाल और पसंद वाले पहले दिखें।",
+    "en": "Show recently used and favourite items first in Effects, Filters, Transitions and Animations."
+   }
+  },
+  {
+   "id": "home-cats",
+   "area": "easy",
+   "status": "later",
+   "first": 2,
+   "point": "",
+   "name": {
+    "hi": "Home पर मौक़े के हिसाब से शुरुआत",
+    "en": "Start by occasion on Home"
+   },
+   "about": {
+    "hi": "शादी, यात्रा, जन्मदिन, भक्ति जैसे बटन, जो सीधे सही template दिखाएँ।",
+    "en": "Buttons for wedding, travel, birthday and devotion that open the right templates."
+   }
+  },
+  {
+   "id": "music-lib",
+   "area": "sound",
+   "status": "later",
+   "first": 1,
+   "point": "26",
+   "name": {
+    "hi": "गानों की library",
+    "en": "Music library"
+   },
+   "about": {
+    "hi": "ऐसे गाने जिन्हें reel में बिना copyright के डर लगा सकें, अपने server से। पहले license और ख़र्च तय करना है।",
+    "en": "Songs that are safe to use in reels, from our own server. Licence and cost come first."
+   }
+  },
+  {
+   "id": "voice-lines",
+   "area": "sound",
+   "status": "later",
+   "first": 3,
+   "point": "",
+   "name": {
+    "hi": "मज़ेदार और romantic voice over",
+    "en": "Funny and romantic voice lines"
+   },
+   "about": {
+    "hi": "अपनी लिखी छोटी बोलियाँ। मशहूर dialogue की नक़ल नहीं।",
+    "en": "Short lines we write ourselves, never copies of famous dialogue."
+   }
+  },
+  {
+   "id": "guide-rest",
+   "area": "site",
+   "status": "later",
+   "first": 2,
+   "point": "",
+   "name": {
+    "hi": "गाइड के बाक़ी दो हिस्से",
+    "en": "Last two parts of the guide"
+   },
+   "about": {
+    "hi": "शुरुआत, और Cover, Template व Export।",
+    "en": "Getting started, and Cover, Template and Export."
+   }
+  },
+  {
+   "id": "like-open",
+   "area": "launch",
+   "status": "later",
+   "first": 2,
+   "point": "",
+   "name": {
+    "hi": "Make one like this सबके लिए",
+    "en": "Open Make one like this to all"
+   },
+   "about": {
+    "hi": "अभी सिर्फ़ owner को दिखता है। पक्का होने पर सबके लिए खोलना है।",
+    "en": "Only the owner sees it now. Open it to everyone once it is solid."
+   }
+  },
+  {
+   "id": "v11-phone",
+   "area": "launch",
+   "status": "check",
+   "first": 1,
+   "point": "",
+   "name": {
+    "hi": "V11 के 14 सुधार phone पर जाँचना",
+    "en": "Check the 14 V11 fixes on a phone"
+   },
+   "about": {
+    "hi": "सब बन चुके हैं और 9 emulator पर ठीक निकले। अब असली phone पर देखना है (A1 से A14)।",
+    "en": "All are built and 9 passed on the emulator. They need a check on a real phone (A1 to A14)."
+   }
+  },
+  {
+   "id": "editor-test",
+   "area": "launch",
+   "status": "check",
+   "first": 1,
+   "point": "",
+   "name": {
+    "hi": "Editor के 146 test",
+    "en": "The 146 editor tests"
+   },
+   "about": {
+    "hi": "Test docs page से हर option जाँचना और दिक़्क़त लिखना।",
+    "en": "Go through every option on the Test docs page and write down problems."
+   }
+  },
+  {
+   "id": "app-tests",
+   "area": "launch",
+   "status": "check",
+   "first": 1,
+   "point": "",
+   "name": {
+    "hi": "App के अंदर test, बोलकर सुनाए",
+    "en": "Spoken tests inside the app"
+   },
+   "about": {
+    "hi": "Owner login पर Record log दबाते ही test की सूची खुले। Test चुनने पर app क़दम बोले, दोबारा सुनाए और पिछले क़दम पर लौटे।",
+    "en": "With the owner signed in, Record log opens the test list. The app speaks the steps, repeats them and goes back a step."
+   }
+  },
+  {
+   "id": "tools-pub",
+   "area": "launch",
+   "status": "next",
+   "first": 1,
+   "point": "",
+   "name": {
+    "hi": "Cloud पर नई Tools डालना",
+    "en": "Publish the new tools"
+   },
+   "about": {
+    "hi": "Server पर export के औज़ार पुराने हैं। Desktop app के लिए नए डालने हैं।",
+    "en": "The export tools on the server are old. The desktop app needs the new ones."
+   }
+  },
+  {
+   "id": "billing",
+   "area": "launch",
+   "status": "later",
+   "first": 1,
+   "point": "38",
+   "name": {
+    "hi": "Paid plan और ad देखकर watermark हटाना",
+    "en": "Paid plan and watermark by ad"
+   },
+   "about": {
+    "hi": "अभी watermark कोई भी मुफ़्त हटा सकता है। Plan और rewarded ad तय करके जोड़ना है।",
+    "en": "Anyone can remove the watermark for free. Decide on a plan and a rewarded ad."
+   }
+  },
+  {
+   "id": "play-forms",
+   "area": "launch",
+   "status": "later",
+   "first": 1,
+   "point": "",
+   "name": {
+    "hi": "Play Store की तैयारी",
+    "en": "Play Store preparation"
+   },
+   "about": {
+    "hi": "Data safety form, open source licences, signing key, icon और छोटा download (AAB)।",
+    "en": "Data safety form, open source licences, signing key, icon and a smaller download (AAB)."
+   }
+  },
+  {
+   "id": "regional",
+   "area": "launch",
+   "status": "later",
+   "first": 3,
+   "point": "40",
+   "name": {
+    "hi": "iOS, Web और दूसरी भारतीय भाषाएँ",
+    "en": "iOS, Web and more Indian languages"
+   },
+   "about": {
+    "hi": "Android के बाद iOS और Web, फिर मराठी, तमिल जैसी भाषाएँ।",
+    "en": "iOS and Web after Android, then languages such as Marathi and Tamil."
+   }
+  },
+  {
+   "id": "wave",
+   "area": "sound",
+   "status": "done",
+   "first": 2,
+   "point": "16",
+   "name": {
+    "hi": "Voiceover की असली लहर",
+    "en": "Real voiceover waveform"
+   },
+   "about": {
+    "hi": "Timeline पर आवाज़ की असली लहर दिखती है।",
+    "en": "The timeline shows the real shape of the sound."
+   }
+  },
+  {
+   "id": "duck",
+   "area": "sound",
+   "status": "done",
+   "first": 2,
+   "point": "25",
+   "name": {
+    "hi": "Auto ducking",
+    "en": "Auto ducking"
+   },
+   "about": {
+    "hi": "बोलते समय गाना अपने आप धीमा होता है।",
+    "en": "Music drops by itself while someone speaks."
+   }
+  },
+  {
+   "id": "markers",
+   "area": "edit",
+   "status": "done",
+   "first": 2,
+   "point": "21",
+   "name": {
+    "hi": "Markers और desktop export settings",
+    "en": "Markers and desktop export settings"
+   },
+   "about": {
+    "hi": "Phone में Markers और desktop में export की settings बन गईं।",
+    "en": "Markers work on the phone and export settings on the desktop."
+   }
+  },
+  {
+   "id": "reframe",
+   "area": "edit",
+   "status": "done",
+   "first": 2,
+   "point": "31",
+   "name": {
+    "hi": "Follow the face और Multi-cam",
+    "en": "Follow the face and Multi-cam"
+   },
+   "about": {
+    "hi": "आकार बदलने पर इंसान frame में रहता है; कई camera के video आवाज़ से मिलते हैं।",
+    "en": "The person stays in frame when the shape changes, and cameras line up by sound."
+   }
+  },
+  {
+   "id": "sfx",
+   "area": "sound",
+   "status": "done",
+   "first": 2,
+   "point": "26",
+   "name": {
+    "hi": "223 sound effects",
+    "en": "223 sound effects"
+   },
+   "about": {
+    "hi": "Funny, Desi, Romantic, Beat समेत 16 समूह, सब हमारी बनाई हुई।",
+    "en": "Sixteen groups including Funny, Desi, Romantic and Beat, all made by us."
+   }
+  }
+ ]
+}

@@ -26,13 +26,13 @@ class EditorLogStore(private val dir: File, private val keep: Int = 300) {
     private fun f(id: String, ext: String): File? = if (ID.matches(id)) File(dir, "$id.$ext") else null
 
     @Synchronized
-    fun add(owner: String, installId: String, appVersion: String, text: String, audio: ByteArray?): Meta {
+    fun add(owner: String, installId: String, appVersion: String, text: String, audio: ByteArray?, /** Record kab hua (bina internet wala baad me aata hai). */ at: Long = System.currentTimeMillis()): Meta {
         val id = java.lang.Long.toString(System.currentTimeMillis(), 36) + java.lang.Long.toString((Math.random() * 46656).toLong(), 36).padStart(3, '0')
         val device = text.lineSequence().firstOrNull { it.startsWith("Device:") }?.removePrefix("Device:")?.trim().orEmpty()
         val edits = Regex("""edits: (\d+)""").find(text)?.groupValues?.get(1)?.toInt() ?: 0
         val problems = Regex("""Problems found automatically[^:\n]*: (\d+)""").find(text)?.groupValues?.get(1)?.toInt() ?: 0
         val seconds = Regex("""(?m)^\+([\d.]+)s\s+REC\s+recording stopped""").find(text)?.groupValues?.get(1)?.toDoubleOrNull()?.toInt() ?: 0
-        val m = Meta(id, System.currentTimeMillis(), owner, installId.take(64), appVersion.take(32), device.take(120), audio != null && audio.isNotEmpty(), "open", "", edits, problems, seconds,
+        val m = Meta(id, at, owner, installId.take(64), appVersion.take(32), device.take(120), audio != null && audio.isNotEmpty(), "open", "", edits, problems, seconds,
             "$edits edit(s), $problems problem(s), ${seconds}s")
         f(id, "txt")!!.writeText(text)
         if (m.hasAudio) f(id, "m4a")!!.writeBytes(audio!!)

@@ -1,5 +1,6 @@
 package com.jugnuclip.app.cloud
 
+import kotlinx.serialization.json.*
 import io.ktor.client.HttpClient
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -125,7 +126,22 @@ class AdminTest {
         val me = Regex("\"id\":\"([^\"]+)\",\"email\":\"one@example.com\"").find(list)!!.groupValues[1]
         assertFalse(menu(k1)); assertEquals(HttpStatusCode.BadRequest, rule("""{"user":"nahi-hai","allow":true}""")); assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Put, "/api/admin/looks", """{"forAll":true}""", cookie = ck).status)
         assertEquals(HttpStatusCode.OK, rule("""{"user":"$me","allow":true}""")); assertTrue(menu(k1)); assertFalse(menu(k2))   // chuna hua hi, doosra nahi
-        assertEquals(HttpStatusCode.OK, rule("""{"user":"$me","allow":false}""")); assertFalse(menu(k1)); assertEquals(HttpStatusCode.OK, rule("""{"forAll":true}""")); assertTrue(menu(k1)); assertEquals(HttpStatusCode.OK, rule("""{"forAll":false}""")); assertFalse(menu(k1))
+        // editor ke test app me: sirf chuna hua khata; sabke liye khulne par bhi baaki ko nahi. Likhi baat bani rahti hai
+        suspend fun trial(key: String, body: String? = null, id: String = "hsl") = if (body == null) c.get("/v1/tests") { header("X-Api-Key", key) } else c.request("/v1/tests/$id") { method = HttpMethod.Put; header("X-Api-Key", key); setBody(body) }
+        assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, "/api/admin/tests/hsl", """{"status":"","note":"meri baat"}""", cookie = ck, csrf = csrf).status)
+        assertEquals(HttpStatusCode.NotFound, trial(k2).status); assertEquals(HttpStatusCode.NotFound, trial(k2, """{"status":"ok"}""").status); assertTrue(trial(k1).bodyAsText().contains("\"tl-split\""))
+        assertEquals(HttpStatusCode.OK, trial(k1, """{"status":"bad","device":"CPH2467"}""").status); assertEquals(HttpStatusCode.BadRequest, trial(k1, """{"status":"bad"}""", "nahi-hai").status); assertEquals(HttpStatusCode.BadRequest, trial(k1, """{"status":""}""").status); assertEquals(HttpStatusCode.BadRequest, trial(k1, """{"status":"retest"}""").status)
+        assertEquals(HttpStatusCode.OK, trial(k1, """{"status":"ok","when":${System.currentTimeMillis() - 3_600_000}}""").status)   // ek ghanta purana, abhi pahuncha: naya wala rahe
+        // doosra user: uski suchi aur ginti alag; maalik ka likha hua achhoota
+        val you = Json.parseToJsonElement(c.get("/api/admin/looks") { header(HttpHeaders.Cookie, ck) }.bodyAsText()).jsonObject["users"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }.first { it != me }
+        fun String.has(id: String, st: String) = contains("{\"id\":\"$id\",\"status\":\"$st\"}")
+        assertEquals(HttpStatusCode.OK, rule("""{"user":"$you","allow":true}""")); assertFalse(trial(k2).bodyAsText().contains("\"id\":\"hsl\",\"status\"")); assertEquals(HttpStatusCode.OK, trial(k2, """{"status":"ok","device":"Pixel"}""").status); assertTrue(trial(k2).bodyAsText().has("hsl", "ok")); assertTrue(trial(k1).bodyAsText().has("hsl", "bad"))
+        val seenAll = Json.parseToJsonElement(c.get("/api/admin/tests") { header(HttpHeaders.Cookie, ck) }.bodyAsText()).jsonObject; val people = seenAll["testers"]!!.jsonArray.associate { t -> t.jsonObject["id"]!!.jsonPrimitive.content to t.jsonObject["marks"]!!.jsonObject["hsl"]!!.jsonObject }
+        assertEquals("bad" to "CPH2467", people[me]!!.let { it["status"]!!.jsonPrimitive.content to it["device"]!!.jsonPrimitive.content }); assertEquals("ok", people[you]!!["status"]!!.jsonPrimitive.content); assertTrue(seenAll.toString().contains("meri baat"))
+        // maalik "dobara jaanchein" kahe to dono ko phir se dikhe
+        Thread.sleep(5); assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, "/api/admin/tests/hsl", """{"status":"retest","note":"meri baat"}""", cookie = ck, csrf = csrf).status); assertTrue(trial(k1).bodyAsText().has("hsl", "retest")); assertTrue(trial(k2).bodyAsText().has("hsl", "retest"))
+        Thread.sleep(5); assertEquals(HttpStatusCode.OK, trial(k1, """{"status":"ok"}""").status); assertTrue(trial(k1).bodyAsText().has("hsl", "ok")); assertTrue(trial(k2).bodyAsText().has("hsl", "retest")); assertEquals(HttpStatusCode.OK, rule("""{"user":"$you","allow":false}"""))
+        assertEquals(HttpStatusCode.OK, rule("""{"user":"$me","allow":false}""")); assertFalse(menu(k1)); assertEquals(HttpStatusCode.OK, rule("""{"forAll":true}""")); assertTrue(menu(k1)); assertEquals(HttpStatusCode.NotFound, trial(k1).status); assertEquals(HttpStatusCode.OK, rule("""{"forAll":false}""")); assertFalse(menu(k1))
 
         // user ki chaabi radd
         val uid = Regex("\"id\":\"([^\"]+)\",\"email\":\"one@example.com\"").find(list)!!.groupValues[1]

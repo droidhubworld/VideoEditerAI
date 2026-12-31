@@ -26,18 +26,18 @@ class GuideStore(private val dir: File) {
     }
     @Synchronized fun delete(id: String, kind: Kind) = find(id, kind)?.file?.delete() == true
 
-    private fun sniff(b: ByteArray): String? {
-        fun at(i: Int, s: String) = b.size > i + s.length && s.indices.all { b[i + it] == s[it].code.toByte() }
-        return when {
-            at(4, "ftyp") -> if (at(8, "qt")) "mov" else "mp4"
-            b.size > 4 && b[0] == 0x1A.toByte() && b[1] == 0x45.toByte() && b[2] == 0xDF.toByte() && b[3] == 0xA3.toByte() -> "webm"
-            b.size > 3 && b[0] == 0xFF.toByte() && b[1] == 0xD8.toByte() -> "jpg"; at(1, "PNG") -> "png"; at(0, "RIFF") && at(8, "WEBP") -> "webp"; else -> null
-        }
-    }
     companion object {
         /** Cloud Run ek request me 32 MB tak hi leta hai. */
         const val MAX = 30_000_000
         private val ID = Regex("[a-z0-9][a-z0-9-]{0,40}"); private val SHOT = Regex("[a-z0-9-]{1,40}")
+        internal fun sniff(b: ByteArray): String? {
+            fun at(i: Int, s: String) = b.size > i + s.length && s.indices.all { b[i + it] == s[it].code.toByte() }
+            return when {
+                at(4, "ftyp") -> if (at(8, "qt")) "mov" else "mp4"
+                b.size > 4 && b[0] == 0x1A.toByte() && b[1] == 0x45.toByte() && b[2] == 0xDF.toByte() && b[3] == 0xA3.toByte() -> "webm"
+                b.size > 3 && b[0] == 0xFF.toByte() && b[1] == 0xD8.toByte() -> "jpg"; at(1, "PNG") -> "png"; at(0, "RIFF") && at(8, "WEBP") -> "webp"; else -> null
+            }
+        }
         fun text(): String? = GuideStore::class.java.getResource("/guide/guide.json")?.readText()
         /** Owner ka "Scripts" page (`scripts/scripts_page.py` banata hai). */
         fun scripts(): String? = GuideStore::class.java.getResource("/guide/scripts.json")?.readText()

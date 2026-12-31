@@ -57,6 +57,21 @@ export const adminApi = {
     if (!res.ok) { const e = new Error("upload"); e.status = res.status; throw e; }
   },
   guideDelete: (id, kind, csrf) => call(`/api/admin/guide/media/${id}/${kind}`, { method: "DELETE", csrf }),
+  roadmap: () => call("/api/admin/roadmap"),
+  roadmapSave: (id, body, csrf) => call(`/api/admin/roadmap/${id}`, { method: "PUT", body, csrf }),
+  roadmapAdd: (body, csrf) => call("/api/admin/roadmap", { method: "POST", body, csrf }),
+  roadmapDelete: (id, csrf) => call(`/api/admin/roadmap/${id}`, { method: "DELETE", csrf }),
+  tests: () => call("/api/admin/tests"),
+  testSave: (id, body, csrf) => call(`/api/admin/tests/${id}`, { method: "PUT", body, csrf }),
+  testPic: async (id, file, csrf) => {
+    const res = await fetch(`/api/admin/tests/${id}/pics`, { method: "POST", credentials: "same-origin", headers: { "X-CSRF": csrf, "Content-Type": "application/octet-stream" }, body: file });
+    if (!res.ok) { const e = new Error("upload"); e.status = res.status; throw e; }
+    return res.json();
+  },
+  reportAdd: (body, csrf) => call("/api/admin/tests/reports", { method: "POST", body, csrf }),
+  reportSave: (id, body, csrf) => call(`/api/admin/tests/reports/${id}`, { method: "PUT", body, csrf }),
+  reportDelete: (id, csrf) => call(`/api/admin/tests/reports/${id}`, { method: "DELETE", csrf }),
+  testPicDelete: (name, csrf) => call(`/api/admin/tests/pics/${name}`, { method: "DELETE", csrf }),
   editorLogs: () => call("/api/admin/editor-logs"),
   editorLog: (id) => call(`/api/admin/editor-logs/${encodeURIComponent(id)}`),
   updateEditorLog: (id, status, note, csrf) => call(`/api/admin/editor-logs/${encodeURIComponent(id)}`, { method: "PUT", body: { status, note }, csrf }),

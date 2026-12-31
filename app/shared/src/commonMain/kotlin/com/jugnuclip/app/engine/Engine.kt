@@ -142,6 +142,12 @@ interface Engine {
     /** `path` ka itna hissa, sirf aawaz, phone ke Music/JugnuClip me `name` se. Ho gaya to true. */
     suspend fun saveSound(path: String, from: Double, seconds: Double, type: String, name: String, onProgress: (Int) -> Unit): Boolean = false
 
+    /** `TimelineHost.tests` / `say`: sirf maalik ke chune khate. */
+    val canTest: Boolean get() = false
+    suspend fun tests(): List<org.droidhubworld.timeline.model.EditorTest>? = null
+    suspend fun testResult(id: String, status: String): Boolean = false
+    suspend fun say(text: String, hindi: Boolean): Boolean = false
+
     /** `TimelineHost.speakers` / `speak`. */
     suspend fun speakers(): List<org.droidhubworld.timeline.host.Speaker> = emptyList()
     suspend fun speak(dest: String, text: String, speaker: String, rate: Double): String? = null

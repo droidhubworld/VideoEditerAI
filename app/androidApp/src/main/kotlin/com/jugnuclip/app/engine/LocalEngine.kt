@@ -332,6 +332,17 @@ class LocalEngine(
         } catch (e: java.io.IOException) { false } finally { dir.deleteRecursively() }
     }
 
+    override val canTest get() = settings.apiKey.isNotEmpty() && settings.tests
+    /** Suchi aur nateeje phone me rehte hain; bina internet bhi chalta hai. */
+    val testBook = com.jugnuclip.app.usage.TestBook(paths.config, { cloud.tests(settings.apiKey) }, { id, body -> cloud.testResult(settings.apiKey, id, body) })
+    override suspend fun tests() = withContext(Dispatchers.IO) {
+        // server dheema ho to phone wali suchi 4 second me; naya aata rahe to agli baar ke liye bach jata hai
+        val old = testBook.saved(); val new = kotlinx.coroutines.CompletableDeferred<String?>(); Thread { new.complete(runCatching { testBook.fetch() }.getOrNull()) }.start()
+        val text = (if (old == null) new.await() else kotlinx.coroutines.withTimeoutOrNull(4000) { new.await() }) ?: old; val mine = testBook.mine()
+        runCatching { EditorTests.parse(text!!).map { t -> mine[t.id]?.let { t.copy(status = it) } ?: t } }.getOrNull()
+    }
+    override suspend fun testResult(id: String, status: String) = withContext(Dispatchers.IO) { runCatching { testBook.mark(id, status, "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}", System.currentTimeMillis()) }.getOrDefault(false) }
+    override suspend fun say(text: String, hindi: Boolean) = Talker.say(context, text, hindi)
     override suspend fun speakers() = Speech.voices(context)
     override suspend fun speak(dest: String, text: String, speaker: String, rate: Double): String? = paths.safe(dest)?.let { Speech.speak(context, it, text, speaker, rate) }
 
@@ -404,17 +415,17 @@ class LocalEngine(
     override suspend fun saveSettings(cloudUrl: String?, apiKey: String?, shareKeywords: Boolean?, shareUsage: Boolean?, toolsParent: String?, workspace: String?) {
         // cloudUrl / toolsParent / workspace Android par badle nahi jaate (build me band / sab private)
         shareKeywords?.let { settings.shareKeywords = it }; shareUsage?.let { settings.shareUsage = it }
-        apiKey?.let { if (it != settings.apiKey) { looks.clear(); settings.likeThis = false }; settings.apiKey = it }
+        apiKey?.let { if (it != settings.apiKey) { looks.clear(); testBook.clear(); settings.likeThis = false; settings.tests = false }; settings.apiKey = it }
     }
     override suspend fun loginForKey(email: String, password: String): String? = withContext(Dispatchers.IO) {
-        try { settings.likeThis = false; settings.apiKey = cloud.login(email.trim(), password); null }
+        try { settings.likeThis = false; settings.tests = false; testBook.clear(); settings.apiKey = cloud.login(email.trim(), password); null }
         catch (e: CloudException) { e.code ?: e.message }
         catch (e: java.io.IOException) { "Failed to connect: ${e.message}" }
     }
     override suspend fun plan(): String = withContext(Dispatchers.IO) {
         val key = settings.apiKey.ifEmpty { return@withContext "free" }
         runCatching { cloud.plan(key) }.onSuccess {
-            settings.plan = it.plan; settings.adsEnabled = it.ads; settings.adWaitSec = (it.waitSec ?: AdConfig.DEFAULT_WAIT).coerceIn(0, 30); settings.lookLog = it.lookLog; settings.likeThis = it.likeThis
+            settings.plan = it.plan; settings.adsEnabled = it.ads; settings.adWaitSec = (it.waitSec ?: AdConfig.DEFAULT_WAIT).coerceIn(0, 30); settings.lookLog = it.lookLog; settings.likeThis = it.likeThis; settings.tests = it.tests
             // maalik ne band kiya ya user ne sharing roki: ruka hua bhi mat bhejo
             if (it.lookLog && settings.shareUsage) looks.flush { b -> cloud.postLook(key, b) } else looks.clear()
         }.map { it.plan }.getOrElse { settings.plan }

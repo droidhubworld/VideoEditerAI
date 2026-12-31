@@ -6,7 +6,7 @@
 
 **`हाल` के मान:** `जाँच बाक़ी` (app में है, phone पर देखना है) · `install बाक़ी` (बन गया, phone के app में नहीं) · `ठीक` (user ने phone पर देख लिया) · `गड़बड़` (नीचे वजह)।
 
-**Phone पर अभी:** 31 दिसंबर 2026, 17:01 पर install किया JugnuClip (223 sound effects, B145; हर आकार में Fill, B146; 4K look, White Line transition, Listen तुरंत, B137, B138, B140; B128 से B136: नए effect और font, keyframe और slider, Text to audio, गाने पर reel और clip बदलना, audio save, Graphs; frame वाली photo का tutorial और reader का progress, B127; background हटाने पर साफ़ किनारा, B126; preview में एक ही इंसान, smooth किनारा, B125; tutorial से पूरा बना video, चलता text, export में दोहरी छवि ठीक, B124; tutorial में क्या लगा उसकी सूची, B122; dialog में लिखा हुआ Close, B123; tutorial की पहचान, आसान "What to shoot", video से आवाज़, B118; menu सिर्फ़ चुने खातों को, B121; server बंद हो तो reel log रुककर बाद में जाए, B119; Video देखकर वैसा बनाओ, B118; Reel log भेजना, B119; पहले से: login की अलग screen, B115; login के तुरंत बाद device की पहचान, B111; पहले से: अपना template, Layers में video overlay की जगह ठीक, Arrange layers में effects और text, Save frame as photo; पूरी जाँच पास; पहले से: Project media, Vibrance, overlay पर HSL, Preset सहेजने का बटन ऊपर, दो ◆ के बीच graph का निशान, Background Fit; पूरी जाँच पास, Cover, full screen में play, Arrange layers में सारी layers, पट्टी पर layer का नंबर, किनारा clip के जोड़ पर, 0.1 second तक की पट्टी, घुमी clip की सीधी झलक, Adjust का चुना icon बीच में, Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
+**Phone पर अभी:** 31 दिसंबर 2026, 22:19 पर install किया JugnuClip (app के अंदर बोलने वाले test, B151; offline log और नतीजे, B152; 223 sound effects, B145; हर आकार में Fill, B146; 4K look, White Line transition, Listen तुरंत, B137, B138, B140; B128 से B136: नए effect और font, keyframe और slider, Text to audio, गाने पर reel और clip बदलना, audio save, Graphs; frame वाली photo का tutorial और reader का progress, B127; background हटाने पर साफ़ किनारा, B126; preview में एक ही इंसान, smooth किनारा, B125; tutorial से पूरा बना video, चलता text, export में दोहरी छवि ठीक, B124; tutorial में क्या लगा उसकी सूची, B122; dialog में लिखा हुआ Close, B123; tutorial की पहचान, आसान "What to shoot", video से आवाज़, B118; menu सिर्फ़ चुने खातों को, B121; server बंद हो तो reel log रुककर बाद में जाए, B119; Video देखकर वैसा बनाओ, B118; Reel log भेजना, B119; पहले से: login की अलग screen, B115; login के तुरंत बाद device की पहचान, B111; पहले से: अपना template, Layers में video overlay की जगह ठीक, Arrange layers में effects और text, Save frame as photo; पूरी जाँच पास; पहले से: Project media, Vibrance, overlay पर HSL, Preset सहेजने का बटन ऊपर, दो ◆ के बीच graph का निशान, Background Fit; पूरी जाँच पास, Cover, full screen में play, Arrange layers में सारी layers, पट्टी पर layer का नंबर, किनारा clip के जोड़ पर, 0.1 second तक की पट्टी, घुमी clip की सीधी झलक, Adjust का चुना icon बीच में, Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
 
 ---
 
@@ -2461,3 +2461,103 @@
 - **सीमा:** आकार बदलने पर लगे हुए text और overlay अपनी जगह के हिसाब से थोड़े खिसक सकते हैं।
 - **हाल:** emulator और Mac के 1:1 और 4:5 export मिलाए, एक जैसे; phone पर 31 दिसंबर 17:01 को install हुआ, आपकी जाँच बाक़ी
 - **Test:** `FrameSizeTest`, `PhoneProTest` (ratioWorks)
+
+## B147 · Test docs: editor के हर option की जाँच
+
+- **समूह:** Website (owner)
+- **कहाँ:** Admin → Test docs
+- **पहले:** website का server दोबारा चालू करें।
+- **क़दम:**
+  1. **जाँच शुरू करें** दबाएँ। App में लिखे क़दम चलाएँ; क़दम दबाने पर उसकी screen दिखती है।
+  2. नीचे **ठीक है**, **गड़बड़ है** या **UI बदलना है** दबाएँ।
+  3. गड़बड़ या बदलाव हो तो लिखें और **तस्वीर जोड़ें** से screenshot लगाएँ (चुनकर, खींचकर या paste करके; एक test में 12 तक)।
+  4. **अगला test** दबाएँ। **A+** से अक्षर बड़े करें।
+  5. **सारे test** पर लौटकर **गड़बड़ है** चुनें, फिर **सारी दिक़्क़तें copy करें**।
+  6. Page बंद करके दोबारा खोलें।
+- **दिखना चाहिए:** 146 test, 14 हिस्सों में। लिखा हुआ अपने आप सहेजा जाए, ऊपर "सहेज लिया" दिखे। दोबारा खोलने पर नतीजा, लिखाई, तस्वीर और अक्षरों का आकार वही मिले।
+- **सीमा:** एक test का एक ही नतीजा रहता है; दो लोग वही test बदलें तो आख़िरी वाला रहेगा। HEIC तस्वीर नहीं चलती।
+- **हाल:** test server पर computer और mobile आकार में जाँचा; आपके server को दोबारा चालू करने पर दिखेगा
+- **Test:** `EditorTestsTest`
+
+## B148 · Test docs: bug या सुझाव जोड़ना
+
+- **समूह:** Website (owner)
+- **कहाँ:** Admin → Test docs → Bug और सुझाव
+- **क़दम:**
+  1. **Bug या सुझाव जोड़ें** दबाएँ, Bug या सुझाव चुनें।
+  2. एक पंक्ति में नाम, पूरी बात और editor का हिस्सा भरें, तस्वीर लगाएँ, **जोड़ें** दबाएँ।
+  3. खुले page पर हाल बदलें: नया, चल रहा है, दोबारा जाँचें, हो गया, नहीं करना।
+  4. सारे test पर लौटें, फिर **सारी दिक़्क़तें copy करें**।
+- **दिखना चाहिए:** जोड़ने से पहले तस्वीर की झलक दिखे; जुड़ने पर सूची में सबसे ऊपर आए; "हो गया" वाले छिप जाएँ और **सब** दबाने पर दिखें; copy में भी आए।
+- **हाल:** test server पर computer और mobile आकार में जाँचा; आपके server को दोबारा चालू करने पर दिखेगा
+- **Test:** `EditorTestsTest`
+
+## B149 · Roadmap: आगे का काम
+
+- **समूह:** Website (owner)
+- **कहाँ:** Admin → Roadmap
+- **क़दम:**
+  1. हाल के बटन और हिस्से से सूची छाँटें, कोई काम खोजें।
+  2. किसी काम का **हाल** और **ज़रूरत** बदलें।
+  3. **अपनी बात लिखें** में कुछ लिखें और तुरंत हाल भी बदलें।
+  4. **नया काम जोड़ें** से अपना काम जोड़ें, फिर उसे हटाएँ।
+  5. Page बंद करके दोबारा खोलें।
+- **दिखना चाहिए:** 42 काम, हर एक का छोटा विवरण; हाल बदलते ही काम सही समूह में जाए; लिखा हुआ और हाल दोनों बने रहें। सूची वाला काम हटता नहीं, सिर्फ़ "नहीं करना" हो सकता है।
+- **हाल:** test server पर computer और mobile आकार में जाँचा; आपके server को दोबारा चालू करने पर दिखेगा
+- **Test:** `RoadmapTest`
+
+## B150 · Test docs और Roadmap पढ़कर सुनाना
+
+- **समूह:** Website (owner)
+- **कहाँ:** Admin → Test docs → कोई test → सुनें; Admin → Roadmap → सब सुनें, या किसी काम पर सुनें
+- **क़दम:**
+  1. Test में **सुनें** दबाएँ।
+  2. नीचे के player से रोकें, चलाएँ, अगला और पिछला हिस्सा सुनें, रफ़्तार 0.75x से 1.5x बदलें।
+  3. बीच में **अगला test** दबाएँ।
+  4. Roadmap में एक हिस्सा चुनकर **सब सुनें** दबाएँ, फिर किसी एक काम का **सुनें**।
+  5. भाषा English करके फिर सुनें।
+- **दिखना चाहिए:** जो क़दम या काम बोला जाए वही चमके और उसकी screen दिखे; page बदलते ही आवाज़ बंद हो; रफ़्तार याद रहे। निशान (→, ＋, ✂) शब्दों में बोले जाएँ।
+- **सीमा:** आवाज़ browser और device की अपनी है, इसलिए हर जगह थोड़ी अलग। Hindi आवाज़ न हो तो page बताता है। सिर्फ़ internet वाली आवाज़ मिले तो player पर लिखा आता है कि लिखाई बाहर जाती है। रोककर चलाने पर वही वाक्य शुरू से बोलता है।
+- **मिली हुई कमी:** "सब सुनें" पहले काम के बाद रुक जाता था (user, 31 दिसंबर)। अब player ख़ुद देखता है कि आवाज़ रुकी या अटकी, और अगले पर जाता है; एक वाक्य न बोले तो एक बार फिर कोशिश करके आगे बढ़ता है।
+- **हाल:** Mac के असली Chrome में English और Hindi आवाज़ से 3 काम तक अपने आप चला, "पूरा हुआ" का इशारा गुम करके भी; जिस browser में रुका था उसमें आपकी जाँच बाक़ी; server दोबारा चालू करने पर दिखेगा
+- **Test:** `RoadmapTest`, `EditorTestsTest` (page की सामग्री)
+
+## B151 · App में editor के test: बोलकर सुनाए
+
+- **समूह:** Phone (debug build)
+- **कहाँ:** Editor → ऊपर REC
+- **पहले:** Website पर Admin → Reel log में अपना खाता चुना हो ("Make one like this" वाला), और app में उसी खाते से login हो। Website का server नया हो।
+- **क़दम:**
+  1. **REC** दबाएँ। Test की सूची से एक test चुनें।
+  2. Card का क़दम सुनें। **फिर से सुनें** दबाएँ, फिर ⏭ से अगला क़दम।
+  3. ⊖ से card छोटा करें, क़दम चलाएँ, card दबाकर वापस खोलें।
+  4. **ठीक है** दबाएँ। दूसरे test में **गड़बड़ है** दबाकर बोलें कि क्या हुआ, फिर REC रोकें।
+  5. **बिना test के record करें** भी आज़माएँ।
+- **दिखना चाहिए:** हर क़दम बोला जाए; "फिर से सुनें" पर वही आवाज़ दोबारा चले। "ठीक है" पर record रुके और सूची लौटे; "गड़बड़ है" पर record चलता रहे। Log में test का नाम, हर क़दम और नतीजा हो। दूसरे खातों में REC पहले जैसा सीधा शुरू हो।
+- **सीमा:** आवाज़ phone की Text to speech की है; भाषा उतरी न हो तो internet चाहिए। App सिर्फ़ नतीजा भेजता है, लिखाई और तस्वीर website पर।
+- **हाल:** emulator पर English में बोलना, Hindi सूची, नतीजा और log जाँचे; phone पर 31 दिसंबर 22:19 को install हुआ, Hindi आवाज़ और बाक़ी आपकी जाँच बाक़ी
+- **Test:** `PhoneTestCardTest`, `EditorTestsParseTest`, `AdminTest`
+
+## B152 · Offline में log और test
+
+- **समूह:** Phone (debug build)
+- **पहले:** internet के साथ एक बार test की सूची खोल लें।
+- **क़दम:**
+  1. Airplane mode चालू करें, REC → test चुनें → नतीजा दें।
+  2. App पूरी तरह बंद करके खोलें।
+  3. Internet चालू करें और एक मिनट रुकें।
+- **दिखना चाहिए:** Offline में सूची खुले और नतीजा गिनती में आए; "Log phone में save है" लिखा आए। Internet आने पर log और नतीजा अपने आप website पर पहुँचें, उसी समय के साथ जब record हुआ था। Phone से log तभी हटे जब server ले ले।
+- **हाल:** emulator पर ठीक: internet आने के 29 सेकंड में सब पहुँचा; phone पर 31 दिसंबर 22:19 को install हुआ, जाँच बाक़ी
+- **Test:** `LogOutboxTest`
+
+## B153 · User के हिसाब से test की report
+
+- **समूह:** Website (owner)
+- **कहाँ:** Admin → Test docs → User के हिसाब से
+- **क़दम:**
+  1. दो अलग खातों से app में कुछ test करें। Page खुला रखें।
+  2. किसी नाम को दबाएँ, फिर **Report copy करें**।
+  3. कोई test खोलकर **किसने क्या पाया** देखें, फिर **दोबारा जाँचने को कहें** दबाएँ।
+- **दिखना चाहिए:** Page अपने आप 10 सेकंड में ताज़ा हो। हर user की अपनी progress, phone और समय। "दोबारा" के बाद वह test सबके app में फिर "बाक़ी" में आए। सब मिलाकर वाली गिनती में सबसे गंभीर नतीजा दिखे।
+- **हाल:** test server पर computer और mobile आकार में जाँचा; आपके server को दोबारा चालू करने पर दिखेगा
+- **Test:** `AdminTest`

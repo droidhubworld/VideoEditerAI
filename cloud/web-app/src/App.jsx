@@ -31,6 +31,7 @@ const AdminUser = page(() => import("./pages/AdminUser.jsx"));
 const AdminScripts = page(() => import("./pages/AdminScripts.jsx"));
 const AdminLooks = page(() => import("./pages/AdminLooks.jsx"));
 const AdminGuide = page(() => import("./pages/AdminGuide.jsx"));
+const AdminRoadmap = page(() => import("./pages/AdminRoadmap.jsx"));
 const AdminTestDocs = page(() => import("./pages/AdminTestDocs.jsx"));
 const AdminWireframes = page(() => import("./pages/AdminWireframes.jsx"));
 
@@ -53,6 +54,7 @@ const PAGES = {
   "/admin/scripts": AdminScripts,
   "/admin/user": AdminUser,
   "/admin/guide": AdminGuide,
+  "/admin/roadmap": AdminRoadmap,
   "/admin/test-docs": AdminTestDocs,
   "/admin/ads": AdminAds,
   "/admin/wireframes": AdminWireframes,
@@ -77,6 +79,7 @@ const TITLES = {
   "/admin/guide": () => "App guide",
   "/admin/looks": () => "Reel log",
   "/admin/scripts": () => "Scripts",
+  "/admin/roadmap": () => "Roadmap",
   "/admin/test-docs": () => "Test docs",
   "/admin/ads": (t) => t.admin.adsTitle,
 };

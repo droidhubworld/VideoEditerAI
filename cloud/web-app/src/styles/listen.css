@@ -1,0 +1,17 @@
+/* Padhkar sunana (`Listen.jsx`); `tests.css` ke `.ts` ke andar. */
+.ls-start { display: inline-flex; align-items: center; gap: .5em; min-height: 46px; padding: .4em 1.2em .4em .9em; font-weight: 700 !important; color: var(--accent) !important; background: var(--accent-soft); border: 1px solid transparent; border-radius: 99px; } .ls-start:hover { border-color: var(--accent); }
+.ls-start.small { min-height: 40px; font-size: .88em !important; padding: .2em 1em .2em .7em; margin-right: 1em; }
+.ts .ts-group li button.ls-start { display: inline-flex; align-items: center; gap: .4em; width: auto; height: auto; min-height: 40px; padding: .2em 1em .2em .7em; margin: .5em 1.2em 0 0; border: 1px solid transparent; border-radius: 99px; background: var(--accent-soft); } .ts .ts-group li button.ls-start:hover { border-color: var(--accent); }
+.ls-bar { position: relative; display: flex; align-items: center; gap: 10px 18px; padding: 8px 10px 8px 16px; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); overflow: hidden; }
+.ls-now { flex: 1; min-width: 0; } .ls-now strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ls-now small { display: block; color: var(--ink-secondary); font-size: .8em; line-height: 1.4; }
+.ls-keys { display: flex; align-items: center; gap: 4px; } .ls-keys button { display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0; background: none; border: 0; border-radius: 99px; } .ls-keys button:hover:enabled { background: var(--surface-hover); }
+.ls-keys .ls-main { background: var(--accent); color: var(--accent-ink); } .ls-keys .ls-main:hover:enabled { background: var(--accent-hover); } .ls-keys .ls-rate { font-weight: 700; min-width: 3.4em; } .ls-count { color: var(--ink-secondary); font-size: .85em; padding: 0 .4em; white-space: nowrap; }
+.ls-line { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); transition: width 240ms var(--ease); }
+.ls-msg { color: var(--danger); padding: .6em 0; }
+.ls-dock { position: sticky; bottom: 0; z-index: 3; padding: 10px 0; background: var(--bg); font-size: calc(17px * min(var(--fs), 1.15)); } .ls-dock:empty { display: none; }
+.ts-nav { flex-wrap: wrap; }
+.ts-nav > .ls-bar, .ts-nav > .ls-msg { flex: 1 0 100%; order: -2; }
+.ts-one .ts-expect.said, .rm-list li.said { box-shadow: 0 0 0 2px var(--accent); }
+.rm-list li.said { background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 10px var(--surface), 0 0 0 12px var(--accent); }
+@media (max-width: 860px) { .ls-bar { flex-wrap: wrap; padding: 8px 10px 10px; } .ls-now { flex: 1 0 100%; } .ls-keys { width: 100%; justify-content: space-between; } }
+@media (prefers-reduced-motion: reduce) { .ls-line { transition: none; } }

@@ -671,6 +671,8 @@ internal fun EditorCore(args: EditorArgs) {
         onHistory(if (!keep || current.present == base.present) base else base.push(current.present))
     }
     PanelBackHandler(tools.turning != null) { closeRotate(false) }
+    /** REC band: test chal raha tha to suchi wapas khule. */
+    fun testStop() { val had = TestDesk.now != null; TestDesk.pick(null); org.droidhubworld.timeline.debug.EditorLog.stop(timeline); TestDesk.open = had && host.canTest }
     PanelBackHandler(full) { full = false }
 
     // voiceover ki record screen: toolbar ki jagah bada laal button
@@ -1094,7 +1096,7 @@ internal fun EditorCore(args: EditorArgs) {
                     MobileTopBar(after(onSave), current.dirty, canExport, { finishTool(); if (playing) onPlay(); tools.ratioOnly = false; tools.exportOpen = true }, after(onNew), autoSave, onAutoSave, onBack = after(onBack), onMedia = after { scope.launch { host.manageMedia(current.present).takeIf { it.isNotEmpty() }?.let { add(it) } } },
                         onTemplate = if (host.canTemplate && timeline.clips.isNotEmpty()) after { if (playing) onPlay(); TemplateAsk.open = current.present } else null,
                         onFrame = if (host.canSaveFrame && timeline.clips.isNotEmpty()) after(::saveFrameNow) else null,
-                        onRec = { if (org.droidhubworld.timeline.debug.EditorLog.recording) org.droidhubworld.timeline.debug.EditorLog.stop(timeline) else org.droidhubworld.timeline.debug.EditorLog.start(timeline) })
+                        onRec = { if (org.droidhubworld.timeline.debug.EditorLog.recording) testStop() else if (host.canTest) { finishTool(); if (playing) onPlay(); TestDesk.open = true } else org.droidhubworld.timeline.debug.EditorLog.start(timeline) })
                 }
                 // popup ke bahar (preview par) dabane se sabse upar wala popup band
                 if (dismiss.outsideCloses && !draws.open && words.writing == null && !audio.recording && layers.open == 0 && !pro.touching && !pro.dropping) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { dismiss.dismissTop() } })
@@ -1611,6 +1613,8 @@ internal fun EditorCore(args: EditorArgs) {
         }
         MediaChooser(host)
         TemplateMaker(host)
+        if (org.droidhubworld.timeline.debug.EditorLog.recording) TestCard(host, Modifier.align(Alignment.TopCenter).padding(start = 12.dp, end = 12.dp, top = 56.dp), ::testStop)
+        TestList(host) { t -> TestDesk.pick(t); org.droidhubworld.timeline.debug.EditorLog.start(timeline); if (t != null) org.droidhubworld.timeline.debug.EditorLog.event("TEST", "${t.id}: ${t.name.en} (${t.where.en})") }
         }
     }
     }

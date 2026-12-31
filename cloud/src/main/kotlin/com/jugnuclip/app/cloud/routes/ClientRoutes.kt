@@ -9,7 +9,7 @@ import kotlinx.serialization.json.*
 import com.jugnuclip.app.cloud.platform.*
 
 /** ऐप ke liye: /v1/usage (sirf ginti) aur /v1/notifications (poll). Dono me X-Api-Key chahiye (interceptor dekhta hai). */
-fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), editorLogs: EditorLogStore? = null, planOf: (String?) -> String = { "free" }) {
+fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), editorLogs: EditorLogStore? = null, tests: TestStore? = null, planOf: (String?) -> String = { "free" }) {
     val logLimit = com.jugnuclip.app.cloud.accounts.RateLimiter(30, 3_600_000L)
     val crashLimit = com.jugnuclip.app.cloud.accounts.RateLimiter(20, 3_600_000L) // ek maalik ke ghante me 20 report
     /** Seedha jud kar sandesh pao. X-Api-Key wahi interceptor jaanchta hai jo baaki /v1/ ko. Ek kunji ke 5 se zyada connection nahi. */
@@ -57,7 +57,7 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), ed
         if (text.isBlank() || text.length > EditorLogStore.MAX_TEXT || !text.contains("JugnuClip editor log")) return@post call.error(HttpStatusCode.BadRequest, "log galat")
         val audio = store.decodeAudio(b["audio"]?.jsonPrimitive?.contentOrNull)
         if (audio != null && audio.size > EditorLogStore.MAX_AUDIO) return@post call.error(HttpStatusCode.PayloadTooLarge, "aawaz bahut badi")
-        val m = store.add(owner, b["installId"]?.jsonPrimitive?.contentOrNull.orEmpty(), b["appVersion"]?.jsonPrimitive?.contentOrNull.orEmpty(), text, audio)
+        val m = store.add(owner, b["installId"]?.jsonPrimitive?.contentOrNull.orEmpty(), b["appVersion"]?.jsonPrimitive?.contentOrNull.orEmpty(), text, audio, LookRules.at(b, System.currentTimeMillis()))
         call.json(buildJsonObject { put("id", m.id) }, HttpStatusCode.Created)
     }
 
@@ -74,7 +74,22 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), ed
     get("/v1/plan") {
         val user = call.attributes.getOrNull(OwnerKey)?.userId; val plan = planOf(user)
         val ads = platform.adSettings()
-        call.json(buildJsonObject { put("plan", plan); put("ads", plan == "free" && ads.enabled); put("adWaitSec", ads.waitSec); put("lookLog", platform.setting("look_log") != "off"); put("likeThis", LookRules.allowed(platform, user)) })
+        call.json(buildJsonObject { put("plan", plan); put("ads", plan == "free" && ads.enabled); put("adWaitSec", ads.waitSec); put("lookLog", platform.setting("look_log") != "off"); put("likeThis", LookRules.allowed(platform, user)); put("tests", user != null && user in LookRules.chosen(platform)) })
+    }
+
+    // Editor ke test app me: sirf maalik ke chune khate ("Make one like this" wale), sabke liye khula ho tab bhi. Baaki ko 404.
+    fun io.ktor.server.application.ApplicationCall.tester(): String? = attributes.getOrNull(OwnerKey)?.userId?.takeIf { it in LookRules.chosen(platform) }
+    get("/v1/tests") {
+        val who = call.tester() ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        val text = TestStore.text() ?: return@get call.error(HttpStatusCode.NotFound, "notFound")
+        call.json(buildJsonObject { put("groups", Json.parseToJsonElement(text).jsonObject["groups"]!!); put("results", JsonArray(tests?.seenBy(who).orEmpty().map { (id, status) -> buildJsonObject { put("id", id); put("status", status) } })) })
+    }
+    // likhi baat aur tasveerein website wali hi rehti hain; app sirf nateeja badalti hai
+    put("/v1/tests/{id}") {
+        val who = call.tester() ?: return@put call.error(HttpStatusCode.NotFound, "notFound")
+        val b = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull() ?: return@put call.error(HttpStatusCode.BadRequest, "badRequest")
+        fun s(k: String) = (b[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        if (tests?.mark(who, call.parameters["id"].orEmpty(), s("status"), s("device"), LookRules.at(b, System.currentTimeMillis())) == true) call.json(buildJsonObject { put("ok", true) }) else call.error(HttpStatusCode.BadRequest, "badRequest")
     }
 
     // "Video dekhkar banao" ne kya samjha aur kya nahi. Maalik band kare to yahan kuchh darj nahi hota.

@@ -98,6 +98,12 @@ internal class FakeHost : TimelineHost {
     override suspend fun image(path: String) = drawings[path] ?: frame(path, 0.0)
     /** Phone ke gaane; null = ijazat nahi (maangne par `allowed`). */
     var songs: List<PhoneSong>? = emptyList(); var allowed: List<PhoneSong>? = null; val taken = mutableListOf<String>()
+    /** Editor ke test: null = ye khata nahi. `spoken` = kya bola; `voiceOk` false = aawaz nahi. */
+    var trials: List<EditorTest>? = null; val spoken = mutableListOf<String>(); val marked = mutableListOf<String>(); var voiceOk = true; var online = true; var hushed = 0; var talkMs = 100L
+    override val canTest get() = trials != null
+    override suspend fun tests() = trials?.takeIf { online }
+    override suspend fun testResult(id: String, status: String): Boolean { if (online) marked += "$id $status"; return online }
+    override suspend fun say(text: String, hindi: Boolean): Boolean { spoken += text; try { kotlinx.coroutines.delay(talkMs) } catch (e: kotlinx.coroutines.CancellationException) { hushed++; throw e }; return voiceOk }
     /** Text to audio ki aawazein. */
     var talkers = emptyList<org.droidhubworld.timeline.host.Speaker>()
     override suspend fun speakers() = talkers
@@ -257,6 +263,11 @@ internal class Desk(t: Timeline, os: DeskOs, private val w: Int, private val h: 
     /** Yahi likha kitni jagah hai. */
     fun count(text: String): Int { fun walk(n: SemanticsNode): Int = n.children.sumOf(::walk) + if (n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true) 1 else 0
         return scene.semanticsOwners.toList().sumOf { walk(it.unmergedRootSemanticsNode) } }
+    /** Sirf icon wala button, uske bolne wale naam se. */
+    fun press(name: String) {
+        fun walk(n: SemanticsNode): Rect? = if (n.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(name) == true) n.boundsInRoot else n.children.firstNotNullOfOrNull(::walk)
+        val r = scene.semanticsOwners.toList().firstNotNullOfOrNull { walk(it.unmergedRootSemanticsNode) } ?: error("'$name' button nahi"); click(r.center.x / big, r.center.y / big); wait(200)
+    }
     /** Likhe hue naam par dabao; aadi patti me chhupa ho to pehle khiskao. */
     fun tap(text: String, last: Boolean = false) {
         var at = place(text, last) ?: error("'$text' screen par nahi")

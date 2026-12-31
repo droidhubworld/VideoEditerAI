@@ -194,6 +194,12 @@ interface TimelineHost {
     /** `text` bolkar project ki file me; `rate` 1 = aam raftaar. Na bane to null. */
     suspend fun speak(text: String, speaker: String, rate: Double): String? = null
 
+    /** Editor ke test (sirf maalik ke chune khate): suchi (null = nahi mili), nateeja server par, aur abhi bolna (khatm hone tak rukta hai; cancel = chup). */
+    val canTest: Boolean get() = false
+    suspend fun tests(): List<org.droidhubworld.timeline.model.EditorTest>? = null
+    suspend fun testResult(id: String, status: String): Boolean = false
+    suspend fun say(text: String, hindi: Boolean): Boolean = false
+
     /** App ki yaad, project ki nahi: presets, pasand, script. */
     fun recall(key: String): String? = null
     fun keep(key: String, value: String) {}
