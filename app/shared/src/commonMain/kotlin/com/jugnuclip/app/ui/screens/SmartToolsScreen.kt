@@ -24,6 +24,7 @@ fun SmartToolsScreen(onOpen: (Screen) -> Unit) {
             ActionCard("✍️", s.navText2Reel, s.descText2Reel, Modifier.fillMaxWidth()) { onOpen(Screen.Text2Reel) }
             ActionCard("⭐", s.navBestClips, tr("Finds the best moments in long videos", "लंबे वीडियो में से सबसे अच्छे पल ढूँढता है", "Lambe video me se sabse acche pal dhoondhta hai"), Modifier.fillMaxWidth()) { onOpen(Screen.BestClips) }
             ActionCard("✂️", s.navAutocut, tr("Removes silent parts from a recording", "रिकॉर्डिंग से चुप्पी वाले हिस्से हटाता है", "Recording se chuppi wale hisse hatata hai"), Modifier.fillMaxWidth()) { onOpen(Screen.Autocut) }
+            if (com.jugnuclip.app.ui.components.isPhone) ActionCard("🎵", saveAudioName(), tr("Pick a video and keep only its sound: MP3, AAC or WAV", "Video चुनें और सिर्फ़ उसकी आवाज़ रखें: MP3, AAC या WAV", "Video chunein aur sirf uski aawaz rakhein: MP3, AAC ya WAV"), Modifier.fillMaxWidth()) { onOpen(Screen.SaveAudio) }
             Text(tr("After Text to Reel", "टेक्स्ट से रील के बाद", "Text to Reel ke baad"), Modifier.padding(top = 10.dp), fontSize = 15.sp, fontWeight = FontWeight.Bold)
             ActionCard("🎞", s.navEditor, s.descEditor, Modifier.fillMaxWidth()) { onOpen(Screen.Editor) }
             ActionCard("🎬", s.navRender, s.descMakeReel, Modifier.fillMaxWidth()) { onOpen(Screen.MakeReel) }

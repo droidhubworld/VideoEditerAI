@@ -8,11 +8,13 @@ import android.provider.MediaStore
 import android.os.Environment
 import java.io.File
 
-/** Sirf final video ko gallery (Movies/JugnuClip; GIF ko Pictures/JugnuClip) me rakhta hai. Android 10+ (API 29+) par kisi permission ke bina. */
+/** Final video ko gallery (Movies/JugnuClip; GIF ko Pictures/JugnuClip) aur nikali aawaz ko Music/JugnuClip me rakhta hai. Android 10+ (API 29+) par kisi permission ke bina. */
 object GalleryExporter {
     private fun gif(f: File) = f.extension.lowercase() in setOf("gif", "jpg", "jpeg", "png")   // tasveerein (cover bhi)
-    fun folder(f: File) = if (gif(f)) "Pictures" else "Movies"
-    private fun mime(f: File) = when (f.extension.lowercase()) { "gif" -> "image/gif"; "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "mov" -> "video/quicktime"; else -> "video/mp4" }
+    private val SOUNDS = mapOf("m4a" to "audio/mp4", "mp3" to "audio/mpeg", "wav" to "audio/x-wav")
+    private fun sound(f: File) = f.extension.lowercase() in SOUNDS
+    fun folder(f: File) = if (gif(f)) "Pictures" else if (sound(f)) "Music" else "Movies"
+    private fun mime(f: File) = when (f.extension.lowercase()) { "gif" -> "image/gif"; "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "mov" -> "video/quicktime"; else -> SOUNDS[f.extension.lowercase()] ?: "video/mp4" }
 
     fun save(c: Context, video: File, displayName: String = video.name): Uri? {
         if (!video.isFile) return null
@@ -24,7 +26,7 @@ object GalleryExporter {
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
         val r = c.contentResolver
-        val uri = r.insert(if (gif(video)) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v) ?: return null
+        val uri = r.insert(if (gif(video)) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else if (sound(video)) MediaStore.Audio.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v) ?: return null
         return runCatching {
             r.openOutputStream(uri)!!.use { out -> video.inputStream().use { it.copyTo(out) } }
             r.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)

@@ -41,7 +41,7 @@ internal fun StrokePane(stroke: CutStroke?, onStroke: (CutStroke?) -> Unit) {
             Column(Modifier.weight(1f).clip(shape).background(if (on) Mo.Pick.copy(alpha = .14f) else Color(0xFF26262E)).border(1.5.dp, if (on) Mo.Pick else Color.Transparent, shape)
                 .clickable { onStroke(if (kind.isEmpty()) null else now.copy(kind = kind)) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Canvas(Modifier.size(24.dp)) { figure(kind, if (on) Mo.Pick else Color.White) }
-                Text(if (i == 0) s.keyNone else names.getOrElse(i + 1) { kind }, color = if (on) Mo.Pick else Color.White, fontSize = 10.sp, maxLines = 1)
+                Text(if (i == 0) s.keyNone else if (kind == "glow") s.prop(Prop.STROKE_GLOW) else names.getOrElse(i + 1) { kind }, color = if (on) Mo.Pick else Color.White, fontSize = 10.sp, maxLines = 1)
             }
         }
     }
@@ -68,5 +68,6 @@ private fun DrawScope.figure(kind: String, color: Color) {
     }
     drawPath(body(0f), color.copy(alpha = .35f))
     val line = 1.6.dp.toPx()
+    if (kind == "glow") for (k in 3 downTo 1) drawPath(body(.02f), color.copy(alpha = .16f), style = Stroke(line * (1 + k * 1.3f), join = StrokeJoin.Round))
     drawPath(body(if (kind == "offset" || kind == "dotted") .07f else .02f), color, style = Stroke(line, cap = StrokeCap.Round, pathEffect = if (kind == "dotted") PathEffect.dashPathEffect(floatArrayOf(.1f, line * 2.1f)) else null))
 }

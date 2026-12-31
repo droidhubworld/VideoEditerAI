@@ -71,7 +71,7 @@ internal class GuideShots : GuideBase() {
             start(); val tab = word("Graphs")!!.grow(8f); tap("Graphs"); wait(500); val top = popupTop()!!
             // halki S: roshni thodi upar, chhaya thodi neeche
             drag(264f, top + 140f, 264f, top + 128f); wait(200); drag(126f, top + 180f, 126f, top + 191f); wait(300)
-            shot("graphs", "colour" to Rect(108f, top + 46f, 282f, top + 86f), "line" to Rect(24f, top + 102f, 366f, top + 218f), "tab" to tab, "reset" to word("↺")!!.grow(8f))
+            shot("graphs", "colour" to Rect(186f, top + 48f, 338f, top + 90f), "line" to Rect(24f, top + 98f, 366f, top + 280f), "tab" to tab, "reset" to word("↺")!!.grow(8f))
         }
         desk(one(), w = 390, h = 844, big = 2f, photo = photo) {
             start(); val tab = word("Wheels")!!.grow(8f); tap("Wheels"); wait(500); val y = near("Midtones"); click(215f, y + 40f); wait(300)

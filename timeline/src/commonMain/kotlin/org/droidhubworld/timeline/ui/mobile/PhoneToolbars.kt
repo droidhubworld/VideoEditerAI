@@ -183,7 +183,7 @@ internal fun VoiceToolbar(scroll: ScrollState, run: ToolRun, take: Boolean, onCo
 
 /** Text mode ki patti: naya jodo; chuna ho to likhna, Style, Font, Template, Art, Animation (sab ek hi popup ke tab). */
 @Composable
-internal fun TextToolbar(scroll: ScrollState, desk: TextDesk, onCaptions: () -> Unit, onKeys: () -> Unit, onMask: () -> Unit, onTrack: () -> Unit, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
+internal fun TextToolbar(scroll: ScrollState, desk: TextDesk, onCaptions: () -> Unit, onKeys: () -> Unit, onMask: () -> Unit, onTrack: () -> Unit, onSpeak: () -> Unit, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
     val s = LocalEditorLabels.current
     val names = s.prop(Prop.TEXT_NAMES).split(',')
     MobileTool(Icon.Plus, s.addLabel()) { desk.openText() }
@@ -194,17 +194,19 @@ internal fun TextToolbar(scroll: ScrollState, desk: TextDesk, onCaptions: () -> 
     MobileTool(Icon.Keyframe, s.prop(Prop.KF_TITLE), onClick = onKeys)
     MobileTool(Icon.Mask, s.maskTitle, onClick = onMask)
     MobileTool(Icon.Join, s.prop(Prop.LY_OV_TABS).split(',')[OV_BLEND - 1]) { desk.part = PART_BLEND; desk.openTab(TAB_STYLE) }
+    MobileTool(Icon.Speaker, s.prop(Prop.SPEAK_NAMES).substringBefore(','), onClick = onSpeak)
     MobileTool(Icon.Pin, s.soonClip.split(',')[3], onClick = onTrack)
     MobileTool(Icon.Sort, s.prop(Prop.TX_UNDER).split(',')[if (desk.under) 1 else 0], onClick = { desk.flipUnder() })
 }
 
 /** Effects mode ki patti: naya jodo; chuna ho to badlo, kitna gehra, aur kis par lage. */
 @Composable
-internal fun FxToolbar(scroll: ScrollState, run: ToolRun, picked: Boolean, /** Chuni patti filter / Adjust ki hai. */ look: Boolean, onLook: (Boolean) -> Unit, fx: org.droidhubworld.timeline.model.Fx?, onAdjust: () -> Unit, onObject: () -> Unit, /** null = koi overlay ya text nahi, kram ka matlab nahi. */ onArrange: (() -> Unit)?, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
+internal fun FxToolbar(scroll: ScrollState, run: ToolRun, picked: Boolean, /** Chuni patti filter / Adjust ki hai. */ look: Boolean, onLook: (Boolean) -> Unit, fx: org.droidhubworld.timeline.model.Fx?, onAdjust: () -> Unit, onObject: () -> Unit, /** null = koi overlay ya text nahi, kram ka matlab nahi. */ onArrange: (() -> Unit)?, onKeys: () -> Unit, onCollapse: () -> Unit) = PickedToolbar(scroll, onCollapse) {
     val s = LocalEditorLabels.current
     MobileTool(Icon.Plus, s.addLabel(), onClick = run.addFx)
     // kuchh na chuna ho: rang ki nayi patti
     if (!picked) { MobileTool(Icon.Filters, s.filterLabel) { onLook(false) }; MobileTool(Icon.Tune, s.adjust) { onLook(true) }; return@PickedToolbar }
+    MobileTool(Icon.Keyframe, s.prop(Prop.FX_KEY_NAMES).substringBefore(','), onClick = onKeys)
     if (look) { MobileTool(Icon.Filters, s.filterLabel) { onLook(false) }; MobileTool(Icon.Tune, s.adjust) { onLook(true) }; MobileTool(Icon.Pip, s.prop(Prop.FX_OBJECT) + ": " + s.fxAim(fx), onClick = onObject); if (onArrange != null) MobileTool(Icon.Sort, s.prop(Prop.ARRANGE), onClick = onArrange); return@PickedToolbar }
     MobileTool(Icon.Replace, s.replace, picked, onClick = run.effects)
     MobileTool(Icon.Pip, s.prop(Prop.FX_OBJECT) + if (picked) ": " + s.fxAim(fx) else "", picked, onClick = onObject)

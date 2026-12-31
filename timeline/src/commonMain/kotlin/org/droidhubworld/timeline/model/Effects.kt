@@ -29,10 +29,10 @@ object Effects {
     val EXTRA = listOf("slashreveal", "slantslice", "scenecut", "diamondzoom", "lightzoom", "ghostblast", "flashshards", "flashsegments", "hyperfocus", "plank", "flashymotion", "distort",
         "heatimprint", "astral", "technicolor", "silentfilm", "reflectlight", "sunset", "chalky",
         "butterflies", "lovepaint", "lighthearts", "twinkle", "stellar", "kirakira", "dotsnow", "cutpaste", "explosion",
-        "player", "musicplayer", "cdplayer", "wall3d", "waterfloor", "pageflip", "figureglare")
+        "player", "musicplayer", "cdplayer", "wall3d", "waterfloor", "pageflip", "figureglare", "camcorder", "sparklegrain")
     val CUTS = EXTRA.subList(0, 12)
-    val DECOR = EXTRA.subList(19, 28)
-    val FRAMES = EXTRA.subList(28, 34)
+    val DECOR = EXTRA.subList(19, 28) + "sparklegrain"
+    val FRAMES = EXTRA.subList(28, 34) + "camcorder"
     /** Purani film aur noise (demo video wale): `FX_CORE` ka `film()`, `uKind` 34 se. */
     val FILM = listOf("oldfootage", "fuzzy", "retroflicker", "vintagefilm", "noir", "bwpulse", "vhsnoise", "videonoise", "retronoise", "noiseleak", "blacknoise", "jumpyfilm")
     /** Blur, phir roshni aur dhundh: `FX_CORE` ka `glow()`, `uKind` 56 se. */

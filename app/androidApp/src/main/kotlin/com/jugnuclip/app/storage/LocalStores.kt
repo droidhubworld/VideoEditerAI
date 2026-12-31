@@ -29,6 +29,10 @@ class SettingsStore(paths: AppPaths) {
     var lookLog: Boolean
         get() = f.read()["lookLog"]?.jsonPrimitive?.contentOrNull == "true"
         set(v) = f.edit { it["lookLog"] = JsonPrimitive(v.toString()) }
+    /** "Make one like this" is khate ko dikhana hai? (cloud se; shuru me sirf maalik ke chune khate) */
+    var likeThis: Boolean
+        get() = f.read()["likeThis"]?.jsonPrimitive?.contentOrNull == "true"
+        set(v) = f.edit { it["likeThis"] = JsonPrimitive(v.toString()) }
     var plan: String
         get() = f.read()["plan"]?.jsonPrimitive?.contentOrNull ?: "free"
         set(v) = f.edit { it["plan"] = JsonPrimitive(v) }

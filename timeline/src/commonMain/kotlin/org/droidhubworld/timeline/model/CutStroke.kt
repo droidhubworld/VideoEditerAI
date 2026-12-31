@@ -24,6 +24,8 @@ data class CutStroke(val kind: String = "solid", val rgb: Int = 0xFFFFFF, val si
         val out = when (kind) {
             "straight" -> distance(on, w, h, thick + 1, true).let { d -> FloatArray(d.size) { (thick + .5f - d[it]).coerceIn(0f, 1f) } }
             "offset" -> distance(on, w, h, gap + thick + 1, false).let { d -> FloatArray(d.size) { (gap + thick + .5f - d[it]).coerceIn(0f, 1f) * (d[it] - gap + .5f).coerceIn(0f, 1f) } }
+            // chamak: kinare par gaadhi, bahar ko dheere-dheere ghulti
+            "glow" -> distance(on, w, h, thick * GLOW + 1, false).let { d -> FloatArray(d.size) { i -> if (d[i] > thick * GLOW) 0f else kotlin.math.exp(-max(0f, d[i] - thick * .35f) / (thick * .95f)) * (1 - d[i] / (thick * GLOW)).coerceIn(0f, 1f).let { v -> min(1f, v * 1.6f) } } }
             "dotted" -> dots(distance(on, w, h, gap + 1, false).let { d -> BooleanArray(d.size) { d[it] <= gap } }, w, h, max(.8f, thick * .6f))
             else -> distance(on, w, h, thick + 1, false).let { d -> FloatArray(d.size) { (thick + .5f - d[it]).coerceIn(0f, 1f) } }
         }
@@ -77,7 +79,9 @@ data class CutStroke(val kind: String = "solid", val rgb: Int = 0xFFFFFF, val si
     }
 
     companion object {
-        val KINDS = listOf("straight", "solid", "offset", "dotted")
+        /** Chamak kitni motaiyon tak jaye. */
+        const val GLOW = 3.6f
+        val KINDS = listOf("straight", "solid", "offset", "dotted", "glow")
         fun parse(s: String): CutStroke? { val p = s.split(','); if (p.size != 4 || p[0] !in KINDS) return null
             return CutStroke(p[0], p[1].toIntOrNull(16) ?: return null, p[2].toIntOrNull()?.coerceIn(1, 100) ?: return null, p[3].toIntOrNull()?.coerceIn(0, 100) ?: return null) }
     }

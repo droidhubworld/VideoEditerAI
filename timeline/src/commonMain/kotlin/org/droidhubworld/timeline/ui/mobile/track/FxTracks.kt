@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -61,6 +62,8 @@ private fun FxBlock(desk: TrackDesk, geo: TrackGeo, rows: TrackRows, i: Int) {
         Text(s.fxAim(f), Modifier.clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = .25f)).padding(horizontal = 4.dp), color = Color.White, fontSize = 9.sp, maxLines = 1)
         Text((if (!f.isLook) s.effectName(f.id) else if (f.filter.isEmpty()) s.adjust else org.droidhubworld.timeline.ui.mobile.filterTitle(s, f.filter) + if (f.adjust.isEmpty()) "" else " + " + s.adjust) + if (on) " · ${TimelineModel.round1(f.duration)}s" else "", color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+    // keyframe: patti ki neeche wali kinari par ◆
+    if (f.keys.isNotEmpty()) org.droidhubworld.timeline.model.FxKeys.parse(f.keys).filter { it.first <= f.duration + 1e-6 }.forEach { (t, _) -> Box(Modifier.zIndex(1f).offset((geo.x(f.start + t) - 4f).dp, (top + AUDIO - 9f).dp).size(8.dp).graphicsLayer { rotationZ = 45f }.background(Color.White)) }
     if (on) listOf(LEFT to left - HANDLE, RIGHT to left + w).forEach { (mode, at) -> key(mode) {
         PullEdge(mode == LEFT, at, top.dp, HANDLE, AUDIO.dp, w, i, mode, start = { desk.fxDrag = OverlayDrag(i, mode, 0f) }, move = { dx -> desk.fxDrag = desk.fxDrag?.let { it.copy(px = it.px + dx) } },
             end = desk::finishFx, cancel = { desk.fxDrag = null }) { held -> EdgeGrip(mode == LEFT, held) { Box(Modifier.width(4.dp).height(AUDIO.dp / 2).clip(RoundedCornerShape(2.dp)).background(Mo.Bg)) } }

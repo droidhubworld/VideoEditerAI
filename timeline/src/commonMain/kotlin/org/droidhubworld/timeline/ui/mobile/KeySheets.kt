@@ -151,9 +151,9 @@ private fun EasePad(hands: List<Double>, onEase: (String) -> Unit) {
     fun up(v: Double) = (.8 - v * .6).toFloat()
     fun down(y: Float) = ((.8 - y) / .6).coerceIn(-.33, 1.33)
     DotPad(listOf(Offset(hands[0].toFloat(), up(hands[1])), Offset(hands[2].toFloat(), up(hands[3]))), Modifier.fillMaxWidth().height(180.dp).padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1B1B20)),
-        inset = 14.dp, onBegin = {}, onMove = { k, p -> val x = p.x.toDouble().coerceIn(0.0, 1.0); val y = down(p.y); change(Ease.custom(if (k == 0) listOf(x, y, now[2], now[3]) else listOf(now[0], now[1], x, y))) }) { picked ->
-        val pad = 14.dp.toPx(); val wide = size.width - 2 * pad; val tall = size.height - 2 * pad
-        fun at(x: Double, y: Double) = Offset(pad + wide * x.toFloat(), pad + tall * up(y))
+        inset = 14.dp, reach = 26.dp, onBegin = {}, onHold = {}, onMove = { k, p -> val x = p.x.toDouble().coerceIn(0.0, 1.0); val y = down(p.y); change(Ease.custom(if (k == 0) listOf(x, y, now[2], now[3]) else listOf(now[0], now[1], x, y))) }) { picked ->
+        val wide = size.width; val tall = size.height   // kinare ki jagah `DotPad` chhod chuka hai
+        fun at(x: Double, y: Double) = Offset(wide * x.toFloat(), tall * up(y))
         listOf(0.0, .5, 1.0).forEach { drawLine(PaneEdge, at(0.0, it), at(1.0, it), 1f) }
         for (i in 0..4) drawLine(PaneEdge, at(i / 4.0, 0.0), at(i / 4.0, 1.0), 1f)
         easeLine(Ease.custom(hands), Mo.Pick, Rect(at(0.0, 1.0), at(1.0, 0.0)))

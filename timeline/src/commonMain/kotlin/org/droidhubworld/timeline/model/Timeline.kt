@@ -152,6 +152,8 @@ data class Timeline(
     val shelf: Map<String, String> = emptyMap(),
     /** Poore mix me achanak tez awaaz dabao. */
     val limiter: Boolean = false,
+    /** Kis tool se bani: "beat" = gaane par reel (`BeatReel`), uske Replace me di hui video ke aur pal milte hain. Khali = aam project. */
+    val made: String = "",
     /** Kaun si pattiyan chhupi hain (`Rows`): preview aur final video dono me nahi. */
     val hiddenRows: String = "",
     /** `Multicam`: camere ki file -> pehli se kitne second aage. */

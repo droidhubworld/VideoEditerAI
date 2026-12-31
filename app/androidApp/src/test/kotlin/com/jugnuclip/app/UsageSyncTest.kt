@@ -28,6 +28,18 @@ class UsageSyncTest {
         UsageTelemetry.flush(true, "id1", "1.0") { sent = it; 201 }; assertNull(sent!!["deviceId"])
     }
 
+    /** Server band tha: reel log ruke, order me jaye, do baar nahi; kharab wala atkaye nahi; 20 se zyada nahi. */
+    @Test fun reelLogWaitsForTheServer() {
+        val dir = kotlin.io.path.createTempDirectory("lk").toFile()
+        fun box() = com.jugnuclip.app.usage.LookOutbox(dir)
+        fun n(i: Int) = buildJsonObject { put("n", i) }
+        box().add(n(1), 111L); box().add(n(2)); box().add(n(3)); val got = mutableListOf<Int>()
+        for (bad in listOf(0, 500, 401, 429)) box().flush { bad }; assertEquals(3, box().size)
+        box().flush { b -> val i = b["n"]!!.jsonPrimitive.int; got += i; if (i == 1) { assertEquals(111L, b["when"]!!.jsonPrimitive.long); 201 } else if (i == 2) 400 else 0 }
+        assertEquals(listOf(1, 2, 3), got); assertEquals(1, box().size); box().flush { 200 }; box().flush { fail("dobara nahi") }
+        repeat(30) { box().add(n(it)) }; assertEquals(20, box().size); box().flush { got += it["n"]!!.jsonPrimitive.int; 201 }; assertEquals(29, got.last()); box().add(n(1)); box().clear(); assertEquals(0, box().size)
+    }
+
     @Test fun switchedOffSendsNothing() {
         UsageTelemetry.recordJob("makereel")
         var called = false

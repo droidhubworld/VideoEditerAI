@@ -137,7 +137,14 @@ interface Engine {
     /** Wahi tasveer seedhe phone ki gallery me (`TimelineHost.saveFrame`). */
     val canSaveFrame: Boolean get() = false
     suspend fun saveFrame(path: String, seconds: Double): Boolean = false
+    /** Video ki aawaz is roop me ("aac" / "mp3" / "wav") phone ke Music me rakhi ja sakti hai? */
+    fun canSaveSound(type: String): Boolean = false
+    /** `path` ka itna hissa, sirf aawaz, phone ke Music/JugnuClip me `name` se. Ho gaya to true. */
+    suspend fun saveSound(path: String, from: Double, seconds: Double, type: String, name: String, onProgress: (Int) -> Unit): Boolean = false
 
+    /** `TimelineHost.speakers` / `speak`. */
+    suspend fun speakers(): List<org.droidhubworld.timeline.host.Speaker> = emptyList()
+    suspend fun speak(dest: String, text: String, speaker: String, rate: Double): String? = null
     suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? = null
 
     /** Ek halka vibration; sirf phone par. */
@@ -149,10 +156,15 @@ interface Engine {
     /** Gaane ke beat (second me); khali = is platform par nahi. */
     suspend fun beatLevels(path: String): List<Float> = emptyList()
     /** "Video dekhkar banao" is device par hai? */
+    /** "Make one like this" dikhana hai? Server tay karta hai; badal sakta hai, isliye UI me `SessionState.canLook` padho. */
     val canLook: Boolean get() = false
     /** Maalik ke "reel log" ke liye: kya samjha, kya nahi. Maalik ne band rakha ho ya user ne ginti bhejna band kiya ho to kuchh nahi jata. */
     suspend fun lookReport(body: kotlinx.serialization.json.JsonObject) {}
     /** Project ka `input/ref` folder (reference ki copy) hatao; aur koi folder nahi. */
+    /** Tutorial ki screen par likhe shabd, har second; null = is phone par padhne wala (abhi) nahi. */
+    suspend fun readScreens(path: String, from: Double, seconds: Double, /** Padhne wala saaman utar raha hai: %, -1 = pata nahi. */ onReader: (Int) -> Unit = {}, onProgress: (Int) -> Unit = {}): List<org.droidhubworld.timeline.model.TutorialSteps.Screen>? = null
+    /** Video ki awaaz (`from` se `seconds`) alag file me, `folder` ke andar; null = awaaz nahi. */
+    suspend fun soundOf(video: String, from: Double, seconds: Double, folder: String, name: String): String? = null
     suspend fun dropReference(path: String) {}
     /** Chhote frame aur chehre (`Blueprint`); `spans` khali = photo. */
     suspend fun look(path: String, spans: List<Pair<Double, Double>>, step: Double, facesEvery: Double, onProgress: (Int) -> Unit = {}): Look = throw EngineException("unsupported")

@@ -10,6 +10,8 @@ class SessionState {
     var loggedIn by mutableStateOf<Boolean?>(null)
     /** Vigyapan dikhane hain? Plan pata chalne tak band; sirf "free" plan par chalu. */
     var adsOn by mutableStateOf(false)
+    /** "Make one like this" is khate ko dikhe? (`Engine.canLook`) */
+    var canLook by mutableStateOf(false)
     /** Login screen khuli hai; login hote hi ye kaam chalega. */
     var asking by mutableStateOf<(() -> Unit)?>(null)
 

@@ -114,7 +114,7 @@ object TextRich {
     val OUTS_OLD = listOf("", "fade", "down", "type", "small", "none")
     val OUTS = OUTS_OLD + listOf("rise", "wipe", "stretch", "flipx", "l_fade", "l_up", "l_down", "l_pop", "l_spin", "l_shuffle", "w_up")
     val LOOPS_OLD = listOf("", "pulse", "shake", "wave", "swing", "blink")
-    val LOOPS = LOOPS_OLD + listOf("l_wave", "l_jump", "heart", "jitter", "flicker", "tilt")
+    val LOOPS = LOOPS_OLD + listOf("l_wave", "l_jump", "heart", "jitter", "flicker", "tilt", "l_roll", "l_tape")
     /** `Prop.MOVE_NAMES` ka kram. */
     val NAMED get() = INS.drop(INS_OLD.size) + LOOPS.drop(LOOPS_OLD.size)
     /** Akshar / shabd alag-alag chalte hain? */

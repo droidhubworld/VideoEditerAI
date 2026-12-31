@@ -141,6 +141,11 @@ private fun DrawScope.drawLetters(shape: TextShape, middle: Offset, shown: Float
     fun DrawScope.step(k: Int, box: Rect, run: DrawScope.() -> Unit) {
         val p = spell?.at(k, shape.wordOf.size, shape.wordOf[k], shape.wordOf.last() + 1) ?: return run()
         if (p.alpha <= .004f || p.scale <= .004f || kotlin.math.abs(p.wide) <= .004f) return
+        if (TextRoll.has(spell.loop)) { val x = box.center.x - middle.x
+            if (p.alpha < .995f) drawContext.canvas.saveLayer(Rect(-this.size.width, -this.size.height, 2 * this.size.width, 2 * this.size.height), Paint().apply { alpha = p.alpha })
+            for ((dx, big) in TextRoll.places(spell.loop, x, shape.width + .6f * size, 540 * px, spell.t)) withTransform({ translate(dx, 0f); scale(big, big, Offset(box.center.x, middle.y)) }) { run() }
+            if (p.alpha < .995f) drawContext.canvas.restore()
+            return }
         withTransform({ translate(p.dx * size, p.dy * size); rotate(p.turn, box.center); scale(p.scale * p.wide, p.scale, box.center) }) {
             if (p.alpha < .995f) drawContext.canvas.saveLayer(box.inflate(.6f * size), Paint().apply { alpha = p.alpha })
             run()

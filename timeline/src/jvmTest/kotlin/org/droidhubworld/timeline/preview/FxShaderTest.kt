@@ -45,7 +45,8 @@ class FxShaderTest {
                 out.canvas.drawImageRect(big.makeImageSnapshot(), Rect.makeWH(w, h), Rect.makeWH(270f, 480f), FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR), null, true)
                 val image = out.makeImageSnapshot(); File(dir, "$id-$ms-$mix.png").writeBytes((if (times > 1) big.makeImageSnapshot() else image).encodeToData()!!.bytes)
                 val a = Bitmap.makeFromImage(plain); val b = Bitmap.makeFromImage(image)
-                if ((0 until 480 step 20).sumOf { y -> (0 until 270 step 9).sumOf { x -> abs((a.getColor(x, y) shr 16 and 255) - (b.getColor(x, y) shr 16 and 255)) } } > 1500) changed = true
+                val fine = id == "sparklegrain"   // baareek daane
+                if ((0 until 480 step if (fine) 2 else 20).sumOf { y -> (0 until 270 step if (fine) 2 else 9).sumOf { x -> abs((a.getColor(x, y) shr 16 and 255) - (b.getColor(x, y) shr 16 and 255)) } } > 1500) changed = true
             }
             assertTrue(changed, id)
         }

@@ -1398,3 +1398,29 @@ User: "1k–2k templates बनाओ ताकि market में बना �
 - Log: app `POST /v1/look`, server `platform/LookLog.kt`, table `look_logs`; switch = setting `look_log`, app को `/v1/plan` से पता चलता है। एक बार चलाने पर एक ही log (`report`, Back पर `leftMidway`)। Privacy Policy में "Reel notes" लिखा है; Play Console के Data safety में भी भरना है (user करेगा)।
 - `scripts/scripts_page.py` → `guide/scripts.json`; `guide_content.py` → `guide/names.json`। दोनों git में जाते हैं।
 - Emulator script के लिए: media push से पहले storage तैयार होने दो, वरना files चुपचाप छूटती हैं।
+- 30 दिसंबर: server बंद था (17:30-20:33) तो user की तीन reel के log खो गए। अब `usage/LookOutbox.kt` में रुकते हैं और `plan()` सफल होते ही जाते हैं; समय `when` से।
+- Tutorial की पहचान: `Blueprint.screen` / `lesson` (नीचे सपाट गहरी पट्टी; शुरू या आख़िर का साफ़ हिस्सा = बना हुआ video)। आवाज़: `tools/blueprint/SoundCut.kt`।
+- "Make one like this" server तय करता है: settings `like_who`, `like_users` → `/v1/plan` का `likeThis` → `SessionState.canLook`।
+- **Test server हमेशा `~/.cache/videomaker-work/srv.sh` से** (`CLOUD_ENV_FILE=/dev/null`)। 30 दिसंबर को copy वाली `cloud/.env` से user के असली database में एक test user (`meena.test`) बन गया था; मिटाने की इजाज़त बाक़ी।
+- **Dialog का नियम (user ने 30 दिसंबर को दोहराया):** phone के हर dialog में बंद करने का बटन लिखे हुए शब्द के साथ, नीचे दाईं ओर ("Close" / "बंद करें")। ऊपर बाईं ओर ✕ कभी नहीं, चाहे dialog सिर्फ़ चुनने या दिखाने वाला हो। `DarkWindow` यह ख़ुद लगाता है; `DialogRuleTest` रोकता है।
+- Tutorial के option: `model/TutorialSteps.kt` (नियम; toolbar के शब्द सबूत नहीं), शब्द `tools/blueprint/ScreenReader.kt` (Google Play वाला ML Kit, user ने छोटा वाला चुना), नाम मिलाना `sameOption`। Release से पहले Data safety में ML Kit देखना है।
+- Website: अलग टुकड़े वाले page `PageGuard.jsx` के `page()` से; नए build के बाद पुराना tab ख़ुद ताज़ा होता है। `/assets/*.js|css` न मिले तो 404।
+- **Tutorial → video:** `model/Recipes.kt` (पहचाने क़दम → रूप), phone में `StartPanel.LOOK + "recipe:<KIND>|शब्द|second"` → `makeLook`; Mac पर `scripts/like_tutorial.sh` → `LikeFileTest`। नया रूप जोड़ो तो `Kind`, `of`, `build`, `kindTips` चारों में।
+- चलता text `TextRoll` (`l_roll`, `l_tape`): `TextPaint.kt`, `CardRenderer.kt`, `Tools/textanim/rich.js` (`rollAt`)। rich.js git में नहीं; पुरानी copy `~/.cache/videomaker-work/tools-backup/rich-30dec.js`।
+- `VideoFrames.at` में `+ .1` मत हटाना: overlay एक frame पीछे रह जाता है।
+- User का नियम: tutorial के sample उनके परिवार की photo/video से; अनजान चेहरे और गाड़ी का number नहीं।
+- **Preview में दो इंसान (31 दिसंबर):** same clip, same पल वाला कटा overlay (`twinStart`) अपना player नहीं चलाता, `TwinVideo` main player का frame काटता है। `getBitmap` के बाद `setPixel` ज़रूरी (वरना तस्वीर जम जाती है); player का समय हल्की file में clip के शुरू से होता है (`fileTime`)।
+- Mask के बीच का किनारा `MatteFlow`: `TwinVideo`, `Media3ReelRenderer.between`, makereel `smooth_masks`। Mask अब भी 8 प्रति second (user के phone पर एक 0.37 s)।
+
+- **Mask का किनारा `MatteEdge`** (31 दिसंबर 2026): frame 768 पर decode, ML 384 पर, फिर रंग वाला guided filter, mask दुगने नाप का। `Tools/cutout.py` का `refine` वही गणित है: एक बदले तो दूसरा भी। Folder में `edge2` नाम की file न हो तो पुराने अपने-आप बने mask मिटकर नए बनते हैं (brush वाले `@` folder कभी नहीं)। `MatteStore` KEEP 36।
+- हर frame पर AI, और brush का चुनाव आगे ले जाना, दोनों परखे: घूँघट नहीं बचता (brush ~1 s बाद फ़र्श पर फैलता है)। Script: `~/.cache/videomaker-work/brush1.py`, `brush2.py`।
+- **Tutorial की screen के दो इलाक़े** (31 दिसंबर 2026): `TutorialSteps.stage` (OCR: Export और समय की पट्टी) → `Blueprint.player` (player का डिब्बा) → `Blueprint.opening` (शुरू में चला बना हुआ video) → `Blueprint.inside` (उतना ही हिस्सा)। नया रूप `Recipes.Kind.FRAME`।
+- `twinStart` अब बिना कटे overlay पर भी (वही file, वही पल, mask/आवाज़ नहीं): preview में main player का frame, अलग player नहीं। आकार `LocalTwinShape` से।
+- **makereel:** `rotate` पहले frame का नाप पकड़े रहता है; नाप और घुमाव साथ बदलें तो पहले `pad … eval=frame` (वरना पुराने frame के टुकड़े)। Scene cache key v6।
+- **Effect की पट्टी** (31 दिसंबर 2026): `FxTune` (slider, `Fx.adjust` में fxSpeed/fxGlow/fxTurn/fxSize), `FxKeys` (`Fx.keys` = "समय,कितना;…"), makereel में `fx_tune`/`fx_keys`/`fx_pass`। Shader में `uRow0` = (glow, turn, size)।
+- `h3` (sin वाला hash) बड़े मान पर हर GPU में अलग: नए shader में `h1*h2` वाला गुणा लें।
+- Overlay की बारीकी: `Adjust.OVER_DETAIL`, preview `LocalOverDetail`, export `AnimBaker.detail`, Mac में `look` + `_wide`।
+- नए नाम: `~/.cache/videomaker-work/names.py` तीनों भाषा में साथ जोड़ता है। Font जोड़ो तो `Tools/textanim/fonts.js` **और** `rich.js` दोनों की सूची।
+- `like_tutorial.sh` अब `cloud-data` की copy नहीं बनाता (3.1 GB फ़ालतू जाती थी)।
+- **गाने पर reel** (B133): दिमाग़ `model/BeatReel.kt` (beat का ज़ोर, हिस्से, style की सूची `kit`), screen `templates/BeatReelScreen.kt`, रास्ता Best Clips से। योजना [docs/auto-reel-plan.md](docs/auto-reel-plan.md)।
+- **Popup के नंबर** (`EditorCore.popupNow`): `22 + PRO_*` भी इसी गिनती में हैं (Cover = 37); नया popup 57 से ऊपर।

@@ -43,6 +43,7 @@ export const STRINGS = {
     deskVideoAlt: "JugnuClip on a Mac: a temple reel with Hindi captions playing on the timeline", phoneVideoAlt: "JugnuClip on Android: a temple reel with Hindi captions playing on the timeline",
     deskShotAlt: "JugnuClip Desktop Studio: media, preview, inspector and timeline", phoneShotAlt: "JugnuClip Mobile Editor on Android",
     phoneShotsAlt: ["Android editor with a touch timeline", "Ready-made caption styles", "Export settings: size, frame rate and ratio"],
+    brokenTitle: "This page did not open", brokenText: "Your work is safe. Open the page again to continue.", brokenBtn: "Open again",
     nfTitle: "Page not found", nfText: "This address does not exist, or the page has moved.", nfBtn: "Go to the home page",
     heroCta: "Create free account", heroSecondary: "See how it works",
     studio: {
@@ -196,6 +197,7 @@ export const STRINGS = {
     deskVideoAlt: "Mac पर JugnuClip: हिंदी कैप्शन वाली मंदिर की रील टाइमलाइन पर चलती हुई", phoneVideoAlt: "Android पर JugnuClip: हिंदी कैप्शन वाली मंदिर की रील टाइमलाइन पर चलती हुई",
     deskShotAlt: "JugnuClip Desktop Studio: मीडिया, प्रीव्यू, इंस्पेक्टर और टाइमलाइन", phoneShotAlt: "Android पर JugnuClip Mobile Editor",
     phoneShotsAlt: ["टच टाइमलाइन वाला Android एडिटर", "कैप्शन के तैयार स्टाइल", "एक्सपोर्ट सेटिंग: साइज़, फ़्रेम रेट और अनुपात"],
+    brokenTitle: "यह पेज खुल नहीं पाया", brokenText: "आपका काम सुरक्षित है। आगे बढ़ने के लिए पेज दोबारा खोलें।", brokenBtn: "दोबारा खोलें",
     nfTitle: "यह पेज नहीं मिला", nfText: "यह पता मौजूद नहीं है, या पेज कहीं और चला गया है।", nfBtn: "होम पेज पर जाएँ",
     heroCta: "मुफ़्त खाता बनाएँ", heroSecondary: "देखें कैसे काम करता है",
     studio: {

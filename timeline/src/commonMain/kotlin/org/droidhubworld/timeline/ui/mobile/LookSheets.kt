@@ -134,6 +134,7 @@ internal fun PhoneEffectsSheet(
     onPick: (String) -> Unit, onStrength: (Float) -> Unit, onSoon: () -> Unit, onCancel: () -> Unit, onDone: () -> Unit,
     /** Patti ka effect: switch = sab layer par; insaan wale effect yahan nahi. */
     track: Boolean = false, deep: Boolean = false,
+    /** Effect ke apne slider (`FxTune`): maan -1..1. */ tune: Map<String, Double> = emptyMap(), onTune: (String, Double) -> Unit = { _, _ -> },
 ) {
     val s = LocalEditorLabels.current
     val now = picked.ifEmpty { "none" }
@@ -145,7 +146,10 @@ internal fun PhoneEffectsSheet(
     val find = remember { TileFind(Saved.EFFECT) }; val hide = hideKeys()
     ToolSheet(s.effects, onCancel, onDone, Modifier.fillMaxHeight(), toggle = if (track) s.prop(Prop.FX_EVERY) else s.applyAll, on = all, onToggle = onAll) {
         Column(Modifier.fillMaxWidth().weight(1f)) {
-            if (open == 1) RulerPick(listOf(RulerValue(s.prop(Prop.PHONE_SPEED_INTENSITY), (strength * 100).roundToInt(), 0, 100) { onStrength(it / 100f) }))
+            if (open == 1) RulerPick(listOf(RulerValue(if (track) s.intensity else s.prop(Prop.PHONE_SPEED_INTENSITY), (strength * 100).roundToInt(), 0, 100, dot = strength < 1f) { onStrength(it / 100f) }) +
+                if (!track) emptyList() else org.droidhubworld.timeline.model.FxTune.of(now).map { key -> val v = ((tune[key] ?: 0.0) * 100).roundToInt(); val name = s.prop(Prop.FX_TUNE_NAMES).split(',')[org.droidhubworld.timeline.model.FxTune.KEYS.indexOf(key)]
+                    RulerValue(name, v, if (key == org.droidhubworld.timeline.model.FxTune.GLOW) 0 else -100, 100, "", dot = v != 0,
+                        show = { x -> when (key) { org.droidhubworld.timeline.model.FxTune.SPEED -> "${(timesOf(x / 100.0) * 10).roundToInt() / 10.0}×"; else -> "$x" } }) { onTune(key, it / 100.0) } })
             else {
                 val tabs = FX_ORDER.filter { !track || it != 2 }   // 2 = insaan wale
                 val every = Effects.IDS + Effects.MORE + org.droidhubworld.timeline.model.Pro.IDS + if (track) emptyList() else Effects.BODY
@@ -162,9 +166,12 @@ internal fun PhoneEffectsSheet(
                 }
             }
         }
-        if (!find.typing()) PopupTabs(listOfNotNull(s.effects, s.prop(Prop.PHONE_SPEED_INTENSITY).takeIf { now != "none" }), open, { side = it }, s.reset.takeIf { open == 1 }, { onStrength(1f) })
+        if (!find.typing()) PopupTabs(listOfNotNull(s.effects, (if (track) s.adjust.replace('\n', ' ') else s.prop(Prop.PHONE_SPEED_INTENSITY)).takeIf { now != "none" }), open, { side = it }, s.reset.takeIf { open == 1 }, { onStrength(1f); tune.keys.forEach { onTune(it, 0.0) } })
     }
 }
+
+/** Speed slider ka maan -> kitne guna. */
+private fun timesOf(v: Double) = org.droidhubworld.timeline.model.FxTune.speed(org.droidhubworld.timeline.model.Fx("", adjust = mapOf(org.droidhubworld.timeline.model.FxTune.SPEED to v)))
 
 /** ⊘ : kuchh nahi. */
 @Composable
@@ -213,15 +220,15 @@ internal fun PhoneAdjustSheet(
     val head = LocalLookHead.current
     ToolSheet(s.adjust, onCancel, onDone, Modifier.fillMaxHeight(), toggle = s.applyAll.takeIf { head == null }, on = all, onToggle = onAll, head = head) {
         when (tab) {
-            A_HSL -> HslPane(values, onValue, Modifier.weight(1f)); A_GRAPH -> CurvePane(grade!!, onGrade, Modifier.weight(1f)); A_WHEEL -> WheelPane(grade!!, onGrade, more.subList(6, 9), Modifier.weight(1f)); A_SMART -> SmartPane(more.subList(3, 6), onSmart, Modifier.weight(1f))
+            A_HSL -> HslPane(values, onValue, Modifier.weight(1f)); A_GRAPH -> CurvePane(grade!!, onGrade, Modifier.weight(1f)) { if (head != null) SheetPill(every ?: s.applyAll, { onAll(!all) }, on = all) }; A_WHEEL -> WheelPane(grade!!, onGrade, more.subList(6, 9), Modifier.weight(1f)); A_SMART -> SmartPane(more.subList(3, 6), onSmart, Modifier.weight(1f))
             else -> Column(Modifier.fillMaxWidth().weight(1f)) {
             IconSlides(ids, ids.map { id ->
                 val way = if (id == Adjust.FLIPPED) -1 else 1; val v = ((values[id] ?: 0.0) * 100).roundToInt() * way
                 RulerValue(name(id), v, if (id in Adjust.ONE_SIDED) 0 else -100, 100, "", v != 0) { onValue(id, it * way / 100.0) }
             }, start)
         } }
-        // sab par: tab zyada hain, isliye neeche ki patti me nahi chhupta (HSL me jagah nahi, wahan patti me hi)
-        if ((head != null) && tab != A_HSL) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.End) { SheetPill(every ?: s.applyAll, { onAll(!all) }, on = all) }
+        // sab par: tab zyada hain, isliye neeche ki patti me nahi chhupta (HSL me jagah nahi, wahan patti me hi; Graphs me rangon wali qataar me)
+        if ((head != null) && tab != A_HSL && tab != A_GRAPH) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.End) { SheetPill(every ?: s.applyAll, { onAll(!all) }, on = all) }
         val tabs = listOfNotNull(0 to s.adjust, (A_SMART to more[0]).takeIf { grade != null }, (A_HSL to "HSL" + if (Hsl.numbers(values) != null) " •" else "").takeIf { hsl },
             grade?.let { A_GRAPH to more[1] + if (it.curves.any { c -> c.isNotEmpty() }) " •" else "" }, grade?.let { A_WHEEL to more[2] + if (it.wheels.any { w -> w != Wheel() }) " •" else "" })
         PopupTabs(if (tabs.size > 1) tabs.map { it.second } else emptyList(), tabs.indexOfFirst { it.first == tab }, { tab = tabs[it].first }, s.reset, {

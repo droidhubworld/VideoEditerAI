@@ -48,6 +48,24 @@ data class Spell(val come: String, val p: Float, val go: String, val q: Float, v
     }
 }
 
+/**
+ * Text jo lagataar chalta aur dohrata rahe (`l_roll` = gol parde par, beech me chhota aur kinaron par bada; `l_tape` = seedha). Har akshar kahan-kahan dikhe.
+ * Preview, Android export aur `textanim/rich.js` (`rollAt`) me yahi ganit.
+ */
+object TextRoll {
+    fun has(loop: String) = loop == "l_roll" || loop == "l_tape"
+    /** Ek second me aadhi screen ka itna hissa, daayin or. */
+    const val SPEED = .8f
+    /** `x` = akshar ka beech (text ke beech se), `period` = ek dohrav, `half` = aadhi screen. (kitna khiske, kitna bada). */
+    fun places(loop: String, x: Float, period: Float, half: Float, t: Float): List<Pair<Float, Float>> {
+        if (period <= 1f) return listOf(0f to 1f)
+        val round = loop == "l_roll"; val far = half * if (round) 1.55f else 2.3f; val at = x + SPEED * half * t
+        var c = at - kotlin.math.floor((at + far) / period) * period; val out = ArrayList<Pair<Float, Float>>()
+        while (c <= far) { val u = c / half; out += if (round) half * (.62f * u + .1833f * u * u * u) - x to .62f + .55f * u * u else c - x to 1f; c += period }
+        return out
+    }
+}
+
 /** Text card ka animation (Tools/textanim/card.html wala ganit): preview aur export dono yahi use karte hain. */
 object TextAnim {
     /** CSS cubic-bezier: x (samay) ke liye y. */

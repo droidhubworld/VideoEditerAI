@@ -224,6 +224,23 @@ TOOLS = '''    import numba
     box = J(lambda px, py, hw, hh, rad: cl((rad - hyp((max(abs(px) - hw + rad, 0.0), max(abs(py) - hh + rad, 0.0)))) / 0.004 + 0.5))
     dot1 = J(lambda px, py, rad, soft: cl((rad - hyp((px, py))) / soft))
 
+    no = J(lambda n, k: 1.0 if abs(n - k) >= 0.5 else 0.0)
+
+    @J
+    def seg(px, py, ax, ay, bx, by, w):
+        u = bx - ax; v = by - ay; s = cl(((px - ax) * u + (py - ay) * v) / (u * u + v * v))
+        return cl((w - hyp((px - ax - u * s, py - ay - v * s))) / (w * 0.7) + 0.5)
+
+    @J
+    def dig(px, py, n, w):
+        a = seg(px, py, 0.0, 0.0, 0.5, 0.0, w) * no(n, 1.0) * no(n, 4.0)
+        a = max(a, seg(px, py, 0.5, 0.0, 0.5, 0.5, w) * no(n, 5.0) * no(n, 6.0))
+        a = max(a, seg(px, py, 0.5, 0.5, 0.5, 1.0, w) * no(n, 2.0))
+        a = max(a, seg(px, py, 0.0, 1.0, 0.5, 1.0, w) * no(n, 1.0) * no(n, 4.0) * no(n, 7.0))
+        a = max(a, seg(px, py, 0.0, 0.5, 0.0, 1.0, w) * step(0.5, 1.0 - mod(n, 2.0)) * no(n, 4.0))
+        a = max(a, seg(px, py, 0.0, 0.0, 0.0, 0.5, w) * no(n, 1.0) * no(n, 2.0) * no(n, 3.0) * no(n, 7.0))
+        return max(a, seg(px, py, 0.0, 0.5, 0.5, 0.5, w) * no(n, 0.0) * no(n, 1.0) * no(n, 7.0))
+
     @J
     def heart(px, py, size):
         u = px / size; v = 0.25 - py / size; a = u * u + v * v - 1.0
@@ -330,6 +347,8 @@ def one_by_one(name, make):
             run_ = make()
 
             def safe(*a):
+                if name == "fx" and len(a) == 5:   # effect ke apne slider: na diye hon to jaisa bana hai
+                    a += (0.0, 0.0, 0.0)
                 with _ENGINE_LOCK:
                     run_(*a)
             _ENGINES[name] = safe
@@ -382,18 +401,18 @@ def _extra_engine():
     """Naye effects aur dhundhle transition ka hisaab (app ke FxExtra.kt ka hi sutra), numba se: poore frame par ek saath. Pehli baar banne me kuchh second."""
 {TOOLS}
     @numba.njit(fastmath=True)
-    def one(I, x, y, k, t, asp, m):
+    def one(I, x, y, k, t, asp, m, gl1, tu1, si1):
 {start}; own = 0.0
 {deep(SHADER)}
         mm = pk(own, 1.0, m)
         return cl(mix(br, r, mm)), cl(mix(bg, g, mm)), cl(mix(bb, b, mm))
 
     @numba.njit(parallel=True, fastmath=True)
-    def frame(I, O, k, t, m):
+    def frame(I, O, k, t, m, gl1, tu1, si1):
         H, W = I.shape[0], I.shape[1]
         for j in numba.prange(H):
             for i in range(W):
-                r, g, b = one(I, (i + 0.5) / W, (j + 0.5) / H, k, t, W / H, m)
+                r, g, b = one(I, (i + 0.5) / W, (j + 0.5) / H, k, t, W / H, m, gl1, tu1, si1)
                 O[j, i, 0] = int(r * 255 + 0.5); O[j, i, 1] = int(g * 255 + 0.5); O[j, i, 2] = int(b * 255 + 0.5)
     return frame
 

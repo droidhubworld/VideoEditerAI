@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import org.droidhubworld.timeline.host.*
 import androidx.compose.ui.graphics.ImageBitmap
@@ -21,6 +22,8 @@ internal class FxDesk {
     var aim by mutableStateOf<History?>(null)
     /** Popup seedhe "kitna gehra" par khule. */
     var deep by mutableStateOf(false)
+    /** Keyframe wala chhota popup: khulte waqt ki halat. */
+    var keying by mutableStateOf<History?>(null)
     /** Khula popup rang ka hai (Filters / Adjust), effect ka nahi; `tune` = Adjust wala tab. */
     var look by mutableStateOf(false)
     var tune by mutableStateOf(false)
@@ -30,7 +33,7 @@ internal class FxDesk {
     fun openLook(now: History, time: Double, adjust: Boolean) { open(now, time); look = true; tune = adjust }
     /** Popup band: effect dikhane me playhead aage gaya tha, wapas wahin jahan se khola tha (agla effect galat jagah na jude). */
     fun close(seek: (Double) -> Unit) { base = null; seek(home) }
-    fun leave() { mode = false; pick = -1; base = null; aim = null }
+    fun leave() { mode = false; pick = -1; base = null; aim = null; keying = null }
 }
 
 /** Naya effect jodna, chune hue ko badalna, kitna gehra aur kis par. Pehla effect dabate hi playhead par ban jata hai; poora popup ek Undo. */
@@ -49,11 +52,12 @@ internal fun FxSheet(desk: FxDesk, history: History, onHistory: (History) -> Uni
         onPick = { id ->
             val t = now.present
             if (id == "none") { if (desk.pick in t.fx.indices) { put(FxTrack.remove(t, desk.pick)); desk.pick = -1 } }
-            else if (desk.pick in t.fx.indices) { change { it.copy(id = id) }; onShow(t.fx[desk.pick]) }
+            else if (desk.pick in t.fx.indices) { change { it.copy(id = id, adjust = it.adjust.filterKeys { k -> k in FxTune.of(id) }) }; onShow(t.fx[desk.pick]) }
             else { val next = FxTrack.add(t, id, at, every); put(next); desk.pick = t.fx.size; next.fx.lastOrNull()?.let(onShow) }
         },
         onStrength = { v -> change { it.copy(strength = (v * 100).roundToInt() / 100.0) } }, onSoon = onSoon,
-        onCancel = { onHistory(base); if (desk.pick !in base.present.fx.indices) desk.pick = -1; desk.close(onClose) }, onDone = { desk.close(onClose) }, track = true, deep = desk.deep)
+        onCancel = { onHistory(base); if (desk.pick !in base.present.fx.indices) desk.pick = -1; desk.close(onClose) }, onDone = { desk.close(onClose) }, track = true, deep = desk.deep,
+        tune = fx?.adjust.orEmpty(), onTune = { k, v -> change { it.copy(adjust = if (v == 0.0) it.adjust - k else it.adjust + (k to v)) } })
 }
 
 /** Timeline ki filter / Adjust patti: wahi popup jo clip ka hai (Filters, Adjust). Pehla filter ya sudhaar chunte hi playhead par patti ban jati hai; poora popup ek Undo. */
@@ -76,6 +80,26 @@ private fun FxLookSheet(desk: FxDesk, history: History, onHistory: (History) -> 
             onReset = { if (f != null) change { it.copy(adjust = emptyMap()) } }, onCancel = shut, onDone = keep, every = s.prop(Prop.FX_EVERY))
         else PhoneFilterSheet(picture, f?.filter.orEmpty(), (f?.strength ?: 1.0).toFloat(), f?.all ?: every, onAll = { every = it; if (f != null) change { x -> x.copy(all = it) } },
             onPick = { id -> if (id.isNotEmpty() || f != null) change { it.copy(id = FxTrack.LOOK + id) } }, onStrength = { v -> change { it.copy(strength = (v * 100).roundToInt() / 100.0) } }, onCancel = shut, onDone = keep, every = s.prop(Prop.FX_EVERY))
+    }
+}
+
+/** Chuni patti (effect, filter ya Adjust) samay ke saath kitni lage: playhead par ◆, beech me apne aap badalta hai. */
+@Composable
+internal fun FxKeySheet(desk: FxDesk, history: History, onHistory: (History) -> Unit, time: Double, onSeek: (Double) -> Unit) {
+    val base = desk.keying ?: return
+    val s = LocalEditorLabels.current; val names = s.prop(Prop.FX_KEY_NAMES).split(','); val now by rememberUpdatedState(history)
+    val f = history.present.fx.getOrNull(desk.pick) ?: return
+    val local = (time - f.start).coerceIn(0.0, f.duration); val keys = FxKeys.parse(f.keys); val here = FxKeys.near(f, local); val inside = time >= f.start - .02 && time <= f.start + f.duration + .02   // theek ant par bhi
+    fun change(edit: (Fx) -> Fx) = onHistory(base.push(FxTrack.set(now.present, desk.pick, edit)))
+    ToolSheet(names[0], { onHistory(base); desk.keying = null }, { desk.keying = null }) {
+        RulerPick(listOf(RulerValue(names[1], (FxKeys.at(f, local) * 100).roundToInt(), 0, 100) { v -> if (inside) change { FxKeys.put(it, local, v / 100.0) } }))
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            val before = keys.lastOrNull { it.first < local - FxKeys.NEAR / 2 }; val after = keys.firstOrNull { it.first > local + FxKeys.NEAR / 2 }
+            SheetPill("‹", { before?.let { onSeek(f.start + it.first) } }, Modifier.alpha(if (before != null) 1f else .35f))
+            SheetPill(if (here != null) "◆ " + names[3] else "◇ " + names[2], { if (!inside) Unit else if (here != null) change { FxKeys.drop(it, local) } else change { FxKeys.put(it, local, FxKeys.at(it, local)) } }, Modifier.alpha(if (inside) 1f else .35f))
+            SheetPill("›", { after?.let { onSeek(f.start + it.first) } }, Modifier.alpha(if (after != null) 1f else .35f))
+            if (keys.isNotEmpty()) SheetPill("↺", { change { it.copy(keys = "") } })
+        }
     }
 }
 

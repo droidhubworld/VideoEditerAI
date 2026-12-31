@@ -1,10 +1,11 @@
-import React, { lazy, Suspense, useEffect } from "react";
+import React, { Suspense, useEffect } from "react";
 import { AppProvider, useApp } from "./components/AppContext.jsx";
 import { RouterProvider, useRouter } from "./components/Router.jsx";
 import { ConfirmProvider } from "./components/Confirm.jsx";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import AdminNav from "./components/AdminNav.jsx";
+import PageGuard, { page } from "./components/PageGuard.jsx";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
@@ -20,18 +21,18 @@ import Download from "./pages/Download.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 // Admin ke page alag tukde me: aam visitor ke browser me ye code aur wireframe ka matn nahi utarta.
-const AdminLogin = lazy(() => import("./pages/AdminLogin.jsx"));
-const AdminDashboard = lazy(() => import("./pages/AdminDashboard.jsx"));
-const AdminBugs = lazy(() => import("./pages/AdminBugs.jsx"));
-const AdminAds = lazy(() => import("./pages/AdminAds.jsx"));
-const AdminEditorLogs = lazy(() => import("./pages/AdminEditorLogs.jsx"));
-const AdminUsers = lazy(() => import("./pages/AdminUsers.jsx"));
-const AdminUser = lazy(() => import("./pages/AdminUser.jsx"));
-const AdminScripts = lazy(() => import("./pages/AdminScripts.jsx"));
-const AdminLooks = lazy(() => import("./pages/AdminLooks.jsx"));
-const AdminGuide = lazy(() => import("./pages/AdminGuide.jsx"));
-const AdminTestDocs = lazy(() => import("./pages/AdminTestDocs.jsx"));
-const AdminWireframes = lazy(() => import("./pages/AdminWireframes.jsx"));
+const AdminLogin = page(() => import("./pages/AdminLogin.jsx"));
+const AdminDashboard = page(() => import("./pages/AdminDashboard.jsx"));
+const AdminBugs = page(() => import("./pages/AdminBugs.jsx"));
+const AdminAds = page(() => import("./pages/AdminAds.jsx"));
+const AdminEditorLogs = page(() => import("./pages/AdminEditorLogs.jsx"));
+const AdminUsers = page(() => import("./pages/AdminUsers.jsx"));
+const AdminUser = page(() => import("./pages/AdminUser.jsx"));
+const AdminScripts = page(() => import("./pages/AdminScripts.jsx"));
+const AdminLooks = page(() => import("./pages/AdminLooks.jsx"));
+const AdminGuide = page(() => import("./pages/AdminGuide.jsx"));
+const AdminTestDocs = page(() => import("./pages/AdminTestDocs.jsx"));
+const AdminWireframes = page(() => import("./pages/AdminWireframes.jsx"));
 
 const PAGES = {
   "/": Home,
@@ -89,7 +90,7 @@ function Pages() {
   const title = PAGES[route] ? TITLES[route]?.(t) : t.nfTitle;
   useEffect(() => { if (title) document.title = `${title} · JugnuClip`; }, [title, route]);
   const loading = <main className="auth-page"><p className="muted">{t.loading}</p></main>;
-  return (<><Header />{route.startsWith("/admin") && route !== "/admin/login" && PAGES[route] && <AdminNav route={route} />}<Suspense fallback={loading}><Page /></Suspense><Footer /></>);
+  return (<><Header />{route.startsWith("/admin") && route !== "/admin/login" && PAGES[route] && <AdminNav route={route} />}<PageGuard key={route} t={t}><Suspense fallback={loading}><Page /></Suspense></PageGuard><Footer /></>);
 }
 
 export default function App() {

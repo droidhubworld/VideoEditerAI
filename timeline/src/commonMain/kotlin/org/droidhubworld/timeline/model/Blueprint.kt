@@ -21,13 +21,58 @@ object Blueprint {
     fun person(face: Double) = when { face <= 0 -> Person.NONE; face < .1 -> Person.FAR; face < .24 -> Person.MID; else -> Person.CLOSE }
 
     /** Ek chhota frame, padhne layak. `rgb` = W*H, 0xRRGGBB. */
-    class Frame(val t: Double, rgb: IntArray) {
+    class Frame(val t: Double, val rgb: IntArray) {
         val grey = FloatArray(W * H) { val p = rgb[it]; .299f * (p shr 16 and 255) + .587f * (p shr 8 and 255) + .114f * (p and 255) }
         val hist = SceneCuts.histogram(rgb); val light = grey.average()
         val colour = rgb.sumOf { p -> val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255; (maxOf(r, g, b) - minOf(r, g, b)).toDouble() } / (255.0 * rgb.size)
         /** Kitna saaf (dhundhla ho to chhota). */
         val sharp: Double by lazy { var s = 0.0; for (y in 1 until H - 1) for (x in 1 until W - 1) { val i = y * W + x; s += abs(4 * grey[i] - grey[i - 1] - grey[i + 1] - grey[i - W] - grey[i + W]) }; s / ((W - 2) * (H - 2)) }
     }
+
+    /** Kisi editing app ki screen lagti hai? Neeche sapaat gehri patti (timeline, button), ya poori screen hi sapaat (home, keyboard). */
+    fun screen(f: Frame): Boolean { var dark = 0; var low = 0; var flat = 0
+        for (y in 0 until H - 1) for (x in 0 until W - 1) { val i = y * W + x; val even = abs(f.grey[i] - f.grey[i + 1]) < 2 && abs(f.grey[i] - f.grey[i + W]) < 2; if (even) flat++
+            if (y in H / 2 until H - 4 && x in 8 until W - 8) { low++; if (even && f.grey[i] < 62) dark++ } }
+        val all = flat.toDouble() / ((W - 1) * (H - 1)); return dark > low * .2 && all > .2 || all > .42 }
+
+    /** Editing sikhane wala video (screen recording)? `made` = usme bana hua video kahan dikhta hai (frame ki ginti); null = poori screen par kahin nahi. */
+    /** Itne hisse me app ki screen ho to video tutorial hai. */
+    const val LESSON = .45
+    class Lesson(val yes: Boolean, val made: IntRange? = null)
+    fun lesson(f: List<Frame>): Lesson {
+        if (f.size < 4 * FPS) return Lesson(false)
+        val raw = f.map(::screen); val on = raw.indices.map { i -> (maxOf(0, i - 5)..minOf(f.size - 1, i + 5)).let { r -> r.count { raw[it] } * 2 > r.count() } }
+        if (on.count { it } < f.size * LESSON) return Lesson(false)
+        val runs = ArrayList<IntRange>(); var i = 0; while (i < f.size) { if (on[i]) { i++; continue }; var j = i; while (j < f.size && !on[j]) j++; if (j - i >= 1.5 * FPS) runs += i until j; i = j }
+        // nateeja shuru ya aakhir me dikhate hain; beech ke saaf tukde aksar khali canvas ya photo hote hain; lagbhag poora video app ki screen ho to aakhir me aksar sikhane wala khud
+        val best = runs.firstOrNull { it.first < 3 * FPS } ?: runs.filter { on.count { a -> a } < f.size * .8 && it.last >= f.size - 5 * FPS }.maxByOrNull { it.last - it.first } ?: return Lesson(true)
+        // usi tukde ke andar aakhri kataav ke baad app ki jhalak bachi ho to hatao
+        val part = f.subList(best.first, best.last + 1); val shots = read(part); var end = part.size
+        for (s in shots.drop(1).reversed()) { val a = (s.start * FPS).roundToInt(); if (part.subList(a.coerceAtMost(end - 1), end).count(::screen) * 3 > end - a || s.seconds < .8 && end - a < FPS) end = a else break }
+        return if (end < 1.2 * FPS) Lesson(true) else Lesson(true, best.first until best.first + end) }
+
+    /** Tutorial ki screen me player ka video kahan hai (0..1). `top`..`foot` = `TutorialSteps.stage` ka andaza; uske andar jahan tasveer sach me badalti ya ujli hai. null = kuchh saaf nahi. */
+    fun player(f: List<Frame>, top: Double, foot: Double): CropRect? {
+        val app = f.filter(::screen).let { l -> if (l.size < 2 * FPS) return null else l.filterIndexed { i, _ -> i % 4 == 0 } }
+        val y0 = (top * H).roundToInt().coerceIn(0, H - 8); val y1 = (foot * H).roundToInt().coerceIn(y0 + 4, H); val live = BooleanArray(W * H)
+        for (y in y0 until y1) for (x in 0 until W) { val i = y * W + x; val v = app.map { it.grey[i].toDouble() }; val mid = v.average(); live[i] = sqrt(v.sumOf { (it - mid) * (it - mid) } / v.size) > 16 }
+        fun span(n: IntRange, share: (Int) -> Double): IntRange? { val on = n.filter { share(it) > .3 }; return if (on.isEmpty()) null else on.first()..on.last() }
+        val rows = span(y0 until y1) { y -> (0 until W).count { live[y * W + it] } / W.toDouble() } ?: return null
+        val cols = span(0 until W) { x -> rows.count { live[it * W + x] } / (rows.last - rows.first + 1.0) } ?: return null
+        val w = cols.last - cols.first + 1; val h = rows.last - rows.first + 1; return if (w < W / 4 || h < 8) null else CropRect(cols.first / W.toDouble(), rows.first / H.toDouble(), w / W.toDouble(), h / H.toDouble()) }
+
+    /** Frame ka sirf `box` wala hissa, phir se poore naap ka. */
+    fun inside(f: Frame, box: CropRect): Frame = Frame(f.t, IntArray(W * H) { i ->
+        val u = (box.x + (i % W + .5) / W * box.w) * W - .5; val v = (box.y + (i / W + .5) / H * box.h) * H - .5; val x = u.toInt().coerceIn(0, W - 2); val y = v.toInt().coerceIn(0, H - 2); val a = (u - x).coerceIn(0.0, 1.0); val b = (v - y).coerceIn(0.0, 1.0)
+        fun c(s: Int): Int { fun p(k: Int): Double { return (f.rgb[k] shr s and 255).toDouble() }; val k = y * W + x; return ((p(k) * (1 - a) + p(k + 1) * a) * (1 - b) + (p(k + W) * (1 - a) + p(k + W + 1) * a) * b).roundToInt() shl s }
+        c(16) or c(8) or c(0) })
+
+    /** Tutorial shuru se hi app ki screen: pehle bana hua project player me chalakar dikhate hain, phir naya project (player ke neeche sab ek jhatke me badalta hai). Us pehle hisse ke frame. */
+    fun opening(f: List<Frame>, box: CropRect): IntRange? { val from = ((box.y + box.h) * H).roundToInt().coerceIn(0, H - 8) * W
+        fun jump(i: Int): Double { var s = 0f; for (k in from until W * H) s += abs(f[i].grey[k] - f[i - 1].grey[k]); return s.toDouble() / (W * H - from) }
+        val end = (FPS until minOf(f.size, 15 * FPS)).firstOrNull { jump(it) > 7 } ?: return null
+        val part = (0 until end).map { inside(f[it], box) }; val alive = part.zipWithNext().count { (a, b) -> apart(a, b) > .8 }
+        return if (end < 1.5 * FPS || alive < end * .25) null else 0 until end }
 
     fun apart(a: Frame, b: Frame): Double { var s = 0f; for (i in a.grey.indices) s += abs(a.grey[i] - b.grey[i]); return s.toDouble() / a.grey.size }
     /** `m` = a aur b ke theek beech ki milawat ho to 0 ke paas. */
@@ -167,5 +212,6 @@ object Ideas {
 
     /** Doosri app me naam alag, cheez wahi (`docs/app-options.md` ki "doosre naam"): chhote akshar -> hamara option. */
     val SAME = mapOf("wave reflection" to Idea(Kind.EFFECT, "waterfloor"), "player 3" to Idea(Kind.EFFECT, "wall3d"), "cross dissolve" to Idea(Kind.JOIN, "dissolve"), "mix" to Idea(Kind.JOIN, "dissolve"), "fade to black" to Idea(Kind.JOIN, "fade"),
-        "whip" to Idea(Kind.JOIN, "whippan"), "ken burns" to Idea(Kind.MOTION, "in"), "black and white" to Idea(Kind.FILTER, "bw"), "earthquake" to Idea(Kind.EFFECT, "quake"), "camera shake" to Idea(Kind.EFFECT, "shake"), "typing" to Idea(Kind.ANIM, "stepstrip"))
+        "whip" to Idea(Kind.JOIN, "whippan"), "ken burns" to Idea(Kind.MOTION, "in"), "black and white" to Idea(Kind.FILTER, "bw"), "earthquake" to Idea(Kind.EFFECT, "quake"), "camera shake" to Idea(Kind.EFFECT, "shake"), "typing" to Idea(Kind.ANIM, "stepstrip"), "blur" to Idea(Kind.EFFECT, "blur"),
+        "diary frame" to Idea(Kind.EFFECT, "p_retro_photo_frame"), "camcorder 2" to Idea(Kind.EFFECT, "camcorder"), "camcorder 3" to Idea(Kind.EFFECT, "camcorder"), "annular rolling" to Idea(Kind.ANIM, "a_annular"))
 }

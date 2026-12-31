@@ -329,6 +329,7 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
             private var first = C.TIME_UNSET
             private val baker = AnimBaker(); private val pixels = AnimBaker()   // khulne wali animation; overlay ka apna pixel effect
             private val blurs = HashMap<Int, AnimBaker>(); private val toners = HashMap<Int, Toner>()   // overlay video ka Motion blur; Graphs / pahiye
+            private val crisps = HashMap<Int, AnimBaker>(); private val sharpOn = HashMap<Int, Bitmap>()   // Sharpen, Clarity...
             private val people = HashMap<Int, AnimBaker>()   // body effect: har overlay ka apna mask
             private var plain: Bitmap? = null
             private var scratch: Bitmap? = null
@@ -366,13 +367,21 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
                         art = toners.getOrPut(at) { Toner(o.grade, o.adjust) }.tone(art, area, paint, if (still != null && !sticker && o.motion.isEmpty()) picture to Rect(area) else null)
                         area = Rect(0, 0, art.width, art.height); paint.colorFilter = null
                     }
+                    val sharp = org.droidhubworld.timeline.model.Adjust.overDetail(o.adjust)
+                    if (sharp.isNotEmpty() && width >= 2 && height >= 2) {   // dikhne wale naap par: phailav preview jaisa rahe
+                        val bw = width.roundToInt().coerceAtMost(2 * w); val bh = height.roundToInt().coerceAtMost(2 * h); val key = if (still != null && !sticker) listOf(picture, Rect(area), bw, bh, o.adjust, o.filter) else null
+                        val flat = sharpOn[at]?.takeIf { it.width == bw && it.height == bh } ?: Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { sharpOn.put(at, it)?.recycle() }
+                        flat.eraseColor(Color.TRANSPARENT); val faded = paint.alpha; paint.alpha = 255
+                        Canvas(flat).drawBitmap(art, area, RectF(0f, 0f, bw.toFloat(), bh.toFloat()), paint); paint.alpha = faded
+                        art = crisps.getOrPut(at) { AnimBaker() }.detail(flat, sharp, minOf(w, h) / 1080f, key); area = Rect(0, 0, bw, bh); paint.colorFilter = null
+                    }
                     val body = org.droidhubworld.timeline.model.Effects.body(o.motion)
                     val lit = org.droidhubworld.timeline.model.FxPass.on(o.motion, t - o.start, o.duration, o.strength, clear = true)
                     if ((lit != null || body > 0 && !sticker && !Drawing.isDrawing(o.image)) && width >= 2 && height >= 2) {   // dikhne wala hissa apne naap par, shader se (body = insaan ke mask wala)
                         val bw = width.roundToInt().coerceAtMost(2 * w); val bh = height.roundToInt().coerceAtMost(2 * h)
                         val flat = plain?.takeIf { it.width == bw && it.height == bh } ?: Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { plain?.recycle(); plain = it }
                         flat.eraseColor(Color.TRANSPARENT); val faded = paint.alpha; paint.alpha = 255
-                        Canvas(flat).drawBitmap(picture, area, RectF(0f, 0f, bw.toFloat(), bh.toFloat()), paint); paint.alpha = faded
+                        Canvas(flat).drawBitmap(art, area, RectF(0f, 0f, bw.toFloat(), bh.toFloat()), paint); paint.alpha = faded
                         if (lit != null) { art = pixels.bake(flat, lit); area = Rect(0, 0, bw, bh); paint.colorFilter = null }
                         else { val source = Cutout.source(o.image, if (Cutout.on(o.chroma)) Cutout.base(o.chroma) else Cutout.MODE)
                         people.getOrPut(at) { AnimBaker() }.body(flat, body, (t - o.start).coerceAtLeast(0.0).toFloat(), o.strength.toFloat(), source, Cutout.file(source, if (video == null) 0.0 else sourceSecond(o, t)), window)
@@ -502,10 +511,26 @@ class Media3ReelRenderer(private val context: Context) : ReelRenderer {
 
     private var lastMatte: Pair<String, Bitmap>? = null   // mask 8 fps par badalta hai, frame 30 par
 
+    private val near = object : LinkedHashMap<String, Bitmap?>() { override fun removeEldestEntry(e: Map.Entry<String, Bitmap?>) = size > 6 }
+    private val flows = object : LinkedHashMap<String, org.droidhubworld.timeline.model.Blueprint.Shift?>() { override fun removeEldestEntry(e: Map.Entry<String, org.droidhubworld.timeline.model.Blueprint.Shift?>) = size > 6 }
+    /** Is pal ka mask, do bane mask ke beech ki chaal se (`MatteFlow`, preview jaisa); lakeer, tasveer ya bharose ka na ho to null. */
+    private fun between(source: String, seconds: Double): Bitmap? {
+        if (Cutout.stroke(source) != null || Cutout.isPhoto(source)) return null
+        val (i, j, f) = org.droidhubworld.timeline.model.MatteFlow.at(seconds); val folder = Cutout.folder(source)
+        fun load(k: Int) = "$folder/${Cutout.name(k)}".let { path -> near.getOrPut(path) { matteBitmap(source, path) } }
+        val a = load(i) ?: return null; val b = load(j) ?: return null
+        fun small(x: Bitmap) = org.droidhubworld.timeline.model.MatteFlow.small { u, v -> x.getPixel(u * x.width / org.droidhubworld.timeline.model.Blueprint.W, v * x.height / org.droidhubworld.timeline.model.Blueprint.H) ushr 24 }
+        val m = flows.getOrPut("$folder|$i") { org.droidhubworld.timeline.model.MatteFlow.move(small(a), small(b)) } ?: return null
+        val (la, lb) = org.droidhubworld.timeline.model.MatteFlow.lay(m, f); val out = Bitmap.createBitmap(a.width, a.height, Bitmap.Config.ARGB_8888); val c = Canvas(out)
+        fun put(l: org.droidhubworld.timeline.model.MatteFlow.Lay) = android.graphics.RectF((a.width * (.5 - .5 * l.size + l.x)).toFloat(), (a.height * (.5 - .5 * l.size + l.y)).toFloat(), (a.width * (.5 + .5 * l.size + l.x)).toFloat(), (a.height * (.5 + .5 * l.size + l.y)).toFloat())
+        c.drawBitmap(a, null, put(la), Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = Math.round((1 - f) * 255).toInt() }); c.drawBitmap(b, null, put(lb), Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = Math.round(f * 255).toInt(); xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) })
+        return out
+    }
+
     /** Cut out: mask ke bahar paardarshi; lakeer ho to uske saath (preview ka `cutImage`). */
     private fun cut(frame: Bitmap, source: String, seconds: Double): Bitmap {
         val file = Cutout.file(source, seconds); val key = "$source|$file"
-        val mask = lastMatte?.takeIf { it.first == key }?.second ?: matteBitmap(source, file)?.also { lastMatte = key to it } ?: return frame
+        val mask = between(source, seconds) ?: lastMatte?.takeIf { it.first == key }?.second ?: matteBitmap(source, file)?.also { lastMatte = key to it } ?: return frame
         val all = Rect(0, 0, frame.width, frame.height)
         fun inside() = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         val out = frame.copy(Bitmap.Config.ARGB_8888, true).apply { setHasAlpha(true) }

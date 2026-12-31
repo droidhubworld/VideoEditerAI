@@ -11,7 +11,7 @@ class DialogRuleTest {
     private fun using(root: String) = File(root).also { assertTrue(it.isDirectory, it.absolutePath) }.walkTopDown().filter { it.extension == "kt" }
         .filter { f -> f.readLines().any { "CloseCircle(" in it && "fun CloseCircle" !in it && !it.trim().startsWith("*") && !it.trim().startsWith("/") } }.map { it.name }.toSet()
 
-    @Test fun appDialogs() = assertEquals(setOf("DialogClose.kt", "DeskExportDialogs.kt"), using("src/commonMain/kotlin"))
+    @Test fun appDialogs() = assertEquals(setOf("DialogClose.kt"), using("src/commonMain/kotlin"))
 
     /** Inme se phone par sirf `ToolSheet` (timeline popup) ka ✕ dikhta hai; BusyDialog, CaptionMaker, CaptionsSheet me wo desktop ke liye hai; baaki purane / desktop wale. */
     @Test fun editor() = assertEquals(setOf("ToolSheet.kt", "BusyDialog.kt", "CaptionMaker.kt", "CaptionsSheet.kt", "StickerSheet.kt", "VoicePanel.kt", "DeskDialogs.kt", "RecordPopup.kt",

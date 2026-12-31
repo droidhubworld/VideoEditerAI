@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.kotlinx.coroutinesCore)
     implementation(libs.kotlinx.serializationJson)
     implementation(libs.play.services.ads)
+    implementation(libs.play.services.mlkit.text)   // tutorial ki screen ke shabd padhna; model Google Play se aata hai
     implementation(libs.onnxruntime.android)   // Cut out (background hatana)
     implementation(libs.user.messaging.platform)
 

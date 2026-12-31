@@ -8,7 +8,7 @@ import java.net.URL
 class CloudException(message: String, val code: String? = null) : Exception(message)
 
 /** Khate ka plan aur free user ke vigyapan ki admin wali setting. `waitSec` null = purana server. */
-data class PlanInfo(val plan: String, val ads: Boolean = true, val waitSec: Int? = null, val lookLog: Boolean = false)
+data class PlanInfo(val plan: String, val ads: Boolean = true, val waitSec: Int? = null, val lookLog: Boolean = false, val likeThis: Boolean = false)
 
 /** Seedha cloud se baat (ऐप ke andar koi server nahi). Sirf HttpURLConnection, koi naya library nahi. */
 class CloudApi(base: String) {
@@ -47,7 +47,7 @@ class CloudApi(base: String) {
         if (r.status != 200) throw CloudException("plan: ${r.status}")
         val o = Json.parseToJsonElement(r.body).jsonObject
         return PlanInfo(o["plan"]?.jsonPrimitive?.contentOrNull ?: "free",
-            o["ads"]?.jsonPrimitive?.booleanOrNull ?: true, o["adWaitSec"]?.jsonPrimitive?.intOrNull, o["lookLog"]?.jsonPrimitive?.booleanOrNull ?: false)
+            o["ads"]?.jsonPrimitive?.booleanOrNull ?: true, o["adWaitSec"]?.jsonPrimitive?.intOrNull, o["lookLog"]?.jsonPrimitive?.booleanOrNull ?: false, o["likeThis"]?.jsonPrimitive?.booleanOrNull ?: false)
     }
 
     fun social(method: String, path: String, key: String): String {

@@ -61,9 +61,16 @@ private class SideRenderers(context: android.content.Context, private val side: 
  */
 /** Main video ka abhi dikh raha frame: `us` = file ka samay, `ns` = parde par aane ka samay; `lead` = wo timeline ki ghadi se kitne second aage hai. */
 internal object MainFrame {
+    /** Main video ka parda: `TwinVideo` isi ka frame kaatta hai. */
+    var view by mutableStateOf<TextureView?>(null)
     @Volatile var us = 0L
     @Volatile var ns = 0L
     @Volatile var lead = 0.0
+    /** Player frame ki khabar uske dikhne se pehle deta hai: pichhle kuchh (samay us, dikhne ka pal ns) yaad. */
+    private val past = ArrayDeque<LongArray>()
+    fun add(us: Long, ns: Long) = synchronized(past) { past.addLast(longArrayOf(us, ns)); while (past.size > 12) past.removeFirst() }
+    /** Is pal parde par kaunsa frame hai. */
+    fun onScreen(now: Long): LongArray? = synchronized(past) { past.lastOrNull { it[1] <= now + 2_000_000L } ?: past.firstOrNull() }
 }
 
 /** view.setTag ki kunji (resource-jaisi sankhya chahiye). */
@@ -310,13 +317,13 @@ actual fun NativePlayer(
     val onFrame = remember { { us: Long, ns: Long ->
         val gap = (ns - MainFrame.ns) / 1_000_000
         if (MainFrame.ns != 0L && gap in 70..2000) Log.d(TAG, "freeze $gap ms")
-        MainFrame.us = us; MainFrame.ns = ns
+        MainFrame.us = us; MainFrame.ns = ns; MainFrame.add(us, ns)
     } }
     DisposableEffect(Unit) { onDispose { MainFrame.ns = 0L; MainFrame.lead = 0.0 } }
     var keyable by remember { mutableStateOf(false) }
     if (chroma != null || matte != null || blur != null || clips.any { it.worked }) keyable = true
     key(keyable) {
-    AndroidView(factory = { videoView(it, player, keyable, onFrame) }, modifier = modifier.clipToBounds(), update = { view ->
+    AndroidView(factory = { videoView(it, player, keyable, onFrame).also { v -> MainFrame.view = v } }, onRelease = { v -> if (MainFrame.view === v) MainFrame.view = null }, modifier = modifier.clipToBounds(), update = { view ->
         val a = aspect
         (view as? KeyTextureView)?.let { it.key = chroma; it.blur = blur; it.ink = ink; it.matte = matte?.asAndroidBitmap() }
         val look = colorMatrix?.contentHashCode() ?: 0

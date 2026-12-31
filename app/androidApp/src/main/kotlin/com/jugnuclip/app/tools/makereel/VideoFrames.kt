@@ -21,7 +21,8 @@ internal class VideoFrames private constructor(private val file: File, private v
     private var spentMs = 0L
 
     fun at(seconds: Double): Bitmap? {
-        val us = (seconds * 30).toLong() * 1_000_000 / 30
+        // frame ka samay microsecond me kata hota hai (33333): bina is chhoot ke har doosra-teesra frame ek peechhe rah jata tha, aur main video ke upar rakha kata insaan dohra dikhta tha
+        val us = (seconds * 30 + .1).toLong() * 1_000_000 / 30
         if (us == at) return last
         at = us
         val began = System.nanoTime()

@@ -65,7 +65,13 @@ void main() {
   gl_FragColor = vec4(clamp(x, 0.0, 1.0), 1.0);
 }
 """
-private val PARTS = listOf("highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "clarity")
+/** Wahi, paardarshi tasveer (overlay) par: `AnimBaker.detail`. */
+internal val DETAIL_OVER by lazy {
+    fun String.swap(a: String, b: String): String { check(a in this) { a }; return replace(a, b) }
+    FRAGMENT.swap("vec3 at(vec2 d) { return texture2D(uTex, vUv + d * uPixel).rgb; }", "vec3 own;\nvec3 at(vec2 d) { vec4 q = texture2D(uTex, vUv + d * uPixel); return q.a > 0.02 ? q.rgb / q.a : own; }")
+        .swap("  vec3 x = texture2D(uTex, vUv).rgb;", "  vec4 c = texture2D(uTex, vUv); if (c.a <= 0.0) { gl_FragColor = vec4(0.0); return; }\n  vec3 x = c.rgb / c.a; own = x;")
+        .swap("gl_FragColor = vec4(clamp(x, 0.0, 1.0), 1.0);", "gl_FragColor = vec4(clamp(x, 0.0, 1.0) * c.a, c.a);") }
+internal val PARTS = listOf("highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch", "clarity")
 
 /** Jo color matrix se nahi hote (`Adjust.DETAIL`, motion blur chhodkar). */
 @OptIn(UnstableApi::class)

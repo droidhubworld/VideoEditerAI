@@ -155,8 +155,10 @@ private fun FormatChips(fmt: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-fun BestClipsScreen(engine: Engine, project: AppProject? = null, onBack: (() -> Unit)? = null) {
+fun BestClipsScreen(engine: Engine, project: AppProject? = null, onBack: (() -> Unit)? = null, /** Bani timeline editor me kholna. */ onEdit: ((String) -> Unit)? = null) {
     val s = LocalStrings.current
+    var onSong by remember { mutableStateOf(false) }
+    if (onSong && onEdit != null) return com.jugnuclip.app.templates.BeatReelScreen(engine, { onSong = false }, onEdit)
     val scope = rememberCoroutineScope()
     val runner = remember(engine) { JobRunner(engine, scope) }
     var src by rememberForm("bc.src.${project?.id ?: "-"}.${project?.raw.orEmpty()}", project?.raw.orEmpty()) // project ka raw folder default
@@ -178,6 +180,8 @@ fun BestClipsScreen(engine: Engine, project: AppProject? = null, onBack: (() -> 
             }
         }
     }, icon = "⭐", subtitle = s.descBestClips, onBack = onBack, processScreen = true) {
+        if (com.jugnuclip.app.ui.components.isPhone && project == null && onEdit != null) com.jugnuclip.app.ui.components.ActionCard("🎶", com.jugnuclip.app.i18n.tr("Reel on a song", "गाने पर reel", "Gaane par reel"),
+            com.jugnuclip.app.i18n.tr("Give raw videos and a song. It is cut on the beat with effects, ready to edit", "कच्ची video और गाना दें। Beat पर कटकर, effect के साथ editor में खुलेगी", "Kachchi video aur gaana dein. Beat par katkar, effect ke saath editor me khulegi"), Modifier.fillMaxWidth()) { onSong = true }
         if (com.jugnuclip.app.ui.components.isPhone && project != null && project.path.isNotBlank()) RawVideosField(engine, project.path, src) { src = it }
         else if (standalone) ownSrc?.let { dir ->
             com.jugnuclip.app.ui.components.VideosPicker(engine, dir, src, { src = it }, onClear = { engine.inputFolder("bestclips", clear = true) }, boxed = true)

@@ -30,6 +30,7 @@ void main() {
   else if (uMode == 3) m = d * s;
   else if (uMode == 4) m = max(d, s);
   else if (uMode == 5) m = min(d, s);
+  else if (uMode == 6) m = mix(2.0 * d * s, 1.0 - 2.0 * (1.0 - d) * (1.0 - s), step(0.5, s));
   gl_FragColor = vec4(mix(d, m, t.a), 1.0);
 }
 """

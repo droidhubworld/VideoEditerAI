@@ -18,7 +18,18 @@ float box(float px, float py, float hw, float hh, float rad) { return cl((rad - 
 float dot1(float px, float py, float rad, float soft) { return cl((rad - length(vec2(px, py))) / soft); }
 float heart(float px, float py, float size) { float u = px / size; float v = 0.25 - py / size; float a = u * u + v * v - 1.0; return cl(0.5 - (a * a * a - u * u * v * v * v) * 16.0); }
 float spark(float px, float py, float size) { float a = abs(px) / size; float d = abs(py) / size; return cl(1.0 - a) * cl(1.0 - d) * cl(0.05 / (a * d * 8.0 + 0.05)); }
-vec3 extra(float x, float y, float k, float t, float asp, float m) {
+float seg(float px, float py, float ax, float ay, float bx, float by, float w) { float u = bx - ax; float v = by - ay; float s = cl(((px - ax) * u + (py - ay) * v) / (u * u + v * v)); return cl((w - length(vec2(px - ax - u * s, py - ay - v * s))) / (w * 0.7) + 0.5); }
+float no(float n, float k) { return step(0.5, abs(n - k)); }
+float dig(float px, float py, float n, float w) {
+  float a = seg(px, py, 0.0, 0.0, 0.5, 0.0, w) * no(n, 1.0) * no(n, 4.0);
+  a = max(a, seg(px, py, 0.5, 0.0, 0.5, 0.5, w) * no(n, 5.0) * no(n, 6.0));
+  a = max(a, seg(px, py, 0.5, 0.5, 0.5, 1.0, w) * no(n, 2.0));
+  a = max(a, seg(px, py, 0.0, 1.0, 0.5, 1.0, w) * no(n, 1.0) * no(n, 4.0) * no(n, 7.0));
+  a = max(a, seg(px, py, 0.0, 0.5, 0.0, 1.0, w) * step(0.5, 1.0 - mod(n, 2.0)) * no(n, 4.0));
+  a = max(a, seg(px, py, 0.0, 0.0, 0.0, 0.5, w) * no(n, 1.0) * no(n, 2.0) * no(n, 3.0) * no(n, 7.0));
+  return max(a, seg(px, py, 0.0, 0.5, 0.5, 0.5, w) * no(n, 0.0) * no(n, 1.0) * no(n, 7.0));
+}
+vec3 extra(float x, float y, float k, float t, float asp, float m, float gl1, float tu1, float si1) {
   float r = R(x, y);
   float g = G(x, y);
   float b = B(x, y);
@@ -437,15 +448,20 @@ vec3 extra(float x, float y, float k, float t, float asp, float m) {
     g = mix(g, mix(G(0.5 + ux * w / asp * 1.15, 0.5 + uy * w * 1.15) * groove + gl, 0.82, 0.75 * hub), on) * (1.0 - 0.95 * hole);
     b = mix(b, mix(B(0.5 + ux * w / asp * 1.15, 0.5 + uy * w * 1.15) * groove + gl, 0.86, 0.75 * hub), on) * (1.0 - 0.95 * hole);
   } else if (k < 151.5) {
-    float a = 0.62 + 0.1 * sin(t * 0.7);
-    float px = (x - 0.5) * 1.12;
-    float z = 1.0 / (1.0 - a * px);
+    float a = 0.62 + 0.1 * sin(t * 0.7) - 1.3 * max(0.0 - tu1, 0.0) + 0.3 * max(tu1, 0.0);
+    float px = (x - 0.5) * 1.12 / (1.0 + si1);
+    float z = 1.0 / max(1.0 - a * px, 0.12);
     float ux = 0.5 + (px * z * 1.02 + 0.1) * 0.86;
-    float uy = 0.5 + (y - 0.46) * z * 1.18;
+    float uy = 0.5 + (y - 0.46) * z * 1.18 / (1.0 + si1);
     float on = step(0.0, ux) * step(ux, 1.0) * step(0.0, uy) * step(uy, 1.0) * cl(1.25 - 0.55 * abs(z - 0.9));
     r = R(ux, uy) * on;
     g = G(ux, uy) * on;
     b = B(ux, uy) * on;
+    float ed = max(max(0.0 - ux, ux - 1.0), max(0.0 - uy, uy - 1.0));
+    float gw = gl1 * (0.9 * exp(-max(ed, 0.0) * 16.0) * step(0.0, ed) + 0.5 * exp(min(ed, 0.0) * 40.0) * step(ed, 0.0));
+    r = r + gw;
+    g = g + gw * 0.92;
+    b = b + gw * 0.78;
   } else if (k < 152.5) {
     float h = 0.68;
     float d = cl((y - h) / (1.0 - h));
@@ -476,6 +492,82 @@ vec3 extra(float x, float y, float k, float t, float asp, float m) {
     r = r * 0.92 + 0.8 * max(w, 0.0) + z * 0.6;
     g = g * 0.92 + 0.72 * max(w, 0.0) + z * 0.55;
     b = b * 0.95 + 0.55 * max(w, 0.0) + z * 0.5;
+  } else if (k < 155.5) {
+    float s = min(asp, 1.0) * (1.0 + 0.6 * si1);
+    float hw = asp * 0.5 - 0.06 * s;
+    float hh = 0.5 - 0.08 * s;
+    float ex = hw - abs(cx);
+    float ey = hh - abs(cy);
+    float th = 0.0042 * s;
+    float w = cl(1.6 - abs(ex) / th) * step(0.0 - th, ey) * step(ey, 0.1 * s);
+    w = max(w, cl(1.6 - abs(ey) / th) * step(0.0 - th, ex) * step(ex, 0.1 * s));
+    float fx1 = 0.12 * s - abs(cx);
+    float fy1 = 0.085 * s - abs(cy);
+    w = max(w, 0.8 * cl(1.5 - abs(fx1) / th) * step(0.0 - th, fy1) * step(fy1, 0.03 * s));
+    w = max(w, 0.8 * cl(1.5 - abs(fy1) / th) * step(0.0 - th, fx1) * step(fx1, 0.03 * s));
+    float h = 0.042 * s;
+    float ux = (cx + hw - 0.105 * s) / h;
+    float uy = (cy + hh - 0.045 * s) / h;
+    if (abs(uy - 0.5) < 0.8 && abs(ux - 1.1) < 1.6) {
+      w = max(w, max(seg(ux, uy, 0.0, 0.0, 0.0, 1.0, 0.09), max(seg(ux, uy, 0.0, 0.0, 0.5, 0.0, 0.09), seg(ux, uy, 0.0, 0.5, 0.5, 0.5, 0.09))));
+      w = max(w, max(seg(ux, uy, 0.5, 0.0, 0.5, 0.5, 0.09), seg(ux, uy, 0.15, 0.5, 0.55, 1.0, 0.09)));
+      w = max(w, max(seg(ux, uy, 0.85, 0.0, 0.85, 1.0, 0.09), seg(ux, uy, 0.85, 0.0, 1.35, 0.0, 0.09)));
+      w = max(w, max(seg(ux, uy, 0.85, 0.5, 1.25, 0.5, 0.09), seg(ux, uy, 0.85, 1.0, 1.35, 1.0, 0.09)));
+      w = max(w, max(seg(ux, uy, 1.7, 0.0, 1.7, 1.0, 0.09), max(seg(ux, uy, 1.7, 0.0, 2.2, 0.0, 0.09), seg(ux, uy, 1.7, 1.0, 2.2, 1.0, 0.09))));
+    }
+    float bx = (cx - hw + 0.125 * s) / h;
+    if (abs(uy - 0.5) < 0.8 && abs(bx - 0.9) < 1.3) {
+      w = max(w, max(seg(bx, uy, 0.0, 0.05, 1.7, 0.05, 0.07), seg(bx, uy, 0.0, 0.95, 1.7, 0.95, 0.07)));
+      w = max(w, max(seg(bx, uy, 0.0, 0.05, 0.0, 0.95, 0.07), seg(bx, uy, 1.7, 0.05, 1.7, 0.95, 0.07)));
+      w = max(w, seg(bx, uy, 1.92, 0.35, 1.92, 0.65, 0.1));
+      w = max(w, step(0.2, bx) * step(bx, 1.15) * step(0.25, uy) * step(uy, 0.75));
+    }
+    float vy = (cy - hh + 0.1 * s) / h;
+    float vx = (cx + hw - 0.075 * s) / h;
+    if (abs(vy - 0.5) < 0.8 && abs(vx - 1.7) < 2.2) {
+      float n = floor(mod(t, 60.0) + 0.001);
+      w = max(w, max(dig(vx, vy, 0.0, 0.08), dig(vx - 0.8, vy, mod(floor(t / 60.0), 10.0), 0.08)));
+      w = max(w, max(dot1(vx - 1.6, vy - 0.3, 0.1, 0.06), dot1(vx - 1.6, vy - 0.75, 0.1, 0.06)));
+      w = max(w, max(dig(vx - 1.9, vy, floor(n / 10.0), 0.08), dig(vx - 2.7, vy, mod(n, 10.0), 0.08)));
+    }
+    float wx = (cx - hw + 0.135 * s) / h;
+    if (abs(vy - 0.5) < 0.8 && abs(wx - 0.7) < 1.1) {
+      w = max(w, max(seg(wx, vy, 0.0, 0.0, 0.0, 1.0, 0.09), max(seg(wx, vy, 0.5, 0.0, 0.5, 1.0, 0.09), seg(wx, vy, 0.0, 0.5, 0.5, 0.5, 0.09))));
+      w = max(w, max(seg(wx, vy, 0.9, 0.0, 0.9, 1.0, 0.09), max(seg(wx, vy, 0.9, 0.0, 1.2, 0.0, 0.09), seg(wx, vy, 0.9, 1.0, 1.2, 1.0, 0.09))));
+      w = max(w, max(seg(wx, vy, 1.2, 0.0, 1.45, 0.3, 0.09), max(seg(wx, vy, 1.45, 0.3, 1.45, 0.7, 0.09), seg(wx, vy, 1.45, 0.7, 1.2, 1.0, 0.09))));
+    }
+    w = w * 0.94;
+    float v = dot1(cx + hw - 0.062 * s, cy + hh - 0.066 * s, 0.018 * s, 0.004 * s) * step(fract(t + 0.001), 0.6);
+    r = mix(r * (1.0 - w) + w, 0.96, v);
+    g = mix(g * (1.0 - w) + w, 0.1, v);
+    b = mix(b * (1.0 - w) + w, 0.12, v);
+  } else if (k < 156.5) {
+    float w = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float f = float(i);
+      float s = (34.0 - 9.0 * f) / (1.0 + si1);
+      float u = cx * s + t * (0.35 + 0.2 * f) + 31.0 * f;
+      float v = cy * s + t * (0.55 - 0.15 * f) + 17.0 * f;
+      float iu = floor(u);
+      float iv = floor(v);
+      float ha = h1(iu, iv + 3.0 * f);
+      float hb = h2(iu + 7.0, iv);
+      float h = fract(ha * hb * 91.7 + ha * 7.3);
+      float a = fract(hb * ha * 53.3 + hb * 5.1) * 6.2832;
+      float du = fract(u) - 0.3 - 0.4 * h1(iu, iv);
+      float dv = fract(v) - 0.3 - 0.4 * h2(iu, iv);
+      float e = du * cos(a) + dv * sin(a);
+      float d = dv * cos(a) - du * sin(a);
+      float z = 1.0 + 3.6 * step(0.985, h);
+      float j = 0.5 + 0.5 * sin(t * (3.0 + 5.0 * h1(iv, iu)) + h * 90.0);
+      w = max(w, step(0.8, h) * cl(1.35 - length(vec2(e / z, d)) / 0.085) * (0.25 + 0.75 * j * j));
+    }
+    float s2 = fract(t * 0.23 + 0.1);
+    float ly = cy - 0.22 * cx + 0.5 - 1.1 * h1(floor(t * 0.23 + 0.1), 4.0);
+    w = max(w, 0.7 * cl(1.0 - abs(ly) / 0.0022) * cl(1.0 - abs(cx - asp * (s2 * 2.0 - 1.0)) / 0.08) * step(0.3, h2(floor(t * 0.23 + 0.1), 2.0)));
+    r = r * (1.0 - w) + w;
+    g = g * (1.0 - w) + w * 0.97;
+    b = b * (1.0 - w) + w * 0.9;
   } else if (k < 160.5) {
     float e = 4.0 * t * (1.0 - t);
     float z = 1.0 / (1.0 + 0.45 * e * e);
@@ -570,7 +662,7 @@ private fun flat(text: String): String {
         }
     }
 }
-private val EXTRA_CORE by lazy { HELP + flat(FX_EXTRA) + "vec4 fx(vec2 uv) { return vec4(extra(uv.x, uv.y, uKind, uTime, uSize.x / uSize.y, uMix), S(uv).a); }\n" }
+private val EXTRA_CORE by lazy { HELP + flat(FX_EXTRA) + "vec4 fx(vec2 uv) { return vec4(extra(uv.x, uv.y, uKind, uTime, uSize.x / uSize.y, uMix, uRow0.x, uRow0.y, uRow0.z), S(uv).a); }\n" }
 private val ANIM_CORE by lazy { HELP + FX_EXTRA.substringBefore("vec3 extra(") + flat(ANIM_EXTRA) + "vec4 fx(vec2 uv) { return anim(uv.x, uv.y, uKind, uTime, uSize.x / uSize.y, uMix); }\n" }
 /** `kind` kis shader ka: 2 = `ANIM_EXTRA`, 1 = `FX_EXTRA`, 0 = purana. */
 fun fxGroup(kind: Int) = if (kind in ANIM_PRO_FIRST until JOINT_FIRST) ANIM_GROUPS + kind - ANIM_PRO_FIRST else if (kind >= JOINT_FIRST) JOINT_GROUPS + JOINT_SHADERS[kind - JOINT_FIRST] else if (kind >= VEIL_FIRST) VEIL_GROUPS + VEIL_SHADERS[kind - VEIL_FIRST] else if (kind >= PRO_FIRST) FX_GROUPS + PRO_SHADERS.getValue(kind - PRO_FIRST) else if (kind >= ANIM_FIRST) 2 else if (kind >= EXTRA_FIRST) 1 else 0

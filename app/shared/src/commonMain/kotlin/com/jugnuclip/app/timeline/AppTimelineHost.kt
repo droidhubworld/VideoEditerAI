@@ -92,6 +92,8 @@ class AppTimelineHost(private val engine: Engine, private val folder: String, pr
         return engine.saveTemplate(folder, name, named.toReel().toJson(), t.totalSeconds, slots.map { x -> x.copy(source = resolve(t, x.source) ?: x.source) })
     }
     override val canSaveFrame get() = engine.canSaveFrame
+    override fun canSaveSound(type: String) = engine.canSaveSound(type)
+    override suspend fun saveSound(path: String, from: Double, seconds: Double, type: String, onProgress: (Int) -> Unit) = engine.saveSound(path, from, seconds, type, path.substringAfterLast('/').substringBeforeLast('.') + "_audio", onProgress)
     override suspend fun saveFrame(path: String, seconds: Double) = engine.saveFrame(path, seconds)
 
     override suspend fun cutoutDownload() = engine.cutoutDownload()
@@ -101,6 +103,12 @@ class AppTimelineHost(private val engine: Engine, private val folder: String, pr
     override suspend fun follow(path: String, from: Double, seconds: Double, marks: List<org.droidhubworld.timeline.model.Marked>, onProgress: (Int) -> Unit) = engine.follow(path, from, seconds, marks, onProgress)
     override suspend fun matte(path: String, seconds: Double) = engine.matte(path, seconds)
 
+    override suspend fun moments(path: String, seconds: Double, taken: List<ClosedFloatingPointRange<Double>>, onProgress: (Int) -> Unit): List<Double> = try {
+        val m = Watched.of(path) ?: run { val long = engine.mediaDuration(path) ?: return emptyList(); val l = engine.look(path, org.droidhubworld.timeline.model.BeatReel.spans(long), org.droidhubworld.timeline.model.Casting.STEP, 1.5, onProgress); org.droidhubworld.timeline.model.Casting.Media(path, long, l.frames, l.faces).also { Watched.keep(path, it) } }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { org.droidhubworld.timeline.model.Casting.best(m, seconds, taken = taken) }
+    } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
+    override suspend fun speakers() = runCatching { engine.speakers() }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+    override suspend fun speak(text: String, speaker: String, rate: Double) = mediaFolder(folder)?.let { engine.speak(it, text, speaker, rate) }
     override suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? {
         val dest = mediaFolder(folder) ?: return null
         return engine.processAudio(dest, path, effects, onProgress)

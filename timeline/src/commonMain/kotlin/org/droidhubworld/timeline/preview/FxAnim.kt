@@ -923,6 +923,63 @@ for (int i = 0; i < 16; i++) {
   b += B(u, y) / 16.0;
 }
 c = cl(p * 6.0);
+== rectangleout
+float u = 1.0 - sm(p / 0.4);
+float k2 = sm((p - 0.84) / 0.16);
+float gx = x + 1.15 * u;
+float bx = x - 1.15 * u;
+float hw = mix(0.41, 0.53, k2);
+float hh = mix(0.21, 0.53, k2);
+float yc = mix(0.45, 0.5, k2);
+float d = 0.3 * u * (1.0 - u);
+float v = 0.0;
+float w = 0.0;
+float w2 = 0.0;
+r = 0.0;
+g = 0.0;
+b = 0.0;
+for (int i = 0; i < 8; i++) {
+  float s = (float(i) / 7.0 - 0.5) * d;
+  float i1 = inside(gx + s, y);
+  float i2 = step(abs(bx + s - 0.5), hw) * inside(bx + s, y);
+  v += (0.299 * R(gx + s, y) + 0.587 * G(gx + s, y) + 0.114 * B(gx + s, y)) * i1 / 8.0;
+  w2 += i1 / 8.0;
+  r += R(bx + s, y) * i2 / 8.0;
+  g += G(bx + s, y) * i2 / 8.0;
+  b += B(bx + s, y) * i2 / 8.0;
+  w += i2 / 8.0;
+}
+float in1 = step(abs(y - yc), hh);
+float sh = max(abs(bx - 0.5) - hw, abs(y - yc) - hh);
+v = v * 0.82 * (1.0 - 0.6 * cl(1.0 - sh / 0.03) * (1.0 - k2));
+w = w * in1;
+float f = 0.85 * near1(p - 0.89, 0.07);
+r = mix(v, r * in1 / max(w, 0.001), w) + f;
+g = mix(v, g * in1 / max(w, 0.001), w) + f;
+b = mix(v, b * in1 / max(w, 0.001), w) + f;
+c = max(w2, w) * step(0.001, p);
+ax = pk(step(0.5, w), bx, clamp(gx, 0.0, 1.0));
+== annular
+float z = sm(p / 0.86);
+float sp = 5.2 * (1.0 - z);
+float rad = mix(0.3, 1.25, z * z) * max(asp, 0.7);
+float gp = mix(0.84, 1.02, cl(z * 1.6 - 0.5));
+c = 0.0;
+for (int i = 0; i < 2; i++) {
+  float f = float(i) * 2.0 - 1.0;
+  float v = clamp(cx / rad, -0.999, 0.999);
+  float s = 1.0 + 0.36 * f * sqrt(1.0 - v * v);
+  v = clamp(cx / (rad * s), -0.999, 0.999);
+  s = 1.0 + 0.36 * f * sqrt(1.0 - v * v);
+  v = clamp(cx / (rad * s), -0.999, 0.999);
+  float cs = sqrt(1.0 - v * v);
+  float a = (atan(v, f * cs) + sp) / 6.2832;
+  float hh = 0.16 * s * mix(1.0, 3.4, z * z);
+  float yc = 0.11 * f * cs * (1.0 - z);
+  float on = step(abs(cx), rad * s * 0.998) * step(abs(cy - yc), hh) * step(fract(a * 28.0), gp);
+  c = max(c, on * step(abs(fract(a + 0.5) - 0.5), mix(0.2, 0.55, z)));
+}
+c = max(c * cl(p * 12.0), sm((p - 0.84) / 0.16));
 """
 
 private val ANIM_PART by lazy { ANIM_PRO.split("\n== ").drop(1).associate { it.substringBefore('\n').trim() to it.substringAfter('\n') } }

@@ -38,6 +38,7 @@ class LocalEngine(
 ) : Engine {
     private val paths = AppPaths(context.filesDir)
     private val settings = SettingsStore(paths)
+    private val looks = com.jugnuclip.app.usage.LookOutbox(paths.config)
     private val forms = FormStore(paths)
     private val projectStore = ProjectStore(paths)
     private val jobs = JobHost(scope, registry, paths.work, com.jugnuclip.app.logging.CrashReporter::jobFailed)
@@ -263,9 +264,15 @@ class LocalEngine(
         meter?.levels.orEmpty()
     }
 
-    override val canLook get() = true
-    override suspend fun lookReport(body: kotlinx.serialization.json.JsonObject) { withContext(Dispatchers.IO) { val key = settings.apiKey
-        if (key.isNotEmpty() && settings.shareUsage && settings.lookLog) cloud.postLook(key, kotlinx.serialization.json.JsonObject(body + mapOf("installId" to kotlinx.serialization.json.JsonPrimitive(settings.installId), "appVersion" to kotlinx.serialization.json.JsonPrimitive(appVersion)))) } }
+    override val canLook get() = settings.apiKey.isNotEmpty() && settings.likeThis
+    override suspend fun lookReport(body: kotlinx.serialization.json.JsonObject) { withContext(Dispatchers.IO) {
+        if (settings.apiKey.isEmpty() || !settings.shareUsage) return@withContext
+        looks.add(kotlinx.serialization.json.JsonObject(body + mapOf("installId" to kotlinx.serialization.json.JsonPrimitive(settings.installId), "appVersion" to kotlinx.serialization.json.JsonPrimitive(appVersion)))); plan() } }
+    override suspend fun readScreens(path: String, from: Double, seconds: Double, onReader: (Int) -> Unit, onProgress: (Int) -> Unit) =
+        paths.safe(path)?.takeIf { it.isFile }?.let { com.jugnuclip.app.tools.blueprint.ScreenReader.read(context, it, from, seconds, 1.0, onReader, onProgress) }
+    override suspend fun soundOf(video: String, from: Double, seconds: Double, folder: String, name: String): String? = withContext(Dispatchers.IO) {
+        val v = paths.safe(video)?.takeIf { it.isFile } ?: return@withContext null; val d = paths.safe(folder) ?: return@withContext null
+        com.jugnuclip.app.tools.blueprint.SoundCut.cut(v, from, seconds, d, name)?.path }
     override suspend fun dropReference(path: String) = withContext(Dispatchers.IO) { val f = paths.safe(path); if (f != null && f.isDirectory && f.name == "ref" && f.parentFile?.name == "input") f.deleteRecursively(); Unit }
     override suspend fun look(path: String, spans: List<Pair<Double, Double>>, step: Double, facesEvery: Double, onProgress: (Int) -> Unit): com.jugnuclip.app.engine.Look {
         val f = paths.safe(path) ?: throw EngineException(tr("File not found", "फ़ाइल नहीं मिली", "File नहीं मिली"), "outside")
@@ -309,6 +316,22 @@ class LocalEngine(
         return out.path.takeIf { PhoneEncoder.make(out) { h264 -> ffmpegTo(ffmpeg, seconds, out, onProgress) { cut + listOf("-map", "0:v:0", "-map", "0:a:0?", "-vf", "$filter,format=yuv420p") + h264 +
             listOf("-b:v", "14M", "-g", "30", "-bsf:v", ClipReverser.TAGS, "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-f", "mp4", it.path) } }.also { ok -> if (!ok) out.delete() } }
     }
+
+    override fun canSaveSound(type: String) = canRemake("audio:$type")
+    override suspend fun saveSound(path: String, from: Double, seconds: Double, type: String, name: String, onProgress: (Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
+        val source = paths.safe(path)?.takeIf { it.isFile } ?: return@withContext false
+        val dir = java.io.File(paths.inputs, "sound-out").also { it.deleteRecursively(); it.mkdirs() }
+        try {
+            // AAC pehle se ho to bina dobara dabaye wahi; warna banao
+            val same = if (type == "aac") com.jugnuclip.app.tools.blueprint.SoundCut.cut(source, from, seconds, dir, "same")?.takeIf { it.extension == "m4a" } else null
+            val made = same ?: remake(dir.path, path, from, seconds, "audio:$type", onProgress)?.let(::File)?.takeIf { it.length() > 0 } ?: return@withContext false
+            val plain = com.jugnuclip.app.storage.ImportFile.safeName(name).trim('.', ' ').take(60).ifEmpty { "audio" }
+            GalleryExporter.save(context, made, "$plain.${made.extension}") != null
+        } catch (e: java.io.IOException) { false } finally { dir.deleteRecursively() }
+    }
+
+    override suspend fun speakers() = Speech.voices(context)
+    override suspend fun speak(dest: String, text: String, speaker: String, rate: Double): String? = paths.safe(dest)?.let { Speech.speak(context, it, text, speaker, rate) }
 
     override suspend fun processAudio(dest: String, path: String, effects: String, onProgress: (Int) -> Unit): String? {
         val source = paths.safe(path) ?: return null
@@ -379,17 +402,19 @@ class LocalEngine(
     override suspend fun saveSettings(cloudUrl: String?, apiKey: String?, shareKeywords: Boolean?, shareUsage: Boolean?, toolsParent: String?, workspace: String?) {
         // cloudUrl / toolsParent / workspace Android par badle nahi jaate (build me band / sab private)
         shareKeywords?.let { settings.shareKeywords = it }; shareUsage?.let { settings.shareUsage = it }
-        apiKey?.let { settings.apiKey = it }
+        apiKey?.let { if (it != settings.apiKey) { looks.clear(); settings.likeThis = false }; settings.apiKey = it }
     }
     override suspend fun loginForKey(email: String, password: String): String? = withContext(Dispatchers.IO) {
-        try { settings.apiKey = cloud.login(email.trim(), password); null }
+        try { settings.likeThis = false; settings.apiKey = cloud.login(email.trim(), password); null }
         catch (e: CloudException) { e.code ?: e.message }
         catch (e: java.io.IOException) { "Failed to connect: ${e.message}" }
     }
     override suspend fun plan(): String = withContext(Dispatchers.IO) {
         val key = settings.apiKey.ifEmpty { return@withContext "free" }
         runCatching { cloud.plan(key) }.onSuccess {
-            settings.plan = it.plan; settings.adsEnabled = it.ads; settings.adWaitSec = (it.waitSec ?: AdConfig.DEFAULT_WAIT).coerceIn(0, 30); settings.lookLog = it.lookLog
+            settings.plan = it.plan; settings.adsEnabled = it.ads; settings.adWaitSec = (it.waitSec ?: AdConfig.DEFAULT_WAIT).coerceIn(0, 30); settings.lookLog = it.lookLog; settings.likeThis = it.likeThis
+            // maalik ne band kiya ya user ne sharing roki: ruka hua bhi mat bhejo
+            if (it.lookLog && settings.shareUsage) looks.flush { b -> cloud.postLook(key, b) } else looks.clear()
         }.map { it.plan }.getOrElse { settings.plan }
     }
     override suspend fun adConfig(): AdConfig = withContext(Dispatchers.IO) { AdConfig(settings.adsEnabled, settings.adWaitSec) }

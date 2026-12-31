@@ -6,7 +6,6 @@ import com.jugnuclip.app.ui.components.stepText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.jugnuclip.app.ui.state.ExportQueue
-import org.droidhubworld.timeline.ui.CloseCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -35,15 +34,16 @@ internal val DeskAccent = Brand.Accent
 internal val DeskText = Brand.Ink
 internal val DeskDim = Brand.Muted
 
-/** Desktop ke gehre dialog ka khol (editor wale rang). */
+/** Gehre dialog ka khol. Pakka niyam: phone par upar ✕ nahi; neeche daayen "Close" likha button. `close` = false: dialog ke apne buttonon me band karna pehle se hai. */
 @Composable
-internal fun DarkWindow(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+internal fun DarkWindow(title: String, onClose: () -> Unit, close: Boolean = true, content: @Composable ColumnScope.() -> Unit) =
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         run {
             CompositionLocalProvider(LocalContentColor provides DeskText) {
                 Column(Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(DeskBack).border(1.dp, Brand.Line, RoundedCornerShape(12.dp)).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CloseCircle(onClose); Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { com.jugnuclip.app.ui.components.DialogX(onClose); Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
                     content()
+                    if (close && isPhone) Row(Modifier.fillMaxWidth(), Arrangement.End) { com.jugnuclip.app.ui.components.DialogCancel(onClose, tr("Close", "बंद करें", "Band karein")) }
                 }
             }
         }
@@ -61,7 +61,7 @@ internal fun DeskProgressDialog(runner: JobRunner, file: String, onOpenFolder: (
     }
     var passed by remember { mutableStateOf(0) }
     LaunchedEffect(runner.running, runner.startedAt) { while (runner.running) { passed = runner.startedAt.elapsedNow().inWholeSeconds.toInt(); delay(1000) } }
-    DarkWindow(title, { if (!runner.running) onClose() }) {
+    DarkWindow(title, { if (!runner.running) onClose() }, close = !runner.running) {
         // Android par file app ke andar banti hai aur gallery me jati hai: raasta nahi, jagah batao
         if (!isPhone) Text(file, color = DeskDim, fontSize = 12.sp)
         else if (runner.status == "done") Text(tr("Saved to your gallery", "आपकी gallery में सहेजा गया", "Aapki gallery me save hua"), color = DeskDim, fontSize = 13.sp)
@@ -96,7 +96,7 @@ internal fun DeskProgressDialog(runner: JobRunner, file: String, onOpenFolder: (
 @Composable
 internal fun MissingMediaDialog(missing: List<String>, onLocate: (String) -> Unit, onSkip: () -> Unit) {
     val first = missing.first()
-    DarkWindow(tr("Missing media", "फ़ाइल नहीं मिली", "File nahi mili"), onSkip) {
+    DarkWindow(tr("Missing media", "फ़ाइल नहीं मिली", "File nahi mili"), onSkip, close = false) {
         Text(tr("${missing.size} file(s) of this project are not where they were.", "इस प्रोजेक्ट की ${missing.size} फ़ाइल अपनी जगह पर नहीं है।", "Is project ki ${missing.size} file apni jagah par nahi hai."), fontSize = 13.sp)
         Text(first.substringAfterLast('/'), color = Brand.Bad, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text(first, color = DeskDim, fontSize = 11.sp)

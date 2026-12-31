@@ -17,13 +17,15 @@ import kotlinx.coroutines.withContext
 import org.droidhubworld.timeline.host.TimelineHost
 import org.droidhubworld.timeline.model.Cutout
 import org.droidhubworld.timeline.model.CutStroke
+import org.droidhubworld.timeline.model.Blueprint
 import org.droidhubworld.timeline.model.Mask
+import org.droidhubworld.timeline.model.MatteFlow
 import org.droidhubworld.timeline.preview.alphaBitmap
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /** Cut out ke pade hue mask (video ke har 1/8 second ka ek). GL thread bhi yahin se padhta hai, isliye soochi har baar nayi banti hai. */
 internal object MatteStore {
-    private const val KEEP = 60
+    private const val KEEP = 36   // mask 448x768: itne me ~50 MB
     /** Mask abhi-abhi bane: jo pehle nahi mile the unhe dobara dhoondho. */
     var made by mutableStateOf(0)
     @kotlin.concurrent.Volatile private var all: Map<String, ImageBitmap> = emptyMap()
@@ -38,8 +40,18 @@ internal object MatteStore {
         return null
     }
     fun put(path: String, index: Int, image: ImageBitmap) { all = LinkedHashMap(all).also { it[key(path, index)] = image; while (it.size > KEEP) it.remove(it.keys.first()) } }
+    /** Do padosi mask ke beech ki chaal: "path|pehla number"; null = naapa par bharose ka nahi. */
+    @kotlin.concurrent.Volatile private var flows: Map<String, Blueprint.Shift?> = emptyMap()
+    private fun small(m: ImageBitmap): Blueprint.Frame { val px = IntArray(m.width * m.height); m.readPixels(px); return MatteFlow.small { x, y -> px[y * m.height / Blueprint.H * m.width + x * m.width / Blueprint.W] ushr 24 } }
+    /** Naya mask aaya: pichhle aur agle ke saath chaal naap lo (background par). */
+    fun flow(path: String, index: Int) { if (Cutout.stroke(path) != null || Cutout.isPhoto(path)) return
+        for (i in listOf(index - 1, index)) { val k = key(path, i); val a = get(path, i); val b = get(path, i + 1); if (a == null || b == null || k in flows) continue
+            val m = runCatching { MatteFlow.move(small(a), small(b)) }.getOrNull(); flows = LinkedHashMap(flows).also { it[k] = m; while (it.size > KEEP) it.remove(it.keys.first()) } } }
+    /** Is pal ke do mask, har ek kahan rakhna, aur doosre ka hissa; abhi na ho to null (tab `near`). */
+    class Pair2(val a: ImageBitmap, val b: ImageBitmap, val la: MatteFlow.Lay, val lb: MatteFlow.Lay, val f: Float)
+    fun between(path: String, seconds: Double): Pair2? { val (i, j, f) = MatteFlow.at(seconds); val m = flows[key(path, i)] ?: return null; val (la, lb) = MatteFlow.lay(m, f); return Pair2(get(path, i) ?: return null, get(path, j) ?: return null, la, lb, f.toFloat()) }
     /** Mask dobara bane: purane bhoolo. */
-    fun forget(path: String) { val file = Cutout.plain(path); all = all.filterKeys { Cutout.plain(it.substringBeforeLast('|')) != file } }
+    fun forget(path: String) { val file = Cutout.plain(path); flows = flows.filterKeys { Cutout.plain(it.substringBeforeLast('|')) != file }; all = all.filterKeys { Cutout.plain(it.substringBeforeLast('|')) != file } }
 }
 
 /** Playhead se itne mask aage tak pehle se padh lo (1.5 second). */
@@ -68,7 +80,7 @@ internal fun rememberMatte(host: TimelineHost, path: String?, seconds: Double, o
             val image = runCatching { (MatteStore.get(plain, next) ?: host.matte(plain, next.toDouble() / Cutout.FPS)?.let { bytes -> withContext(Dispatchers.Default) { bytes.decodeToImageBitmap() } })
                 ?.let { raw -> if (stroke == null) raw else { if (next == i) MatteStore.put(plain, next, raw); withContext(Dispatchers.Default) { strokedMatte(raw, stroke) } } } }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
-            if (image == null) missing += next else { MatteStore.put(path, next, image); loaded++ }
+            if (image == null) missing += next else { MatteStore.put(path, next, image); withContext(Dispatchers.Default) { MatteStore.flow(path, next) }; loaded++ }
         }
     }
     loaded   // naya mask aate hi dobara dekho

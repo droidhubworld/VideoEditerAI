@@ -20,13 +20,28 @@ class PhoneGradeTest {
         tool("Adjust"); wait(500); save("$name-adjust"); check("naam", shows("Whites") && shows("Smart") && shows("Graphs") && shows("Wheels")); val before = shade(x, y)
         tap("Graphs"); wait(500); save("$name-graphs"); val top = popupTop()!!; check("popup bada", top < 560f, top)
         // seedhi rekha ka daayan sira neeche: poori tasveer gehri
-        val right = 390f - 14f - 12f; drag(right, top + 92f, right, top + 260f); wait(300); save("$name-graphs-dark"); check("curve bani", Grade.parse(grade()).curves[0].last().y < .75, grade()); check("gehra", shade(x, y).sum() < before.sum() - 40, "$before ${shade(x, y)}")
+        val right = 390f - 14f - 12f; drag(right, top + 105f, right, top + 265f); wait(300); save("$name-graphs-dark"); check("curve bani", Grade.parse(grade()).curves[0].last().y < .75, grade()); check("gehra", shade(x, y).sum() < before.sum() - 40, "$before ${shade(x, y)}")
         tap("↺"); wait(300); check("reset", grade() == "", grade()); check("wapas", abs(shade(x, y).sum() - before.sum()) < 12)
         tap("Wheels"); wait(500); save("$name-wheel"); val y0 = near("Midtones"); click(195f, y0 + 34f); wait(300); save("$name-wheel-red"); check("pahiya", Grade.parse(grade()).wheels[1] != Wheel(), grade()); check("rang badla", shade(x, y) != before)
         tap("Done"); wait(400); check("ek undo", history.past.size == 1, history.past.size)
     }
     @Test fun mainClip() = desk(one, w = 390, h = 844) { click(320f, mainY); wait(300); graphs({ now.clips[0].grade }, 200, 200, "g1"); check("baaki clip wahi", now.clips[0].adjust.isEmpty()) }
     @Test fun overlay() = desk(over, w = 390, h = 844) { click(195f, 250f); wait(400); graphs({ now.overlays[0].grade }, 195, 250, "g2"); check("main achhuta", now.clips == over.clips) }
+
+    /** Graphs ka bindu: thoda chook kar chhuo to bhi wahi chune (naya na bane, jagah na badle), Remove se hate; sire nahi hatte. */
+    @Test fun graphDots() = desk(one, w = 390, h = 844) {
+        fun dots(): List<Dot> { return Grade.parse(now.clips[0].grade).curves[0] }; fun bin() = click(390f - 14f - 19f, near("Apply to all"))   // rangon wali qataar me 🗑
+        click(320f, mainY); wait(300); tool("Adjust"); wait(400); tap("Graphs"); wait(500); val y = popupTop()!! + 170f
+        click(130f, y); wait(500)
+        // jahan chhua theek wahin bana dikhe: beech me kaala, aas-paas safed
+        Bitmap.makeFromImage(scene.render(ns)).let { b -> fun lit(dx: Int): Int { val c = b.getColor(130 + dx, y.toInt()); return (c and 255) + (c shr 8 and 255) + (c shr 16 and 255) }; check("ungli ke neeche", lit(0) < 200 && lit(4) > 600 && lit(-4) > 600, "${lit(-4)} ${lit(0)} ${lit(4)}") }
+        click(260f, y); wait(500); val two = dots(); check("do bindu", two.size == 4, two)
+        bin(); wait(300); check("chuna hua hata", dots() == two.filterIndexed { i, _ -> i != 2 }, dots())
+        click(130f + 15f, y + 15f); wait(500); check("chook kar bhi wahi, hila nahi", dots().size == 3 && dots()[1] == two[1], dots()); save("g5-graph-picked")
+        drag(130f + 15f, y + 15f, 130f + 35f, y + 15f); wait(500); check("khincha, kooda nahi", dots()[1].x in two[1].x + .04..two[1].x + .08 && abs(dots()[1].y - two[1].y) < .02, dots())
+        click(364f, popupTop()!! + 105f); wait(500); val before = dots(); bin(); wait(300); check("sira nahi hata", dots() == before)
+        click(130f + 20f, y); wait(500); bin(); wait(300); check("sab hate = khali", now.clips[0].grade == "", now.clips[0].grade)
+    }
 
     @Test fun smart() = desk(one, w = 390, h = 844) {
         click(320f, mainY); wait(300); tool("Adjust"); wait(400); tap("Smart"); wait(300); save("g3-smart")

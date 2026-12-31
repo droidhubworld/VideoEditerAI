@@ -17,7 +17,7 @@ class PhoneFourTest {
         val up = sat(lit(1f, *dull)) / sat(dull); assertTrue(up > 1.3f, "$up"); assertTrue(sat(lit(1f, *deep)) / sat(deep) < 1.1f, "gehra lagbhag wahi")
         assertTrue(sat(lit(1f, *skin)) / sat(skin) < up, "twacha kam"); assertTrue(sat(lit(-1f, *dull)) < sat(dull) * .6f); assertTrue(lit(1f, .4f, .4f, .4f).all { abs(it - .4f) < 1e-4 })
         assertNull(Hsl.lut(mapOf("vibrance" to 0.0))); assertNotNull(Hsl.lut(mapOf("vibrance" to .5))); assertNotSame(Hsl.lut(mapOf("vibrance" to .5)), Hsl.lut(mapOf("vibrance" to -.5)))
-        assertNull(Filters.look("", mapOf("vibrance" to .5)), "matrix ka kaam nahi"); assertTrue("vibrance" in Adjust.OVER && "clarity" !in Adjust.OVER)
+        assertNull(Filters.look("", mapOf("vibrance" to .5)), "matrix ka kaam nahi"); assertTrue("vibrance" in Adjust.OVER && "clarity" in Adjust.OVER && "grain" !in Adjust.OVER)
     }
     @Test fun overlayColours() = desk(over, w = 390, h = 844) {
         click(195f, 250f); wait(400); tool("Adjust"); wait(500); tap("Vibrance"); wait(600); slide("Vibrance", 50); wait(200); save("four-vibrance"); check("vibrance", now.overlays[0].adjust["vibrance"] == .5, now.overlays[0].adjust)

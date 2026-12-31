@@ -6,7 +6,7 @@
 
 **`हाल` के मान:** `जाँच बाक़ी` (app में है, phone पर देखना है) · `install बाक़ी` (बन गया, phone के app में नहीं) · `ठीक` (user ने phone पर देख लिया) · `गड़बड़` (नीचे वजह)।
 
-**Phone पर अभी:** 30 दिसंबर 2026, 17:26 पर install किया JugnuClip (Video देखकर वैसा बनाओ, B118; Reel log भेजना, B119; पहले से: login की अलग screen, B115; login के तुरंत बाद device की पहचान, B111; पहले से: अपना template, Layers में video overlay की जगह ठीक, Arrange layers में effects और text, Save frame as photo; पूरी जाँच पास; पहले से: Project media, Vibrance, overlay पर HSL, Preset सहेजने का बटन ऊपर, दो ◆ के बीच graph का निशान, Background Fit; पूरी जाँच पास, Cover, full screen में play, Arrange layers में सारी layers, पट्टी पर layer का नंबर, किनारा clip के जोड़ पर, 0.1 second तक की पट्टी, घुमी clip की सीधी झलक, Adjust का चुना icon बीच में, Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
+**Phone पर अभी:** 31 दिसंबर 2026, 12:06 पर install किया JugnuClip (frame वाली photo का tutorial और reader का progress, B127; background हटाने पर साफ़ किनारा, B126; preview में एक ही इंसान, smooth किनारा, B125; tutorial से पूरा बना video, चलता text, export में दोहरी छवि ठीक, B124; tutorial में क्या लगा उसकी सूची, B122; dialog में लिखा हुआ Close, B123; tutorial की पहचान, आसान "What to shoot", video से आवाज़, B118; menu सिर्फ़ चुने खातों को, B121; server बंद हो तो reel log रुककर बाद में जाए, B119; Video देखकर वैसा बनाओ, B118; Reel log भेजना, B119; पहले से: login की अलग screen, B115; login के तुरंत बाद device की पहचान, B111; पहले से: अपना template, Layers में video overlay की जगह ठीक, Arrange layers में effects और text, Save frame as photo; पूरी जाँच पास; पहले से: Project media, Vibrance, overlay पर HSL, Preset सहेजने का बटन ऊपर, दो ◆ के बीच graph का निशान, Background Fit; पूरी जाँच पास, Cover, full screen में play, Arrange layers में सारी layers, पट्टी पर layer का नंबर, किनारा clip के जोड़ पर, 0.1 second तक की पट्टी, घुमी clip की सीधी झलक, Adjust का चुना icon बीच में, Adjust के Smart / Graphs / Wheels / Hue / Fade, overlay video का Motion blur, अपना keyframe graph, पसंदीदा, 26 और animations, Voice isolation, उसी जगह Duplicate, text पर Blend और Track, काली / सफ़ेद / अपने रंग की clip, video और आवाज़ अपनी असली लंबाई पर रुकना, text पर Keyframe और Mask, sticker पर Mask और Blend, 46 नई animations और उनका बड़ा popup, preview में चिपकने वाले सुझाव, पतला border, Crop / Rotate / Remove background के बटन ऊपर, filter की चलती झलक, popup पर छिपती ऊपर की पट्टी, Filters / Adjust की अपनी पट्टी, 442 नए transitions, 301 नए filters, Filters / Presets / Adjust एक popup, preview पर text का नया तरीक़ा, dropper में text दिखना, Text के 226 template, अक्षर-अक्षर वाली animations, Art के 524 रूप, हर popup पर Back, Fade बटन, Text का मोड और एक popup, Style के सारे option, Effects का नया मोड, effect overlay और Collage के block पर, 478 Premium effects, Pen mask, और उससे पहले का सब कुछ: animation Collage के box के अंदर, body effects overlay पर, Trending edits के 24 रूप, Collage के 30 templates)।
 
 ---
 
@@ -2078,17 +2078,18 @@
 
 ## B118 · Video देखकर वैसा बनाओ
 
-- **समूह:** Phone, सब users
+- **समूह:** Phone; अभी सिर्फ़ owner के चुने हुए खाते (B121)
 - **कहाँ:** Home → "Make one like this"
 - **क़दम:**
-  1. Choose the reel से कोई तैयार reel चुनें (90 second तक), फिर See what it needs।
-  2. "What you need" पर हर हिस्से की लंबाई, Video या Photo, और shoot की सलाह पढ़ें। ग़लत लगे तो Video / Photo बदलें।
-  3. ＋ Effect or animation में "player 3" लिखें: 3D wall मिलेगा। "annular rolling" लिखें: "Note it as missing" आएगा।
-  4. Create video → जितने माँगे हैं उतने video / photo चुनें; एक-दो ज़्यादा भी दें।
-  5. Add a song से कोई भी गाना दें → Open in editor।
-- **दिखना चाहिए:** गिनती पूरी होने पर ही editor खुले; ज़्यादा दिए हों तो अच्छे हिस्से चुने जाएँ; साफ़ beat हो तो cut उसी पर, वरना गाना background में चले। असली reel की तस्वीर और गाना project में न आएँ।
-- **सीमा:** reel पर लिखा text, sticker और special effect का नाम app नहीं पहचानता। Tutorial की screen recording चरण 2 है।
-- **हाल:** emulator पर 30 s और 5.5 s की reel से जाँचा, दूसरी export तक; phone पर install है, आपकी जाँच बाक़ी
+  1. Choose the reel से reel या CapCut का tutorial चुनें, फिर See what it needs।
+  2. "What to shoot" पर सबसे ऊपर गिनती देखें, जैसे "You need 1 video"। हर card पर एक तस्वीर और दो-तीन बातें हों।
+  3. More options खोलें: रोशनी की सलाह, Video / Photo बदलना, और ＋ Effect or animation। वहाँ "player 3" लिखें: 3D wall मिलेगा।
+  4. Choose my … → माँगे गए video / photo चुनें।
+  5. Add a song or sound: **Use the sound of this reel**, **Take the sound from another video**, और phone का गाना, तीनों आज़माएँ।
+  6. Open in editor।
+- **दिखना चाहिए:** tutorial हो तो app की screens छूट जाएँ और "This is a tutorial" के साथ बना हुआ हिस्सा लिखा आए। वही दृश्य कई बार हो तो एक ही card। बना हुआ video न मिले तो ऊपर पीली सूचना आए, और पट्टी खिसकाए बिना आगे न बढ़े। Reel की आवाज़ के लिए music की इजाज़त न माँगे।
+- **सीमा:** text, sticker और effect ख़ुद नहीं आते। Tutorial के क़दमों की सूची: B122।
+- **हाल:** user के अपने tutorial से emulator पर जाँचा; phone पर install है, आपकी जाँच बाक़ी
 - **Test:** `BlueprintTest`
 
 ## B119 · Reel log (owner)
@@ -2102,8 +2103,9 @@
   4. ऊपर का switch बंद करें, phone पर app दोबारा खोलकर B118 फिर चलाएँ।
 - **दिखना चाहिए:** एक बार चलाने पर एक ही log (बनी या बीच में छोड़ी); बंद रहने पर नया कुछ न आए। Video, photo या file का नाम कभी न आए।
 - **ध्यान:** user का login और Settings में usage sharing चालू हो, तभी log जाता है। Switch का असर app के अगली बार खुलने पर।
-- **हाल:** emulator, test server और browser में जाँचा; phone पर install है, आपकी जाँच बाक़ी
-- **Test:** `AdminTest`, `PgTest`
+- **Server बंद हो तो:** reel चलाएँ, फिर `./gradlew :cloud:run` चलाकर app दोबारा खोलें (या 10 मिनट रुकें)। Log ख़ुद आ जाए, एक ही बार, और reel चलाने के असली समय के साथ। Phone में 20 तक रुकते हैं; logout या switch बंद होने पर मिट जाते हैं।
+- **हाल:** emulator, test server और browser में जाँचा। Phone पर 20:52 वाला build है; आपकी जाँच बाक़ी
+- **Test:** `AdminTest`, `PgTest`, `UsageSyncTest`
 
 ## B120 · Scripts page (owner)
 
@@ -2114,3 +2116,218 @@
 - **ध्यान:** नई script बने तो `scripts/scripts_page.py` में जोड़ें; छूटने पर वह रुककर नाम बताती है।
 - **हाल:** browser में जाँचा
 - **Test:** `GuideTest`
+
+## B121 · "Make one like this" किसे दिखे (owner)
+
+- **समूह:** Website, owner; phone
+- **कहाँ:** Owner menu → Reel log → "Make one like this" किसे दिखे
+- **क़दम:**
+  1. जिस email से phone पर login है, वही खाता चुनें; phone पर app दोबारा खोलें।
+  2. Logout करें, और किसी दूसरे खाते से login करें।
+  3. "सब users को" चुनें (पक्का करने को पूछेगा), फिर वापस "सिर्फ़ चुने हुए खातों को"।
+- **दिखना चाहिए:** menu सिर्फ़ चुने हुए खाते पर दिखे; logout या दूसरे खाते पर न दिखे। शुरू में कोई चुना नहीं होता, इसलिए किसी को नहीं दिखता।
+- **ध्यान:** website का owner email और app का खाता अलग हो सकते हैं; email की पुष्टि नहीं होती, इसलिए email से अपने आप owner नहीं माना जाता। असर app खोलने पर या 10 मिनट में।
+- **हाल:** emulator और browser में जाँचा; phone पर install है, आपकी जाँच बाक़ी
+- **Test:** `AdminTest`, `DevicesAndResetTest`
+
+## B122 · Tutorial में क्या लगा, और हमारे app में है या नहीं
+
+- **समूह:** Phone (चुने हुए खाते), owner का Reel log
+- **कहाँ:** Make one like this → tutorial चुनें → See what it needs → नीचे "What was used to edit it"
+- **क़दम:**
+  1. "WATER HEALS ME" वाला tutorial चलाएँ।
+  2. सूची देखें: Overlay, Remove background, Text, Text animation, Arrange layers पर ✅; 3D Scroller पर ❌।
+  3. Back करके website के Reel log में वही reel खोलें।
+  4. पट्टी से सिर्फ़ बना हुआ हिस्सा (0 से 4.5 s) चुनकर दोबारा चलाएँ: सूची फिर भी पूरी आए।
+- **दिखना चाहिए:** हर option के नीचे हमारे app में उसकी जगह, और दाईं ओर tutorial का समय। ❌ वाले नाम log की "App में नहीं है" सूची में ख़ुद आएँ।
+- **ध्यान:** पहली बार internet चाहिए: Google Play छोटा text reader लाता है। न मिले तो app कहता है कि कुछ मिनट बाद करें। पढ़ाई phone पर ही होती है। सिर्फ़ अंग्रेज़ी वाली CapCut जैसी screen; DaVinci जैसी desktop app नहीं।
+- **Emulator:** M4 Mac पर Google का reader SME की वजह से गिरता है; emulator को `-qemu -append "arm64.nosme"` के साथ चलाएँ।
+- **हाल:** सात असली tutorials के शब्दों पर test, एक पूरा emulator पर; phone पर install है, आपकी जाँच बाक़ी
+- **Test:** `BlueprintTest`, `AdminTest`
+
+## B123 · Logout पर blank page, और dialog का Close बटन
+
+- **समूह:** Website; Phone
+- **क़दम:**
+  1. Website पर owner login करें, server को नए build के साथ दोबारा चलाएँ, page ताज़ा किए बिना Logout दबाएँ।
+  2. Phone पर Make one like this → More options → ＋ Effect or animation खोलें।
+- **दिखना चाहिए:** (1) login page अपने आप खुले, blank नहीं। (2) ऊपर ✕ न हो, नीचे दाईं ओर लिखा हुआ "Close" हो; app के बाक़ी dialog में भी यही।
+- **हाल:** (1) browser में पुरानी file हटाकर दोहराया और ठीक पाया; (2) emulator पर जाँचा; phone पर install है, आपकी जाँच बाक़ी
+- **Test:** `GuideTest`, `DialogRuleTest`
+
+## B124 · Tutorial से पूरा बना video (script और phone)
+
+- **समूह:** Phone (चुने हुए खाते), Mac की script
+- **कहाँ:** Make one like this; `scripts/like_tutorial.sh`; Text → Animation → Loop → Scroll 3D / Scroll
+- **क़दम:**
+  1. Phone पर "WATER HEALS ME" वाला tutorial चुनें → See what it needs। ऊपर "Text behind the person" में अपना text लिखें।
+  2. एक इंसान वाला video दें → Open in editor → play → Export।
+  3. "Player 3" वाला tutorial (skhan) चुनें, चार या ज़्यादा photo दें।
+  4. किसी भी text पर Loop → Scroll 3D और Scroll लगाएँ; export करके देखें।
+  5. Mac पर: `bash scripts/like_tutorial.sh tutorial.mp4 meri.mp4`।
+  6. पट्टी से सिर्फ़ बना हुआ हिस्सा चुनें; दायाँ सिरा खींचने पर Back न चले, और सूची पूरी आए।
+- **दिखना चाहिए:** (2) text इंसान के पीछे लगातार चले, अलग-अलग पट्टी में हो और बदला जा सके; export में इंसान दोहरा न दिखे। (3) सबसे बड़े चेहरे वाली photo आगे कटी हुई, पीछे 3D दीवार और पानी। (4) preview और export एक जैसे।
+- **हाल:** पाँच tutorials script से, दो emulator पर; पूरा हिसाब [tutorial-report.md](tutorial-report.md)। Phone पर install है, आपकी जाँच बाक़ी
+- **Test:** `BlueprintTest`, `TextTemplateTest`, `EditorStringsTest`, `LikeFileTest` (script से)
+
+## B125 · Preview में दो इंसान, और कटे इंसान का smooth किनारा
+
+- **समूह:** Phone; Mac का export
+- **कहाँ:** इंसान के पीछे text वाला कोई भी project (जैसे "Like this")
+- **क़दम:**
+  1. Project खोलकर play करें; बीच से, और cut की शुरुआत वाली clip से भी।
+  2. रोककर पट्टी को आगे-पीछे खिसकाएँ।
+  3. Export करके वही जगहें देखें, ख़ासकर हाथ और सिर के किनारे।
+- **दिखना चाहिए:** एक ही इंसान, text ठीक पीछे; किनारा video के साथ चले, पुराना टुकड़ा पीछे न छूटे।
+- **कारण:** preview में दो player चलते थे; अब कटा इंसान main player के ही frame से बनता है। कटाई एक second में 8 बार ही होती है; बीच का किनारा अब हिलने की दिशा से बनता है।
+- **सीमा:** बहुत तेज़ झटके में एक-दो frame में हल्की झलक रह सकती है। किनारी (Stroke) वाली कटाई, और अलग जगह या अलग समय वाले overlay पुराने तरीक़े से चलते हैं।
+- **हाल:** user की अपनी video पर emulator में, और Mac के export में जाँचा; phone पर install है, आपकी जाँच बाक़ी
+- **Test:** `BlueprintTest`
+
+
+## B126 · Background हटाने पर साफ़ किनारा
+
+- **समूह:** Phone; Mac का export
+- **कहाँ:** इंसान का background हटाया हुआ कोई भी overlay (Remove BG, या "Make one like this" से बना project)
+- **क़दम:**
+  1. पुराना project खोलें और background दोबारा हटवाएँ (Remove BG फिर चलाएँ या Export करें); पहली बार mask नए बनते हैं, इसलिए थोड़ा समय लगेगा।
+  2. कटे हुए overlay को थोड़ा खिसकाएँ, या पीछे कोई चटख रंग रखें।
+  3. बाँह, बाल, कंधे और कपड़े के किनारे पास से देखें; फिर export में वही जगहें देखें।
+- **दिखना चाहिए:** बाँह और कपड़े के पास सफ़ेद या धुंधली लकीर बहुत कम; गोटा, चूड़ी और बाल बचे रहें।
+- **कारण:** mask छोटा (224×384) और किनारे पर धुंधला था। अब वह असली तस्वीर की रेखाओं से कसा जाता है और दुगने नाप का है (`MatteEdge`)।
+- **सीमा:** पारदर्शी घूँघट अब भी कई frame में कट जाता है, और हाथ की टोकरी या साथ का बच्चा कभी आधा आता है: यह AI model की पहचान है, किनारे की नहीं। Quick brush से घूँघट चुनकर हर frame पर चलाया: क़रीब एक second तक बचा, फिर चुनाव फ़र्श पर फैल गया।
+- **हाल:** user की video पर Mac और emulator में mask जाँचे; export अभी नहीं देखा; phone पर install है, आपकी जाँच बाक़ी
+- **Test:** `BlueprintTest`
+
+## B127 · पूरी तरह editing app की screen वाला tutorial (frame वाली photo), और text reader का progress
+
+- **समूह:** Phone (चुने हुए खाते); Mac की script
+- **कहाँ:** Make one like this; `scripts/like_tutorial.sh`
+- **क़दम:**
+  1. "withbunny0" वाला tutorial (Diary frame, Blur, Camera click) चुनें → See what it needs।
+  2. एक इंसान वाला video दें → Open in editor → play → Export।
+  3. जिस phone पर text reader पहले कभी न उतरा हो, वहाँ क़दम 1 करते समय screen देखें; फिर internet बंद करके भी।
+- **दिखना चाहिए:** (1) सिर्फ़ "1 video" माँगे; card में पूरी phone screen नहीं, सिर्फ़ player वाली तस्वीर हो। (2) पहले black & white video, बीच की पट्टी रंगीन, कोने में ● REC; फिर flash और camera की आवाज़; फिर धुँधली video पर सफ़ेद frame वाली वही video, जो छोटी होकर तिरछी हो। Frame और photo flash के साथ ही आएँ, देर से नहीं। (3) "Text reader उतर रहा है (सिर्फ़ एक बार)" और उसका %; न उतरे तो "दोबारा करें" बटन।
+- **कैसे पहचानता है:** ऊपर Export और नीचे समय वाली पट्टी के बीच player है। वहाँ के शब्द क़दम नहीं माने जाते; शुरू में player में चला हिस्सा ही बना हुआ video माना जाता है।
+- **सीमा:** Rectangle Out (transition) और Camcorder (effect) app में नहीं हैं; REC सिर्फ़ text है। समय वाली पट्टी न दिखे तो player नहीं मिलता और हिस्सा ख़ुद चुनना पड़ता है।
+- **हाल:** छह tutorials पर पहचान जाँची; इस tutorial का preview और export emulator पर, export Mac पर भी। Reader का असली download नहीं देखा (emulator में पहले से है); phone पर install है, आपकी जाँच बाक़ी
+- **Test:** `BlueprintTest`, `LikeFileTest` (script से)
+
+## B128 · Tutorials से छूटी चीज़ें: Rectangle out, Camcorder, Sparkle grain, Drum roll, Rubik
+
+- **समूह:** Phone; Mac का export
+- **कहाँ:** Clip / Overlay → Animation → Cards (Rectangle out, Drum roll); Effects → Frames & 3D (Camcorder), Decor (Sparkle grain); Text → Font (Rubik)
+- **क़दम:**
+  1. Clip पर Rectangle out लगाएँ, लंबाई 1.5 second करें, play करें। फिर Drum roll।
+  2. Effects में Camcorder जोड़ें, फिर Sparkle grain।
+  3. Text का font Rubik करें। Export करके सब दोबारा देखें।
+- **दिखना चाहिए:** Rectangle out में black & white video बाएँ से, रंगीन पट्टी दाएँ से आकर जुड़े, फिर flash के साथ पूरा रंग। Drum roll में video घूमते ड्रम की पट्टियों से खुले। Camcorder में REC की लाल बत्ती, चलता समय, battery, HD। Export preview जैसा।
+- **साथ में:** "Diary frame" वाले tutorial का रूप (B127) अब असली Camcorder effect लगाता है।
+- **हाल:** emulator का preview और export, और Mac का export आपस में मिलाए; phone पर install बाक़ी
+- **Test:** `FxShaderTest`, `PhoneFxTest`, `BlueprintTest`
+
+## B129 · Effect के slider, और Effect / Filter / Adjust पर keyframe
+
+- **समूह:** Phone; Mac का export
+- **कहाँ:** Effects → पट्टी चुनें → Adjust (slider) या Keyframe
+- **क़दम:**
+  1. 3D wall जोड़ें → पट्टी चुनें → Adjust: Intensity, Speed, Glow, Rotate, Size चलाएँ। Reset दबाएँ।
+  2. Filter या Adjust की पट्टी जोड़ें → Keyframe → शुरू में मान 0% करें, playhead आगे ले जाकर 100% करें, play करें।
+  3. ‹ और › से ◆ पर जाएँ, Remove करें; पट्टी को बीच से काटें; project बंद करके दोबारा खोलें; export करें।
+- **दिखना चाहिए:** मान धीरे-धीरे बदले, पट्टी पर ◆ दिखें, काटने पर चाल न टूटे, दोबारा खोलने पर सब वैसा ही रहे।
+- **सीमा:** Speed हर चलने वाले effect पर; Glow और Rotate सिर्फ़ 3D wall पर; Size 3D wall, Camcorder और Sparkle grain पर। Keyframe **पट्टी** पर है; सीधे clip पर लगे Filter / Adjust पर नहीं।
+- **हाल:** emulator का preview और export, और Mac का export मिलाए; phone पर install बाक़ी
+- **Test:** `FxTuneTest`, `FxSavedTest`
+
+## B130 · Hard light, चमक वाला Stroke, overlay पर Sharpen / Clarity
+
+- **समूह:** Phone; Mac का export
+- **कहाँ:** Overlay → Blend mode → Hard light; Remove BG → Stroke → Glow; Overlay → Adjust
+- **क़दम:** (1) photo overlay पर Hard light। (2) इंसान का background हटाकर Stroke → Glow, रंग और Size बदलें। (3) Overlay पर Brilliance, Sharpen, Clarity, Highlights, Shadows चलाएँ। Export करें।
+- **दिखना चाहिए:** Glow इंसान के चारों ओर चमके और बाहर को घुले। Overlay पर पाँचों slider असर करें।
+- **सीमा:** Sharpen पूरा (100) करने पर phone में Mac के export से थोड़ा तेज़ दिखता है।
+- **हाल:** emulator और Mac पर मिलाए; phone पर install बाक़ी
+- **Test:** `FxTuneTest`, `FxSavedTest`
+
+## B131 · लिखे से आवाज़ (Text to audio)
+
+- **समूह:** Phone
+- **कहाँ:** Text चुनें → Text to audio
+- **क़दम:** आवाज़ चुनें → Speed → Listen → Done → play → Export।
+- **दिखना चाहिए:** Hindi text पर Hindi की आवाज़ें पहले आएँ, अंग्रेज़ी पर English। Done पर आवाज़ text की जगह से timeline में लगे। ☁ वाली आवाज़ को internet चाहिए।
+- **कैसे:** phone के अपने बोलने वाले engine से; app ख़ुद कुछ बाहर नहीं भेजता।
+- **हाल:** emulator पर English में बनी और timeline में लगी; Hindi और असली phone बाक़ी; phone पर install बाक़ी
+- **Test:** नहीं (engine phone का है)
+
+## B132 · Preview की हल्की file वाला ffmpeg crash
+
+- **समूह:** Phone
+- **कारण:** काम पूरा होने के बाद phone का encoder बंद होते समय process गिरा देता था, और app बनी हुई ठीक file भी फेंक देता था।
+- **दिखना चाहिए:** लंबी video जोड़ने पर preview की तैयारी एक ही बार हो।
+- **हाल:** test से जाँचा; crash के असली पल पर phone में देखना बाक़ी; phone पर install बाक़ी
+- **Test:** `FfmpegDoneTest`
+
+## B133 · गाने पर reel (raw video + गाना)
+
+- **समूह:** Phone
+- **कहाँ:** Smart tools → Best Clips → Reel on a song
+- **क़दम:**
+  1. ＋ से कुछ raw video और photo जोड़ें।
+  2. गाना चुनें (phone से, या किसी video की आवाज़)। चुनते ही चुना हुआ हिस्सा बजे।
+  3. दोनों पीले सिरे खींचें, बीच से पकड़कर पूरा हिस्सा खिसकाएँ, ‹ › से एक-एक beat खिसकाएँ, 15 / 30 / 60 s दबाएँ।
+  4. Style चुनें → Make my reel → play → Export।
+  5. वापस इसी screen पर आएँ → Make another mix।
+- **दिखना चाहिए:** गाने की **एक ही** पट्टी; उँगली छोड़ते ही नया हिस्सा बजे। Reel उतनी ही लंबी जितना हिस्सा; कटाव beat पर; ज़ोर वाली beat पर transition या effect; एक ही photo लगातार दो बार न आए। दूसरा मेल अलग सजावट के साथ।
+- **सीमा:** धीमे या बिना ताल वाले गाने में बराबर लंबाई के हिस्से बनते हैं और app यह बताता है। बहुत लंबी video के 12 हिस्से ही देखे जाते हैं। "Make another mix" पिछले मेल में किए बदलाव हटा देता है; app बंद होने पर चुनी चीज़ें याद नहीं रहतीं।
+- **हाल:** emulator पर तेज़ और शादी style बनाकर export किए; phone पर install बाक़ी
+- **Test:** `BeatReelTest`
+
+## B134 · गाने पर reel: clip बदलना या उसी video से दूसरा पल
+
+- **समूह:** Phone
+- **कहाँ:** गाने पर reel से बना project → timeline पर clip चुनें → Replace
+- **क़दम:**
+  1. "गाने पर reel" से reel बनाएँ, timeline पर कोई clip छुएँ, नीचे की पट्टी में Replace दबाएँ।
+  2. **अच्छे पल** में कोई झलक छुएँ: उसी video का दूसरा पल लगे और clip चलकर दिखे।
+  3. नीचे वाली पट्टी पर पीला डिब्बा उँगली से खिसकाएँ: video का कोई भी हिस्सा चुनें।
+  4. ऊपर की क़तार से दूसरी दी हुई video या photo छुएँ; ＋ Gallery से नई file लें।
+  5. Done दबाएँ। फिर से Replace खोलकर कुछ बदलें और ✕ दबाएँ।
+  6. Project बंद करके दोबारा खोलें, फिर Replace।
+  7. कोई आम project (गाने पर reel से न बना) खोलकर Replace दबाएँ।
+- **दिखना चाहिए:** Clip की लंबाई, transition, filter और effect वही रहें, इसलिए कटाव beat पर ही रहे और reel की कुल लंबाई न बदले। अच्छे पलों में reel में लगे हिस्से न आएँ। जो video / photo reel में नहीं लगी वह भी क़तार में दिखे। ✕ से पहले जैसा। दोबारा खोलने पर भी option मिले। आम project में पुराना Replace ही खुले।
+- **सीमा:** Clip से छोटी video धीमी चलकर जगह भरती है (सबसे कम 0.25x)। App बंद होकर खुली हो तो अच्छे पल पहली बार ढूँढने में थोड़ा समय लगता है। इससे पहले बनी reel में यह popup नहीं आता, पुराना Replace आता है।
+- **हाल:** emulator पर सारे क़दम जाँचे (Gallery, दोबारा खोलना और आम project भी); phone पर install बाक़ी
+- **Test:** `BeatReelTest` (swapKeepsTheBeat, goodMomentsDoNotRepeat), `FxSavedTest` (beatReelIsRemembered)
+
+## B135 · Video से audio निकालकर phone में save करना
+
+- **समूह:** Phone
+- **कहाँ:** Smart tools → Save audio from video; और editor में clip → Extract audio → Save to phone
+- **क़दम:**
+  1. Smart tools → Save audio from video → Choose a video।
+  2. ▶ Listen दबाएँ। चाहें तो पीले सिरे खींचकर सिर्फ़ एक हिस्सा चुनें।
+  3. File का नाम बदलें, MP3 / AAC / WAV चुनें → Save audio।
+  4. Phone की Files या music app में Music / JugnuClip खोलकर बजाएँ।
+  5. बिना आवाज़ वाली video और photo चुनकर देखें।
+  6. Editor में 1x वाली clip चुनें → Extract audio → format चुनें → Save to phone।
+- **दिखना चाहिए:** "Saved in Music / JugnuClip"; file उतनी ही लंबी जितना हिस्सा चुना। बिना आवाज़ वाली video या photo पर साफ़ संदेश। Extract audio पहले की तरह आवाज़ को अलग track पर भी रखता है।
+- **सीमा:** चुनी हुई video की copy app में बनती है और screen से निकलते ही हटती है, इसलिए लंबी video के लिए phone में उतनी जगह चाहिए। Editor वाला save clip की असली आवाज़ रखता है, उस पर लगे voice effect नहीं। धीमी / तेज़ की हुई clip पर Extract audio पहले 1x करने को कहता है।
+- **हाल:** emulator पर तीनों रूप, हिस्सा चुनना, सुनना और editor वाला save जाँचे; phone पर install बाक़ी
+- **Test:** `SaveAudioTest`
+
+## B136 · Graphs: point हटाना और आसानी से पकड़ना
+
+- **समूह:** Phone
+- **कहाँ:** Adjust → Graphs
+- **क़दम:**
+  1. Graph पर ख़ाली जगह छूकर दो-तीन point बनाएँ।
+  2. किसी point को बस छुएँ (थोड़ा चूककर भी)।
+  3. रंगों वाली क़तार में 🗑 दबाएँ।
+  4. किनारे वाला point छुएँ और 🗑 देखें।
+  5. Apply to all अब रंगों की क़तार में बाईं तरफ़ है, उसे चालू-बंद करें।
+  6. Keyframe → अपनी curve के दोनों हैंडल पकड़कर खींचें।
+- **दिखना चाहिए:** Point ठीक उँगली के नीचे बने; छूते ही चुना जाए (बीच में काला) और उँगली की ओर न कूदे। 🗑 चुना हुआ point हटाए; दोनों सिरे नहीं हटते, उन पर 🗑 हल्का रहे। Graph पहले से बड़ा।
+- **वजह:** Point छूने की जगह से 12dp तक हटकर बनता था, पकड़ का घेरा छोटा था, और सिर्फ़ छूने से point चुना नहीं जाता था।
+- **हाल:** emulator पर जाँचा; phone पर install बाक़ी। गाइड की Graphs वाली तस्वीर अभी पुराने रूप की है
+- **Test:** `PhoneGradeTest` (graphDots)
+

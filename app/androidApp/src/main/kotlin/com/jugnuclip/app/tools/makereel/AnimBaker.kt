@@ -47,6 +47,18 @@ internal class AnimBaker {
         }
     }
 
+    private var crisp: GlProgram? = null; private var crispOf: Any? = null
+    /** Overlay par Sharpen / Clarity / Highlights / Shadows. `key` wahi ho (rukti tasveer) to pichhla nateeja. */
+    fun detail(picture: Bitmap, adjust: Map<String, Double>, unit: Float, key: Any?): Bitmap {
+        out?.takeIf { key != null && key == crispOf && it.width == picture.width && it.height == picture.height }?.let { return it }
+        crispOf = key
+        return through(picture) { from, w, h ->
+            val p = crisp ?: GlProgram(VERTEX, DETAIL_OVER).also { crisp = it }
+            p.use(); p.setSamplerTexIdUniform("uTex", from, 0); p.setFloatsUniform("uPixel", floatArrayOf(1f / w, 1f / h))
+            PARTS.forEach { p.setFloatUniform(it, (adjust[it] ?: 0.0).toFloat()) }; p.setFloatUniform("uUnit", unit); p.setFloatUniform("uSeed", 0f); p
+        }
+    }
+
     private var smear: org.droidhubworld.timeline.preview.MotionBlurGl? = null
     private var plain: GlProgram? = null
     private var smeared = -1L
@@ -88,5 +100,5 @@ internal class AnimBaker {
         }
     }
 
-    fun release() { runCatching { programs.values.forEach { it.delete() }; bodyProgram?.delete(); plain?.delete(); smear?.release(); matte?.let { GlUtil.deleteTexture(it.second) } }; programs.clear(); bodyProgram = null; matte = null; out?.recycle(); out = null }
+    fun release() { runCatching { programs.values.forEach { it.delete() }; bodyProgram?.delete(); plain?.delete(); crisp?.delete(); smear?.release(); matte?.let { GlUtil.deleteTexture(it.second) } }; programs.clear(); bodyProgram = null; matte = null; out?.recycle(); out = null }
 }

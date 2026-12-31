@@ -64,8 +64,8 @@ private fun AppContent(engine: Engine, serverUrl: String) {
     val formScope = rememberCoroutineScope()
     val session = LocalSession.current
     // Plan jaanch: free (ya bina khate ke) ho to vigyapan; login ke baad aur har 10 minute me dobara (kharidne par apne aap hat jayen)
-    LaunchedEffect(engine, session.loggedIn) {
-        while (true) { val free = runCatching { engine.plan() }.getOrDefault("free") == "free"
+    LaunchedEffect(engine, session.loggedIn) { session.canLook = engine.canLook
+        while (true) { val free = runCatching { engine.plan() }.getOrDefault("free") == "free"; session.canLook = engine.canLook
             val ad = runCatching { engine.adConfig() }.getOrDefault(com.jugnuclip.app.engine.AdConfig())
             session.adsOn = free && ad.enabled
             com.jugnuclip.app.ui.components.ImportLoader.adsOn = session.adsOn
@@ -127,7 +127,7 @@ private fun AppContent(engine: Engine, serverUrl: String) {
         }
     }
     // Bas chaar cheezein (phone par bhi yahi, "Video editor" ki jagah beech ka "+")
-    val toolScreens = setOf(Screen.Tools, Screen.Text2Reel, Screen.BestClips, Screen.Autocut, Screen.Editor, Screen.MakeReel)
+    val toolScreens = setOf(Screen.Tools, Screen.Text2Reel, Screen.BestClips, Screen.Autocut, Screen.SaveAudio, Screen.Editor, Screen.MakeReel)
     val settingScreens = setOf(Screen.Settings, Screen.Setup, Screen.Check, Screen.Keywords)
     val tab = when { screen in settingScreens -> Screen.Settings; screen in toolScreens && current == null -> Screen.Tools; screen == Screen.Timeline && current == null -> Screen.Timeline; else -> Screen.Home }
     val navItems = listOf(Triple(Screen.Home, "🏠", s.navHome), Triple(Screen.Timeline, "🎞", s.tl.title), Triple(Screen.Tools, "✨", smartToolsName()), Triple(Screen.Settings, "⚙️", s.navSettings))
@@ -179,7 +179,7 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                     else open(to)
                 }) }
                 Screen.Text2Reel -> Text2ReelScreen(engine, current, onBack = current?.let { { RunGuard.leave { screen = Screen.Project } } }, onRawSaved = { r -> current = current?.copy(raw = r) })
-                Screen.BestClips -> BestClipsScreen(engine, null, onBack = null)   // project se alag: apna alag kaam
+                Screen.BestClips -> BestClipsScreen(engine, null, onBack = null, onEdit = { p -> current = null; project = p; timelineFromEditor = false; screen = Screen.Timeline })   // project se alag: apna alag kaam
                 Screen.Editor -> SceneEditorScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { RunGuard.leave { screen = Screen.Project } } }, onTimeline = { p -> project = p; timelineFromEditor = true; screen = Screen.Timeline })
                 Screen.Timeline -> TimelineScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project,
                     onBack = { RunGuard.leave { screen = if (timelineFromEditor) Screen.Editor else if (current != null) Screen.Project else Screen.Home } },
@@ -192,6 +192,7 @@ private fun AppContent(engine: Engine, serverUrl: String) {
                 Screen.MakeReel -> MakeReelScreen(engine, current?.path?.takeIf { it.isNotBlank() } ?: project, onBack = current?.let { { RunGuard.leave { screen = Screen.Project } } }) { project = it; screen = Screen.Editor }
                 Screen.Clips -> current?.let { p -> ClipsScreen(engine, p, onBack = { RunGuard.leave { screen = Screen.Project } }) { r -> current = current?.copy(raw = r); screen = Screen.Project } }
                 Screen.Autocut -> AutocutScreen(engine, null, onBack = null)   // project se alag: apna alag kaam
+                Screen.SaveAudio -> com.jugnuclip.app.ui.screens.SaveAudioScreen(engine) { screen = Screen.Tools }
                 Screen.Settings -> SettingsScreen(engine, serverUrl) { screen = it }
             }
     }

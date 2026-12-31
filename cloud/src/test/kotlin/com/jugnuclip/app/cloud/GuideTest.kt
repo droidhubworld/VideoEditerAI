@@ -23,6 +23,9 @@ class GuideTest {
         for (p in listOf("/guide/guide.json", "/guide/shots/base.webp", "/shots/base.webp")) assertFalse("Vibrance" in c.get(p).bodyAsText() || c.get(p).headers["Content-Type"]?.startsWith("image") == true, p)
         val ck = c.post("/api/admin/login") { setBody("""{"email":"owner@example.com","password":"owner-pass-12345"}""") }.headers.getAll(HttpHeaders.SetCookie)!!.first { it.startsWith("vm_admin=") }.substringBefore(";")
         suspend fun ask(path: String, how: HttpMethod = HttpMethod.Get, more: HttpRequestBuilder.() -> Unit = {}) = c.request(path) { method = how; header(HttpHeaders.Cookie, ck); more() }
+        // naye build ke baad purani file: 404 (pehle index.html milta tha aur logout par page khali)
+        val js = Regex("/assets/([A-Za-z0-9_-]+\\.js)").find(c.get("/").bodyAsText())!!.groupValues[1]; c.get("/assets/$js").let { assertEquals(HttpStatusCode.OK, it.status); assertTrue(it.headers[HttpHeaders.ContentType]!!.contains("javascript")) }
+        assertEquals(HttpStatusCode.NotFound, c.get("/assets/AdminLogin-purani.js").status); assertEquals(HttpStatusCode.OK, c.get("/admin/login").status)
         val sc = Json.parseToJsonElement(ask("/api/admin/scripts").bodyAsText()).jsonObject; assertTrue(sc["scripts"]!!.jsonArray.size > 30); assertFalse("scripts.json" in c.get("/guide/scripts.json").bodyAsText() || "makereel.py" in c.get("/guide/scripts.json").bodyAsText())
         val g = Json.parseToJsonElement(ask("/api/admin/guide").bodyAsText()).jsonObject; val items = g["sections"]!!.jsonArray.flatMap { it.jsonObject["items"]!!.jsonArray }.map { it.jsonObject }
         assertTrue(items.size >= 27); assertEquals(items.size, items.map { it["id"] }.toSet().size); val marks = g["marks"]!!.jsonObject

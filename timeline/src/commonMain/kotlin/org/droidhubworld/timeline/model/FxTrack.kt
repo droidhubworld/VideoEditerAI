@@ -8,7 +8,9 @@ data class Fx(val id: String, val start: Double = 0.0, val duration: Double = 3.
     /** Sirf rang wali patti par (`isLook`): Adjust ke maan (`FxTrack.TUNES`). */
     val adjust: Map<String, Double> = emptyMap(),
     /** `all` na ho tab: main video ke saath overlay ki kitni neeche wali pattiyan bhi (`lane` < `level`); 0 = sirf main video. "Arrange layers" isi se effect ko overlay ke neeche rakhta hai. */
-    val level: Int = 0) {
+    val level: Int = 0,
+    /** `FxKeys`: samay ke saath kitna. */
+    val keys: String = "") {
     /** Filter / Adjust ki patti: `id` = "look:" + filter ("look:" akela = sirf Adjust). */
     val isLook get() = id.startsWith(FxTrack.LOOK)
     val filter get() = if (isLook) id.removePrefix(FxTrack.LOOK) else ""
@@ -27,6 +29,8 @@ object FxTrack {
     fun known(id: String) = if (id.startsWith(LOOK)) id.removePrefix(LOOK) in FILTERS else id in KNOWN
     /** Patti ka rang-matrix (12 ank), gehrai samet; null = kuchh nahi badalta. */
     fun look(f: Fx): FloatArray? = Filters.look(f.filter, tuned(f))
+    /** Wahi, `much` hissa hi (0 = asli rang). */
+    fun look(f: Fx, much: Double): FloatArray? = look(f)?.let { m -> if (much >= 1) m else if (much <= 0) null else { val k = much.toFloat(); FloatArray(12) { i -> (if (i < 9 && i % 4 == 0) 1 - k else 0f) + m[i] * k } } }
     fun tuned(f: Fx) = f.adjust + (Filters.MIX to f.strength - 1)
 
     private fun clash(a: Fx, b: Fx) = a.start < b.start + b.duration - 1e-6 && b.start < a.start + a.duration - 1e-6
@@ -67,12 +71,12 @@ object FxTrack {
     /** Kinara `to` second par. */
     fun trim(t: Timeline, i: Int, left: Boolean, to: Double) = set(t, i) { f ->
         val end = f.start + f.duration
-        if (left) to.coerceIn(0.0, maxOf(0.0, end - TimelineModel.MIN)).let { f.copy(start = it, duration = end - it) }
+        if (left) to.coerceIn(0.0, maxOf(0.0, end - TimelineModel.MIN)).let { f.copy(start = it, duration = end - it, keys = FxKeys.shift(f.keys, it - f.start)) }
         else f.copy(duration = to.coerceIn(f.start + TimelineModel.MIN, maxOf(f.start + TimelineModel.MIN, t.totalSeconds)) - f.start)
     }
     fun canSplit(t: Timeline, i: Int, at: Double) = t.fx.getOrNull(i)?.let { at - it.start >= TimelineModel.MIN && it.start + it.duration - at >= TimelineModel.MIN } == true
     fun split(t: Timeline, i: Int, at: Double) = if (!canSplit(t, i, at)) t else t.fx[i].let { f ->
-        t.with(t.fx.toMutableList().also { it[i] = f.copy(duration = at - f.start); it.add(i + 1, f.copy(start = at, duration = f.start + f.duration - at)) }) }
+        t.with(t.fx.toMutableList().also { it[i] = f.copy(duration = at - f.start); it.add(i + 1, f.copy(start = at, duration = f.start + f.duration - at, keys = FxKeys.shift(f.keys, at - f.start))) }) }
 }
 
 /**
@@ -106,13 +110,14 @@ class FxPass(val kind: Int, val seconds: Float, val mix: Float, val more: FloatA
         }
         /** null = is pal kuchh nahi badalta. */
         fun of(f: Fx, t: Double): FxPass? {
-            val local = (t - f.start).coerceAtLeast(0.0)
-            if (f.isLook) return FxTrack.look(f)?.let { FxPass(COLOR, local.toFloat(), 1f, it) }
-            Pro.pass(f.id, local, f.start + f.duration - t, f.strength)?.let { return it }
-            Effects.kind(f.id).takeIf { it > 0 }?.let { return FxPass(it, local.toFloat(), f.strength.toFloat()) }
-            if (f.id in Effects.MOTION) return Effects.camera(f.id, (local / f.duration).coerceIn(0.0, 1.0), local, strength = f.strength).let { (z, x, y) ->
+            val real = (t - f.start).coerceAtLeast(0.0); val much = if (f.keys.isEmpty()) 1.0 else FxKeys.at(f, real); if (much <= .001) return null
+            if (f.isLook) return FxTrack.look(f, much)?.let { FxPass(COLOR, real.toFloat(), 1f, it) }
+            val local = real * FxTune.speed(f); val strength = f.strength * much
+            Pro.pass(f.id, local, f.start + f.duration - t, strength)?.let { return it }
+            Effects.kind(f.id).takeIf { it > 0 }?.let { return FxPass(it, local.toFloat(), strength.toFloat(), FxTune.row(f) ?: FloatArray(12)) }
+            if (f.id in Effects.MOTION) return Effects.camera(f.id, (local / f.duration).coerceIn(0.0, 1.0), local, strength = strength).let { (z, x, y) ->
                 FxPass(CAMERA, local.toFloat(), 1f, FloatArray(12).also { it[0] = z.toFloat(); it[1] = x.toFloat(); it[2] = y.toFloat() }) }
-            return Effects.color(null, f.id, local, f.strength)?.let { FxPass(COLOR, local.toFloat(), 1f, it) }
+            return Effects.color(null, f.id, local, strength)?.let { FxPass(COLOR, local.toFloat(), 1f, it) }
         }
     }
 }

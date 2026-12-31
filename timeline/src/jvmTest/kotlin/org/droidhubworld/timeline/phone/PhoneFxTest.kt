@@ -114,7 +114,7 @@ class PhoneFxTest {
 
     /** Naye samooh (Cut & zoom, Decor, Frames & 3D): bade popup me grid, har effect ka naam teeno bhasha me, aur lagta bhi hai. */
     @Test fun extraShelves() {
-        kotlin.test.assertEquals(35, Effects.EXTRA.size); kotlin.test.assertTrue(Effects.EXTRA.all { it in FxTrack.IDS && Effects.kind(it) >= 120 } && Effects.MORE.last() == "figureglare" && Effects.kind("whiteout") == 76)
+        kotlin.test.assertEquals(37, Effects.EXTRA.size); kotlin.test.assertTrue(Effects.EXTRA.all { it in FxTrack.IDS && Effects.kind(it) >= 120 } && Effects.MORE.last() == "sparklegrain" && Effects.kind("whiteout") == 76)
         for (id in Effects.EXTRA) kotlin.test.assertTrue(org.droidhubworld.timeline.ui.mobile.FX_TABS.drop(2).any { id in it }, id)
         desk(Timeline(clips = listOf(Clip("a.mp4", duration = 5.0, motion = "none"))), w = 390, h = 844) {
             newFx(); wait(500); save("v11-extra-open"); tap("Decor"); wait(300); check("grid: sab saamne", listOf("Butterflies", "Kirakira", "Explosion").all(::shows)); save("v11-extra-decor")

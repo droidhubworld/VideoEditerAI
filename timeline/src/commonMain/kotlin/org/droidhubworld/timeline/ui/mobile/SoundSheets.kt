@@ -173,12 +173,22 @@ internal fun PhoneVoiceSheet(
 @Composable
 internal fun PhoneExtractSheet(
     host: TimelineHost, path: String?, from: Double, seconds: Double, muted: Boolean, onMuted: (Boolean) -> Unit, format: String, onFormat: (String) -> Unit,
-    onUndo: () -> Unit, onDone: () -> Unit,
+    /** Chune roop me phone ke Music me; null = yahan nahi hota. */ onSave: (() -> Unit)?, onUndo: () -> Unit, onDone: () -> Unit,
 ) {
     val s = LocalEditorLabels.current
     ToolSheet(s.extractAudio, onUndo, onDone) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             StatusRow(s.prop(Prop.PHONE_EXTRACT_READY), true) { SheetPill(s.prop(Prop.PHONE_MUTE_ORIGINAL), { onMuted(!muted) }, on = muted) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(s.prop(Prop.PHONE_FORMAT), color = Mo.Sub, fontSize = 12.sp)
+                Remake.AUDIO.forEach { type ->
+                    val on = type == format
+                    val shape = RoundedCornerShape(16.dp)
+                    Text(type.uppercase(), Modifier.clip(shape).border(1.dp, if (on) Mo.Pick else Color(0xFF3A3A44), shape).clickable { if (!on) onFormat(type) }.padding(horizontal = 14.dp, vertical = 6.dp),
+                        color = if (on) Mo.Pick else Mo.Dim, fontSize = 12.sp)
+                }
+            }
+            if (onSave != null) Box(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) { PaneYellow("⬇  " + s.prop(Prop.SOUND_SAVE).substringBefore(',')) { onSave() } }
             Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(12.dp)).background(PaneFill).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box {
                     Row(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(6.dp))) {
@@ -189,15 +199,6 @@ internal fun PhoneExtractSheet(
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Teal.copy(alpha = .18f)).border(1.dp, Teal, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 4.dp)) {
                     Wave(host, path, from, seconds, Teal, Modifier.fillMaxWidth().height(30.dp))
                     Text("${s.prop(Prop.PHONE_EXTRACTED)} · ${clockOf(seconds)}", color = Color.White, fontSize = 10.sp)
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(s.prop(Prop.PHONE_FORMAT), color = Mo.Sub, fontSize = 12.sp)
-                Remake.AUDIO.forEach { type ->
-                    val on = type == format
-                    val shape = RoundedCornerShape(16.dp)
-                    Text(type.uppercase(), Modifier.clip(shape).border(1.dp, if (on) Mo.Pick else Color(0xFF3A3A44), shape).clickable { if (!on) onFormat(type) }.padding(horizontal = 14.dp, vertical = 6.dp),
-                        color = if (on) Mo.Pick else Mo.Dim, fontSize = 12.sp)
                 }
             }
             BottomRow {

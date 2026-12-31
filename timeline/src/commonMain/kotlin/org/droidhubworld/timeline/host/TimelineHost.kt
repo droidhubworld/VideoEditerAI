@@ -32,6 +32,9 @@ data class PhoneSong(val id: String, val name: String, val seconds: Double)
 
 data class LibrarySound(val path: String, val kind: String, val seconds: Double)
 
+/** Bolne wali ek aawaz: `lang` = "hi", "en"... ; `online` = internet chahiye. */
+data class Speaker(val id: String, val lang: String, val online: Boolean = false)
+
 /** Editor ko jo cheezein app se chahiye: media kahan hai, uski tasveer/aawaz, aur file chunna. */
 interface TimelineHost {
     /** `source` ka asli path; na mile to null. */
@@ -88,6 +91,10 @@ interface TimelineHost {
     val canSaveFrame: Boolean get() = false
     /** `path` (video ya tasveer) ka `seconds` wala pal, asli naap me, gallery me. Ho gaya to true. */
     suspend fun saveFrame(path: String, seconds: Double): Boolean = false
+    /** Aawaz is roop me ("aac" / "mp3" / "wav") phone ke Music me rakhi ja sakti hai? */
+    fun canSaveSound(type: String): Boolean = false
+    /** `path` ke is hisse ki aawaz phone ke Music me. Ho gaya to true. */
+    suspend fun saveSound(path: String, from: Double, seconds: Double, type: String, onProgress: (Int) -> Unit): Boolean = false
 
     /** `effects` (`AudioFx`) lagi aawaz wali nayi file (video wahi); nahi bana / host nahi karta to null. */
     suspend fun processAudio(path: String, effects: String, onProgress: (Int) -> Unit): String? = null
@@ -178,6 +185,14 @@ interface TimelineHost {
 
     /** App ke apne sound effects; khali = is platform par nahi. */
     suspend fun sounds(): List<LibrarySound> = emptyList()
+
+    /** Is video ke achhe pal (second), `seconds` lambe, `taken` se alag; pehli baar video dekhni padti hai. */
+    suspend fun moments(path: String, seconds: Double, taken: List<ClosedFloatingPointRange<Double>>, onProgress: (Int) -> Unit = {}): List<Double> = emptyList()
+
+    /** Likhe hue ko bolne wali aawazein (phone ka apna bolne wala engine); khali = is phone par nahi. */
+    suspend fun speakers(): List<Speaker> = emptyList()
+    /** `text` bolkar project ki file me; `rate` 1 = aam raftaar. Na bane to null. */
+    suspend fun speak(text: String, speaker: String, rate: Double): String? = null
 
     /** App ki yaad, project ki nahi: presets, pasand, script. */
     fun recall(key: String): String? = null

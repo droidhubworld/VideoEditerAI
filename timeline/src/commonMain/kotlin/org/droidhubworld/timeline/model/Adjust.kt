@@ -7,8 +7,11 @@ object Adjust {
     val MORE = listOf("brilliance", "clarity", "hue", "fade", "vibrance")
     /** Phone ki qataar: pehle user ke video (21.19.52) wala kram, phir hamare baaki. */
     val PHONE = listOf("brightness", "contrast", "saturation", "brilliance", "sharpen", "clarity", "highlights", "shadows", "whitePoint", "blackPoint", "warmth", "hue", "fade", "vibrance").let { it + (IDS - it.toSet() - MotionBlur.AMOUNT) }
-    /** Overlay par: detail wale shader ko chhodkar sab (Vibrance aur HSL rang ki table se aate hain). */
-    val OVER = PHONE.filter { it == Hsl.VIBRANCE || it !in setOf("brilliance", "clarity", "highlights", "shadows", "sharpen", "vignette", "softness", "glow", "grain", "retouch") }
+    /** Overlay par: kinare, dhundh, daane aur twacha chhodkar sab (Vibrance aur HSL rang ki table se aate hain). */
+    val OVER = PHONE.filter { it == Hsl.VIBRANCE || it !in setOf("vignette", "softness", "glow", "grain", "retouch") }
+    /** Overlay par bareeki wale (shader se): Brilliance inhi me ghul jata hai. */
+    val OVER_DETAIL = setOf("clarity", "highlights", "shadows", "sharpen")
+    fun overDetail(adjust: Map<String, Double>) = lit(adjust).filter { it.key in OVER_DETAIL && it.value != 0.0 }
     /** Phone par ulta dikhta hai ("Blacks"): baayen = gehra. Andar ka maan wahi purana. */
     const val FLIPPED = "blackPoint"
     fun known(id: String) = id in IDS || id in MORE || id in MotionBlur.KEYS || Hsl.owns(id)

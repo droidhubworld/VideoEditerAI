@@ -14,7 +14,7 @@ Effects, animations, transitions और filters के सारे नाम: [
 | Option | कहाँ है | किस पर | दूसरे नाम | हाल |
 |---|---|---|---|---|
 | Brightness, Contrast, Saturation, White / Black point | Adjust | clip, overlay, filter की पट्टी | Whites, Blacks | ✅ |
-| Brilliance, Sharpen, Clarity, Highlights, Shadows | Adjust | clip | वही | 🟠 overlay पर नहीं |
+| Brilliance, Sharpen, Clarity, Highlights, Shadows | Adjust | clip, overlay | वही | ✅ |
 | Warmth, Hue, Fade, Vibrance | Adjust | clip, overlay | Temp, Tint | ✅ |
 | HSL | Adjust → HSL | clip, overlay | वही | ✅ |
 | Graphs | Adjust → Graphs | clip, overlay | Curves | ✅ |
@@ -31,8 +31,8 @@ Effects, animations, transitions और filters के सारे नाम: [
 | Body effects | Effects → Body | clip, overlay | Body effects | 🟠 सिर्फ़ 6 |
 | Effect किस पर लगे | पट्टी → Applies to / Arrange layers; एक overlay पर: overlay → Effects | main, बीच की layers, सब, एक overlay | Object | ✅ |
 | Effect को overlay के नीचे रखना | पट्टी → Arrange layers | effect की पट्टी | Arrange layers में Effect | ✅ |
-| Effect के अपने slider (Glow, Speed, Rotate, Size) | सिर्फ़ Strength | | Effect → Adjust | 🟠 |
-| तस्वीरों की तिरछी दीवार | Effects → 3D wall | clip, overlay, पट्टी | Player 3 | 🟠 किनारों की चमक और अपने slider नहीं |
+| Effect के अपने slider (Glow, Speed, Rotate, Size) | Effects → पट्टी → Adjust | पट्टी | Effect → Adjust | 🟠 Speed सब पर; बाक़ी 3D wall पर, Size Camcorder और Sparkle grain पर भी |
+| तस्वीरों की तिरछी दीवार | Effects → 3D wall | clip, overlay, पट्टी | Player 3 | ✅ Glow, Rotate, Size, Speed |
 | पानी में परछाईं | Effects → Water reflection | clip, overlay, पट्टी | Wave Reflection | ✅ |
 | चमकते कण | Golden Glitter, Fairy Sparkles, Fine Grain | clip, overlay, पट्टी | Sparkle Grain | ❓ |
 | Photo effects, AI effects | नहीं | | वही | 🔒 |
@@ -43,7 +43,7 @@ Effects, animations, transitions और filters के सारे नाम: [
 |---|---|---|---|---|
 | 214 animations, In / Out / Combo, समय | Animation | clip, overlay | Animations | ✅ |
 | तस्वीर पट्टियों में खुलना | Step by step, Typing, Wave in, Zip strips, Rise strips | clip, overlay | text \|\|\|\|\|\| + Blend वाली चाल | ⭐ एक ही tap में |
-| पट्टियाँ गोल ड्रम पर घूमकर जुड़ना | नहीं | | Annular Rolling, Flip and jump | ❌ |
+| पट्टियाँ गोल ड्रम पर घूमकर जुड़ना | Animation → Drum roll | clip, overlay | Annular Rolling | ✅ |
 | Text: Style, Font, Template, Art, Animation | Text | text | वही | ✅ |
 | Text की 57 animations | Text → Animation | text | Fade In, Typewriter, Slide Up | 🟠 videos में कहीं ज़्यादा |
 | Letter gap, Line gap, Case, Curve | Text → Style | text | Spacing | ✅ |
@@ -54,12 +54,12 @@ Effects, animations, transitions और filters के सारे नाम: [
 
 | Option | कहाँ है | किस पर | दूसरे नाम | हाल |
 |---|---|---|---|---|
-| Blend: Overlay, Screen, Multiply, Lighten, Darken | Blend mode | overlay, sticker, text | **Splice**, Filter (= Screen), Slide (= Multiply) | 🟠 Hard light नहीं |
+| Blend: Overlay, Screen, Multiply, Lighten, Darken, Hard light | Blend mode | overlay, sticker, text | **Splice**, Filter (= Screen), Slide (= Multiply) | ✅ |
 | Arrange layers | overlay या effect की toolbar | overlay, effect, text | Layers | ✅ text सिर्फ़ सबसे आगे या सबसे पीछे |
 | Mask: 12 आकार और Pen | Mask | clip, overlay, text | Polygon node | ✅ |
 | Background हटाना | Remove BG | clip, overlay | Auto removal | ✅ |
 | Brush से चुनना | Remove BG → brush | clip, overlay | Customized cutout, Quick brush | ✅ |
-| कटे हुए इंसान का किनारा | Remove BG → Stroke | clip, overlay | Stroke, Luminescence | 🟠 4 रूप हैं, चमक वाला (Luminescence) नहीं |
+| कटे हुए इंसान का किनारा | Remove BG → Stroke | clip, overlay | Stroke, Luminescence (= Glow) | ✅ |
 | Chroma key | Chroma key | overlay | वही | ✅ |
 | Main से overlay और वापस | To overlay / To main | clip, overlay | Overlay, Maintrack | ✅ |
 | Motion tracking | Track | overlay, text | वही | ✅ |
@@ -71,13 +71,14 @@ Effects, animations, transitions और filters के सारे नाम: [
 |---|---|---|---|---|
 | जगह, नाप, घुमाव, दिखना | Keyframe | clip, overlay, sticker, text | ◆ | ✅ |
 | चाल: 23 तैयार और अपनी curve | Keyframe → Graphs | वही | Smooth the curves | ✅ |
-| Adjust, Filter या Effect की value बदलना | नहीं | | | ❌ |
+| Adjust, Filter या Effect की value बदलना | पट्टी → Keyframe | पट्टी | | ✅ (सीधे clip पर लगे पर नहीं) |
 
 ## Timeline, Sound, Export
 
 | Option | कहाँ है | किस पर | दूसरे नाम | हाल |
 |---|---|---|---|---|
 | Split, Trim, Copy, Duplicate, Replace, Reverse, Freeze | toolbar | clip, overlay | Freeze | ✅ |
+| Replace में "अच्छे पल" और हिस्सा खिसकाना | clip → Replace | सिर्फ़ "गाने पर reel" से बने project | | ✅ |
 | Speed और उसकी curve | Speed | clip, video overlay | वही | ✅ |
 | 530 transitions | Transitions | main clip | वही | ✅ |
 | Frame को photo बनाकर gallery में save करना | ⋮ → Save frame as photo | clip, overlay | Current frame as still, Take a screenshot | ✅ |
@@ -85,7 +86,8 @@ Effects, animations, transitions और filters के सारे नाम: [
 | Compound clip, Multi-cam, Scene cuts, Markers | More tools | clip | | ✅ |
 | Project media | ⋮ → Project media | project | Media | ✅ |
 | Volume, Fade, आवाज़ साफ़ करना, Voice effects, Beats | Sound | clip, sound | Extract, Beats | ✅ |
-| Text to audio | नहीं | | Text to audio | ❌ phone की अपनी आवाज़ से बन सकता है |
+| Video से audio phone में save (MP3, AAC, WAV) | Smart tools → Save audio from video; clip → Extract audio | video, clip | Extract audio, Video to MP3 | ✅ |
+| Text to audio | Text → Text to audio | text | वही | ✅ phone की अपनी आवाज़ |
 | Cover | Timeline → Cover | project | Cover | ✅ |
 | Export: 480p से 8K, 24-60 fps, MP4 / MOV / GIF | Export | project | 720P, AI UHD | ✅ |
 
@@ -117,3 +119,31 @@ Effects, animations, transitions और filters के सारे नाम: [
 | 8 | Building मिटाना, photo साफ़ करना, AI वाले रूप | app में नहीं; गाइड में तैयार prompt | user बाहर की AI से बनाकर वापस लगाएगा ([guide-plan.md](guide-plan.md)) |
 
 Users के लिखे नए नाम owner के **Reel log** page पर आते हैं (B119)। जो तय हो उसे यहाँ जोड़ें, फिर `bash scripts/guide_shots.sh samagri`।
+
+## Video 6: editforfounders, "WATER HEALS ME" (30 दिसंबर 2026)
+
+| क़दम | वहाँ का नाम | हमारे app में | हाल |
+|---|---|---|---|
+| वही video दो बार | Duplicate, Overlay | Duplicate, Overlay | ✅ |
+| इंसान को काटना | Remove BG → Auto removal | Remove BG | ✅ |
+| Text लिखना | Add text | Text → Add text | ✅ |
+| मोटा font | Rubik | Rubik | ✅ |
+| सफ़ेद अक्षर, काला फैला किनारा | Styles / Effects | Border, Shadow, Glow | ✅ |
+| Text का लगातार घूमकर चलना | Animation → 3D Scroller | Text → Animation → Loop → Scroll 3D | ✅ बन गया (30 दिसंबर) |
+| Text इंसान के पीछे | Arrange layers | Put behind / Arrange layers | ✅ |
+
+## dipp.14 (42 s): "4K जैसा" रंग, 31 दिसंबर 2026
+
+| समय | वहाँ | मान | अपने app में |
+|---|---|---|---|
+| 0-10 s | नतीजा: पहले / बाद, सफ़ेद लकीर वाला wipe | | Transition → Wipe; सफ़ेद लकीर वाला अपना नहीं |
+| 13 s | Adjust → Brightness | +11 | Adjust → Brightness |
+| 16 s | Contrast | +12 | Contrast |
+| 18 s | Saturation | +30 | Saturation |
+| 21 s | Brilliance | +29 | Brilliance |
+| 24 s | Sharpen | 100 | Sharpen |
+| 26 s | Clarity | 30 | Clarity |
+| 29 s | Temp | -8 | Warmth -8 |
+| 32 s | Filters → "4K" | 100 | उस नाम का filter नहीं; पास के: Crisp, Vivid Colour |
+| ऊपर | AI Ultra HD | | 🔒 बाहर की AI |
+| 40 s | Sticker और "COMMENT" text | | Stickers, Text |

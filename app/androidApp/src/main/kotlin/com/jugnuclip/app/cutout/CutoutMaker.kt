@@ -14,6 +14,7 @@ import com.jugnuclip.app.whisper.ModelDownloader
 import com.jugnuclip.app.whisper.ModelSpec
 import com.jugnuclip.app.whisper.WhisperModels
 import org.droidhubworld.timeline.model.Cutout
+import org.droidhubworld.timeline.model.MatteEdge
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -28,6 +29,9 @@ fun cutoutModel(cloudUrl: String) = ModelSpec(
 
 private const val SIDE = 384   // lambi bhuja (512 se ~1.8 guna tez; kinare thode kam saaf)
 
+/** Is naam ki khali file: folder ke mask kase hue kinare (`MatteEdge`) wale hain. `Tools/cutout.py` me bhi yahi. */
+private const val EDGE = "edge2"
+
 /** Cut out ke mask banata hai (`Cutout` wali jagah par). Jo mask pehle se hain unhe chhod deta hai. */
 /** Bundled ffmpeg (native lib folder se); `MainActivity` set karta hai. */
 object Ffmpeg { @Volatile var file: File? = null }
@@ -39,6 +43,8 @@ class CutoutMaker(private val paths: AppPaths, private val cloudUrl: String) {
     fun make(source: File, from: Double, seconds: Double, isStopped: () -> Boolean, onProgress: (Int) -> Unit) {
         val photo = Cutout.isPhoto(source.path)
         val folder = File(Cutout.folder(source.path)).apply { mkdirs() }
+        // purane tareeke ke mask (dhundhla kinara): ek baar naye banao
+        File(folder, EDGE).let { mark -> if (!mark.isFile) { folder.listFiles { f -> f.extension == "png" }.orEmpty().forEach { it.delete() }; mark.writeText("") } }
         val range = Cutout.index(source.path, from)..Cutout.index(source.path, from + seconds)
         val need = range.filter { !File(folder, Cutout.name(it)).isFile }
         if (need.isEmpty()) return onProgress(100)
@@ -51,14 +57,14 @@ class CutoutMaker(private val paths: AppPaths, private val cloudUrl: String) {
         }
         val env = OrtEnvironment.getEnvironment()
         // video: ek hi decoder aage ki taraf (har frame alag nikalna dheema tha); na chale to purana tarika
-        var decoder = if (photo) null else SequentialDecoder.open(source, SIDE, SIDE)
+        var decoder = if (photo) null else SequentialDecoder.open(source, MatteEdge.SIDE, MatteEdge.SIDE)
         val frames = if (photo) null else MediaMetadataRetriever().apply { setDataSource(source.path) }
         var soft = false
         fun shot(us: Long): Bitmap? {
             while (true) {
                 val d = decoder ?: return frame(frames!!, us)
                 runCatching { d.at(us) }.onSuccess { return it ?: frame(frames!!, us) }
-                d.close(); decoder = if (soft) null else SequentialDecoder.open(source, SIDE, SIDE, soft = true); soft = true   // chip wala atka: software decoder
+                d.close(); decoder = if (soft) null else SequentialDecoder.open(source, MatteEdge.SIDE, MatteEdge.SIDE, soft = true); soft = true   // chip wala atka: software decoder
             }
         }
         try {
@@ -84,12 +90,12 @@ class CutoutMaker(private val paths: AppPaths, private val cloudUrl: String) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= SIDE) sample *= 2
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MatteEdge.SIDE) sample *= 2
         return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 })
     }
 
     private fun frame(source: MediaMetadataRetriever, us: Long): Bitmap? = runCatching {
-        if (Build.VERSION.SDK_INT >= 27) source.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, SIDE, SIDE)
+        if (Build.VERSION.SDK_INT >= 27) source.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, MatteEdge.SIDE, MatteEdge.SIDE)
         else source.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST)
     }.getOrNull()
 
@@ -106,10 +112,13 @@ class CutoutMaker(private val paths: AppPaths, private val cloudUrl: String) {
         OnnxTensor.createTensor(env, input, longArrayOf(1, 3, h.toLong(), w.toLong())).use { tensor ->
             session.run(mapOf("input" to tensor)).use { result ->
                 val out = (result[0] as OnnxTensor).floatBuffer
-                for (i in 0 until w * h) pixels[i] = Color.argb((out.get(i).coerceIn(0f, 1f) * 255).toInt(), 255, 255, 255)
+                val alpha = FloatArray(w * h) { out.get(it).coerceIn(0f, 1f) }
+                // kinara asli tasveer ki rekhaon se kaso, dugne naap par
+                val bw = w * 2; val bh = h * 2; val big = IntArray(bw * bh).also { Bitmap.createScaledBitmap(frame, bw, bh, true).getPixels(it, 0, bw, 0, 0, bw, bh) }
+                val tight = MatteEdge.refine(pixels, alpha, w, h, big, bw, bh); for (i in tight.indices) tight[i] = (tight[i] shl 24) or 0xFFFFFF
+                return Bitmap.createBitmap(tight, bw, bh, Bitmap.Config.ARGB_8888)
             }
         }
-        return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
     }
 
     private fun save(mask: Bitmap, file: File) {

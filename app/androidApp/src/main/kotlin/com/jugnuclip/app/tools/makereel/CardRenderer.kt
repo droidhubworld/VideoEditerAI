@@ -143,6 +143,9 @@ class CardRenderer(private val width: Int, private val height: Int, private val 
             fun step(k: Int, x: Float, y: Float, w: Float, run: () -> Unit) {
                 val p = spell?.at(k, wordOf.size, wordOf[k], wordOf.last() + 1) ?: return run()
                 if (p.alpha <= .004f || p.scale <= .004f || kotlin.math.abs(p.wide) <= .004f) return
+                if (TextRoll.has(spell.loop)) { val whole = canvas.save(); if (p.alpha < .995f) canvas.saveLayerAlpha(-9999f, -9999f, 9999f, 9999f, (p.alpha * 255).toInt())
+                    for ((dx, big) in TextRoll.places(spell.loop, x, wide + .6f * size, 540f, spell.t)) { val one = canvas.save(); canvas.translate(x + dx, 0f); canvas.scale(big, big); canvas.translate(-x, 0f); run(); canvas.restoreToCount(one) }
+                    canvas.restoreToCount(whole); return }
                 val depth = canvas.save(); canvas.translate(x + p.dx * size, y + p.dy * size); canvas.rotate(p.turn); canvas.scale(p.scale * p.wide, p.scale); canvas.translate(-x, -y)
                 if (p.alpha < .995f) canvas.saveLayerAlpha(x - w / 2 - .6f * size, y - 1.1f * size, x + w / 2 + .6f * size, y + 1.1f * size, (p.alpha * 255).toInt())
                 run(); canvas.restoreToCount(depth)

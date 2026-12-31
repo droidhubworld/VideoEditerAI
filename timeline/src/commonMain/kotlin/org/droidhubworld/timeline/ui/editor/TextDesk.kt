@@ -31,6 +31,8 @@ internal class TextDesk(link: DeskLink, private val free: () -> Unit, private va
     private fun hush() { show(-1.0, -1.0); if (playing) onPlay() }
     private fun calm() { drop = -1; mix = -1; plain = null }
     var writing by mutableStateOf<TextJob?>(null)
+    /** Text to audio ka popup is text (number) par; -1 = band. */
+    var speaking by mutableStateOf(-1)
     var writeAll by mutableStateOf(false)   // "Apply to All"
     /** Keyframe ka popup khula: uske khulte waqt ki halat (uske saare khinchne ek hi Undo). null = popup nahi. */
     var posing by mutableStateOf<History?>(null)

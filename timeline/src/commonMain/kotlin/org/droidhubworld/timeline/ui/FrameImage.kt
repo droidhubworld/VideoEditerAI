@@ -78,7 +78,7 @@ private fun rounded(seconds: Double, exact: Boolean) = if (exact) (seconds * 30)
 /** `Blend.IDS` -> Compose; anjaan = seedha upar. */
 internal fun blendOf(id: String) = when (id) {
     "overlay" -> BlendMode.Overlay; "screen" -> BlendMode.Screen; "multiply" -> BlendMode.Multiply
-    "lighten" -> BlendMode.Lighten; "darken" -> BlendMode.Darken; else -> BlendMode.SrcOver
+    "lighten" -> BlendMode.Lighten; "darken" -> BlendMode.Darken; "hardlight" -> BlendMode.Hardlight; else -> BlendMode.SrcOver
 }
 
 /** Video / photo ki chaudai / unchai; na khule to null. */

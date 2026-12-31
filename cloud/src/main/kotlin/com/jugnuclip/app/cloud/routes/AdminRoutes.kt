@@ -306,7 +306,8 @@ fun Route.adminRoutes(
         val byId = users.list().associateBy { it.id }; val marks = lookMarks(); val all = platform.looks().mapNotNull { r -> runCatching { Json.parseToJsonElement(r.body).jsonObject }.getOrNull()?.let { r to it } }
         val gaps = all.flatMap { (r, b) -> b["gaps"]!!.jsonArray.map { r to it.jsonObject } }.groupBy { (_, g) -> LookRules.key(g["kind"]!!.jsonPrimitive.content, g["name"]!!.jsonPrimitive.content) }
         call.json(buildJsonObject {
-            put("on", platform.setting("look_log") != "off"); put("total", all.size); put("names", LookRules.names)
+            put("on", platform.setting("look_log") != "off"); put("total", all.size); put("forAll", LookRules.forAll(platform)); val chosen = LookRules.chosen(platform)
+            put("users", JsonArray(byId.values.map { u -> buildJsonObject { put("id", u.id); put("name", u.name); put("email", u.email); put("on", u.id in chosen) } })); put("names", LookRules.names)
             put("gaps", JsonArray(gaps.entries.sortedByDescending { it.value.size }.map { (key, l) -> val g = l.first().second; val m = marks[key] as? JsonObject
                 buildJsonObject { put("key", key); put("kind", g["kind"]!!); put("name", g["name"]!!); put("ours", g["ours"]!!); put("times", l.size); put("users", l.map { it.first.owner }.distinct().size); put("last", l.maxOf { it.first.at }); put("status", m?.get("status") ?: JsonPrimitive("open")); put("note", m?.get("note") ?: JsonPrimitive("")) } }))
             put("logs", JsonArray(all.take(60).map { (r, b) -> buildJsonObject { put("id", r.id); put("at", r.at); val u = byId[r.owner]; put("user", u?.let { it.name.ifEmpty { it.email } } ?: "key"); for ((k, v) in b) put(k, v) } }))
@@ -319,6 +320,8 @@ fun Route.adminRoutes(
         val on = b["on"]?.jsonPrimitive?.booleanOrNull; val key = s("key").take(90)
         when {
             on != null -> platform.setSetting("look_log", if (on) "on" else "off")
+            b["forAll"]?.jsonPrimitive?.booleanOrNull != null -> platform.setSetting("like_who", if (b["forAll"]!!.jsonPrimitive.boolean) "all" else "chosen")
+            b["allow"]?.jsonPrimitive?.booleanOrNull != null && users.get(s("user")) != null -> LookRules.allow(platform, s("user"), b["allow"]!!.jsonPrimitive.boolean)
             key.substringBefore(':') in LookRules.KINDS && s("status") in LookRules.STATUSES -> platform.setSetting("look_status", JsonObject(lookMarks() + (key to buildJsonObject { put("status", s("status")); put("note", s("note").take(500)) })).toString())
             else -> return@put call.error(HttpStatusCode.BadRequest, "badRequest")
         }

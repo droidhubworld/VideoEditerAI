@@ -106,15 +106,26 @@ class AdminTest {
         suspend fun shown(q: String) = Regex("\"email\":\"([^\"]+)\"").findAll(c.get("/api/admin/users?$q") { header(HttpHeaders.Cookie, ck) }.bodyAsText()).map { it.groupValues[1].take(3) }.toList()
         assertEquals(setOf("one", "two"), shown("show=shared").toSet()); assertEquals(emptyList(), shown("show=blocked")); assertEquals(emptyList(), shown("show=never")); assertEquals("one", shown("sort=jobs").first())
 
+        val clock = 1_800_000_000_000L
+        fun at(w: String) = com.jugnuclip.app.cloud.platform.LookRules.at(kotlinx.serialization.json.JsonObject(mapOf("when" to kotlinx.serialization.json.Json.parseToJsonElement(w))), clock)
+        assertEquals(clock - 5000, at("${clock - 5000}")); for (w in listOf("${clock + 9}", "5", "\"x\"", "null")) assertEquals(clock, at(w))
         // reel log: app bheje, maalik dekhe, nishaan lagaye, band kare
         suspend fun look(body: String) = c.request("/v1/look") { method = HttpMethod.Post; header("X-Api-Key", k1); header(HttpHeaders.ContentType, "application/json"); setBody(body) }
-        val note = """{"installId":"phone-aaaa","appVersion":"1.0","ms":900,"seconds":5.5,"made":true,"cuts":5,"onBeat":4,"shots":[{"at":0,"len":1.5,"photo":true,"move":"IN","join":"CUT","person":"CLOSE","ideas":["Slow zoom in"],"path":"/sdcard/x.mp4"}],"gaps":[{"kind":"unknown","name":"transition","at":2.1},{"kind":"missing","name":"Annular  Rolling\n"},{"kind":"alias","name":"Player 3","ours":"3D wall"},{"kind":"hack","name":"x"}]}"""
+        val note = """{"installId":"phone-aaaa","appVersion":"1.0","ms":900,"seconds":5.5,"made":true,"cuts":5,"onBeat":4,"shots":[{"at":0,"len":1.5,"photo":true,"move":"IN","join":"CUT","person":"CLOSE","ideas":["Slow zoom in"],"path":"/sdcard/x.mp4"}],"steps":[{"name":"3D Scroller","ours":"","have":"NO","at":28},{"name":"x","have":"HAAN"}],"gaps":[{"kind":"unknown","name":"transition","at":2.1},{"kind":"missing","name":"Annular  Rolling\n"},{"kind":"alias","name":"Player 3","ours":"3D wall"},{"kind":"hack","name":"x"}]}"""
         assertEquals(HttpStatusCode.Created, look(note).status); assertEquals(HttpStatusCode.Created, look(note).status); assertEquals(HttpStatusCode.BadRequest, look("""{"gaps":[]}""").status)
-        val seen = c.get("/api/admin/looks") { header(HttpHeaders.Cookie, ck) }.bodyAsText(); assertTrue(seen.contains("\"key\":\"missing:annular rolling\"") && seen.contains("\"times\":2") && seen.contains("\"ours\":\"3D wall\"") && seen.contains("\"on\":true"), seen); assertFalse(seen.contains("sdcard") || seen.contains("hack"))
+        val seen = c.get("/api/admin/looks") { header(HttpHeaders.Cookie, ck) }.bodyAsText(); assertTrue(seen.contains("\"key\":\"missing:annular rolling\"") && seen.contains("\"times\":2") && seen.contains("\"ours\":\"3D wall\"") && seen.contains("\"on\":true"), seen); assertTrue(seen.contains("\"name\":\"3D Scroller\",\"ours\":\"\",\"have\":\"NO\"") && !seen.contains("HAAN")); assertFalse(seen.contains("sdcard") || seen.contains("hack"))
         assertEquals(HttpStatusCode.Unauthorized, c.get("/api/admin/looks").status); assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Put, "/api/admin/looks", """{"on":false}""", cookie = ck).status)
         assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, "/api/admin/looks", """{"key":"missing:annular rolling","status":"doing","note":"agle hafte"}""", cookie = ck, csrf = csrf).status); assertEquals(HttpStatusCode.BadRequest, c.json(HttpMethod.Put, "/api/admin/looks", """{"key":"x:y","status":"doing"}""", cookie = ck, csrf = csrf).status)
         assertTrue(c.get("/api/admin/looks") { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("\"status\":\"doing\",\"note\":\"agle hafte\""))
         assertEquals(HttpStatusCode.OK, c.json(HttpMethod.Put, "/api/admin/looks", """{"on":false}""", cookie = ck, csrf = csrf).status); assertTrue(look(note).bodyAsText().contains("false")); assertTrue(c.get("/v1/plan") { header("X-Api-Key", k1) }.bodyAsText().contains("\"lookLog\":false")); assertTrue(c.get("/api/admin/looks") { header(HttpHeaders.Cookie, ck) }.bodyAsText().contains("\"total\":2"))
+
+        // "Make one like this": pehle kisi ko nahi, phir chune khate ko, phir sabko
+        suspend fun menu(key: String) = c.get("/v1/plan") { header("X-Api-Key", key) }.bodyAsText().contains("\"likeThis\":true")
+        suspend fun rule(body: String) = c.json(HttpMethod.Put, "/api/admin/looks", body, cookie = ck, csrf = csrf).status
+        val me = Regex("\"id\":\"([^\"]+)\",\"email\":\"one@example.com\"").find(list)!!.groupValues[1]
+        assertFalse(menu(k1)); assertEquals(HttpStatusCode.BadRequest, rule("""{"user":"nahi-hai","allow":true}""")); assertEquals(HttpStatusCode.Forbidden, c.json(HttpMethod.Put, "/api/admin/looks", """{"forAll":true}""", cookie = ck).status)
+        assertEquals(HttpStatusCode.OK, rule("""{"user":"$me","allow":true}""")); assertTrue(menu(k1)); assertFalse(menu(k2))   // chuna hua hi, doosra nahi
+        assertEquals(HttpStatusCode.OK, rule("""{"user":"$me","allow":false}""")); assertFalse(menu(k1)); assertEquals(HttpStatusCode.OK, rule("""{"forAll":true}""")); assertTrue(menu(k1)); assertEquals(HttpStatusCode.OK, rule("""{"forAll":false}""")); assertFalse(menu(k1))
 
         // user ki chaabi radd
         val uid = Regex("\"id\":\"([^\"]+)\",\"email\":\"one@example.com\"").find(list)!!.groupValues[1]

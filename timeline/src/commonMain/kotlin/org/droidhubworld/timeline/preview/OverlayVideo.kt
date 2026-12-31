@@ -6,6 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import org.droidhubworld.timeline.model.CropRect
 
+/** Ye kata overlay neeche ki main clip ka hi, usi pal ka hai (`twinStart`): apna player nahi, main player ka frame. Maan = main clip file me kahan se shuru; null = nahi. */
+/** Bina kata overlay jo main video ke usi frame se banta hai: poori tasveer ka aakar (chaudai / unchai). null = kata hua, uska mask chahiye. */
+val LocalTwinShape = androidx.compose.runtime.compositionLocalOf<Float?> { null }
+val LocalTwin = androidx.compose.runtime.compositionLocalOf<Double?> { null }
+
 /**
  * Video overlay ka apna chhota player (`hasNativePlayer` wali jagah par; baaki jagah frame tasveer bante hain).
  * `at` = source me kahan (second). `window` = source ka dikhne wala hissa, `look` = `Filters.look` (12 ank).

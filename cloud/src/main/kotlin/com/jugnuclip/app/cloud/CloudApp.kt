@@ -144,6 +144,12 @@ fun Application.cloudModule(
         projectRoutes(vault, platform, dailyLimit)
         socialRoutes(links, secureCookie) { id -> id?.let { users.get(it)?.email } }
         // React web app (npm run build -> src/main/resources/web). /, /login, /signup, /account sab index.html se.
+        // purani file (naye build ke baad) ki jagah index.html nahi, saaf 404: tab browser ka page khud taaza ho jata hai
+        get(Regex("/assets/(?<file>[A-Za-z0-9_-]{1,120}\\.(js|css))")) {
+            val name = call.parameters["file"].orEmpty(); val bytes = com.jugnuclip.app.cloud.platform.GuideStore::class.java.getResourceAsStream("/web/assets/$name")?.use { it.readBytes() }
+            if (bytes == null) return@get call.respond(HttpStatusCode.NotFound)
+            call.response.headers.append(HttpHeaders.CacheControl, "public, max-age=31536000, immutable"); call.respondBytes(bytes, ContentType.defaultForFilePath(name))
+        }
         singlePageApplication { useResources = true; filesPath = "web"; defaultPage = "index.html" }
     }
 }

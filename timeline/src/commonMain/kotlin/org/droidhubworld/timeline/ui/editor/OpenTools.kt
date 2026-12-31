@@ -42,5 +42,7 @@ internal class OpenTools {
     var lookAll by mutableStateOf(false)   // phone ki Filters / Transitions sheet ka "Apply to All"
     var stickers by mutableStateOf<Int?>(null)   // sticker sheet: -1 = naya, warna kis overlay ko badalna
     var swap by mutableStateOf<Int?>(null)
+    /** Phone: Replace ka popup, (kaunsi clip, khulte waqt ki halat). */
+    var swapping by mutableStateOf<Pair<Int, History>?>(null)
     var pick by mutableStateOf(false)
 }

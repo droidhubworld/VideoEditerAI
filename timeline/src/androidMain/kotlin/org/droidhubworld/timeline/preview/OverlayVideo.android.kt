@@ -16,6 +16,7 @@ import org.droidhubworld.timeline.model.CropRect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import android.util.Log
@@ -26,6 +27,9 @@ import kotlin.math.abs
 actual fun OverlayVideo(
     path: String, at: Double, playing: Boolean, speed: Double, volume: Double,
     window: CropRect, alpha: Float, look: FloatArray?, modifier: Modifier, chroma: ChromaKey?, matte: ImageBitmap?, blur: Float, blend: String, mattes: String?, ink: Int, smear: org.droidhubworld.timeline.model.MotionBlur?, table: List<FloatArray>?, cube: org.droidhubworld.timeline.model.Lut?,) {
+    val twin = LocalTwin.current; val sharp = LocalOverDetail.current
+    val plain = LocalTwinShape.current
+    if (twin != null && blur == 0f && (matte != null || mattes != null || plain != null)) MainFrame.view?.let { return TwinVideo(it, at, twin, playing, window, alpha, look, if (sharp == null) modifier else modifier.graphicsLayer { renderEffect = sharp }, matte, mattes, ink, plain) }
     val context = LocalContext.current
     val player = remember(path) {
         ExoPlayer.Builder(context).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path)))) }   // `prepare` parda milne par (`videoView`)
@@ -78,10 +82,11 @@ actual fun OverlayVideo(
     var keyable by remember(path) { mutableStateOf(false) }
     if (chroma != null || matte != null || smear != null) keyable = true
     // matrix, phir curves: main clip wala hi kram
-    val toned = remember(table, cube, look?.toList()) { if (table == null && cube == null) null else {
+    val toned = remember(table, cube, look?.toList(), sharp) { if (table == null && cube == null && sharp == null) null else {
         val under = look?.let { m -> android.graphics.RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(matrixOf(m))).asComposeRenderEffect() }
         val graded = if (table == null) under else gradeEffect(table, under)
-        (if (cube == null) graded else lutEffect(cube, graded))?.asAndroidRenderEffect() } }
+        val coloured = if (cube == null) graded else lutEffect(cube, graded)
+        (if (sharp == null) coloured else if (coloured == null) sharp else android.graphics.RenderEffect.createChainEffect(sharp.asAndroidRenderEffect(), coloured.asAndroidRenderEffect()).asComposeRenderEffect())?.asAndroidRenderEffect() } }
     key(keyable) {
     AndroidView(factory = { videoView(it, player, keyable) { us, ns -> synchronized(frame) { frame[0] = us; frame[1] = ns } }.apply {
         // dabba bada-chhota hua to usi frame me hissa dobara baithao
@@ -123,14 +128,14 @@ private fun TextureView.showWindow() {
 }
 
 /** `Filters.look` ke 12 ank -> Android ka 4x5. */
-private fun matrixOf(m: FloatArray) = ColorMatrix(floatArrayOf(m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
+internal fun matrixOf(m: FloatArray) = ColorMatrix(floatArrayOf(m[0], m[1], m[2], 0f, m[9] * 255f, m[3], m[4], m[5], 0f, m[10] * 255f, m[6], m[7], m[8], 0f, m[11] * 255f, 0f, 0f, 0f, 1f, 0f))
 
 private fun Paint.mix(blend: String) {
     if (android.os.Build.VERSION.SDK_INT >= 29) blendMode = when (blend) {
         "overlay" -> android.graphics.BlendMode.OVERLAY; "screen" -> android.graphics.BlendMode.SCREEN; "multiply" -> android.graphics.BlendMode.MULTIPLY
-        "lighten" -> android.graphics.BlendMode.LIGHTEN; "darken" -> android.graphics.BlendMode.DARKEN; else -> null
+        "lighten" -> android.graphics.BlendMode.LIGHTEN; "darken" -> android.graphics.BlendMode.DARKEN; "hardlight" -> android.graphics.BlendMode.HARD_LIGHT; else -> null
     } else xfermode = android.graphics.PorterDuffXfermode(when (blend) {
         "overlay" -> android.graphics.PorterDuff.Mode.OVERLAY; "screen" -> android.graphics.PorterDuff.Mode.SCREEN; "multiply" -> android.graphics.PorterDuff.Mode.MULTIPLY
-        "lighten" -> android.graphics.PorterDuff.Mode.LIGHTEN; "darken" -> android.graphics.PorterDuff.Mode.DARKEN; else -> android.graphics.PorterDuff.Mode.SRC_OVER
+        "lighten" -> android.graphics.PorterDuff.Mode.LIGHTEN; "darken" -> android.graphics.PorterDuff.Mode.DARKEN; "hardlight" -> android.graphics.PorterDuff.Mode.OVERLAY; else -> android.graphics.PorterDuff.Mode.SRC_OVER
     })
 }

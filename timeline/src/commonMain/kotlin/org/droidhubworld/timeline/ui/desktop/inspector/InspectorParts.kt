@@ -216,13 +216,14 @@ internal fun DrawScope.grid(across: Int, down: Int) {
 
 /**
  * Khinchne wale bindu (curves, speed ka graph, pahiya, keyframe graph sab isi par). `dots` 0..1 me (y neeche). Khali jagah par `onAdd` (naya number de, ya -1),
- * khinchne par `onMove`, do baar click par `onRemove`. `inset` = kinare ki jagah, taaki sire wale bindu poore dikhein.
+ * khinchne par `onMove`, do baar click par `onRemove`. `onHold` = bindu chhua (bina khinche bhi); wo diya ho to bindu ungli ke neeche koodta nahi, apni jagah se khiskta hai.
+ * `inset` = kinare ki jagah, taaki sire wale bindu poore dikhein.
  */
 @Composable
 internal fun DotPad(dots: List<Offset>, modifier: Modifier, inset: Dp = 8.dp, reach: Dp = 14.dp, onBegin: () -> Unit, onAdd: ((Offset) -> Int)? = null, onMove: (Int, Offset) -> Unit,
-                    onRemove: ((Int) -> Unit)? = null, onEnd: () -> Unit = {}, draw: DrawScope.(picked: Int) -> Unit) {
+                    onRemove: ((Int) -> Unit)? = null, onEnd: () -> Unit = {}, onHold: ((Int) -> Unit)? = null, draw: DrawScope.(picked: Int) -> Unit) {
     val latest by rememberUpdatedState(dots)
-    val begin by rememberUpdatedState(onBegin); val add by rememberUpdatedState(onAdd); val move by rememberUpdatedState(onMove); val remove by rememberUpdatedState(onRemove); val end by rememberUpdatedState(onEnd)
+    val begin by rememberUpdatedState(onBegin); val add by rememberUpdatedState(onAdd); val move by rememberUpdatedState(onMove); val remove by rememberUpdatedState(onRemove); val end by rememberUpdatedState(onEnd); val hold by rememberUpdatedState(onHold)
     var picked by remember { mutableStateOf(-1) }
     Canvas(modifier.pointerInput(Unit) {
         var last = 0L; var lastAt = Offset.Zero
@@ -237,9 +238,12 @@ internal fun DotPad(dots: List<Offset>, modifier: Modifier, inset: Dp = 8.dp, re
             down.consume()
             if (twice && held >= 0 && remove != null) { last = 0; picked = -1; remove?.invoke(held); return@awaitEachGesture }
             begin()
+            // ungli bindu ke theek beech me nahi lagti: utna fark bana rahe
+            val off = if (held >= 0 && hold != null) latest[held] - unit(down.position) else Offset.Zero
             if (held < 0) held = add?.invoke(unit(down.position)) ?: -1
             picked = held
-            if (held >= 0) drag(down.id) { move(held, unit(it.position)); it.consume() }
+            if (held >= 0) hold?.invoke(held)
+            if (held >= 0) drag(down.id) { val to = unit(it.position) + off; move(held, Offset(to.x.coerceIn(0f, 1f), to.y.coerceIn(0f, 1f))); it.consume() }
             end()
         }
     }.padding(inset)) { draw(picked) }
@@ -249,8 +253,7 @@ internal fun DotPad(dots: List<Offset>, modifier: Modifier, inset: Dp = 8.dp, re
 @Composable
 internal fun BlendRow(it: Subject, edits: Edits) {
     val s = LocalEditorLabels.current
-    val names = s.prop(Prop.LY_BLENDS).split(',')
-    val on = maxOf(0, Blend.IDS.indexOf(it.over?.blend.orEmpty()))
+    val all = s.prop(Prop.LY_BLENDS).split(','); val on = maxOf(0, Blend.IDS.indexOf(it.over?.blend.orEmpty())); val names = all.take(maxOf(Blend.DESK, on + 1))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Name(s.prop(Prop.BLEND))
         PickBox(names[on], names.mapIndexed { i, name -> MenuEntry(name, checked = i == on) { edits.once(it.blend(Blend.IDS[i])) } }, Modifier.weight(0.66f))

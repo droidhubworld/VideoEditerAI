@@ -9,6 +9,7 @@ object Fonts {
     val EXTRA = listOf(
         AppFont("hind", "Hind", true), AppFont("rozha", "Rozha One"), AppFont("teko", "Teko", true), AppFont("khand", "Khand", true), AppFont("yatra", "Yatra One"),
         AppFont("inter", "Inter", true), AppFont("bebas", "Bebas Neue"), AppFont("montserrat", "Montserrat", true), AppFont("playfair", "Playfair Display"),
+        AppFont("rubik", "Rubik", true),
     )
     val IDS = EXTRA.map { it.id }
     fun of(id: String) = EXTRA.firstOrNull { it.id == id }

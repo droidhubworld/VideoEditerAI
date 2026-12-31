@@ -72,9 +72,9 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), ed
     }
 
     get("/v1/plan") {
-        val plan = planOf(call.attributes.getOrNull(OwnerKey)?.userId)
+        val user = call.attributes.getOrNull(OwnerKey)?.userId; val plan = planOf(user)
         val ads = platform.adSettings()
-        call.json(buildJsonObject { put("plan", plan); put("ads", plan == "free" && ads.enabled); put("adWaitSec", ads.waitSec); put("lookLog", platform.setting("look_log") != "off") })
+        call.json(buildJsonObject { put("plan", plan); put("ads", plan == "free" && ads.enabled); put("adWaitSec", ads.waitSec); put("lookLog", platform.setting("look_log") != "off"); put("likeThis", LookRules.allowed(platform, user)) })
     }
 
     // "Video dekhkar banao" ne kya samjha aur kya nahi. Maalik band kare to yahan kuchh darj nahi hota.
@@ -83,8 +83,8 @@ fun Route.clientRoutes(platform: PlatformStore, hub: NoticeHub = NoticeHub(), ed
         if (platform.setting("look_log") == "off") return@post call.json(buildJsonObject { put("recorded", false) })
         val owner = call.attributes.getOrNull(OwnerKey)?.id ?: "anon"
         if (!logLimit.allow(owner)) return@post call.error(HttpStatusCode.TooManyRequests, "bahut report")
-        val body = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull()?.let(LookRules::clean) ?: return@post call.error(HttpStatusCode.BadRequest, "log galat")
-        platform.addLook(owner, body.toString()); call.json(buildJsonObject { put("recorded", true) }, HttpStatusCode.Created)
+        val sent = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull(); val body = sent?.let(LookRules::clean) ?: return@post call.error(HttpStatusCode.BadRequest, "log galat")
+        platform.addLook(owner, body.toString(), LookRules.at(sent, System.currentTimeMillis())); call.json(buildJsonObject { put("recorded", true) }, HttpStatusCode.Created)
     }
 
     get("/v1/notifications") {

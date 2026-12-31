@@ -7,17 +7,23 @@ import kotlinx.coroutines.withContext
 import org.droidhubworld.timeline.preview.hasVideo
 import java.io.File
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
+
+/** ffmpeg ka kaam poora hua? File band karne ke baad hi wo `progress=end` likhta hai (`ended`). Uske baad kuchh phone ka encoder band hote waqt process gira deta hai
+ * (NDK MediaCodec: "destroyed mutex", signal 6 = 134): file tab theek hoti hai, use phenko mat. */
+internal fun ffmpegDone(exit: Int, ended: Boolean) = exit == 0 || ended && exit > 128
 
 /** App ka ffmpeg chalao; `seconds` > 0 ho to `out_time` se pratishat. Rad karne par process band. */
 internal suspend fun ffmpegRun(ffmpeg: File, args: List<String>, seconds: Double = 0.0, progress: (Int) -> Unit = {}): Boolean = withContext(Dispatchers.IO) {
     val process = ProcessBuilder(listOf(ffmpeg.path, "-y", "-nostdin", "-v", "error", "-progress", "pipe:1") + args).redirectErrorStream(true).start()
-    val log = StringBuilder()
+    val log = StringBuilder(); val ended = AtomicBoolean(false)
     val reader = thread {
         runCatching {
             process.inputStream.bufferedReader().forEachLine { line ->
                 val done = line.substringAfter("out_time_us=", "").toLongOrNull()
                 if (done != null) { if (seconds > 0) progress((done / 10_000 / seconds).toInt().coerceIn(0, 99)) }
+                else if (line.trim() == "progress=end") ended.set(true)
                 else if ('=' !in line && log.length < 2000) log.appendLine(line)
             }
         }
@@ -26,7 +32,7 @@ internal suspend fun ffmpegRun(ffmpeg: File, args: List<String>, seconds: Double
         while (!process.waitFor(100, TimeUnit.MILLISECONDS)) ensureActive()
         reader.join(500)
         if (process.exitValue() != 0) Log.w("PhoneFfmpeg", "ffmpeg ${process.exitValue()}: $log")
-        process.exitValue() == 0
+        ffmpegDone(process.exitValue(), ended.get())
     } finally {
         if (process.isAlive) process.destroyForcibly()
     }

@@ -55,6 +55,13 @@ object Casting {
         return best
     }
 
+    /** `m` ke sabse achhe pal (`seconds` lambe, ek doosre par nahi, `taken` se alag), achhe se kam achhe. */
+    fun best(m: Media, seconds: Double, most: Int = 8, taken: List<ClosedFloatingPointRange<Double>> = emptyList()): List<Double> {
+        if (m.photo || m.frames.isEmpty()) return emptyList(); val scale = Scale(listOf(m)); val busy = taken.toMutableList(); val out = ArrayList<Double>()
+        val need = Need(Blueprint.Shot(0.0, seconds, false, Blueprint.Move.STILL, Blueprint.Join.CUT, 125.0, .3, person = Blueprint.Person.MID), false, emptyList())
+        while (out.size < most) { val s = spot(m, need, scale, busy) ?: break; if (s.from in out) break; out += s.from; busy += s.from..s.from + seconds }
+        return out }
+
     /** Har `needs` ke liye ek `Pick`. Zyada media ho to achhe wale; kam ho to dobara, par alag pal se. `scenes` (`scenes()`): reel me dobara aaya drishya yahan bhi usi cheez se. */
     fun choose(needs: List<Need>, media: List<Media>, scenes: List<Int> = needs.indices.toList()): List<Pick> {
         if (media.isEmpty()) return emptyList()

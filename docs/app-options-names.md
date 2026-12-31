@@ -10,7 +10,7 @@ App से अपने आप बनी सूची (`scripts/app_options.py`)
 | Filters | 333 |
 | Text animation: In | 31 |
 | Text animation: Out | 15 |
-| Text animation: Loop | 11 |
+| Text animation: Loop | 13 |
 | Text templates | 226 |
 
 ## Effects (611)
@@ -37,9 +37,9 @@ Blur In · Bounce · Fade In · Flip open · Letters down · Letters drop · Let
 
 Fade Out · Flip open · Letters down · Letters fade · Letters pop · Letters spin · Letters up · Rise · Shrink · Shuffle · Slide Down · Stretch · Typewriter · Wipe · Words up
 
-## Text animation: Loop (11)
+## Text animation: Loop (13)
 
-Blink · Flicker · Heartbeat · Jitter · Letter jump · Letter wave · Pulse · Shake · Swing · Tilt · Wave
+Blink · Flicker · Heartbeat · Jitter · Letter jump · Letter wave · Pulse · Scroll · Scroll 3D · Shake · Swing · Tilt · Wave
 
 ## Text templates (226)
 

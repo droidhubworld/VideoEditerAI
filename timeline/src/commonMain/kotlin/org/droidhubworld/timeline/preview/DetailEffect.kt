@@ -17,6 +17,11 @@ internal data class Detail(val highlights: Float, val shadows: Float, val sharpe
 
 internal expect fun detailEffect(d: Detail, unit: Float, seed: Float, under: RenderEffect? = null): RenderEffect?
 
+/** Overlay par Sharpen, Clarity, Highlights, Shadows (`Adjust.overDetail`); `unit` = parde ki chhoti bhuja / 1080. null = kuchh nahi. */
+internal fun overDetail(adjust: Map<String, Double>, unit: Float): RenderEffect? = org.droidhubworld.timeline.model.Adjust.overDetail(adjust).let { d -> if (d.isEmpty()) null else detailEffect(Detail.of { (d[it] ?: 0.0).toFloat() }, unit, 0f) }
+/** Android ke video overlay tak wahi asar. */
+val LocalOverDetail = compositionLocalOf<RenderEffect?> { null }
+
 /** `.cube` ka asar (`under` ke baad). */
 internal expect fun lutEffect(lut: Lut, under: RenderEffect?): RenderEffect?
 
@@ -34,7 +39,8 @@ internal const val DETAIL_SHADER = """
 uniform shader content;
 uniform float highlights; uniform float shadows; uniform float sharpen; uniform float softness; uniform float glow; uniform float grain; uniform float retouch; uniform float clarity;
 uniform float unit; uniform float seed;
-float3 at(float2 p) { return float3(content.eval(p).rgb); }
+// paardarshi padosi (kata overlay, tasveer ka kinara) ginti me nahi: uski jagah beech wala rang
+float3 at(float2 p, float3 own) { half4 q = content.eval(p); return q.a > 0.02 ? float3(q.rgb) / float(q.a) : own; }
 float noise(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233)) + seed * 1.37) * 43758.5453); }
 float skin(float3 c) {
     float cb = -0.169 * c.r - 0.331 * c.g + 0.5 * c.b; float cr = 0.5 * c.r - 0.419 * c.g - 0.081 * c.b;
@@ -42,23 +48,24 @@ float skin(float3 c) {
 }
 half4 main(float2 p) {
     half4 c = content.eval(p);
-    float3 x = float3(c.rgb);
+    if (c.a <= 0.0) return c;
+    float3 x = float3(c.rgb) / float(c.a); float3 own = x;
     if (retouch > 0.0 || softness > 0.0 || glow > 0.0 || clarity != 0.0) {
         float3 near3 = x; float3 smooth3 = x; float weight = 1.0; float3 wide = x; float3 lit = max(x - 0.5, 0.0);
         for (int i = 0; i < 16; i++) {
             float a = float(i) * 2.39996; float r = sqrt((float(i) + 0.5) / 16.0);
             float2 d = float2(cos(a), sin(a)) * r;
-            if (retouch > 0.0) { float3 s = at(p + d * 9.0 * unit); float w = exp(-dot(s - x, s - x) * 90.0); smooth3 += s * w; weight += w; }
-            if (softness > 0.0) wide += at(p + d * 14.0 * softness * unit);
-            if (clarity != 0.0) near3 += at(p + d * 30.0 * unit);
-            if (glow > 0.0) lit += max(at(p + d * 36.0 * unit) - 0.5, 0.0) + max(at(p + d * 16.0 * unit) - 0.5, 0.0);
+            if (retouch > 0.0) { float3 s = at(p + d * 9.0 * unit, own); float w = exp(-dot(s - x, s - x) * 90.0); smooth3 += s * w; weight += w; }
+            if (softness > 0.0) wide += at(p + d * 14.0 * softness * unit, own);
+            if (clarity != 0.0) near3 += at(p + d * 30.0 * unit, own);
+            if (glow > 0.0) lit += max(at(p + d * 36.0 * unit, own) - 0.5, 0.0) + max(at(p + d * 16.0 * unit, own) - 0.5, 0.0);
         }
         if (retouch > 0.0) x = mix(x, smooth3 / weight, skin(x) * retouch);
         if (softness > 0.0) x = mix(x, wide / 17.0, min(1.0, softness * 1.5));
         if (clarity != 0.0) x += clarity * 0.9 * (x - near3 / 17.0) * 4.0 * x * (1.0 - x);
         if (glow > 0.0) x = 1.0 - (1.0 - x) * (1.0 - clamp(lit / 33.0 * 2.0 * glow, 0.0, 1.0));
     }
-    if (sharpen > 0.0) x += sharpen * 0.6 * (4.0 * x - at(p + float2(1.5, 0.0)) - at(p - float2(1.5, 0.0)) - at(p + float2(0.0, 1.5)) - at(p - float2(0.0, 1.5)));
+    if (sharpen > 0.0) x += sharpen * 0.6 * (4.0 * x - at(p + float2(1.5, 0.0), own) - at(p - float2(1.5, 0.0), own) - at(p + float2(0.0, 1.5), own) - at(p - float2(0.0, 1.5), own));
     x = clamp(x, 0.0, 1.0);
     x += shadows * 0.6 * x * (1.0 - x) * (1.0 - x) + highlights * 0.6 * x * x * (1.0 - x);
     if (grain > 0.0) x += (noise(floor(p / max(1.0, 1.5 * unit))) - 0.5) * grain * 0.28;

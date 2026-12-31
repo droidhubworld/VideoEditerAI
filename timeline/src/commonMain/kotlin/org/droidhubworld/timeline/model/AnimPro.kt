@@ -76,6 +76,8 @@ ghostlayers | Ghost layers | motion
 whitefade | White fade | light
 bwscrub | Black and white scrub | mask
 speedslide | Speed slide | motion
+rectangleout | Rectangle out | cards
+annular | Drum roll | cards
 """
     class Recipe(val shader: String, val name: String, val tab: String) { val id = "a_$shader" }
     val LIST by lazy { RECIPES.trim().lines().map { l -> l.split('|').map(String::trim).let { Recipe(it[0], it[1], it[2]) } } }

@@ -94,7 +94,7 @@ data class ReelSpec(val format: String, val raw: String, val music: String?, val
             }
             val fx = (o["fx"] as? kotlinx.serialization.json.JsonArray).orEmpty().map { it.jsonObject }.map { f ->
                 org.droidhubworld.timeline.model.Fx(f.str("id").orEmpty(), f.num("start") ?: 0.0, f.num("duration") ?: 3.0, (f.num("strength") ?: 1.0).coerceIn(0.0, 1.0), (f["all"] as? JsonPrimitive)?.booleanOrNull == true,
-                    (f["adjust"] as? kotlinx.serialization.json.JsonObject).orEmpty().mapNotNull { (k, _) -> f["adjust"]!!.jsonObject.num(k)?.let { k to it } }.toMap(), (f.num("level") ?: 0.0).toInt()) }
+                    (f["adjust"] as? kotlinx.serialization.json.JsonObject).orEmpty().mapNotNull { (k, _) -> f["adjust"]!!.jsonObject.num(k)?.let { k to it } }.toMap(), (f.num("level") ?: 0.0).toInt(), f.str("keys").orEmpty()) }
             val words = (o["words"] as? kotlinx.serialization.json.JsonArray).orEmpty().takeIf { Rows.TEXT !in rows }.orEmpty().map { it.jsonObject }.map { w ->
                 SpecWord(SpecLine(w.str("text").orEmpty(), (w.num("size") ?: 110.0).toInt(), w.str("color") ?: "white", w.str("anim") ?: "zin", false, w.str("look").orEmpty()), w.num("start") ?: 0.0, (w.num("duration") ?: 3.0).coerceAtLeast(.1), w.str("keys").orEmpty(), w.str("mask").orEmpty(),
                     (w["pivot"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }?.takeIf { it.size == 2 }?.let { it[0] to it[1] } ?: (.5 to .5), w.str("blend").orEmpty())

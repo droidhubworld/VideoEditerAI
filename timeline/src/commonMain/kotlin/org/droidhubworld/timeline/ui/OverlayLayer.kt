@@ -100,6 +100,14 @@ private fun lit(o: Overlay, person: ImageBitmap?, time: Double, playing: Boolean
 private fun shaded(o: Overlay, time: Double, playing: Boolean) = (time - o.start).let { if (playing && it >= 0 || it > 0.001) org.droidhubworld.timeline.model.ShaderAnim.at(o.animIn, o.animOut, (it * 30).toInt() / 30.0, o.duration, o.animSeconds) else null }
 private fun opened(o: Overlay, time: Double, playing: Boolean) = (time - o.start).let { if (playing && it >= 0 || it > 0.001) Reveal.at(o.animIn, o.animOut, it, o.duration, o.animSeconds) else emptyList() }
 
+/** Kata overlay `o` is pal neeche ki main clip ka hi, theek usi frame ka ho (insaan ke peechhe text jaise roop) to us clip ka `start`. */
+internal fun twinStart(t: Timeline, o: Overlay, time: Double): Double? {
+    if (!Cutout.on(o.chroma) && o.chroma.isNotEmpty() || o.volume > 0 || o.blend.isNotEmpty() || o.grade.isNotEmpty() || o.curve.isNotEmpty() || o.mask.isNotEmpty() || Hsl.lut(o.adjust) != null || MotionBlur.of(o.adjust) != null) return null
+    val i = TimelineModel.sceneAt(t, time); val c = t.clips.getOrNull(i) ?: return null
+    if (c.source != o.source || c.speed != o.speed || c.curve.isNotEmpty() || c.chroma.isNotEmpty() || MotionBlur.of(c.adjust) != null) return null
+    return kotlin.math.abs(TimelineModel.sourceTime(c, time - TimelineModel.starts(t)[i]) - o.sourceAt(time)).let { if (it < .02) c.start else null }
+}
+
 /** Native player par chalta video overlay. */
 @Composable
 private fun MovingOverlay(o: Overlay, path: String, picture: ImageBitmap, frame: Size, time: Double, playing: Boolean, matte: ImageBitmap?, person: ImageBitmap? = null) {
@@ -123,15 +131,21 @@ private fun StillOverlay(o: Overlay, picture: ImageBitmap, time: Double, map: Im
     // Graphs / pahiye: tasveer apni parat me (rang ka matrix lag chuka), us par table; baaki sab uske upar
     val tone = remember(o.grade, o.adjust) { val base = o.grade.takeIf { it.isNotEmpty() }?.let { org.droidhubworld.timeline.preview.gradeEffect(Grade.parse(it).table(256), null) }
         Hsl.lut(o.adjust)?.let { org.droidhubworld.timeline.preview.lutEffect(it, base) } ?: base }
-    val toned = if (tone != null) rememberGraphicsLayer() else null
+    val sharp = remember(o.adjust) { org.droidhubworld.timeline.model.Adjust.overDetail(o.adjust) }; val soft = remember(o.adjust) { arrayOfNulls<Any>(2) }
+    fun DrawScope.detail() = if (sharp.isEmpty()) null else (size.minDimension / 1080f).let { unit -> if (soft[0] != unit) { soft[0] = unit; soft[1] = org.droidhubworld.timeline.preview.overDetail(o.adjust, unit) }; soft[1] as androidx.compose.ui.graphics.RenderEffect? }
+    val toned = if (tone != null) rememberGraphicsLayer() else null; val crisp = if (sharp.isNotEmpty()) rememberGraphicsLayer() else null
+    var fine: androidx.compose.ui.graphics.RenderEffect? = null
     fun DrawScope.art(sticker: Boolean, n: Int, x: Int, y: Int, w: Int, h: Int, alpha: Float, window: CropRect, color: ColorFilter?, blend: BlendMode = BlendMode.SrcOver) {
+        if (crisp != null && w > 0 && h > 0) {   // rang ke baad bareeki, apni parat me
+            crisp.record(IntSize(w, h)) { if (toned == null) drawPicture(picture, sticker, n, 0, 0, w, h, 1f, window, color) else { toned.record(IntSize(w, h)) { drawPicture(picture, sticker, n, 0, 0, w, h, 1f, window, color) }; toned.renderEffect = tone; toned.topLeft = IntOffset.Zero; toned.alpha = 1f; toned.blendMode = BlendMode.SrcOver; drawLayer(toned) } }
+            crisp.renderEffect = fine; crisp.topLeft = IntOffset(x, y); crisp.alpha = alpha; crisp.blendMode = blend; return drawLayer(crisp) }
         if (toned == null || w <= 0 || h <= 0) return drawPicture(picture, sticker, n, x, y, w, h, alpha, window, color, blend)
         toned.record(IntSize(w, h)) { drawPicture(picture, sticker, n, 0, 0, w, h, 1f, window, color) }
         toned.renderEffect = tone; toned.topLeft = IntOffset(x, y); toned.alpha = alpha; toned.blendMode = blend; drawLayer(toned)
     }
     Canvas(Modifier.fillMaxSize()) {
         val (box, alpha, turn) = posed(o, picture, size, time, playing)
-        val set = Place.parse(o.place)
+        fine = detail(); val set = Place.parse(o.place)
         val sticker = Stickers.isSticker(o.source); val n = Stickers.frameAt(time - o.start)
         val color = colorOf(Effects.color(Filters.look(o.filter, o.adjust), o.motion, time - o.start, o.strength))
         val x = box.left.roundToInt(); val y = box.top.roundToInt(); val w = box.width.roundToInt(); val h = box.height.roundToInt()
@@ -238,7 +252,9 @@ internal fun OverlayLayer(
     // patti ke kram me ek ke upar ek: native player wale video bhi, tasveerein bhi
     val row: @Composable (IntRange) -> Unit = { lanes -> shown.forEach { (i, o, picture) ->
         if (o.lane in lanes) key(i) {
-            if (hasNativePlayer && o.isVideo) host.resolve(timeline, o.source)?.let { path -> key(path) { MovingOverlay(o, path, picture!!, full, time, playing, mattes[i], people[i]) } }
+            if (hasNativePlayer && o.isVideo) host.resolve(timeline, o.source)?.let { path -> key(path) { CompositionLocalProvider(org.droidhubworld.timeline.preview.LocalTwin provides twinStart(timeline, o, time),
+                org.droidhubworld.timeline.preview.LocalTwinShape provides (if (Cutout.on(o.chroma)) null else picture!!.let { it.width.toFloat() / it.height }),
+                org.droidhubworld.timeline.preview.LocalOverDetail provides remember(o.adjust, full) { org.droidhubworld.timeline.preview.overDetail(o.adjust, full.minDimension / 1080f) }) { MovingOverlay(o, path, picture!!, full, time, playing, mattes[i], people[i]) } } }
             else StillOverlay(o, picture!!, time, if (Drawing.isDrawing(o.source)) rememberOverlayPicture(host, timeline, Drawing.map(o.source)) else null, playing, people[i])
         }
     } }

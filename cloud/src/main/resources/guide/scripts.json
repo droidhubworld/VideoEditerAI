@@ -291,6 +291,65 @@
   {
    "group": "guide",
    "name": {
+    "hi": "Tutorial देखकर वैसा video",
+    "en": "A video like a tutorial"
+   },
+   "file": "scripts/like_tutorial.sh",
+   "what": {
+    "hi": "CapCut जैसी app का tutorial देखता है, उसमें लगे option पढ़ता है, और वही रूप आपकी photo / video पर हमारे app के options से बनाता है। असली files नहीं बदलतीं।",
+    "en": "Watches a tutorial from an app like CapCut, reads which options were used, and builds the same look on your photos or videos with our options. Your originals are not changed."
+   },
+   "use": {
+    "hi": "किसी tutorial जैसा video अपनी photo से चाहिए, या देखना हो कि app उसे कितना सही बनाता है",
+    "en": "When you want a tutorial's look on your own media, or to see how well the app copies it"
+   },
+   "cmds": [
+    {
+     "label": {
+      "hi": "एक tutorial (पहले इंसान वाली चीज़ दें)",
+      "en": "One tutorial (give the person first)"
+     },
+     "cmd": "bash scripts/like_tutorial.sh tutorial.mp4 meri.mp4"
+    },
+    {
+     "label": {
+      "hi": "Video का हिस्सा ख़ुद बताएँ (12.5 second से)",
+      "en": "Choose the moment yourself (from 12.5 s)"
+     },
+     "cmd": "bash scripts/like_tutorial.sh tutorial.mp4 meri.mp4@12.5"
+    },
+    {
+     "label": {
+      "hi": "अपना text लिखें",
+      "en": "Use your own words"
+     },
+     "cmd": "WORDS=\"MERA GAON\" bash scripts/like_tutorial.sh tutorial.mp4 meri.mp4"
+    },
+    {
+     "label": {
+      "hi": "कई एक साथ",
+      "en": "Several at once"
+     },
+     "cmd": "bash scripts/like_tutorial.sh list kaam.tsv"
+    }
+   ],
+   "out": {
+    "hi": "tutorials/like/ में final.mp4, और compare.mp4 जिसमें बाएँ tutorial, दाएँ हमारा",
+    "en": "final.mp4 in tutorials/like/, and compare.mp4 with the tutorial on the left and ours on the right"
+   },
+   "time": {
+    "hi": "एक video 2-4 min",
+    "en": "2-4 min per video"
+   },
+   "needs": null,
+   "warn": {
+    "hi": "पाँच रूप पहचानता है: पीछे चलता text, 3D दीवार, पट्टियों में खुलना, beat पर पट्टियाँ, cinematic रंग। बाक़ी में सिर्फ़ कटाव के हिसाब से बनाता है।",
+    "en": "Knows five looks: text scrolling behind a person, a 3D wall, opening in strips, strips on the beat, and cinematic colour. For others it only follows the cuts."
+   }
+  },
+  {
+   "group": "guide",
+   "name": {
     "hi": "गाइड की तस्वीरें चुनना",
     "en": "Pick the guide's pictures"
    },

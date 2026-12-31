@@ -51,6 +51,7 @@ internal fun PhoneWorkSheet(desk: WorkDesk, kind: Int, host: TimelineHost, timel
                     else -> PhoneExtractSheet(host, path, span.first, span.second, desk.soundOff,
                         onMuted = { off -> desk.extracted(off = off) }, format = desk.kept,
                                 onFormat = { type -> if (type == Remake.AUDIO[0]) desk.extracted(type = type, file = null) else remaker.file(Remake.audio(type), path, span.first, span.second) { desk.extracted(type = type, file = it) } },
+                                onSave = if (host.canSaveSound(desk.kept)) ({ remaker.save(desk.kept, path, span.first, span.second) }) else null,
                                 onUndo = { desk.closeWork(false) }, onDone = { desk.closeWork(true); host.message(s.extracted) })
                 }
             }

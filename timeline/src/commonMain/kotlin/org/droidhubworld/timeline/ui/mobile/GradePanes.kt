@@ -16,6 +16,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,26 +34,32 @@ import kotlin.math.roundToInt
 
 private val LINES = listOf(Color.White, Color(0xFFFF4B33), Color(0xFF3FBF3F), Color(0xFF3B82F6))
 
-/** Graphs: chaar gole (sab, laal, hara, neela), rekha khincho; khali jagah dabao = naya bindu, bindu do baar dabao = hatao. Neeche (andar, bahar) 0..255. */
+/** Graphs: chaar gole (sab, laal, hara, neela), rekha khincho; khali jagah dabao = naya bindu; bindu chhuo to chuna, phir 🗑 (ya do baar dabao) = hatao. Kone me (andar, bahar) 0..255. */
 @Composable
-internal fun CurvePane(grade: Grade, onGrade: (Grade) -> Unit, modifier: Modifier) {
+internal fun CurvePane(grade: Grade, onGrade: (Grade) -> Unit, modifier: Modifier, /** Rangon wali qataar ke shuru me ("Apply to all"). */ lead: @Composable () -> Unit = {}) {
     var line by remember { mutableStateOf(0) }
     var picked by remember(line) { mutableStateOf(-1) }
     val now by rememberUpdatedState(grade); val change by rememberUpdatedState(onGrade); val at by rememberUpdatedState(line)
     fun dots() = now.curves[at].ifEmpty { Grade.ENDS }
     fun put(list: List<Dot>) = change(now.withCurve(at, if (list == Grade.ENDS) emptyList() else list))
     Column(modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            LINES.forEachIndexed { i, c ->
-                Column(Modifier.clickable(interactionSource = null, indication = null) { line = i }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(26.dp).border(2.dp, if (i == line) c else Color.Transparent, CircleShape).padding(5.dp).background(c, CircleShape))
-                    Box(Modifier.padding(top = 2.dp).size(4.dp).background(if (grade.curves[i].isNotEmpty()) Mo.Pick else Color.Transparent, CircleShape))
+        val mine = grade.curves[line].ifEmpty { Grade.ENDS }; val removable = picked in 1 until mine.lastIndex   // dono sire nahi hatte
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { lead() }
+            Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                LINES.forEachIndexed { i, c ->
+                    Column(Modifier.clickable(interactionSource = null, indication = null) { line = i }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(26.dp).border(2.dp, if (i == line) c else Color.Transparent, CircleShape).padding(5.dp).background(c, CircleShape))
+                        Box(Modifier.padding(top = 2.dp).size(4.dp).background(if (grade.curves[i].isNotEmpty()) Mo.Pick else Color.Transparent, CircleShape))
+                    }
                 }
             }
+            val drop = LocalEditorLabels.current.removePoint
+            Box(Modifier.padding(start = 6.dp).size(38.dp).clip(CircleShape).background(if (removable) PaneFill else Color.Transparent).semantics { contentDescription = drop }.clickable(enabled = removable) { val k = picked; picked = -1; put(dots().filterIndexed { n, _ -> n != k }) }, contentAlignment = Alignment.Center) { EdIcon(Icon.Trash, 19.dp, if (removable) Mo.Text else Mo.Text.copy(alpha = .3f)) }
         }
-        val mine = grade.curves[line].ifEmpty { Grade.ENDS }
         // rekha sire par bhi pakad me aaye: chaaron taraf thodi jagah
-        DotPad(mine.map { d -> Offset(d.x.toFloat(), 1 - d.y.toFloat()) }, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1B1B20)), inset = 12.dp, onBegin = {},
+        Box(Modifier.fillMaxWidth().weight(1f).padding(top = 2.dp, bottom = 8.dp)) {
+        DotPad(mine.map { d -> Offset(d.x.toFloat(), 1 - d.y.toFloat()) }, Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color(0xFF1B1B20)), inset = 12.dp, reach = 26.dp, onBegin = {}, onHold = { picked = it },
             onAdd = { p ->
                 val list = dots(); val k = list.indexOfFirst { d -> d.x > p.x }.let { if (it < 0) list.size else it }
                 if (list.size >= Grade.MAX_DOTS || list.any { abs(it.x - p.x) < .03 }) -1
@@ -66,16 +74,19 @@ internal fun CurvePane(grade: Grade, onGrade: (Grade) -> Unit, modifier: Modifie
             },
             onRemove = { k -> val list = dots(); if (k in 1 until list.lastIndex) { put(list.filterIndexed { j, _ -> j != k }); picked = -1 } },
         ) { _ ->
-            val pad = 12.dp.toPx(); val wide = size.width - 2 * pad; val tall = size.height - 2 * pad
-            fun on(x: Double, y: Double) = Offset(pad + wide * x.toFloat(), pad + tall * (1 - y.toFloat()))
+            // `DotPad` kinare ki jagah khud chhod chuka hai: yahan phir ghatao to bindu chhune ki jagah se hat kar dikhta hai
+            val wide = size.width; val tall = size.height
+            fun on(x: Double, y: Double) = Offset(wide * x.toFloat(), tall * (1 - y.toFloat()))
             drawRect(Brush.linearGradient(listOf(Color(0xFF26262C), LINES[line].copy(alpha = .28f)), on(0.0, 0.0), on(1.0, 1.0)), on(0.0, 1.0), Size(wide, tall))
             for (i in 0..4) { val v = i / 4.0; drawLine(Color(0x22FFFFFF), on(v, 0.0), on(v, 1.0), 1f); drawLine(Color(0x22FFFFFF), on(0.0, v), on(1.0, v), 1f) }
-            grade.curves.forEachIndexed { k, c -> if (k != line && c.isNotEmpty()) trace(Grade.Line(c), LINES[k].copy(alpha = .4f), pad) }
-            trace(Grade.Line(mine), LINES[line], pad)
+            grade.curves.forEachIndexed { k, c -> if (k != line && c.isNotEmpty()) trace(Grade.Line(c), LINES[k].copy(alpha = .4f)) }
+            trace(Grade.Line(mine), LINES[line])
             mine.forEachIndexed { k, d -> val p = on(d.x, d.y); drawCircle(LINES[line], 6.dp.toPx(), p); if (k == picked) drawCircle(Color.Black, 2.5.dp.toPx(), p); drawCircle(Color(0x88000000), 6.dp.toPx(), p, style = Stroke(1f)) }
         }
+        // daayan-neeche ka kona aksar khali: ank wahin, graph ki unchai na ghate
+        mine.getOrNull(picked)?.let { d -> Text("${(d.x * 255).roundToInt()}, ${(d.y * 255).roundToInt()}", Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 14.dp), color = Mo.Sub, fontSize = 11.sp) }
+        }
         val d = mine.getOrNull(picked)
-        Text(if (d == null) " " else "(${(d.x * 255).roundToInt()}, ${(d.y * 255).roundToInt()})", Modifier.padding(vertical = 3.dp), color = Mo.Sub, fontSize = 11.sp)
     }
 }
 

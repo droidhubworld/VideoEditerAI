@@ -30,6 +30,13 @@ internal class Remaker(private val host: TimelineHost, private val scope: Corout
         }
     }
 
+    /** Sirf aawaz phone ke Music me; timeline nahi badalti. */
+    fun save(type: String, path: String?, start: Double, seconds: Double) {
+        if (path == null || percent >= 0) return
+        percent = 0; how = Remake.audio(type)
+        job = scope.launch { try { host.saveSound(path, start, seconds, type) { percent = it }.let { ok -> host.message(s.prop(Prop.SOUND_SAVE).split(',')[if (ok) 1 else 2]) } } finally { percent = -1 } }
+    }
+
     /** Clip `i` (ya overlay) par; is beech wahi cheez badal gayi ho to kuchh nahi chhedta. Laga hua ho to hata deta hai; `swap` = hatao nahi, asli se `how` wala dobara banao. */
     fun toggle(kind: String, how: String, over: Boolean, i: Int, now: () -> Timeline, edit: (Timeline) -> Unit, swap: Boolean = false) {
         val t = now()
